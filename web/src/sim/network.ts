@@ -9,7 +9,7 @@ import type { WalkGraph } from '../types';
 export const UNREACHABLE = 65535;
 
 /** Min-heap of (node, distance) pairs keyed on distance. */
-class Heap {
+export class Heap {
   private nodes: number[] = [];
   private keys: number[] = [];
 

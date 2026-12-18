@@ -73,8 +73,16 @@ export interface PenaltySetting {
   buffer: number;
 }
 
+/**
+ * 'repair': retrofit today's city as mapped in OpenStreetMap (default).
+ * 'clean': ignore every built feature and lay out a new city on the same land.
+ */
+export type PlanMode = 'repair' | 'clean';
+
 export interface Params {
-  /** Additional residents to accommodate (target-driven growth). */
+  plan: PlanMode;
+  /** Additional residents to accommodate (target-driven growth). On a clean slate the
+   *  plan houses today's population plus this many. */
   targetResidents: number;
   profile: ProfileScalars;
   regionalCores: number;
@@ -161,9 +169,19 @@ export interface Metrics {
   imperviousShare: number;
   densityDuAc: number;
   transitSupportiveCenters: number;
+  /** Land in urban use (buildings, streets, yards), hectares. */
+  developedHa: number;
+  jobsPerHome: number;
 }
 
 export interface SimResult {
+  plan: PlanMode;
+  /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
+  streets: Uint8Array;
+  /** Clean slate only: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
+  corridors: number[];
+  /** Clean slate only: transit stops as flat [x, y, ...]. */
+  stops: number[];
   zone: Uint8Array;
   sector: Uint8Array;
   domain: Uint8Array;

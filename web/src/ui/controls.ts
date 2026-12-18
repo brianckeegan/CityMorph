@@ -1,5 +1,5 @@
 import { PROFILES, applyProfile } from '../sim/presets';
-import type { CenterSiting, Manifest, Params, SimResult } from '../types';
+import type { CenterSiting, Manifest, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
 
 type Section = { body: HTMLElement; summary: HTMLElement };
@@ -17,6 +17,9 @@ export class ControlPanel {
   private profileSelect!: HTMLSelectElement;
   private profileBlurb!: HTMLElement;
   private paintSiting?: () => void;
+  private paintPlan: () => void = () => {};
+  private targetHint: Element | null = null;
+  private baselinePop: number | null = null;
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
@@ -30,7 +33,7 @@ export class ControlPanel {
     this.onChange();
   }
 
-  private section(step: string, title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0]): Section {
+  private section(step: string, title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string): Section {
     const summary = el('div', { class: 'step-summary' });
     const show = mode ? el('button', { class: 'link', type: 'button' }, 'Show on map') : null;
     show?.addEventListener('click', () => this.onFocusMode(mode!));
@@ -38,6 +41,7 @@ export class ControlPanel {
     const det = el('details', { class: 'step', ...(step === '2' || step === '3' ? { open: '' } : {}) },
       el('summary', {}, el('span', { class: 'step-num' }, step), el('span', { class: 'step-title' }, title)),
       el('p', { class: 'intro' }, intro),
+      cleanNote ? el('p', { class: 'intro clean-only clean-note' }, cleanNote) : null,
       summary,
       show,
       body,
@@ -66,16 +70,50 @@ export class ControlPanel {
       onInput: (v) => { p.targetResidents = v; this.change(); },
     });
     this.sliders.target = target;
+    this.targetHint = target.root.querySelector('.hint');
+    const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
+    const planHint = el('p', { class: 'intro' });
+    const plans: [PlanMode, string, string][] = [
+      ['repair', 'Sprawl repair', 'Retrofit today\u2019s city as mapped in OpenStreetMap: keep what works, intensify centers, protect the landscape.'],
+      ['clean', 'Clean slate', 'Ignore every building, street, and land use. Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
+    ];
+    const planButtons = plans.map(([value, label, text]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, label);
+      b.addEventListener('click', () => {
+        this.params.plan = value;
+        this.paintPlan();
+        this.change();
+      });
+      return { b, value, text };
+    });
+    this.paintPlan = () => {
+      for (const x of planButtons) {
+        const on = x.value === this.params.plan;
+        x.b.classList.toggle('on', on);
+        x.b.setAttribute('aria-checked', String(on));
+        if (on) planHint.textContent = x.text;
+      }
+      const clean = this.params.plan === 'clean';
+      this.root.classList.toggle('plan-clean', clean);
+      if (this.targetHint) {
+        this.targetHint.textContent = clean
+          ? `A clean slate houses today\u2019s ${fmt.int(this.baselinePop ?? this.manifest.baseline.population)} residents and makes room for today\u2019s jobs, plus this many new residents.`
+          : 'Target-driven growth: the model places this many people on the most suitable land first.';
+      }
+    };
+    planSeg.append(...planButtons.map((x) => x.b));
     this.root.append(
       el('div', { class: 'scenario' },
-        el('label', { class: 'field-label', for: 'profile' }, 'Repair profile'),
+        el('div', { class: 'field-label' }, 'Plan'), planSeg, planHint,
+        el('label', { class: 'field-label', for: 'profile' }, 'Profile'),
         this.profileSelect, this.profileBlurb, target.root),
     );
+    this.paintPlan();
 
     // --- 1 domains ---------------------------------------------------------------------------
     this.section('1', 'Repair domains',
       'Classifies every hectare by its street network and land use: connected fabric, cul-de-sac residential, commercial strips and parking, campus, open space.',
-      'domains');
+      'domains', 'Clean slate: none of this is kept. Today\u2019s domains are shown only for comparison.');
 
     // --- 2 preservation ----------------------------------------------------------------------
     const s2 = this.section('2', 'Preservation & reservation',
@@ -117,7 +155,9 @@ export class ControlPanel {
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
-      'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones');
+      'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones',
+      'Clean slate: a civic core on the best central ground, then neighborhoods on a half-mile lattice so 5-minute walk sheds just touch. Every third lattice point in each direction is a town center. Each neighborhood gets a civic green, and neighborhoods are built whole, outward from the core, until everyone is housed.');
+    s3.body.classList.add('repair-only');
     if (this.manifest.walkGraph) {
       const modes: [CenterSiting, string, string][] = [
         ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
@@ -164,7 +204,8 @@ export class ControlPanel {
 
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
-      'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus.');
+      'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus.',
+      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every 600 m, on a connected street grid (100 m blocks in T4\u2013T6, 200 \u00d7 100 m in T3).');
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
@@ -182,16 +223,21 @@ export class ControlPanel {
     add('green', slider({ label: 'Green budget', min: 0.5, max: 2, step: 0.05, value: p.profile.green, format: fmt.x,
       hint: 'Share of each repaired hectare set aside for plazas, courtyards, pocket parks.',
       onInput: (v) => { p.profile.green = v; this.change(); } }));
-    add('streets', slider({ label: 'Street conversion', min: 0.6, max: 1.6, step: 0.05, value: p.profile.streetConversion, format: fmt.x,
+    const streets = slider({ label: 'Street conversion', min: 0.6, max: 1.6, step: 0.05, value: p.profile.streetConversion, format: fmt.x,
       hint: 'Willingness to cut new streets through superblocks; favors disconnected sites.',
-      onInput: (v) => { p.profile.streetConversion = v; this.change(); } }));
+      onInput: (v) => { p.profile.streetConversion = v; this.change(); } });
+    streets.root.classList.add('repair-only');
+    add('streets', streets);
+
     add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
       hint: 'Scales every preservation weight at once.',
       onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
 
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Transfer of development rights',
-      'Homes in the regulatory floodway can be relocated to the centers; the land becomes greenway.');
+      'Homes in the regulatory floodway can be relocated to the centers; the land becomes greenway.',
+      undefined, 'Clean slate: nothing to transfer. The floodway and any land more than 60% penalized are never built; they become greenways and natural land.');
+    s6.body.classList.add('repair-only');
     const ret = slider({ label: 'Floodway retreat', min: 0, max: 1, step: 0.05, value: p.floodRetreat, format: fmt.pct,
       onInput: (v) => { p.floodRetreat = v; this.change(); } });
     this.sliders.retreat = ret;
@@ -225,6 +271,7 @@ export class ControlPanel {
     set('retreat', p.floodRetreat);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.paintSiting?.();
+    this.paintPlan();
   }
 
   /** Reflect the latest model result in step summaries and the center list. */
@@ -244,6 +291,15 @@ export class ControlPanel {
       ? `Placed ${fmt.int(placed)}; capacity ran out ${fmt.int(r.shortfall)} short. Loosen limits or add centers.`
       : `All ${fmt.int(placed)} new residents placed.`;
     this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
+    if (this.baselinePop !== r.baseline.population) {
+      this.baselinePop = r.baseline.population;
+      this.paintPlan();
+    }
+    if (r.plan === 'clean') {
+      const t = { core: 0, town: 0, neighborhood: 0 };
+      for (const c of r.centers) t[c.tier]++;
+      this.summaries['3'].textContent = `Civic core, ${t.town} town centers, ${t.neighborhood} neighborhoods built`;
+    } else if (this.summaries['3'].textContent) this.summaries['3'].textContent = '';
     this.summaries['6'].textContent = r.retreatedResidents > 0
       ? `${fmt.int(r.retreatedResidents)} residents relocated out of the floodway.` : '';
     const sectorHa = new Map<number, number>();

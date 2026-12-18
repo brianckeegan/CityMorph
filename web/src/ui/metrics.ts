@@ -26,6 +26,11 @@ const TILES: TileSpec[] = [
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(1)}`, note: 'Gross, over developable land.' },
   { key: 'imperviousShare', label: 'Impervious cover', format: fmt.pct, better: 'down',
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d * 100).toFixed(1)} pts` },
+  { key: 'developedHa', label: 'Developed land', format: (v) => `${fmt.int(v)} ha`, better: 'down',
+    deltaFormat: (d) => `${fmt.signed(d)} ha`, note: 'Hectares in urban use: the city\u2019s footprint. Less land for the same people means less sprawl.' },
+  { key: 'jobsPerHome', label: 'Jobs per home', format: (v) => v.toFixed(2), better: 'neutral',
+    deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}`,
+    note: 'About 1.5 is a balanced community; far above means in-commuting, far below a bedroom suburb.' },
 ];
 
 const METERS: { key: keyof Metrics; label: string; hint: string }[] = [
@@ -51,10 +56,11 @@ export class MetricsPanel {
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
   private status = el('div', { class: 'run-status' });
+  private title = el('div', { class: 'panel-title' }, 'Proposed vs. today');
 
   constructor(private baselineNote: string) {
     this.root = el('aside', { class: 'panel metrics', 'aria-live': 'polite' },
-      el('div', { class: 'panel-title' }, 'Proposed vs. today'),
+      this.title,
       el('div', { class: 'hero' }, el('div', { class: 'hero-label' }, 'Population'), this.hero, this.heroDelta),
       this.tiles,
       el('div', { class: 'section-label' }, 'Access'),
@@ -69,6 +75,7 @@ export class MetricsPanel {
 
   update(r: SimResult): void {
     const b = r.baseline, p = r.proposed;
+    this.title.textContent = r.plan === 'clean' ? 'Clean slate vs. today' : 'Repaired vs. today';
     this.hero.textContent = fmt.int(p.population);
     this.heroDelta.replaceChildren(
       delta(p.population - b.population, 'up', fmt.signed),
@@ -118,6 +125,8 @@ function direction(d: number, better: Better): 'good' | 'bad' | 'flat' {
 }
 
 function delta(d: number, better: Better, f: (v: number) => string): HTMLElement {
+  // A change too small to show in the tile's own format is no change ("-0" reads as a loss).
+  if (!/[1-9]/.test(f(d))) return el('div', { class: 'delta flat' }, 'same as today');
   const dir = direction(d, better);
   const arrow = Math.abs(d) < 1e-6 ? '\u2013' : d > 0 ? '\u25b2' : '\u25bc';
   const word = dir === 'good' ? 'better' : dir === 'bad' ? 'worse' : 'no change';

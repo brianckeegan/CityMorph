@@ -198,3 +198,11 @@ body.block-scale .center-label { opacity: 0.85; }
 .lg-note { margin-top: 6px; color: var(--ink-3); font-size: 11px; }
 .segmented.wide { display: flex; width: 100%; }
 .segmented.wide button { flex: 1; padding: 5px 6px; font-size: 12px; }
+
+/* ---- Plan switch: sprawl repair vs. clean slate */
+.plan-switch { margin-bottom: 6px; }
+.controls.plan-clean .repair-only { display: none; }
+.controls:not(.plan-clean) .clean-only { display: none; }
+.clean-note { border-left: 3px solid #2fa08a; padding-left: 8px; color: #33524b; }
+.sw.line { height: 3px; border-radius: 2px; box-shadow: none; }
+.center-label.quiet { padding: 3px; background: rgba(255, 255, 255, 0.85); cursor: default; }

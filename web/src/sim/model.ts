@@ -18,6 +18,7 @@ import {
   Domain, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import { cellDistancesFrom } from './network';
+import { runCleanSlate } from './cleanSlate';
 import { pickSites, sitingScore } from './siting';
 
 export const UNREACHABLE = 65535;
@@ -31,15 +32,15 @@ export const ZONE_STANDARDS: Record<number, { far: number; stories: number; cove
 };
 
 /** Pedestrian-shed reach (m of walking) that defines each zone ring, by center tier. */
-const RINGS: Record<CenterTier, { t6: number; t5: number; t4: number; reach: number; weight: number }> = {
+export const RINGS: Record<CenterTier, { t6: number; t5: number; t4: number; reach: number; weight: number }> = {
   core: { t6: 300, t5: 650, t4: 1100, reach: 1600, weight: 1.0 },
   town: { t6: 0, t5: 400, t4: 800, reach: 1200, weight: 0.85 },
   neighborhood: { t6: 0, t5: 120, t4: 400, reach: 600, weight: 0.6 },
 };
 
 export const HOUSING = { unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 };
-const FLOOR_H = 3.3;
-const ACRE = 4046.86;
+export const FLOOR_H = 3.3;
+export const ACRE = 4046.86;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => {
@@ -211,6 +212,7 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
+  if (p.plan === 'clean') return runCleanSlate(d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;
@@ -340,6 +342,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   baseline.transitSupportiveCenters = centers.filter((c) => c.duPerAcreBefore >= 15).length;
 
   return {
+    plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
@@ -414,7 +417,7 @@ function shedDensity(d: CellData, c: ChosenCenter, prop: Proposal | null): numbe
 }
 
 /** Grid distance (m) to the nearest green cell, by two-pass chamfer transform. */
-function greenDistance(d: CellData, green: Uint8Array): Float32Array {
+export function greenDistance(d: CellData, green: Uint8Array): Float32Array {
   const { nx, ny, cellSize } = d.manifest;
   const dist = new Float32Array(nx * ny).fill(1e9);
   for (let i = 0; i < dist.length; i++) if (green[i]) dist[i] = 0;
@@ -446,6 +449,11 @@ function greenDistance(d: CellData, green: Uint8Array): Float32Array {
   return dist;
 }
 
+/** A hectare counts as developed today when buildings and pavement cover a real share of it. */
+export function isDeveloped(f: CellData['fields'], i: number): boolean {
+  return f.bldg_cov[i] + f.road[i] + f.parking[i] > 0.12 && f.open[i] < 0.5;
+}
+
 export function metrics(
   d: CellData, p: Params, centers: ChosenCenter[], domain: Uint8Array, prop: Proposal | null,
 ): Metrics {
@@ -454,7 +462,7 @@ export function metrics(
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
-  let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0;
+  let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
   const greenShare = 0.06 * p.profile.green;
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
@@ -496,6 +504,7 @@ export function metrics(
     impervious += Math.min(Math.max(imp, 0), a);
     land += a;
     if (domain[i] !== Domain.Preserve) devLand += a * (1 - f.open[i] - f.water[i]);
+    if (isDeveloped(f, i) || newF > 0) developed += a;
   }
   // Residents within a 400 m (5-minute) reach of green space.
   const gd = greenDistance(d, green);
@@ -515,6 +524,8 @@ export function metrics(
     viewConflicts,
     hilltopHomes: hilltop,
     imperviousShare: land > 0 ? impervious / land : 0,
+    developedHa: developed / 10_000,
+    jobsPerHome: homes > 0 ? jobs / homes : 0,
     densityDuAc: devLand > 0 ? homes / (devLand / ACRE) : 0,
     transitSupportiveCenters: 0,
   };

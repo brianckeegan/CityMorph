@@ -5,7 +5,7 @@ import {
   CHANGE_RAMP, DOMAIN_COLORS, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, ramp,
 } from './palette';
-import type { Terrain } from './terrain';
+import { CELL_PX, type Terrain } from './terrain';
 
 export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting';
 
@@ -34,22 +34,28 @@ export class OverlayPainter {
 
   constructor(private terrain: Terrain, private city: CityBundle) {}
 
-  paint(state: OverlayState, result: SimResult | null, params: Params): void {
+  /**
+   * `blank` hides what OpenStreetMap says is built today (streets, ditches, parks):
+   * a clean-slate plan is drawn on the bare landform.
+   */
+  paint(state: OverlayState, result: SimResult | null, params: Params, blank = false): void {
+    if (blank) state = { ...state, openSpace: false, roads: false };
     const baseKey = String(state.openSpace);
     if (baseKey !== this.baseKey) {
       this.baseKey = baseKey;
       this.paintBase(state.openSpace);
     }
     const { stream, lake, flood, views } = params.penalties;
+    const transit = blank && result ? { corridors: result.corridors, stops: result.stops } : null;
     const overlayKey = JSON.stringify([
-      state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
+      transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
     ]);
     if (overlayKey !== this.overlayKey) {
       this.overlayKey = overlayKey;
-      this.paintOverlay(state, params);
+      this.paintOverlay(state, params, blank, transit);
     }
-    this.paintCells(state.mode, result, state.walksheds);
+    this.paintCells(state.mode, result, state.walksheds, blank);
   }
 
   private paintBase(openSpace: boolean): void {
@@ -74,7 +80,9 @@ export class OverlayPainter {
     this.terrain.commitBase();
   }
 
-  private paintOverlay(state: OverlayState, params: Params): void {
+  private paintOverlay(
+    state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[] } | null,
+  ): void {
     const { ctx, canvas } = this.terrain;
     const L = this.city.layers;
     const k = this.terrain.pxPerMeter;
@@ -92,7 +100,7 @@ export class OverlayPainter {
     }
     this.fillPolys(L.lakes, WATER);
     this.strokeLines(L.streams, WATER, Math.max(2, 9 * k));
-    this.strokeLines(L.ditches, 'rgba(93, 147, 196, 0.7)', Math.max(1, 3 * k));
+    if (!blank) this.strokeLines(L.ditches, 'rgba(93, 147, 196, 0.7)', Math.max(1, 3 * k));
     if (state.roads) {
       for (const cls of ['local', 'path', 'collector', 'arterial'] as const) {
         const st = ROAD_STYLE[cls];
@@ -105,14 +113,20 @@ export class OverlayPainter {
     this.strokePolys(L.boundary, 'rgba(40, 40, 50, 0.75)', 3);
     ctx.setLineDash([]);
     if (state.viewCorridors && params.penalties.views.weight > 0) this.paintViewCorridors();
+    if (transit) this.paintTransit(transit.corridors, transit.stops);
     ctx.restore();
     this.terrain.commitOverlay();
   }
 
-  private paintCells(mode: MapMode, r: SimResult | null, walksheds: boolean): void {
+  private paintCells(mode: MapMode, r: SimResult | null, walksheds: boolean, blank: boolean): void {
     const { nx, ny } = this.city.manifest;
     const px = this.terrain.cellPixels;
     px.fill(0);
+    const K = CELL_PX, W = nx * K;
+    const put = (row: number, col: number, a: number, b: number, rgb: readonly number[], alpha: number) => {
+      const o = ((row * K + a) * W + col * K + b) * 4;
+      px[o] = rgb[0]; px[o + 1] = rgb[1]; px[o + 2] = rgb[2]; px[o + 3] = alpha;
+    };
     const f = this.city.cells.fields;
     const n = nx * ny;
     let maxChange = 1;
@@ -171,13 +185,55 @@ export class OverlayPainter {
         alpha = Math.max(alpha, 0.35);
       }
       if (!rgb) continue;
-      const o = i * 4;
-      px[o] = rgb[0];
-      px[o + 1] = rgb[1];
-      px[o + 2] = rgb[2];
-      px[o + 3] = alpha * 255;
+      const row = (i / nx) | 0, col = i % nx, A = alpha * 255;
+      for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) put(row, col, a, b, rgb, A);
     }
+    if (r && blank && mode !== 'none') this.paintStreets(r, put);
     this.terrain.commitCells();
+  }
+
+  /** Clean slate: the new street grid along cell edges. */
+  private paintStreets(r: SimResult, put: (row: number, col: number, a: number, b: number, rgb: readonly number[], alpha: number) => void): void {
+    const { nx, ny } = this.city.manifest;
+    const K = CELL_PX;
+    const street = [246, 243, 236];
+    for (let i = 0; i < nx * ny; i++) {
+      const e = r.streets[i];
+      if (!e) continue;
+      const row = (i / nx) | 0, col = i % nx;
+      for (let t = 0; t < K; t++) {
+        if (e & 1) put(row, col, 0, t, street, 235);
+        if (e & 8) put(row, col, K - 1, t, street, 235);
+        if (e & 2) put(row, col, t, 0, street, 235);
+        if (e & 4) put(row, col, t, K - 1, street, 235);
+      }
+    }
+  }
+
+  /** Clean slate: transit corridors linking the core and town centers, with their stops. */
+  private paintTransit(corridors: number[], stops: number[]): void {
+    const { ctx } = this.terrain;
+    const k = this.terrain.pxPerMeter;
+    ctx.lineCap = 'round';
+    const segs = (color: string, width: number) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (let j = 0; j < corridors.length; j += 4) this.tracePath(corridors.slice(j, j + 4), false);
+      ctx.stroke();
+    };
+    segs('rgba(255, 255, 255, 0.85)', Math.max(4, 26 * k));
+    segs('#343042', Math.max(2, 14 * k));
+    for (let j = 0; j < stops.length; j += 2) {
+      const [x, y] = this.terrain.px(stops[j], stops[j + 1]);
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(3, 22 * k), 0, Math.PI * 2);
+      ctx.fillStyle = '#fff';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1.5, 7 * k);
+      ctx.strokeStyle = '#343042';
+      ctx.stroke();
+    }
   }
 
   private paintViewCorridors(): void {

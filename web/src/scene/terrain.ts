@@ -8,6 +8,9 @@ import type { World } from './world';
  * model layer (recolored every model run, ~130 KB), and a vector overlay that redraws
  * only when its own settings change.
  */
+/** Texels per model cell along each axis in the per-cell layer. */
+export const CELL_PX = 5;
+
 export class Terrain {
   readonly mesh: THREE.Mesh;
   readonly baseCanvas: HTMLCanvasElement;
@@ -38,10 +41,11 @@ export class Terrain {
     this.baseCanvas.height = Math.round((2048 * this.height) / this.width);
     this.baseCtx = this.baseCanvas.getContext('2d')!;
     this.baseTexture = new THREE.CanvasTexture(this.baseCanvas);
-    // Layer 2: one texel per model cell, recolored on every model result.
+    // Layer 2: CELL_PX x CELL_PX texels per model cell (room for a clean-slate street
+    // grid and transit lines), recolored on every model result.
     const { nx, ny } = city.manifest;
-    this.cellPixels = new Uint8Array(nx * ny * 4);
-    this.cellTexture = new THREE.DataTexture(this.cellPixels, nx, ny, THREE.RGBAFormat);
+    this.cellPixels = new Uint8Array(nx * CELL_PX * ny * CELL_PX * 4);
+    this.cellTexture = new THREE.DataTexture(this.cellPixels, nx * CELL_PX, ny * CELL_PX, THREE.RGBAFormat);
     this.cellTexture.magFilter = THREE.NearestFilter;
     this.cellTexture.minFilter = THREE.NearestFilter;
     // Layer 3: crisp vector overlay (flood, buffers, water, streets), transparent.

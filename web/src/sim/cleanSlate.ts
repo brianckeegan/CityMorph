@@ -1,0 +1,517 @@
+/**
+ * Clean slate: lay out a new city on the same land, ignoring every built feature
+ * (buildings, streets, land use, parks, shops, bus stops). Only the landform and its
+ * hazards are kept, under the Step 2 settings. The plan follows the traditional
+ * urbanism the Sprawl Repair Manual repairs toward:
+ *
+ *  - Preserve water, floodplains, creek and lake setbacks, steep slopes, prominences,
+ *    and land above the Blue Line (natural sector O-1).
+ *  - Found a civic core on the best central ground and lay neighborhoods on a half-mile
+ *    lattice around it, so quarter-mile (5-minute) pedestrian sheds just touch. Every
+ *    third lattice point in each direction becomes a town center.
+ *  - Give every neighborhood a civic green at its center.
+ *  - Link the core and town centers with transit corridors, with stops every ~600 m.
+ *  - Step intensity down the transect from each center (T6 at the core to T3 at edges).
+ *  - Grow compactly outward from the core, best land first, until today's population
+ *    plus the growth target is housed; unbuilt land stays greenbelt (O-2).
+ *  - Lay a connected street grid: 100 m blocks in T4-T6, 200 x 100 m blocks in T3.
+ */
+
+import {
+  type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
+  Domain, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
+} from '../types';
+import {
+  ACRE, FLOOR_H, HOUSING, RINGS, UNREACHABLE, ZONE_STANDARDS, chooseCenters, classifyDomains, greenDistance,
+  metrics, penalties,
+} from './model';
+import { Heap } from './network';
+import { terrainScore } from './siting';
+
+/** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
+export const LATTICE = 800;
+/** Walking detour over straight-line distance on a connected grid. */
+const DETOUR = 1.15;
+const REACH = 2400;
+const STOP_SPACING = 600;
+/** Street right-of-way as a share of each hectare, by zone (grid of 100 m or 200 m blocks). */
+const STREET_SHARE: Record<number, number> = { [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 };
+/**
+ * Planned gross FAR per transect zone for new neighborhoods: typical, not maximum,
+ * intensity. About 6, 18, 40 and 70 homes per gross acre in T3-T6, so a complete
+ * neighborhood averages roughly 10-15 homes per acre.
+ */
+const PLANNED_FAR: Record<number, number> = { [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 };
+/** Residential share of floor area by zone: complete, mixed-use centers (jobs near homes). */
+const RES_SHARE: Record<number, number> = { [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 };
+/** Civic green at each neighborhood center (m2). */
+const CIVIC_GREEN = 3000;
+
+const RESERVE_PENALTY = 0.6;
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+export function runCleanSlate(d: CellData, p: Params): SimResult {
+  const t0 = performance.now();
+  const f = d.fields;
+  const n = d.n;
+  const { nx, ny, cellSize } = d.manifest;
+  const cellArea = cellSize * cellSize;
+
+  // ---- 1-2. Land: what nature reserves, what can be built --------------------------
+  const penalty = new Float32Array(n);
+  const viewStories = new Float32Array(n);
+  penalties(d, p, penalty, viewStories);
+  const domain = new Uint8Array(n);
+  const land = new Float32Array(n); // buildable share of each cell
+  const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
+  for (let i = 0; i < n; i++) {
+    if (f.city[i] < 0.5) continue;
+    const wet = clamp01(f.water[i]);
+    // A new city has no reason to build on marginal land: the floodway and anything more
+    // than 60% penalized becomes greenway or natural land.
+    if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || f.flood_fw[i] > 0.1) domain[i] = Domain.Preserve;
+    else {
+      domain[i] = Domain.Vacant;
+      land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]);
+    }
+    passable[i] = wet < 0.5 && f.slope[i] < 22 ? 1 : 0;
+  }
+
+  // ---- 3. Civic core and the neighborhood lattice -----------------------------------
+  const terrain = terrainScore(d, p, true);
+  let sx = 0, sy = 0, sw = 0;
+  for (let i = 0; i < n; i++)
+    if (land[i] > 0) {
+      sx += ((i % nx) + 0.5) * land[i];
+      sy += (Math.floor(i / nx) + 0.5) * land[i];
+      sw += land[i];
+    }
+  const gx = sw ? sx / sw : nx / 2, gy = sw ? sy / sw : ny / 2; // center of buildable land (cells)
+  let core = -1, best = -1;
+  for (let i = 0; i < n; i++) {
+    if (terrain[i] <= 0.05) continue;
+    const dist = Math.hypot((i % nx) + 0.5 - gx, Math.floor(i / nx) + 0.5 - gy) * cellSize;
+    const s = terrain[i] * (1 - clamp01(dist / 6000)) ** 2;
+    if (s > best) { best = s; core = i; }
+  }
+  const sites: { cell: number; tier: CenterTier }[] = [];
+  if (core >= 0) {
+    const cx = ((core % nx) + 0.5) * cellSize, cy = (Math.floor(core / nx) + 0.5) * cellSize;
+    const span = Math.max(nx, ny) * cellSize;
+    const jMax = Math.ceil(span / (LATTICE * 0.866)) + 1;
+    const iMax = Math.ceil(span / LATTICE) + jMax;
+    const taken = new Set<number>();
+    for (let j = -jMax; j <= jMax; j++)
+      for (let k = -iMax; k <= iMax; k++) {
+        const x = cx + k * LATTICE + j * LATTICE * 0.5;
+        const y = cy + j * LATTICE * 0.866;
+        const col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
+        if (col < 0 || row < 0 || col >= nx || row >= ny) continue;
+        const isCore = j === 0 && k === 0;
+        const cell = isCore ? core : snapToBest(terrain, nx, ny, col, row, 2);
+        if (cell < 0 || taken.has(cell)) continue;
+        if (!isCore && shedLand(land, nx, ny, cell, 4) < 0.35) continue;
+        taken.add(cell);
+        const mod3 = (v: number) => ((v % 3) + 3) % 3;
+        const tier: CenterTier = isCore ? 'core' : mod3(k) === 0 && mod3(j) === 0 ? 'town' : 'neighborhood';
+        sites.push({ cell, tier });
+      }
+    // Core first (the compactness term routes from row 0), then towns, then neighborhoods,
+    // each nearest-first.
+    const rank = { core: 0, town: 1, neighborhood: 2 };
+    const far = (c: number) => Math.hypot(((c % nx) + 0.5) * cellSize - cx, (Math.floor(c / nx) + 0.5) * cellSize - cy);
+    sites.sort((a, b) => rank[a.tier] - rank[b.tier] || far(a.cell) - far(b.cell));
+  }
+
+  // ---- walking distances on the future street grid -----------------------------------
+  const dist = new Uint16Array(sites.length * n);
+  const scratch = new Float32Array(n);
+  sites.forEach((s, slot) => gridDistances(passable, nx, ny, cellSize, s.cell, dist.subarray(slot * n, (slot + 1) * n), scratch));
+  const coreRow = sites.length ? dist.subarray(0, n) : new Uint16Array(n).fill(UNREACHABLE);
+
+  // ---- 4. Transit: corridors linking core and town centers ---------------------------
+  const hubs = sites.map((s, k) => ({ ...s, k })).filter((s) => s.tier !== 'neighborhood');
+  const corridors = transitNetwork(hubs.map((h) => xyOf(h.cell, nx, cellSize)));
+  const stops: number[] = [];
+  for (let s = 0; s < corridors.length; s += 4) {
+    const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    const m = Math.max(1, Math.round(L / STOP_SPACING));
+    for (let t = 0; t <= m; t++) stops.push(x1 + ((x2 - x1) * t) / m, y1 + ((y2 - y1) * t) / m);
+  }
+  const dStop = new Float32Array(n).fill(1e9);
+  for (let i = 0; i < n; i++) {
+    if (!f.city[i]) continue;
+    const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
+    for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * DETOUR);
+  }
+
+  // ---- 5. Transect zones by walking distance -----------------------------------------
+  const zone = new Uint8Array(n);
+  const access = new Float32Array(n);
+  const transitReach = 220 * p.profile.transit;
+  for (let i = 0; i < n; i++) {
+    if (domain[i] === Domain.Outside) continue;
+    if (domain[i] === Domain.Preserve) { zone[i] = Zone.T1; continue; }
+    let z: number = Zone.T3, a = 0;
+    sites.forEach((s, slot) => {
+      const dd = dist[slot * n + i];
+      if (dd === UNREACHABLE) return;
+      const r = RINGS[s.tier];
+      if (dd <= r.t6) z = Math.max(z, Zone.T6);
+      else if (dd <= r.t5) z = Math.max(z, Zone.T5);
+      else if (dd <= r.t4) z = Math.max(z, Zone.T4);
+      a = Math.max(a, r.weight * clamp01(1 - dd / r.reach));
+    });
+    if (dStop[i] <= transitReach) z = Math.max(z, Zone.T4);
+    if (penalty[i] > 0.6) z = Math.min(z, Zone.T3);
+    else if (penalty[i] > 0.35) z = Math.min(z, Zone.T4);
+    zone[i] = z;
+    access[i] = a;
+  }
+
+  // Public view parks and the civic green at every center.
+  const flags = new Uint8Array(n);
+  const civic = new Set(sites.map((s) => s.cell));
+  if (p.viewParks > 0) {
+    const cand: number[] = [];
+    for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && f.view_score[i] >= 0.5 && !civic.has(i)) cand.push(i);
+    cand.sort((a, b) => f.view_score[b] * (5 + f.tpi[b]) - f.view_score[a] * (5 + f.tpi[a]));
+    const parks: number[] = [];
+    for (const i of cand) {
+      if (parks.length >= p.viewParks) break;
+      const x = i % nx, y = (i / nx) | 0;
+      if (parks.some((j) => Math.abs((j % nx) - x) + Math.abs(((j / nx) | 0) - y) < 4)) continue;
+      parks.push(i);
+      flags[i] |= FLAG_VIEW_PARK;
+      zone[i] = Zone.T1;
+    }
+  }
+
+  // ---- complete neighborhoods, built outward from the core ------------------------------
+  // Each cell belongs to its nearest center (within a 10-minute walk). Neighborhoods are
+  // built whole, at the planned intensity of each transect zone, in walking order from
+  // the civic core, until everyone is housed; only the last one is partly built.
+  const greenShare = 0.06 * p.profile.green;
+  const planned = new Float32Array(n);
+  const suitability = new Float32Array(n);
+  const stories = new Uint8Array(n);
+  const owner = new Int32Array(n).fill(-1);
+  for (let i = 0; i < n; i++) {
+    const z = zone[i];
+    if (z < Zone.T3 || land[i] <= 0.02) continue;
+    let bestD = 800;
+    for (let slot = 0; slot < sites.length; slot++) {
+      const dd = dist[slot * n + i];
+      if (dd < bestD) { bestD = dd; owner[i] = slot; }
+    }
+    if (owner[i] < 0) continue;
+    const std = ZONE_STANDARDS[z];
+    let st = Math.min(std.stories, p.maxStories);
+    if (viewStories[i] < st) {
+      st = viewStories[i];
+      flags[i] |= FLAG_VIEW_CAPPED;
+      if (st === 0) continue;
+    }
+    stories[i] = st;
+    const civicLand = civic.has(i) ? CIVIC_GREEN / cellArea : 0;
+    const net = clamp01(1 - STREET_SHARE[z] - greenShare - civicLand);
+    const far = Math.min(PLANNED_FAR[z] * p.profile.intensity, st * std.coverage * net);
+    planned[i] = far * land[i] * cellArea;
+    suitability[i] = 0.5 * access[i] + 0.2 * terrain[i] + 0.15 * clamp01(1 - dStop[i] / 800) - 0.5 * penalty[i];
+  }
+  const baselinePop = sumPop(d);
+  const target = baselinePop + p.targetResidents;
+  const perResident = HOUSING.unitSize / HOUSING.householdSize;
+  const members: number[][] = sites.map(() => []);
+  for (let i = 0; i < n; i++) if (owner[i] >= 0 && planned[i] > 50) members[owner[i]].push(i);
+  const sequence = sites.map((_, slot) => slot)
+    .filter((slot) => members[slot].length)
+    .sort((a, b) => coreRow[sites[a].cell] - coreRow[sites[b].cell]);
+  const newFloor = new Float32Array(n);
+  const residents = new Float32Array(n);
+  let placed = 0;
+  for (const slot of sequence) {
+    if (placed >= target) break;
+    const cells = members[slot].sort((a, b) => suitability[b] - suitability[a]);
+    for (const i of cells) {
+      if (placed >= target) break;
+      const resShare = RES_SHARE[zone[i]];
+      const take = Math.min((planned[i] * resShare) / perResident, target - placed);
+      newFloor[i] = (take * perResident) / resShare;
+      residents[i] = take;
+      placed += take;
+    }
+  }
+
+  // Workplaces for today's jobs. Mixed-use buildings already hold some; the rest go into
+  // the spare floor area of the busiest zones first (downtown offices over shops), and
+  // only then into whole new neighborhoods further out, as employment districts.
+  const jobsTarget = sumJobs(d);
+  const nonRes = (i: number) => newFloor[i] - residents[i] * perResident;
+  let jobs = 0;
+  for (let i = 0; i < n; i++) if (newFloor[i] > 0) jobs += nonRes(i) / HOUSING.m2PerJob;
+  const addJobs = (i: number) => {
+    const add = Math.min(planned[i] - newFloor[i], (jobsTarget - jobs) * HOUSING.m2PerJob);
+    if (add <= 0) return;
+    newFloor[i] += add;
+    jobs += add / HOUSING.m2PerJob;
+  };
+  const builtNow: number[] = [];
+  for (let i = 0; i < n; i++) if (newFloor[i] > 0) builtNow.push(i);
+  builtNow.sort((a, b) => zone[b] - zone[a] || suitability[b] - suitability[a]);
+  for (const i of builtNow) {
+    if (jobs >= jobsTarget) break;
+    addJobs(i);
+  }
+  for (const slot of sequence) {
+    if (jobs >= jobsTarget) break;
+    for (const i of members[slot]) {
+      if (jobs >= jobsTarget) break;
+      if (newFloor[i] <= 0) addJobs(i);
+    }
+  }
+
+  // Unbuilt land becomes greenbelt; zone it T2 (rural reserve).
+  const built = (i: number) => newFloor[i] > 0;
+  for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && !built(i)) zone[i] = Zone.T2;
+
+  // Heights and street grid.
+  const height = new Float32Array(n);
+  const streets = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (!built(i)) continue;
+    const z = zone[i];
+    const std = ZONE_STANDARDS[z];
+    const footprint = std.coverage * cellArea * land[i] * (1 - STREET_SHARE[z]);
+    stories[i] = Math.max(1, Math.min(stories[i], Math.ceil(newFloor[i] / Math.max(footprint, 1))));
+    height[i] = stories[i] * FLOOR_H;
+    const col = i % nx, row = (i / nx) | 0;
+    let e = 1; // south edge
+    if (z >= Zone.T4 || col % 2 === 0) e |= 2; // west edge
+    if (col + 1 >= nx || !built(i + 1)) e |= 4; // close the east edge of the built area
+    if (row + 1 >= ny || !built(i + nx)) e |= 8; // and the north edge
+    streets[i] = e;
+  }
+
+  // Keep only centers whose shed actually got built.
+  const centers: ChosenCenter[] = [];
+  let townNo = 0, nbhdNo = 0;
+  sites.forEach((s, slot) => {
+    let homes = 0, area = 0;
+    for (let i = 0; i < n; i++) {
+      if (dist[slot * n + i] > 400 || f.city[i] < 0.5) continue;
+      homes += residents[i] / HOUSING.householdSize;
+      area += cellArea * land[i];
+    }
+    if (homes <= 0 && s.tier !== 'core') return;
+    const [x, y] = xyOf(s.cell, nx, cellSize);
+    const name = s.tier === 'core' ? 'Civic core' : s.tier === 'town' ? `Town center ${++townNo}` : `Neighborhood ${++nbhdNo}`;
+    centers.push({
+      id: `n${s.cell}`, index: slot, name, tier: s.tier, x, y,
+      duPerAcre: area > 0 ? homes / (area / ACRE) : 0, duPerAcreBefore: 0,
+    });
+  });
+
+  // ---- 7. Sector map --------------------------------------------------------------------
+  const sector = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    if (domain[i] === Domain.Outside) continue;
+    if (zone[i] === Zone.T1) sector[i] = Sector.O1;
+    else if (!built(i)) sector[i] = Sector.O2;
+    else {
+      const nearHub = sites.some((s, slot) => s.tier !== 'neighborhood' && dist[slot * n + i] <= RINGS[s.tier].t5);
+      sector[i] = nearHub ? Sector.G4 : zone[i] >= Zone.T4 ? Sector.G3 : Sector.G2;
+    }
+  }
+
+  // ---- metrics -------------------------------------------------------------------------
+  const proposed = cleanMetrics(d, p, {
+    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop, greenShare,
+  });
+  proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
+  // Today, measured against today's activity centers, for comparison.
+  const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [] }, penalty);
+  const todayDomain = classifyDomains(d, p);
+  const baseline = metrics({ ...d, centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
+
+  return {
+    plan: 'clean', streets, corridors, stops,
+    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
+    centers, centerDist: dist, siting: terrain, baseline, proposed,
+    placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0,
+    ms: performance.now() - t0,
+  };
+}
+
+// ----------------------------------------------------------------------------- helpers
+function xyOf(cell: number, nx: number, size: number): [number, number] {
+  return [((cell % nx) + 0.5) * size, (Math.floor(cell / nx) + 0.5) * size];
+}
+
+function sumJobs(d: CellData): number {
+  let s = 0;
+  for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.jobs0[i];
+  return s;
+}
+
+function sumPop(d: CellData): number {
+  let s = 0;
+  for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.pop0[i];
+  return s;
+}
+
+/** Best-scoring cell within r cells of (col, row), or -1. */
+function snapToBest(score: Float32Array, nx: number, ny: number, col: number, row: number, r: number): number {
+  let best = -1, bs = 0.05;
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      const c = col + dx, w = row + dy;
+      if (c < 0 || w < 0 || c >= nx || w >= ny || dx * dx + dy * dy > r * r) continue;
+      const i = w * nx + c;
+      if (score[i] > bs) { bs = score[i]; best = i; }
+    }
+  return best;
+}
+
+/** Share of a radius-r disc around `cell` that is buildable. */
+function shedLand(land: Float32Array, nx: number, ny: number, cell: number, r: number): number {
+  const col = cell % nx, row = Math.floor(cell / nx);
+  let s = 0, c = 0;
+  for (let dy = -r; dy <= r; dy++)
+    for (let dx = -r; dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r) continue;
+      c++;
+      const x = col + dx, y = row + dy;
+      if (x >= 0 && y >= 0 && x < nx && y < ny) s += land[y * nx + x];
+    }
+  return s / c;
+}
+
+/** Walking meters over passable cells (8-neighbor grid with a street-grid detour factor). */
+function gridDistances(
+  passable: Uint8Array, nx: number, ny: number, size: number, src: number, row: Uint16Array, dist: Float32Array,
+): void {
+  dist.fill(Infinity);
+  row.fill(UNREACHABLE);
+  dist[src] = 0;
+  const heap = new Heap();
+  heap.push(src, 0);
+  const steps = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
+  while (heap.size) {
+    const [u, du] = heap.pop();
+    if (du > dist[u]) continue;
+    row[u] = Math.round(du);
+    const x = u % nx, y = (u / nx) | 0;
+    for (const [dx, dy, w] of steps) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= nx || yy >= ny) continue;
+      const v = yy * nx + xx;
+      if (!passable[v]) continue;
+      const dv = du + w * size * DETOUR;
+      if (dv < dist[v] && dv <= REACH) {
+        dist[v] = dv;
+        heap.push(v, dv);
+      }
+    }
+  }
+}
+
+/**
+ * Corridors between hubs: a minimum spanning tree plus, for each hub, a link to its
+ * nearest hub not already connected when that is under 3.5 km (so lines form loops).
+ */
+function transitNetwork(pts: [number, number][]): number[] {
+  const m = pts.length;
+  if (m < 2) return [];
+  const dd = (a: number, b: number) => Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]);
+  const edges = new Set<string>();
+  const inTree = new Array(m).fill(false);
+  inTree[0] = true;
+  for (let added = 1; added < m; added++) {
+    let ba = -1, bb = -1, bd = Infinity;
+    for (let a = 0; a < m; a++) if (inTree[a]) for (let b = 0; b < m; b++) if (!inTree[b] && dd(a, b) < bd) { bd = dd(a, b); ba = a; bb = b; }
+    inTree[bb] = true;
+    edges.add(`${Math.min(ba, bb)}-${Math.max(ba, bb)}`);
+  }
+  for (let a = 0; a < m; a++) {
+    let nb = -1, nd = Infinity;
+    for (let b = 0; b < m; b++) if (b !== a && !edges.has(`${Math.min(a, b)}-${Math.max(a, b)}`) && dd(a, b) < nd) { nd = dd(a, b); nb = b; }
+    if (nb >= 0 && nd < 3500) edges.add(`${Math.min(a, nb)}-${Math.max(a, nb)}`);
+  }
+  const out: number[] = [];
+  for (const e of edges) {
+    const [a, b] = e.split('-').map(Number);
+    out.push(pts[a][0], pts[a][1], pts[b][0], pts[b][1]);
+  }
+  return out;
+}
+
+interface CleanPlan {
+  residents: Float32Array;
+  newFloor: Float32Array;
+  zone: Uint8Array;
+  land: Float32Array;
+  stories: Uint8Array;
+  height: Float32Array;
+  flags: Uint8Array;
+  civic: Set<number>;
+  dist: Uint16Array;
+  centers: ChosenCenter[];
+  dStop: Float32Array;
+  greenShare: number;
+}
+
+function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
+  const f = d.fields;
+  const n = d.n;
+  const cellArea = d.manifest.cellSize ** 2;
+  const green = new Uint8Array(n);
+  let pop = 0, homes = 0, jobs = 0, greenM2 = 0, developed = 0, impervious = 0, land = 0;
+  let inShed = 0, nearTransit = 0, flood = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
+  for (let i = 0; i < n; i++) {
+    if (f.city[i] < 0.5) continue;
+    const a = cellArea * f.city[i];
+    land += a;
+    const r = c.residents[i];
+    const isBuilt = c.newFloor[i] > 0;
+    if (!isBuilt) {
+      greenM2 += a; // natural land, greenways, greenbelt, view parks
+      green[i] = 1;
+    } else {
+      const z = c.zone[i];
+      const civicGreen = c.civic.has(i) ? CIVIC_GREEN : 0;
+      greenM2 += c.greenShare * a + civicGreen;
+      if (civicGreen) green[i] = 1;
+      developed += a;
+      const fp = c.newFloor[i] / Math.max(c.stories[i], 1);
+      impervious += Math.min(a, STREET_SHARE[z] * a + fp);
+      jobs += Math.max(0, c.newFloor[i] - r * (HOUSING.unitSize / HOUSING.householdSize)) / HOUSING.m2PerJob;
+      const near = withinShare(p.penalties.stream.buffer, f.d_stream_min[i], f.d_stream_max[i]) +
+        withinShare(p.penalties.lake.buffer, f.d_lake_min[i], f.d_lake_max[i]);
+      bufferFloor += c.newFloor[i] * clamp01(near);
+      if (f.view_cap[i] < 900 && c.height[i] > f.view_cap[i]) viewConflicts++;
+    }
+    pop += r;
+    homes += r / HOUSING.householdSize;
+    if (c.centers.some((cc) => c.dist[cc.index * n + i] <= 400)) inShed += r;
+    if (c.dStop[i] <= 400) nearTransit += r;
+    flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
+    if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
+  }
+  const gd = greenDistance(d, green);
+  let nearGreen = 0;
+  for (let i = 0; i < n; i++) if (c.residents[i] > 0 && gd[i] <= 400) nearGreen += c.residents[i];
+  return {
+    population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
+    nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, bufferFloorArea: bufferFloor,
+    viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
+    densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,
+    developedHa: developed / 10_000, jobsPerHome: homes ? jobs / homes : 0,
+  };
+}
+
+const withinShare = (buffer: number, dmin: number, dmax: number) =>
+  buffer <= dmin ? 0 : buffer >= dmax ? 1 : (buffer - dmin) / Math.max(dmax - dmin, 1);

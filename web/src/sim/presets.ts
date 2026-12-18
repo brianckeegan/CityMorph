@@ -34,6 +34,7 @@ export const PROFILES: Record<string, { label: string; blurb: string; scalars: P
 export function defaultParams(blueLine: number | null): Params {
   const prof = PROFILES.optimistic_courtyard_city;
   return {
+    plan: 'repair',
     targetResidents: 30000,
     profile: { ...prof.scalars },
     regionalCores: 1,

@@ -13,6 +13,11 @@ and watch the city reorganize in 3D, with live metrics.
 
 ## What you can do
 
+- **Pick a plan.** *Sprawl repair* (the default) retrofits today's city as mapped in
+  OpenStreetMap. *Clean slate* ignores every building, street, land use and bus stop and
+  lays out a new city on the same landform, for today's residents and jobs plus the growth
+  target (see [Clean slate](#clean-slate) below). Toggle *Today* to compare either plan
+  with the real city.
 - **Set a growth target.** "+30,000 residents" is placed on the most suitable land first
   until the target is met (or capacity runs out, which the app tells you).
 - **Protect the landscape.** Every feature has a *weight* (how strongly it repels
@@ -39,6 +44,30 @@ and watch the city reorganize in 3D, with live metrics.
   real building footprints plus illustrative new liner buildings on actual blocks.
   Hover any spot for a cell-by-cell explanation.
 
+## Clean slate
+
+The clean slate asks what the manual's principles would build if nothing were there yet.
+It keeps only the landform and its hazards, and it uses the same Step 2 sliders:
+
+- **Land.** Anything above the Blue Line or in the floodway, any cell more than 60%
+  penalized, and open water is never built. It becomes greenway and natural land.
+- **Centers.** A civic core is placed on the best flat, clear ground near the middle of the
+  buildable land. Neighborhood centers sit on a half-mile (800 m) hex lattice around it,
+  so their 5-minute walk sheds just touch, each nudged onto the best ground nearby. Every
+  third lattice point in each direction is a town center.
+- **Streets and transit.** A connected street grid: 100 m blocks in T4-T6 and 200 × 100 m
+  in T3. Transit corridors link the core and town centers, with stops about every 600 m.
+- **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance
+  to its center (T6 at the core down to T3 at the edge), gets a civic green, and is built
+  whole at the zone's planned intensity, in order outward from the core, until everyone is
+  housed. Centers are mixed use. Workplaces for today's jobs go into spare floor area in the
+  busiest zones first. Everything not built stays greenbelt.
+
+For Boulder at +30,000 residents, this houses about 144,000 people and today's
+~124,000 jobs on about 2,600 ha of developed land, against about 4,350 ha today. Every
+resident is within 400 m of green space, 61% are within a 5-minute walk of a center, and
+46 of 49 centers reach the manual's 15 homes/acre transit threshold.
+
 ## The model: seven regional steps
 
 | Step (manual ch. 3) | In CivicMorph |
@@ -51,7 +80,8 @@ and watch the city reorganize in 3D, with live metrics.
 | 6. Transfer development rights | A share of floodway residents is relocated to the centers; their land becomes greenway. |
 | 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4 and the G-5 sprawl-repair sector. |
 
-The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`). It runs in a
+The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`; the clean slate
+is `web/src/sim/cleanSlate.ts`). It runs in a
 Web Worker in about 10-100 ms, so sliders update the city as you drag.
 
 ## Architecture
@@ -109,6 +139,8 @@ is busy, the pipeline tries mirrors.
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.
+- The clean slate's walking distances follow its own idealized grid (straight-line
+  distance plus a 15% detour, around water and steep ground), not today's street network.
 
 ## Data and credits
 

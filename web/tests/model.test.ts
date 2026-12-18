@@ -223,4 +223,65 @@ describe('runSimulation', () => {
       expect(again.centers.map((c) => c.id)).not.toContain(first.id);
     });
   });
+
+  describe('clean slate', () => {
+    const clean = (over: (p: Params) => void = () => {}) =>
+      runSimulation(d, params((p) => { p.plan = 'clean'; p.targetResidents = 5000; over(p); }));
+    const basePop = (() => { let s = 0; for (let i = 0; i < d.n; i++) s += d.fields.pop0[i]; return s; })();
+
+    it('houses today\'s population plus the growth target', () => {
+      const r = clean();
+      expect(r.plan).toBe('clean');
+      expect(r.shortfall).toBe(0);
+      expect(r.proposed.population).toBeCloseTo(basePop + 5000, 0);
+    });
+
+    it('ignores every built feature: same plan with or without today\'s buildings', () => {
+      const bare: CellData = { ...d, fields: { ...d.fields } };
+      for (const k of ['bldg_cov', 'floor_res', 'floor_nonres', 'pop0', 'jobs0', 'bldg_h', 'lu_com', 'parking', 'open', 'park', 'road', 'int_density', 'poi'] as const)
+        bare.fields[k] = new Float32Array(d.n);
+      const a = clean((p) => (p.targetResidents = 30000));
+      const b = runSimulation(bare, params((p) => { p.plan = 'clean'; p.targetResidents = 30000 + basePop; }));
+      expect(Array.from(b.zone)).toEqual(Array.from(a.zone));
+    });
+
+    it('builds nothing in the floodway, on the hill, or above the Blue Line', () => {
+      const r = clean((p) => (p.targetResidents = 40000));
+      for (let i = 0; i < d.n; i++) {
+        if (d.fields.flood_fw[i] > 0 || d.fields.elev[i] > 1700) expect(r.newFloor[i]).toBe(0);
+      }
+    });
+
+    it('lays neighborhoods on a half-mile lattice around a civic core', () => {
+      const r = clean((p) => (p.targetResidents = 40000));
+      expect(r.centers[0].tier).toBe('core');
+      for (let a = 0; a < r.centers.length; a++)
+        for (let b = 0; b < a; b++)
+          expect(Math.hypot(r.centers[a].x - r.centers[b].x, r.centers[a].y - r.centers[b].y)).toBeGreaterThan(500);
+    });
+
+    it('is compact: most residents live within a 5-minute walk of a center, near transit and green', () => {
+      const r = clean((p) => (p.targetResidents = 20000));
+      expect(r.proposed.walkShedShare).toBeGreaterThan(0.5);
+      expect(r.proposed.nearGreenShare).toBeGreaterThan(0.9);
+      expect(r.proposed.developedHa).toBeLessThan(r.baseline.developedHa);
+    });
+
+    it('makes room for today\'s jobs as well as its residents', () => {
+      const r = clean();
+      let jobs0 = 0;
+      for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) jobs0 += d.fields.jobs0[i];
+      expect(jobs0).toBeGreaterThan(0);
+      expect(r.proposed.jobs).toBeGreaterThanOrEqual(jobs0 * 0.999);
+      expect(r.proposed.population).toBeCloseTo(basePop + 5000, 0);
+    });
+
+    it('lays a street grid on every built cell and no sprawl-repair sector', () => {
+      const r = clean();
+      for (let i = 0; i < d.n; i++) {
+        if (r.newFloor[i] > 0) expect(r.streets[i] & 1).toBe(1);
+        expect(r.sector[i]).not.toBe(7);
+      }
+    });
+  });
 });

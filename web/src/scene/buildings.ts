@@ -145,12 +145,18 @@ export class Massings {
     world.scene.add(this.mesh);
   }
 
+  /**
+   * Repair mode lines today's blocks and keeps existing structures. A clean slate has
+   * no blocks or buildings yet, so its blocks are cut from the new street grid.
+   */
   update(r: SimResult): void {
     const { nx, ny, cellSize } = this.city.manifest;
+    const clean = r.plan === 'clean';
+    const blocks = clean ? gridBlocks(r, nx, cellSize) : this.blocks;
     let k = 0;
     const cap = this.mesh.instanceMatrix.count;
-    for (let bi = 0; bi < this.blocks.length && k < cap; bi++) {
-      const ring = this.blocks[bi];
+    for (let bi = 0; bi < blocks.length && k < cap; bi++) {
+      const ring = blocks[bi];
       const m = ring.length / 2 - 1; // closed ring
       if (m < 3) continue;
       let cx = 0, cy = 0, area2 = 0;
@@ -182,7 +188,7 @@ export class Massings {
           const px = ax + ux * t + nxv * off, py = ay + uy * t + nyv * off;
           if (!pointInRing(px, py, ring)) continue;
           const half = Math.max(width, depth) / 2;
-          if (this.existing.overlaps(px - half * 0.6, py - half * 0.6, px + half * 0.6, py + half * 0.6)) continue;
+          if (!clean && this.existing.overlaps(px - half * 0.6, py - half * 0.6, px + half * 0.6, py + half * 0.6)) continue;
           const variation = ((bi * 31 + v * 7 + s * 13) % 3) - 1; // -1..1 stories, deterministic
           const h = Math.max(2, stories + (z >= 4 ? variation : 0)) * 3.3;
           const g = this.terrain.groundY(px, py);
@@ -228,4 +234,20 @@ function pointInRing(x: number, y: number, ring: number[]): boolean {
     if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
   return inside;
+}
+
+/** Clean slate: one block per built cell, set back from the streets that bound it. */
+function gridBlocks(r: SimResult, nx: number, cellSize: number): number[][] {
+  const out: number[][] = [];
+  const street = 9, party = 2; // half a street right-of-way; a small gap where cells abut
+  for (let i = 0; i < r.newFloor.length; i++) {
+    if (r.newFloor[i] <= 0) continue;
+    const e = r.streets[i];
+    const x0 = (i % nx) * cellSize + (e & 2 ? street : party);
+    const x1 = (i % nx + 1) * cellSize - (e & 4 ? street : party);
+    const y0 = ((i / nx) | 0) * cellSize + (e & 1 ? street : party);
+    const y1 = (((i / nx) | 0) + 1) * cellSize - (e & 8 ? street : party);
+    out.push([x0, y0, x1, y0, x1, y1, x0, y1, x0, y0]);
+  }
+  return out;
 }

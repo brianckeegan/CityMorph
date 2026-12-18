@@ -19,7 +19,7 @@ function gradient(stops: [number, number, number][], lo: string, hi: string): HT
   ];
 }
 
-export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean): void {
+export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'New floor area',
@@ -48,8 +48,16 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean): 
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(60,125,200,0.5)' }), '100-year floodplain'));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(120,170,220,0.35)' }), '500-year floodplain'));
   }
-  const note = document.body.classList.contains('block-scale')
-    ? 'Block view: gray = existing buildings, color = illustrative new massing.'
+  if (clean && mode !== 'none') {
+    body.push(el('div', { class: 'lg-sep' }));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:#f6f3ec;border:1px solid #ccc' }), 'New street grid'));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#343042' }), 'Transit corridor & stops'));
+  }
+  const blockScale = document.body.classList.contains('block-scale');
+  const note = blockScale
+    ? clean
+      ? 'Block view: illustrative massing on the new grid; nothing of today\u2019s city is kept.'
+      : 'Block view: gray = existing buildings, color = illustrative new massing.'
     : 'Regional view: prism heights drawn 3\u00d7 true scale.';
   host.replaceChildren(el('div', { class: 'lg-title' }, title[mode]), ...body, el('div', { class: 'lg-note' }, note));
 }

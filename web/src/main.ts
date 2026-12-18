@@ -94,16 +94,29 @@ class App {
     this.updateLabels(r);
   }
 
+  /** A clean-slate plan shown as proposed: nothing of today's built city is drawn. */
+  private get blank(): boolean {
+    return this.result?.plan === 'clean' && this.epoch === 'proposed';
+  }
+
   private repaint(): void {
     this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'siting', 'none'].includes(this.overlay.mode)
       ? { ...this.overlay, mode: 'none', walksheds: false }
-      : this.overlay, this.result, this.params);
+      : this.overlay, this.result, this.params, this.blank);
     this.renderLegend();
+    this.syncBuildings();
+    this.epochButtons[1].textContent = this.result?.plan === 'clean' ? 'Clean slate' : 'Repaired';
+  }
+
+  private syncBuildings(): void {
+    if (this.existing) this.existing.visible = this.blockScale && !this.blank;
+    if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';
+    this.world.invalidate(true);
   }
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legend, mode, this.overlay.flood);
+    renderLegend(this.legend, mode, this.overlay.flood, this.blank);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
@@ -130,7 +143,6 @@ class App {
     for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
     this.repaint();
     if (this.result) this.prisms.update(this.result, e, this.overlay.mode);
-    if (this.massings) this.massings.visible = this.blockScale && e === 'proposed';
     this.centerLabels.visible = e === 'proposed';
   }
 
@@ -182,7 +194,7 @@ class App {
       if (this.blockScale) this.massings?.update(this.result);
     }
     this.existing?.build();
-    if (this.existing) this.existing.visible = this.blockScale;
+    this.syncBuildings();
   }
 
   // ----------------------------------------------------------------- block scale
@@ -203,8 +215,7 @@ class App {
     if (!this.existing || !this.massings) return;
     this.blockScale = want;
     this.prisms.mesh.visible = !want;
-    this.existing.visible = want;
-    this.massings.visible = want && this.epoch === 'proposed';
+    this.syncBuildings();
     if (want && this.result) this.massings.update(this.result);
     document.body.classList.toggle('block-scale', want);
     this.renderLegend();
@@ -217,12 +228,19 @@ class App {
       this.centerLabels.remove(o);
       (o as CSS2DObject).element.remove();
     }
+    const clean = r.plan === 'clean';
     for (const c of r.centers) {
-      const tier = c.tier === 'core' ? 'Regional core' : c.tier === 'town' ? 'Town center' : 'Neighborhood center';
-      const div = el('div', { class: `center-label tier-${c.tier}` },
-        el('span', { class: 'cl-dot' }), el('span', { class: 'cl-name' }, c.name), el('span', { class: 'cl-tier' }, tier));
-      div.title = `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to drop.`;
-      div.addEventListener('click', () => this.controls.excludeCenter(c.id));
+      const tier = c.tier === 'core' ? (clean ? 'Civic core' : 'Regional core') : c.tier === 'town' ? 'Town center' : 'Neighborhood center';
+      // A clean slate has dozens of lattice neighborhoods: mark them with a dot only.
+      const quiet = clean && c.tier === 'neighborhood';
+      const div = el('div', { class: `center-label tier-${c.tier}${quiet ? ' quiet' : ''}` },
+        el('span', { class: 'cl-dot' }),
+        quiet ? null : el('span', { class: 'cl-name' }, c.name),
+        quiet || clean ? null : el('span', { class: 'cl-tier' }, tier));
+      div.title = clean
+        ? `${c.name}: ${tier}. ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile.`
+        : `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to drop.`;
+      if (!clean) div.addEventListener('click', () => this.controls.excludeCenter(c.id));
       const obj = new CSS2DObject(div);
       obj.position.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y) + 40));
       this.centerLabels.add(obj);

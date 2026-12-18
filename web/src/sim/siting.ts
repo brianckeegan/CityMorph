@@ -68,7 +68,7 @@ function windowMean(a: Float32Array, nx: number, ny: number, r: number): Float32
  * Terrain siting score in [0, 1] per cell (0 = ineligible). Pure landform: no land use,
  * no existing activity. Each factor is 1 when comfortably clear of the feature.
  */
-export function terrainScore(d: CellData, p: Params): Float32Array {
+export function terrainScore(d: CellData, p: Params, cleanSlate = false): Float32Array {
   const f = d.fields;
   const { nx, ny } = d.manifest;
   const pen = p.penalties;
@@ -83,9 +83,14 @@ export function terrainScore(d: CellData, p: Params): Float32Array {
   const promT = pen.hilltop.buffer; // meters
   const out = new Float32Array(d.n);
   for (let i = 0; i < d.n; i++) {
-    if (f.city[i] < 0.9 || f.open[i] + f.water[i] > 0.3) continue;
-    if (d.walk && d.walk.cellNode[i] < 0) continue;
-    if (f.snap && f.snap[i] > 200) continue;
+    if (f.city[i] < 0.9 || f.water[i] > 0.3) continue;
+    // On today's map a center must sit on public land reachable by the street network;
+    // on a clean slate there are no parks or streets yet, only the land.
+    if (!cleanSlate) {
+      if (f.open[i] > 0.3) continue;
+      if (d.walk && d.walk.cellNode[i] < 0) continue;
+      if (f.snap && f.snap[i] > 200) continue;
+    }
     if (f.flood_fw[i] + f.flood_100[i] > 0.05) continue;
     if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) continue;
     const creek = smooth(0, creekR, f.d_stream_min[i]);
