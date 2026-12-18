@@ -29,9 +29,10 @@ export class Inspector {
     if (f.tpi[i] > 6) rows.push(['Prominence', `${f.tpi[i].toFixed(0)} m above surroundings`]);
     if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${Math.max(0, f.view_cap[i]).toFixed(0)} m tall`]);
     rows.push(['Penalty', fmt.pct(r.penalty[i])]);
+    if (r.siting[i] > 0) rows.push(['Siting score', fmt.pct(r.siting[i])]);
     let best = UNREACHABLE, bestName = '';
     for (const c of r.centers) {
-      const d = this.city.cells.centerDist[c.index * this.city.cells.n + i];
+      const d = r.centerDist[c.index * this.city.cells.n + i];
       if (d < best) { best = d; bestName = c.name; }
     }
     if (best < UNREACHABLE) rows.push(['Nearest center', `${bestName}, ${fmt.int(best)} m walk`]);

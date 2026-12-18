@@ -18,6 +18,7 @@ self.onmessage = (e: MessageEvent<Msg>) => {
     result.zone.buffer, result.sector.buffer, result.domain.buffer, result.penalty.buffer,
     result.suitability.buffer, result.newFloor.buffer, result.totalFloor.buffer, result.height.buffer,
     result.stories.buffer, result.residents.buffer, result.flags.buffer,
+    result.centerDist.buffer, result.siting.buffer,
   ];
   (self as unknown as Worker).postMessage({ id: msg.id, result }, transfer);
 };

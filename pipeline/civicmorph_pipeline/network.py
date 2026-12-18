@@ -167,6 +167,67 @@ def blocks(roads: gpd.GeoDataFrame, boundary: gpd.GeoDataFrame) -> gpd.GeoDataFr
     return enc.reset_index(drop=True)
 
 
+def walk_graph_csr(G: nx.MultiDiGraph, origin: tuple[float, float]) -> dict[str, np.ndarray]:
+    """Compact undirected walking network for in-browser shortest paths.
+
+    Returns node coordinates (local meters, float32), CSR ``offsets`` (uint32), neighbor
+    ``targets`` (uint32) and edge ``lengths`` (float32, meters). Parallel edges keep the
+    shortest length.
+    """
+    Gu = ox.convert.to_undirected(G)
+    nodes = list(Gu.nodes)
+    index = {nid: k for k, nid in enumerate(nodes)}
+    xy = np.array([[Gu.nodes[v]["x"] - origin[0], Gu.nodes[v]["y"] - origin[1]] for v in nodes], np.float32)
+    best: dict[tuple[int, int], float] = {}
+    for u, v, data in Gu.edges(data=True):
+        a, b = index[u], index[v]
+        if a == b:
+            continue
+        key = (min(a, b), max(a, b))
+        length = float(data.get("length", 0.0))
+        if key not in best or length < best[key]:
+            best[key] = length
+    pairs = np.array(list(best.keys()), dtype=np.int64).reshape(-1, 2)
+    lens = np.array(list(best.values()), dtype=np.float32)
+    src = np.concatenate([pairs[:, 0], pairs[:, 1]])
+    dst = np.concatenate([pairs[:, 1], pairs[:, 0]])
+    ln = np.concatenate([lens, lens])
+    order = np.argsort(src, kind="stable")
+    src, dst, ln = src[order], dst[order], ln[order]
+    offsets = np.zeros(len(nodes) + 1, np.uint32)
+    np.add.at(offsets, src + 1, 1)
+    offsets = np.cumsum(offsets).astype(np.uint32)
+    return {"xy": xy.ravel(), "offsets": offsets, "targets": dst.astype(np.uint32), "lengths": ln}
+
+
+def snap_cells(xy_nodes: np.ndarray, X: np.ndarray, Y: np.ndarray, idx: np.ndarray,
+               origin: tuple[float, float], max_dist: float = 250.0) -> tuple[np.ndarray, np.ndarray]:
+    """Nearest walk-network node (or -1) and snap distance for each grid cell."""
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(xy_nodes.reshape(-1, 2))
+    node = np.full(len(X), -1, np.int32)
+    dist = np.full(len(X), 9999.0, np.float32)
+    d, k = tree.query(np.c_[X[idx] - origin[0], Y[idx] - origin[1]])
+    ok = d <= max_dist
+    node[idx[ok]] = k[ok]
+    dist[idx[ok]] = d[ok]
+    return node, dist
+
+
+def nearest_street(G_drive: nx.MultiDiGraph, pts: gpd.GeoSeries) -> tuple[list[str], np.ndarray]:
+    """Name of the nearest named street to each point: (names, index per point; -1 = none)."""
+    e = ox.graph_to_gdfs(ox.convert.to_undirected(G_drive), nodes=False).reset_index(drop=True)
+    e["nm"] = e["name"].apply(lambda v: v[0] if isinstance(v, list) else v)
+    e = e[e["nm"].notna()][["nm", "geometry"]]
+    joined = gpd.sjoin_nearest(gpd.GeoDataFrame(geometry=pts.reset_index(drop=True)), e, how="left")
+    joined = joined[~joined.index.duplicated()]
+    names = sorted({_short(s) for s in joined["nm"].dropna()})
+    lookup = {s: k for k, s in enumerate(names)}
+    ids = np.array([lookup[_short(s)] if isinstance(s, str) else -1 for s in joined["nm"]], np.int32)
+    return names, ids
+
+
 def cell_points(grid, idx: np.ndarray, crs) -> gpd.GeoSeries:
     X, Y = grid.cell_centers()
     return gpd.GeoSeries([Point(x, y) for x, y in zip(X[idx], Y[idx])], crs=crs)

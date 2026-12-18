@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import { defaultParams } from '../src/sim/presets';
-import type { CellData, FieldName, Manifest, Params } from '../src/types';
+import { SPACING } from '../src/sim/siting';
+import type { CellData, FieldName, Manifest, Params, WalkGraph } from '../src/types';
 
 /** A 30 x 30 synthetic town: one commercial center, a creek + floodway down column 5,
  *  a hill in the north-west corner, sprawl everywhere else. */
@@ -11,7 +12,7 @@ function town(): CellData {
     'city', 'elev', 'slope', 'slope_p90', 'tpi', 'd_stream_min', 'd_stream_max', 'd_lake_min', 'd_lake_max', 'ditch',
     'water', 'flood_fw', 'flood_100', 'flood_500', 'd_flood_min', 'd_flood_max', 'open', 'park', 'parking', 'campus',
     'lu_res', 'lu_com', 'lu_ind', 'farm', 'bldg_cov', 'floor_res', 'floor_nonres', 'pop0', 'jobs0', 'bldg_h',
-    'int_density', 'deadend', 'road', 'd_bus', 'poi', 'view_score', 'view_cap',
+    'int_density', 'deadend', 'road', 'd_bus', 'poi', 'view_score', 'view_cap', 'snap', 'street',
   ];
   const fields = Object.fromEntries(names.map((k) => [k, new Float32Array(n)])) as Record<FieldName, Float32Array>;
   for (let r = 0; r < ny; r++)
@@ -48,6 +49,8 @@ function town(): CellData {
       f.d_bus[i] = Math.abs(r - 15) * cell;
       f.view_cap[i] = c === 20 ? 7 : 999;
       f.view_score[i] = c < 6 && r > 23 ? 0.9 : 0.1;
+      f.poi[i] = Math.abs(c - 15) <= 1 && Math.abs(r - 15) <= 1 ? 8 : 0;
+      f.street[i] = -1;
     }
   const manifest: Manifest = {
     name: 'Testville', place: 'Testville', slug: 'test', crs: 'EPSG:32613', extent: [0, 0, nx * cell, ny * cell],
@@ -65,7 +68,25 @@ function town(): CellData {
       centerDist[k * n + i] = Math.min(65535, Math.abs(x - c.x) + Math.abs(y - c.y));
     }
   });
-  return { manifest, n, fields, centerDist };
+  // Walking network: one node per cell center, 4-neighbor streets 100 m long.
+  const offsets = new Uint32Array(n + 1);
+  const targets: number[] = [], lengths: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % nx, r = Math.floor(i / nx);
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const cc = c + dc, rr = r + dr;
+      if (cc < 0 || rr < 0 || cc >= nx || rr >= ny) continue;
+      targets.push(rr * nx + cc);
+      lengths.push(cell);
+    }
+    offsets[i + 1] = targets.length;
+  }
+  const walk: WalkGraph = {
+    xy: new Float32Array(n * 2), offsets, targets: Uint32Array.from(targets), lengths: Float32Array.from(lengths),
+    cellNode: Int32Array.from({ length: n }, (_, i) => i),
+  };
+  manifest.walkGraph = { nodes: n, arcs: targets.length };
+  return { manifest, n, fields, centerDist, walk };
 }
 
 function params(over: (p: Params) => void = () => {}): Params {
@@ -147,7 +168,59 @@ describe('runSimulation', () => {
   });
 
   it('dropping a center removes it from the plan', () => {
-    const r = runSimulation(d, params((p) => (p.excludedCenters = [0])));
+    const r = runSimulation(d, params((p) => (p.excludedCenters = ['a0'])));
     expect(r.centers.map((c) => c.name)).not.toContain('Main St');
+  });
+
+  describe('terrain siting', () => {
+    const terrain = (over: (p: Params) => void = () => {}) =>
+      runSimulation(d, params((p) => { p.centerSiting = 'terrain'; p.neighborhoodCenters = 4; over(p); }));
+    const col = (x: number) => Math.floor(x / 100);
+    const row = (y: number) => Math.floor(y / 100);
+
+    it('sites centers clear of the creek, floodplain and hill', () => {
+      const r = terrain();
+      expect(r.centers.length).toBe(6);
+      for (const c of r.centers) {
+        expect(Math.abs(col(c.x) - 5)).toBeGreaterThanOrEqual(3); // creek + floodplain at columns 4-6
+        expect(col(c.x) < 9 && row(c.y) > 20).toBe(false); // not on or beside the hill
+      }
+    });
+
+    it('keeps tier spacing between centers', () => {
+      const r = terrain();
+      for (let a = 0; a < r.centers.length; a++)
+        for (let b = 0; b < a; b++) {
+          const dist = Math.hypot(r.centers[a].x - r.centers[b].x, r.centers[a].y - r.centers[b].y);
+          expect(dist).toBeGreaterThanOrEqual(SPACING[r.centers[a].tier]);
+        }
+    });
+
+    it('routes walking distances from each new site on the network', () => {
+      const r = terrain();
+      const c = r.centers[0];
+      const i = row(c.y) * 30 + col(c.x);
+      expect(r.centerDist[c.index * d.n + i]).toBe(0);
+      expect(r.centerDist[c.index * d.n + i + 1]).toBe(100);
+      expect(r.siting[i]).toBeGreaterThan(0);
+    });
+
+    it('wider creek setbacks push sites farther from the creek', () => {
+      const nearest = (buffer: number) => Math.min(...terrain((p) => (p.penalties.stream.buffer = buffer)).centers
+        .map((c) => Math.abs(col(c.x) - 5)));
+      expect(nearest(150)).toBeGreaterThanOrEqual(nearest(10));
+    });
+
+    it('blend mode pulls the top center toward existing activity', () => {
+      const r = runSimulation(d, params((p) => (p.centerSiting = 'blend')));
+      const top = r.centers[0];
+      expect(Math.hypot(top.x - 1550, top.y - 1550)).toBeLessThan(400);
+    });
+
+    it('a dropped site is not chosen again', () => {
+      const first = terrain().centers[0];
+      const again = terrain((p) => (p.excludedCenters = [first.id]));
+      expect(again.centers.map((c) => c.id)).not.toContain(first.id);
+    });
   });
 });

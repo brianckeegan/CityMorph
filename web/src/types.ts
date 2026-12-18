@@ -28,6 +28,8 @@ export interface Manifest {
     baselineNote: string;
   };
   baseline: { population: number; jobs: number; buildings: number };
+  walkGraph?: { nodes: number; arcs: number };
+  streetNames?: string[];
   sources: string[];
   built: string;
 }
@@ -39,7 +41,18 @@ export type FieldName =
   | 'flood_fw' | 'flood_100' | 'flood_500' | 'd_flood_min' | 'd_flood_max'
   | 'open' | 'park' | 'parking' | 'campus' | 'lu_res' | 'lu_com' | 'lu_ind' | 'farm'
   | 'bldg_cov' | 'floor_res' | 'floor_nonres' | 'pop0' | 'jobs0' | 'bldg_h'
-  | 'int_density' | 'deadend' | 'road' | 'd_bus' | 'poi' | 'view_score' | 'view_cap';
+  | 'int_density' | 'deadend' | 'road' | 'd_bus' | 'poi' | 'view_score' | 'view_cap'
+  | 'snap' | 'street';
+
+/** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
+export interface WalkGraph {
+  xy: Float32Array;
+  offsets: Uint32Array;
+  targets: Uint32Array;
+  lengths: Float32Array;
+  /** Nearest network node per grid cell, or -1 when none within 250 m. */
+  cellNode: Int32Array;
+}
 
 export interface CellData {
   manifest: Manifest;
@@ -47,7 +60,11 @@ export interface CellData {
   fields: Record<FieldName, Float32Array>;
   /** Walking meters from candidate center c to cell i at [c * n + i]; 65535 = unreachable. */
   centerDist: Uint16Array;
+  /** Optional walking network for routing from arbitrary sites. */
+  walk?: WalkGraph;
 }
+
+export type CenterSiting = 'activity' | 'terrain' | 'blend';
 
 export interface PenaltySetting {
   /** 0 = ignore, 1 = prohibit development on exposed land. */
@@ -63,8 +80,10 @@ export interface Params {
   regionalCores: number;
   townCenters: number;
   neighborhoodCenters: number;
-  /** Indices of candidate centers the user has switched off. */
-  excludedCenters: number[];
+  /** How Step 3 sites centers: today's commerce, landform alone, or a blend. */
+  centerSiting: CenterSiting;
+  /** Ids of centers the user has dropped (see ChosenCenter.id). */
+  excludedCenters: string[];
   maxStories: number;
   penalties: {
     flood: PenaltySetting; // buffer = offset (m) from 100-yr floodplain
@@ -113,6 +132,9 @@ export const enum Sector {
 export type CenterTier = 'core' | 'town' | 'neighborhood';
 
 export interface ChosenCenter {
+  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain. */
+  id: string;
+  /** Row of this center in SimResult.centerDist. */
   index: number;
   name: string;
   tier: CenterTier;
@@ -156,6 +178,10 @@ export interface SimResult {
   residents: Float32Array;
   flags: Uint8Array; // bit 1 = view park, bit 2 = flood retreat, bit 4 = view-capped
   centers: ChosenCenter[];
+  /** Walking meters from each chosen center (row = ChosenCenter.index) to every cell. */
+  centerDist: Uint16Array;
+  /** Siting score per cell (terrain or blend modes; zeros for activity mode). */
+  siting: Float32Array;
   baseline: Metrics;
   proposed: Metrics;
   placedResidents: number;

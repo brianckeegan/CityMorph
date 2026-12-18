@@ -95,14 +95,14 @@ class App {
   }
 
   private repaint(): void {
-    this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'none'].includes(this.overlay.mode)
+    this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'siting', 'none'].includes(this.overlay.mode)
       ? { ...this.overlay, mode: 'none', walksheds: false }
       : this.overlay, this.result, this.params);
     this.renderLegend();
   }
 
   private renderLegend(): void {
-    const mode = this.epoch === 'today' && !['domains', 'penalty'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
+    const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
     renderLegend(this.legend, mode, this.overlay.flood);
   }
 
@@ -120,7 +120,7 @@ class App {
   private setMode(mode: MapMode): void {
     this.overlay.mode = mode;
     this.modeSelect.value = mode;
-    if (mode !== 'domains' && mode !== 'penalty') this.setEpoch('proposed');
+    if (!['domains', 'penalty', 'siting'].includes(mode)) this.setEpoch('proposed');
     this.repaint();
     if (this.result) this.prisms.update(this.result, this.epoch, mode);
   }
@@ -150,6 +150,7 @@ class App {
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
       ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
+      ['siting', 'Center siting score'],
       ['none', 'Terrain only'],
     ];
     for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));
@@ -221,7 +222,7 @@ class App {
       const div = el('div', { class: `center-label tier-${c.tier}` },
         el('span', { class: 'cl-dot' }), el('span', { class: 'cl-name' }, c.name), el('span', { class: 'cl-tier' }, tier));
       div.title = `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to drop.`;
-      div.addEventListener('click', () => this.controls.excludeCenter(c.index));
+      div.addEventListener('click', () => this.controls.excludeCenter(c.id));
       const obj = new CSS2DObject(div);
       obj.position.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y) + 40));
       this.centerLabels.add(obj);

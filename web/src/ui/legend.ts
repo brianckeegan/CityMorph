@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, SITING_RAMP, ZONE_COLORS,
   ZONE_LABELS,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
@@ -23,6 +23,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean): 
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'New floor area',
+    siting: 'Center siting score',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -31,6 +32,10 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean): 
     case 'domains': body.push(...swatches(DOMAIN_COLORS, DOMAIN_LABELS)); break;
     case 'penalty': body.push(...gradient(PENALTY_RAMP, 'open to build', 'protected')); break;
     case 'suitability': body.push(...gradient(SUIT_RAMP, 'low', 'best sites')); break;
+    case 'siting':
+      body.push(...gradient(SITING_RAMP, 'rough or exposed', 'flat & clear'));
+      body.push(el('div', { class: 'lg-note' }, 'Shown when centers are sited by terrain or blend (Step 3).'));
+      break;
     case 'change':
       body.push(...gradient(CHANGE_RAMP, 'a little', 'a lot'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(70,140,70)' }), 'New view park'));

@@ -1,5 +1,5 @@
 import { PROFILES, applyProfile } from '../sim/presets';
-import type { Manifest, Params, SimResult } from '../types';
+import type { CenterSiting, Manifest, Params, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
 
 type Section = { body: HTMLElement; summary: HTMLElement };
@@ -16,10 +16,11 @@ export class ControlPanel {
   private summaries: Record<string, HTMLElement> = {};
   private profileSelect!: HTMLSelectElement;
   private profileBlurb!: HTMLElement;
+  private paintSiting?: () => void;
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
-    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability') => void,
+    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting') => void,
   ) {
     this.root = el('aside', { class: 'panel controls' });
     this.build();
@@ -116,7 +117,39 @@ export class ControlPanel {
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
-      'Activity clusters found in OpenStreetMap become regional urban cores, town centers, and neighborhood centers. Each gets a walkable shed.', 'zones');
+      'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones');
+    if (this.manifest.walkGraph) {
+      const modes: [CenterSiting, string, string][] = [
+        ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
+        ['terrain', 'Terrain only', 'Ignore today\u2019s land use. Site centers on flat, even ground clear of creeks, lakes, floodplains, and knolls, using the Step 2 setbacks and thresholds. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m.'],
+        ['blend', 'Blend', 'Terrain score, weighted toward places that already have some shops and services.'],
+      ];
+      const hint = el('div', { class: 'hint' });
+      const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Site centers by' });
+      const buttons = modes.map(([value, label, text]) => {
+        const b = el('button', { type: 'button', role: 'radio' }, label);
+        b.addEventListener('click', () => {
+          this.params.centerSiting = value;
+          this.params.excludedCenters = [];
+          paint();
+          this.change();
+          if (value !== 'activity') this.onFocusMode('siting');
+        });
+        return { b, value, text };
+      });
+      const paint = () => {
+        for (const x of buttons) {
+          const on = x.value === this.params.centerSiting;
+          x.b.classList.toggle('on', on);
+          x.b.setAttribute('aria-checked', String(on));
+          if (on) hint.textContent = x.text;
+        }
+      };
+      this.paintSiting = paint;
+      paint();
+      seg.append(...buttons.map((x) => x.b));
+      s3.body.append(el('div', { class: 'field-label' }, 'Site centers by'), seg, hint);
+    }
     const count = (key: 'regionalCores' | 'townCenters' | 'neighborhoodCenters', label: string, max: number, hint: string) => {
       const s = slider({ label, min: 0, max, step: 1, value: p[key], format: (v) => String(v), hint,
         onInput: (v) => { p[key] = v; this.change(); } });
@@ -191,6 +224,7 @@ export class ControlPanel {
     set('terrain', p.profile.terrainSensitivity);
     set('retreat', p.floodRetreat);
     this.toggles.blue?.set(p.blueLine.enabled);
+    this.paintSiting?.();
   }
 
   /** Reflect the latest model result in step summaries and the center list. */
@@ -223,7 +257,7 @@ export class ControlPanel {
         el('span', { class: 'ctier' }, c.tier === 'core' ? 'core' : c.tier === 'town' ? 'town' : 'nbhd'),
         el('span', { class: 'cdens', title: 'Homes per acre within a quarter-mile walk' },
           `${c.duPerAcreBefore.toFixed(0)}\u2192${c.duPerAcre.toFixed(0)} du/ac`));
-      li.addEventListener('click', () => this.excludeCenter(c.index));
+      li.addEventListener('click', () => this.excludeCenter(c.id));
       return li;
     }));
     if (this.params.excludedCenters.length) {
@@ -233,8 +267,8 @@ export class ControlPanel {
     }
   }
 
-  excludeCenter(index: number): void {
-    if (!this.params.excludedCenters.includes(index)) this.params.excludedCenters.push(index);
+  excludeCenter(id: string): void {
+    if (!this.params.excludedCenters.includes(id)) this.params.excludedCenters.push(id);
     this.change();
   }
 }

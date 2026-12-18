@@ -93,6 +93,10 @@ export const PENALTY_RAMP: [number, number, number][] = [
 export const SUIT_RAMP: [number, number, number][] = [
   [247, 252, 245], [161, 217, 155], [65, 171, 93], [0, 90, 50],
 ];
+/** Single-hue violet ramp for the center-siting score (distinct from the green suitability ramp). */
+export const SITING_RAMP: [number, number, number][] = [
+  [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
+];
 export const CHANGE_RAMP: [number, number, number][] = [
   [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
 ];

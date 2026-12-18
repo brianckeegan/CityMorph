@@ -2,12 +2,12 @@ import type { CityBundle } from '../data/load';
 import type { Params, SimResult } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
 import {
-  CHANGE_RAMP, DOMAIN_COLORS, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
+  CHANGE_RAMP, DOMAIN_COLORS, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, ramp,
 } from './palette';
 import type { Terrain } from './terrain';
 
-export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change';
+export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting';
 
 export interface OverlayState {
   mode: MapMode;
@@ -121,7 +121,7 @@ export class OverlayPainter {
     if (r && walksheds)
       for (const c of r.centers) {
         const tier = c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1;
-        for (let i = 0; i < n; i++) if (this.city.cells.centerDist[c.index * n + i] <= 400) shed[i] = Math.max(shed[i], tier);
+        for (let i = 0; i < n; i++) if (r.centerDist[c.index * n + i] <= 400) shed[i] = Math.max(shed[i], tier);
       }
     const shedRgb: Record<number, [number, number, number]> = { 1: [222, 125, 54], 2: [192, 57, 47], 3: [122, 35, 72] };
     for (let i = 0; i < n; i++) {
@@ -149,6 +149,12 @@ export class OverlayPainter {
           break;
         case 'suitability':
           rgb = ramp(r.suitability[i] / 0.8, SUIT_RAMP);
+          break;
+        case 'siting':
+          if (r.siting[i] > 0) {
+            rgb = ramp(r.siting[i], SITING_RAMP);
+            alpha = 0.3 + 0.45 * r.siting[i];
+          }
           break;
         case 'change':
           if (r.newFloor[i] > 0) {

@@ -1,4 +1,4 @@
-import type { CellData, FieldName, Manifest } from '../types';
+import type { CellData, FieldName, Manifest, WalkGraph } from '../types';
 
 export interface Layers {
   boundary: number[][][];
@@ -58,12 +58,13 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   onProgress('Reading manifest');
   const manifest = await json<Manifest>(`${base}manifest.json`);
   onProgress('Loading terrain, grid and network costs');
-  const [cellsBuf, distBuf, hmBuf, layers, basemap] = await Promise.all([
+  const [cellsBuf, distBuf, hmBuf, layers, basemap, walkBuf] = await Promise.all([
     bin(`${base}cells.bin`),
     bin(`${base}center_dist.bin`),
     bin(`${base}heightmap.bin`),
     json<Layers>(`${base}layers.json`),
     image(`${base}basemap.jpg`),
+    manifest.walkGraph ? bin(`${base}walkgraph.bin`) : Promise.resolve(null),
   ]);
   const n = manifest.nx * manifest.ny;
   const fields = {} as Record<FieldName, Float32Array>;
@@ -76,11 +77,28 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   return {
     base,
     manifest,
-    cells: { manifest, n, fields, centerDist: new Uint16Array(distBuf) },
+    cells: { manifest, n, fields, centerDist: new Uint16Array(distBuf), walk: walkBuf ? parseWalk(walkBuf, manifest, n) : undefined },
     heights,
     layers,
     basemap,
     buildings: json<Buildings>(`${base}buildings.json`),
     blocks: json<number[][]>(`${base}blocks.json`),
+  };
+}
+
+function parseWalk(buf: ArrayBuffer, m: Manifest, n: number): WalkGraph {
+  const { nodes, arcs } = m.walkGraph!;
+  let o = 0;
+  const take = <T>(make: (b: ArrayBuffer, off: number, len: number) => T, len: number, bytes: number): T => {
+    const v = make(buf, o, len);
+    o += len * bytes;
+    return v;
+  };
+  return {
+    xy: take((b, off, len) => new Float32Array(b, off, len), nodes * 2, 4),
+    offsets: take((b, off, len) => new Uint32Array(b, off, len), nodes + 1, 4),
+    targets: take((b, off, len) => new Uint32Array(b, off, len), arcs, 4),
+    lengths: take((b, off, len) => new Float32Array(b, off, len), arcs, 4),
+    cellNode: take((b, off, len) => new Int32Array(b, off, len), n, 4),
   };
 }

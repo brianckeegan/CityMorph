@@ -231,6 +231,16 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     np.add.at(poi, pr[pok] * g.nx + pc[pok], 1)
     fields["poi"] = poi
 
+    # Walking network for in-browser routing from arbitrary sites (terrain-sited centers).
+    wg = network.walk_graph_csr(G_walk, (xmin, ymin))
+    Xc, Yc = g.cell_centers()
+    cell_node, snap = network.snap_cells(wg["xy"], Xc, Yc, active, (xmin, ymin))
+    fields["snap"] = snap
+    street_names, street_ids = network.nearest_street(G_drive, cell_pts)
+    sid = np.full(n, -1, np.float32)
+    sid[active] = street_ids
+    fields["street"] = sid
+
     # ---- views -----------------------------------------------------------------------------
     blue_line = blue_line_m
     face_z = backdrop_m if backdrop_m else float(np.percentile(dem, 90))
@@ -264,6 +274,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         for k in names:
             fh.write(np.ascontiguousarray(fields[k], dtype="<f4").tobytes())
     center_dist.astype("<u2").tofile(out / "center_dist.bin")
+    with open(out / "walkgraph.bin", "wb") as fh:
+        for arr, dt in ((wg["xy"], "<f4"), (wg["offsets"], "<u4"), (wg["targets"], "<u4"),
+                        (wg["lengths"], "<f4"), (cell_node, "<i4")):
+            fh.write(np.ascontiguousarray(arr, dtype=dt).tobytes())
 
     # ---- terrain products -----------------------------------------------------------------
     hm_res = 30.0
@@ -336,6 +350,8 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
         "extent": list(area.extent), "cellSize": cell, "nx": g.nx, "ny": g.ny,
         "fields": names,
+        "walkGraph": {"nodes": int(len(wg["offsets"]) - 1), "arcs": int(len(wg["targets"]))},
+        "streetNames": street_names,
         "heightmap": {"w": int(hm.shape[1]), "h": int(hm.shape[0]), "res": hm_res, "min": hmin,
                       "scale": 0.1},
         "centers": [{"name": nm, "x": round(p.x - xmin, 1), "y": round(p.y - ymin, 1),

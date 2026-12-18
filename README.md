@@ -22,9 +22,12 @@ and watch the city reorganize in 3D, with live metrics.
   hilltops & prominences (height above the surrounding 800 m) · Flatirons view
   corridors (height caps under sightlines from public parks) · Boulder's Blue Line ·
   public view parks on the best vantage points.
-- **Choose centers.** Activity clusters found in OpenStreetMap become regional urban
-  cores, town centers and neighborhood centers, each with a real walking shed computed
-  on the street network. Click a center to drop it.
+- **Choose centers.** Regional urban cores, town centers and neighborhood centers each
+  get a real walking shed on the street network. Site them three ways:
+  *existing activity* (clusters of shops, offices and services in OpenStreetMap),
+  *terrain only* (flat, even ground well clear of creeks, lakes, floodplains and knolls,
+  using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
+  centers 800 m), or a *blend* of the two. Click a center to drop it.
 - **Compare profiles.** The four original CivicMorph profiles (courtyard city, transit
   corridors, bike supergrid, green weave) are slider presets.
 - **Read the results.** Population, homes, jobs, green space (total, per resident, within
@@ -42,7 +45,7 @@ and watch the city reorganize in 3D, with live metrics.
 |---|---|
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
 | 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, the Blue Line; view corridors cap height. |
-| 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. |
+| 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
 | 6. Transfer development rights | A share of floodway residents is relocated to the centers; their land becomes greenway. |
@@ -58,6 +61,8 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
   OSMnx        boundary, buildings, land use, water, POIs, bus stops, walk & drive graphs
   city2graph   network_cost_matrix: walking meters from every candidate center to
                every cell, and from every cell to the nearest bus stop
+  walk graph   the pedestrian network itself (~1.3 MB, CSR) so the browser can route
+               from any terrain-sited center with Dijkstra in the worker
   momepy       street-enclosed blocks for block-scale massing
   USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
                Flatirons view sightlines and per-cell view quality

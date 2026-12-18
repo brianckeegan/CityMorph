@@ -196,3 +196,5 @@ body.block-scale .center-label { opacity: 0.85; }
   .legend, .toolbar { display: none; }
 }
 .lg-note { margin-top: 6px; color: var(--ink-3); font-size: 11px; }
+.segmented.wide { display: flex; width: 100%; }
+.segmented.wide button { flex: 1; padding: 5px 6px; font-size: 12px; }

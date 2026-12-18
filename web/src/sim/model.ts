@@ -17,6 +17,8 @@ import {
   type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
   Domain, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
+import { cellDistancesFrom } from './network';
+import { pickSites, sitingScore } from './siting';
 
 export const UNREACHABLE = 65535;
 
@@ -103,25 +105,65 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
 }
 
 // --------------------------------------------------------------------------- step 3
-export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): ChosenCenter[] {
-  const { centers, cellSize, nx } = d.manifest;
-  const excluded = new Set(p.excludedCenters);
-  const ranked = centers
-    .map((c, index) => {
-      const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
-      const pen = penalty[row * nx + col] ?? 0;
-      return { c, index, score: c.activity * (1 - 0.8 * pen) };
-    })
-    .filter((r) => !excluded.has(r.index))
-    .sort((a, b) => b.score - a.score);
+const REACH_LIMIT = 2400; // m; matches the pipeline's city2graph threshold
+
+export interface CenterPlan {
+  centers: ChosenCenter[];
+  dist: Uint16Array;
+  siting: Float32Array;
+}
+
+export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): CenterPlan {
+  const { centers, cellSize, nx, streetNames } = d.manifest;
+  const n = d.n;
   const tiers: CenterTier[] = [
     ...Array<CenterTier>(p.regionalCores).fill('core'),
     ...Array<CenterTier>(p.townCenters).fill('town'),
     ...Array<CenterTier>(p.neighborhoodCenters).fill('neighborhood'),
   ];
-  return ranked.slice(0, tiers.length).map((r, k) => ({
-    index: r.index, name: r.c.name, tier: tiers[k], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
-  }));
+  const excluded = new Set(p.excludedCenters);
+  const mode = d.walk ? p.centerSiting : 'activity';
+
+  if (mode === 'activity') {
+    const ranked = centers
+      .map((c, k) => {
+        const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
+        const pen = penalty[row * nx + col] ?? 0;
+        return { c, k, score: c.activity * (1 - 0.8 * pen) };
+      })
+      .filter((r) => !excluded.has(`a${r.k}`))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, tiers.length);
+    const dist = new Uint16Array(ranked.length * n);
+    ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), slot * n));
+    return {
+      centers: ranked.map((r, slot) => ({
+        id: `a${r.k}`, index: slot, name: r.c.name, tier: tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
+      })),
+      dist,
+      siting: new Float32Array(n),
+    };
+  }
+
+  const siting = sitingScore(d, p, mode);
+  const excludedCells = new Set([...excluded].filter((id) => id.startsWith('c')).map((id) => Number(id.slice(1))));
+  const sites = pickSites(d, siting, tiers, excludedCells);
+  const dist = new Uint16Array(sites.length * n);
+  const scratch = new Float32Array(d.walk!.offsets.length - 1);
+  const chosen: ChosenCenter[] = [];
+  for (const s of sites) {
+    const slot = chosen.length;
+    cellDistancesFrom(d.walk!, s.cell, d.fields.snap, REACH_LIMIT, dist.subarray(slot * n, (slot + 1) * n), scratch);
+    const sid = d.fields.street ? d.fields.street[s.cell] : -1;
+    const street = streetNames && sid >= 0 ? streetNames[sid] : null;
+    chosen.push({
+      id: `c${s.cell}`, index: slot, tier: s.tier,
+      name: street ? `${street} site` : `Site ${slot + 1}`,
+      x: ((s.cell % nx) + 0.5) * cellSize, y: (Math.floor(s.cell / nx) + 0.5) * cellSize,
+      duPerAcre: 0, duPerAcreBefore: 0,
+    });
+  }
+  return { centers: chosen, dist, siting };
 }
 
 // --------------------------------------------------------------------------- step 5a
@@ -179,7 +221,10 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const viewStories = new Float32Array(n);
   penalties(d, p, penalty, viewStories);
 
-  const centers = chooseCenters(d, p, penalty);
+  const plan = chooseCenters(d, p, penalty);
+  const centers = plan.centers;
+  // From here on, center rows index the per-run distance table.
+  d = { ...d, centerDist: plan.dist };
   const zone = new Uint8Array(n);
   const access = new Float32Array(n);
   assignZones(d, p, domain, penalty, centers, zone, access);
@@ -296,6 +341,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   return {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
+    centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
     retreatedResidents: retreated, ms: performance.now() - t0,
   };

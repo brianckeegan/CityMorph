@@ -39,6 +39,7 @@ export function defaultParams(blueLine: number | null): Params {
     regionalCores: 1,
     townCenters: 3,
     neighborhoodCenters: 8,
+    centerSiting: 'activity',
     excludedCenters: [],
     maxStories: 5,
     penalties: {
