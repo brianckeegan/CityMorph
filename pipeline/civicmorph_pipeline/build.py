@@ -1,0 +1,373 @@
+"""Assemble the per-city data bundle consumed by the CivicMorph web app.
+
+Output layout (``<out>/<slug>/``)::
+
+    manifest.json     extent, grid, layer index, centers, assumptions, provenance
+    cells.bin         float32 fields, one array per field, nx*ny each, row 0 = south
+    center_dist.bin   uint16 [n_centers, nx*ny] walking meters (65535 = beyond reach)
+    heightmap.bin     uint16 decimeters above manifest.heightmap.min, row 0 = south
+    basemap.jpg       hillshaded terrain, north-up
+    layers.json       roads, water, flood, open space, bus stops, view corridors (local m)
+    buildings.json    existing footprints (local m) with heights and use
+    blocks.json       street-enclosed blocks (local m)
+
+Local coordinates are meters east/north of the extent's south-west corner.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+import geopandas as gpd
+import numpy as np
+import pandas as pd
+from PIL import Image
+from scipy.ndimage import zoom
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
+
+from . import fetch, network, raster, views
+
+# --- assumptions surfaced in the app -----------------------------------------------------
+RESIDENTIAL = {"house", "detached", "residential", "apartments", "semidetached_house", "terrace",
+               "dormitory", "bungalow", "duplex", "cabin", "townhouse", "static_caravan"}
+NON_FLOOR = {"garage", "garages", "shed", "roof", "carport", "hut", "greenhouse", "ruins",
+             "construction", "parking", "transformer_tower", "storage_tank", "silo", "kiosk",
+             "bridge", "toilets", "service"}
+DEFAULT_LEVELS = {"house": 1.6, "detached": 1.6, "residential": 2.0, "apartments": 3.0,
+                  "dormitory": 4.0, "terrace": 2.0, "townhouse": 2.0, "commercial": 2.0,
+                  "retail": 1.2, "office": 3.0, "industrial": 1.3, "warehouse": 1.2,
+                  "university": 3.0, "school": 2.0, "hospital": 4.0, "church": 1.5}
+# Gross floor area per resident; detached footprints in OSM include garages.
+M2_PER_RESIDENT = {"detached": 110.0, "attached": 48.0, "dormitory": 28.0}
+# Gross floor area per job by building type (office-dense to warehouse-sparse).
+M2_PER_JOB_BY_TYPE = {"office": 28.0, "commercial": 45.0, "retail": 55.0, "industrial": 110.0,
+                      "warehouse": 140.0, "university": 70.0, "school": 90.0, "hospital": 60.0,
+                      "hotel": 110.0, "church": 250.0, "public": 80.0}
+M2_PER_JOB = 70.0  # default for untyped non-residential buildings
+NONRES_LANDUSE = ["commercial", "retail", "industrial", "education", "institutional", "railway"]
+FLOOR_HEIGHT = 3.3
+ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_house", "duplex"}
+
+
+def _levels(b: pd.DataFrame) -> np.ndarray:
+    lv = pd.to_numeric(b.get("building:levels"), errors="coerce")
+    h = pd.to_numeric(b.get("height", pd.Series(index=b.index, dtype="string")).str.extract(r"([\d.]+)")[0],
+                      errors="coerce")
+    lv = lv.fillna(h / FLOOR_HEIGHT)
+    default = b["building"].map(DEFAULT_LEVELS).astype(float)
+    return lv.fillna(default).fillna(1.5).clip(1, 30).to_numpy()
+
+
+def classify_buildings(bld: gpd.GeoDataFrame, landuse: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    b = bld[~bld["building"].isin(NON_FLOOR)].copy()
+    b["footprint"] = b.area
+    b = b[b["footprint"] > 12]
+    b["levels"] = _levels(b)
+    pts = b.geometry.representative_point()
+    lu_col = landuse["landuse"] if "landuse" in landuse else pd.Series(index=landuse.index, dtype="string")
+    am_col = landuse["amenity"] if "amenity" in landuse else pd.Series(index=landuse.index, dtype="string")
+    res_lu = landuse[lu_col.eq("residential").fillna(False)]
+    work_lu = landuse[lu_col.isin(NONRES_LANDUSE).fillna(False) |
+                      am_col.isin(["university", "college", "school", "hospital"]).fillna(False)]
+    in_res = pts.within(res_lu.geometry.union_all()) if len(res_lu) else pd.Series(False, index=b.index)
+    in_work = pts.within(work_lu.geometry.union_all()) if len(work_lu) else pd.Series(False, index=b.index)
+    # Untyped buildings: house-sized ones outside employment land are homes.
+    untyped = b["building"] == "yes"
+    houselike = (b["footprint"] < 350) & ~in_work
+    kind = np.where(b["building"].isin(RESIDENTIAL), "res", "nonres")
+    kind = np.where(untyped & (in_res | houselike), "res", kind)
+    b["kind"] = kind
+    b["floor"] = b["footprint"] * b["levels"]
+    attached = b["building"].isin(ATTACHED) | (b["levels"] >= 3)
+    per = np.where(b["building"] == "dormitory", M2_PER_RESIDENT["dormitory"],
+                   np.where(attached, M2_PER_RESIDENT["attached"], M2_PER_RESIDENT["detached"]))
+    b["residents"] = np.where(b["kind"] == "res", b["floor"] / per, 0.0)
+    per_job = b["building"].map(M2_PER_JOB_BY_TYPE).fillna(M2_PER_JOB)
+    b["jobs"] = np.where(b["kind"] == "nonres", b["floor"] / per_job, 0.0)
+    return b.reset_index(drop=True)
+
+
+def _sel(gdf: gpd.GeoDataFrame, col: str, values) -> gpd.GeoDataFrame:
+    if col not in gdf:
+        return gdf.iloc[0:0]
+    s = gdf[col]
+    return gdf[s.isin(values).fillna(False)] if values is not True else gdf[s.notna()]
+
+
+def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 100.0,
+          margins=(6000, 1500, 1500, 1500), blue_line_m: float | None = None,
+          backdrop_m: float | None = None) -> Path:
+    t0 = time.time()
+    cache = cache_root / slug
+    cache.mkdir(parents=True, exist_ok=True)
+    out = out_dir / slug
+    out.mkdir(parents=True, exist_ok=True)
+
+    fetch.configure_osmnx(cache)
+    area = fetch.study_area(place, cell, margins)
+    xmin, ymin, xmax, ymax = area.extent
+    print(f"[build] {place}: {area.crs}, extent {(xmax - xmin) / 1000:.1f} x {(ymax - ymin) / 1000:.1f} km")
+
+    dem, _ = fetch.fetch_dem(area, cache, 10.0)
+    flood = fetch.fetch_flood(area, cache)
+    osm = fetch.fetch_osm(area, cache)
+    G_walk = fetch.fetch_graph(area, cache, "walk")
+    G_drive = fetch.fetch_graph(area, cache, "drive")
+
+    g = raster.FineGrid(area.extent, 10.0, cell)
+    n = g.nx * g.ny
+    fields: dict[str, np.ndarray] = {}
+
+    # ---- city footprint -----------------------------------------------------------------
+    fields["city"] = g.agg(g.mask(area.boundary))
+
+    # ---- terrain -------------------------------------------------------------------------
+    slope = raster.slope_degrees(dem, g.res)
+    tpi = raster.topographic_position(dem, g.res, 400.0)
+    fields["elev"] = g.agg(dem)
+    fields["slope"] = g.agg(slope)
+    fields["slope_p90"] = g.agg(slope, "q", 90)
+    fields["tpi"] = g.agg(tpi)
+
+    # ---- hydrology & hazards ------------------------------------------------------------
+    ww = osm["waterways"]
+    big = _sel(ww, "waterway", ["river", "stream"])
+    ditch = _sel(ww, "waterway", ["canal", "ditch", "drain"])
+    stream_mask = g.mask(big, all_touched=True)
+    lu = osm["landuse"]
+    wp = osm["water_polys"]
+    is_wet = wp["natural"].eq("wetland").fillna(False) if "natural" in wp else pd.Series(False, index=wp.index)
+    water_polys = pd.concat([wp[~is_wet], _sel(lu, "landuse", ["reservoir", "basin"])])
+    lake_mask = g.mask(water_polys)
+    wet_mask = g.mask(wp[is_wet])
+    for name, m in (("stream", stream_mask), ("lake", lake_mask | wet_mask)):
+        d = g.distance(m)
+        fields[f"d_{name}_min"] = g.agg(d, "min")
+        fields[f"d_{name}_max"] = g.agg(d, "max")
+    fields["ditch"] = g.agg(g.mask(ditch, all_touched=True))
+    fields["water"] = g.agg(lake_mask)
+
+    fl = np.zeros((g.h, g.w), np.float32)
+    if len(flood):  # overlapping polygons: paint the most hazardous class last
+        for c in (1, 2, 3):
+            fl[g.mask(flood[flood["flood_class"] == c])] = c
+    fields["flood_fw"] = g.agg(fl == 3)
+    fields["flood_100"] = g.agg(fl == 2)
+    fields["flood_500"] = g.agg(fl == 1)
+    d100 = g.distance(fl >= 2)
+    fields["d_flood_min"] = g.agg(d100, "min")
+    fields["d_flood_max"] = g.agg(d100, "max")
+
+    # ---- land use ------------------------------------------------------------------------
+    open_space = pd.concat([
+        _sel(lu, "boundary", ["protected_area", "national_park"]),
+        _sel(lu, "leisure", ["park", "nature_reserve", "golf_course", "common", "garden"]),
+        _sel(lu, "landuse", ["recreation_ground", "meadow", "forest", "cemetery", "grass"]),
+    ])
+    parks = pd.concat([_sel(lu, "leisure", ["park", "common", "garden", "playground"]),
+                       _sel(lu, "landuse", ["recreation_ground"])])
+    fields["open"] = g.agg(g.mask(open_space) & ~lake_mask)
+    fields["park"] = g.agg(g.mask(parks))
+    fields["parking"] = g.agg(g.mask(_sel(lu, "amenity", ["parking"])))
+    fields["campus"] = g.agg(g.mask(pd.concat([_sel(lu, "amenity", ["university", "college", "hospital"]),
+                                               _sel(lu, "landuse", ["education", "institutional"])])))
+    fields["lu_res"] = g.agg(g.mask(_sel(lu, "landuse", ["residential"])))
+    fields["lu_com"] = g.agg(g.mask(_sel(lu, "landuse", ["commercial", "retail"])))
+    fields["lu_ind"] = g.agg(g.mask(_sel(lu, "landuse", ["industrial", "railway"])))
+    fields["farm"] = g.agg(g.mask(_sel(lu, "landuse", ["farmland"])))
+
+    # ---- buildings ------------------------------------------------------------------------
+    bld = classify_buildings(osm["buildings"], lu)
+    fields["bldg_cov"] = g.agg(g.mask(bld))
+    pts = bld.geometry.representative_point()
+    col = ((pts.x - xmin) // cell).astype(int).to_numpy()
+    row = ((pts.y - ymin) // cell).astype(int).to_numpy()
+    ok = (col >= 0) & (col < g.nx) & (row >= 0) & (row < g.ny)
+    idx = row[ok] * g.nx + col[ok]
+    for name, vals in (("floor_res", bld["floor"].where(bld["kind"] == "res", 0)),
+                       ("floor_nonres", bld["floor"].where(bld["kind"] == "nonres", 0)),
+                       ("pop0", bld["residents"]), ("jobs0", bld["jobs"]),
+                       ("bldg_h_sum", bld["levels"] * FLOOR_HEIGHT * bld["footprint"]),
+                       ("bldg_fp", bld["footprint"])):
+        a = np.zeros(n, np.float32)
+        np.add.at(a, idx, vals.to_numpy()[ok].astype(np.float32))
+        fields[name] = a
+    fields["bldg_h"] = np.where(fields["bldg_fp"] > 0, fields["bldg_h_sum"] / np.maximum(fields["bldg_fp"], 1), 0)
+    del fields["bldg_h_sum"], fields["bldg_fp"]
+
+    # ---- street network (OSMnx + city2graph) ---------------------------------------------
+    roads = network.road_layers(G_drive, G_walk)
+    fields["int_density"], fields["deadend"] = network.connectivity(G_drive, g)
+    road_area = roads[roads["cls"] != "path"].copy()
+    width = road_area["cls"].map({"arterial": 22, "collector": 15, "local": 11}).astype(float)
+    road_area["geometry"] = road_area.geometry.buffer(width / 2, cap_style=2)
+    fields["road"] = g.agg(g.mask(road_area))
+
+    edges = network.walk_edges(G_walk)
+    active = np.nonzero(fields["city"] > 0.05)[0]
+    cell_pts = network.cell_points(g, active, area.crs)
+    centers = network.detect_centers(osm["pois"], g, area.boundary)
+    print(f"[build] {len(centers)} candidate centers; routing to {len(active)} cells via city2graph")
+    t = time.time()
+    dist_active = network.cost_matrix(edges, centers.geometry, cell_pts, threshold=2400.0)
+    center_dist = np.full((len(centers), n), network.UNREACHABLE, np.uint16)
+    center_dist[:, active] = dist_active
+    stops = osm["bus_stops"]
+    d_bus = np.full(n, network.UNREACHABLE, np.float32)
+    if len(stops):
+        m = network.cost_matrix(edges, cell_pts, stops.geometry, threshold=1600.0, k=1)
+        d_bus[active] = m.min(axis=1)
+    fields["d_bus"] = d_bus
+    print(f"[build] network costs in {time.time() - t:.0f}s")
+
+    # POI intensity for each cell (reused for center ranking and commercial potential).
+    pp = osm["pois"].geometry.representative_point()
+    pc = ((pp.x - xmin) // cell).astype(int).to_numpy()
+    pr = ((pp.y - ymin) // cell).astype(int).to_numpy()
+    pok = (pc >= 0) & (pc < g.nx) & (pr >= 0) & (pr < g.ny)
+    poi = np.zeros(n, np.float32)
+    np.add.at(poi, pr[pok] * g.nx + pc[pok], 1)
+    fields["poi"] = poi
+
+    # ---- views -----------------------------------------------------------------------------
+    blue_line = blue_line_m
+    face_z = backdrop_m if backdrop_m else float(np.percentile(dem, 90))
+    targets = views.backdrop_targets(dem, g, area.boundary, face_z, step=300.0)
+    pk = parks.copy()
+    pk["a"] = pk.area
+    pk = pk[(pk["a"] > 15_000) & pk.geometry.representative_point().within(area.boundary.geometry.union_all())]
+    vp_parks = np.c_[pk.geometry.representative_point().x, pk.geometry.representative_point().y]
+    X, Y = g.cell_centers()
+    score = np.zeros(n, np.float32)
+    score[active] = views.view_scores(dem, g, X[active], Y[active], targets)
+    fields["view_score"] = score
+    # Designated viewpoints: public parks with real mountain views, max 40, spread out.
+    vp_score = views.view_scores(dem, g, vp_parks[:, 0], vp_parks[:, 1], targets) if len(vp_parks) else np.array([])
+    order = np.argsort(-vp_score)
+    chosen: list[int] = []
+    for i in order:
+        if vp_score[i] < 0.35 or len(chosen) >= 40:
+            break
+        if all(np.hypot(*(vp_parks[i] - vp_parks[j])) > 600 for j in chosen):
+            chosen.append(i)
+    viewpoints = vp_parks[chosen] if chosen else np.zeros((0, 2))
+    caps, open_pairs = views.corridor_caps(dem, g, viewpoints, targets)
+    fields["view_cap"] = np.minimum(caps, 999).astype(np.float32)
+    print(f"[build] {len(targets)} backdrop targets at {face_z:.0f} m, {len(viewpoints)} viewpoints, "
+          f"{len(open_pairs)} protected sightlines")
+
+    # ---- write cells.bin -----------------------------------------------------------------
+    names = list(fields)
+    with open(out / "cells.bin", "wb") as fh:
+        for k in names:
+            fh.write(np.ascontiguousarray(fields[k], dtype="<f4").tobytes())
+    center_dist.astype("<u2").tofile(out / "center_dist.bin")
+
+    # ---- terrain products -----------------------------------------------------------------
+    hm_res = 30.0
+    f = g.res / hm_res
+    hm = np.flipud(zoom(dem, f, order=1)).astype(np.float32)
+    hmin = float(np.floor(hm.min()))
+    np.round((hm - hmin) * 10).clip(0, 65535).astype("<u2").tofile(out / "heightmap.bin")
+    _basemap(dem, g, out / "basemap.jpg")
+
+    # ---- vector layers -----------------------------------------------------------------------
+    def local_line(geom):
+        lines = geom.geoms if isinstance(geom, MultiLineString) else [geom]
+        return [np.round(np.asarray(ln.coords)[:, :2] - [xmin, ymin], 1).ravel().tolist() for ln in lines]
+
+    def local_poly(geom, tol=3.0):
+        geom = geom.simplify(tol)
+        polys = geom.geoms if isinstance(geom, MultiPolygon) else [geom] if isinstance(geom, Polygon) else []
+        return [[np.round(np.asarray(p.exterior.coords)[:, :2] - [xmin, ymin], 1).ravel().tolist()]
+                + [np.round(np.asarray(r.coords)[:, :2] - [xmin, ymin], 1).ravel().tolist() for r in p.interiors]
+                for p in polys if p.area > 50]
+
+    ext_poly = area.extent_gdf.geometry.iloc[0]
+    clip = lambda gdf: gdf.clip(ext_poly) if len(gdf) else gdf  # noqa: E731
+    layers = {
+        "boundary": sum((local_poly(gm, 5) for gm in area.boundary.geometry), []),
+        "roads": {c: sum((local_line(gm) for gm in clip(roads[roads["cls"] == c]).geometry
+                          if isinstance(gm, (LineString, MultiLineString))), [])
+                  for c in ("arterial", "collector", "local", "path")},
+        "streams": sum((local_line(gm) for gm in clip(big).geometry
+                        if isinstance(gm, (LineString, MultiLineString))), []),
+        "ditches": sum((local_line(gm) for gm in clip(ditch).geometry
+                        if isinstance(gm, (LineString, MultiLineString))), []),
+        "lakes": sum((local_poly(gm) for gm in clip(water_polys).geometry), []),
+        "flood": {str(c): sum((local_poly(gm, 4) for gm in
+                               clip(flood[flood["flood_class"] == c].dissolve()).geometry), [])
+                  for c in (1, 2, 3)} if len(flood) else {},
+        "open": sum((local_poly(gm, 4) for gm in clip(open_space.dissolve()).geometry), []),
+        "busStops": np.round(np.c_[stops.geometry.x - xmin, stops.geometry.y - ymin], 1).ravel().tolist()
+        if len(stops) else [],
+        "viewpoints": np.round(viewpoints - [xmin, ymin], 1).tolist(),
+        "viewTargets": np.round(targets - [xmin, ymin, 0], 1).tolist(),
+        "sightlines": open_pairs,
+    }
+    (out / "layers.json").write_text(json.dumps(layers, separators=(",", ":")))
+
+    bl = bld.copy()
+    bl["geometry"] = bl.geometry.simplify(0.75)
+    kinds = {"res": 0, "nonres": 1}
+    coords, starts, heights, kind = [], [], [], []
+    for geom, lv, k in zip(bl.geometry, bl["levels"], bl["kind"], strict=True):
+        p = max(geom.geoms, key=lambda q: q.area) if isinstance(geom, MultiPolygon) else geom
+        if not isinstance(p, Polygon):
+            continue
+        ring = np.round(np.asarray(p.exterior.coords)[:-1, :2] - [xmin, ymin], 1)
+        if len(ring) < 3:
+            continue
+        starts.append(len(coords) // 2)
+        coords.extend(ring.ravel().tolist())
+        heights.append(round(float(lv) * FLOOR_HEIGHT, 1))
+        kind.append(kinds[k])
+    (out / "buildings.json").write_text(json.dumps(
+        {"coords": coords, "starts": starts, "heights": heights, "kind": kind}, separators=(",", ":")))
+
+    blk = network.blocks(roads, area.boundary)
+    (out / "blocks.json").write_text(json.dumps(
+        [local_poly(gm, 2)[0][0] for gm in blk.geometry if local_poly(gm, 2)], separators=(",", ":")))
+
+    # ---- manifest ---------------------------------------------------------------------------
+    manifest = {
+        "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
+        "extent": list(area.extent), "cellSize": cell, "nx": g.nx, "ny": g.ny,
+        "fields": names,
+        "heightmap": {"w": int(hm.shape[1]), "h": int(hm.shape[0]), "res": hm_res, "min": hmin,
+                      "scale": 0.1},
+        "centers": [{"name": nm, "x": round(p.x - xmin, 1), "y": round(p.y - ymin, 1),
+                     "activity": round(float(a), 1)}
+                    for nm, p, a in zip(centers["name"], centers.geometry, centers["activity"], strict=True)],
+        "blueLine": blue_line,
+        "backdropElevation": round(float(face_z), 1),
+        "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
+                        "baselineNote": "Population and jobs are estimated from OSM building footprints "
+                                        "and levels, not Census counts."},
+        "baseline": {"population": round(float(fields["pop0"][fields["city"] > 0.5].sum())),
+                     "jobs": round(float(fields["jobs0"][fields["city"] > 0.5].sum())),
+                     "buildings": len(heights)},
+        "sources": ["OpenStreetMap contributors (ODbL) via OSMnx", "USGS 3DEP 1/3 arc-second DEM",
+                    "FEMA National Flood Hazard Layer", "city2graph network_cost_matrix"],
+        "built": time.strftime("%Y-%m-%d"),
+    }
+    (out / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    print(f"[build] wrote {out} in {time.time() - t0:.0f}s; baseline {manifest['baseline']}")
+    return out
+
+
+def _basemap(dem: np.ndarray, g: raster.FineGrid, path: Path, width: int = 2048) -> None:
+    hs = raster.hillshade(dem, g.res)
+    z = (dem - np.percentile(dem, 1)) / max(np.percentile(dem, 99.5) - np.percentile(dem, 1), 1)
+    z = np.clip(z, 0, 1)
+    # Muted hypsometric tint: dry plains -> foothill green -> rock.
+    stops = np.array([[0.00, 226, 222, 205], [0.25, 214, 214, 190], [0.5, 182, 190, 160],
+                      [0.75, 150, 160, 138], [1.0, 176, 170, 160]])
+    rgb = np.stack([np.interp(z, stops[:, 0], stops[:, i]) for i in (1, 2, 3)], axis=-1)
+    shade = 0.55 + 0.6 * hs[..., None]
+    img = np.clip(rgb * shade, 0, 255).astype(np.uint8)
+    im = Image.fromarray(img)
+    im = im.resize((width, int(width * g.h / g.w)), Image.LANCZOS)
+    im.save(path, quality=86)

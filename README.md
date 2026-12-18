@@ -1,179 +1,113 @@
 # CivicMorph
 
-CivicMorph is a speculative, ensemble-based urban planning toolkit that transforms OSM + terrain inputs into optimistic, human-scale post-suburban plans focused on transit, biking, and walking.
+**An interactive, regional-scale sprawl-repair simulator built on three.js.**
 
-## Features
+CivicMorph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
+welcomed tens of thousands more neighbors, where should they live?* It follows the
+regional sector-mapping method of Galina Tachieva's *Sprawl Repair Manual* (Island Press,
+2010): growth is drawn into walkable centers, while floodplains, creeks, lakes, steep
+slopes, hilltops and mountain views are protected. You set the priorities with sliders
+and watch the city reorganize in 3D, with live metrics.
 
-- Cell-based plan overlays (FAR, height cap, street priority, green/risk scores)
-- Synthetic block and transit generation per ensemble member
-- One-shot regime-shift synthesis with deterministic sampling
-- Penalty-based scoring with Pareto frontier and balanced exemplar
-- Composite exports (PNG, interactive HTML, GIS-style layer files)
-- Optional Graph2City import/export adapters
-- Optional Mesa post-plan ABM scoring
+![CivicMorph showing where growth goes in Boulder](docs/screenshot.jpg)
 
-## Installation
+## What you can do
+
+- **Set a growth target.** "+30,000 residents" is placed on the most suitable land first
+  until the target is met (or capacity runs out, which the app tells you).
+- **Protect the landscape.** Every feature has a *weight* (how strongly it repels
+  development; 1 = prohibit) and an *offset* or threshold:
+  FEMA floodplains (offset from the 100-yr zone) · creeks (riparian setback) · lakes,
+  reservoirs & wetlands (shoreline setback) · steep slopes (degree threshold) ·
+  hilltops & prominences (height above the surrounding 800 m) · Flatirons view
+  corridors (height caps under sightlines from public parks) · Boulder's Blue Line ·
+  public view parks on the best vantage points.
+- **Choose centers.** Activity clusters found in OpenStreetMap become regional urban
+  cores, town centers and neighborhood centers, each with a real walking shed computed
+  on the street network. Click a center to drop it.
+- **Compare profiles.** The four original CivicMorph profiles (courtyard city, transit
+  corridors, bike supergrid, green weave) are slider presets.
+- **Read the results.** Population, homes, jobs, green space (total, per resident, within
+  a 5-minute walk), share of residents within a 5-minute walk of a center or near a bus
+  stop, centers reaching the manual's 15 homes/acre transit threshold, residents in the
+  100-year floodplain, new floor area inside setbacks, view-corridor conflicts,
+  impervious cover.
+- **Zoom in.** Far out, each hectare is a prism. Below ~4 km the view switches to the
+  real building footprints plus illustrative new liner buildings on actual blocks.
+  Hover any spot for a cell-by-cell explanation.
+
+## The model: seven regional steps
+
+| Step (manual ch. 3) | In CivicMorph |
+|---|---|
+| 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
+| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, the Blue Line; view corridors cap height. |
+| 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. |
+| 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. |
+| 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
+| 6. Transfer development rights | A share of floodway residents is relocated to the centers; their land becomes greenway. |
+| 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4 and the G-5 sprawl-repair sector. |
+
+The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`). It runs in a
+Web Worker in about 10-100 ms, so sliders update the city as you drag.
+
+## Architecture
+
+```
+pipeline/   Python: fetch + analyze -> compact per-city data bundle
+  OSMnx        boundary, buildings, land use, water, POIs, bus stops, walk & drive graphs
+  city2graph   network_cost_matrix: walking meters from every candidate center to
+               every cell, and from every cell to the nearest bus stop
+  momepy       street-enclosed blocks for block-scale massing
+  USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
+               Flatirons view sightlines and per-cell view quality
+  FEMA NFHL    floodway / 100-yr / 500-yr hazard zones
+web/        Vite + TypeScript + three.js app; the model runs in the browser
+  public/data/boulder/   prebuilt Boulder bundle (~14 MB)
+```
+
+## Run it
 
 ```bash
-pip install -e .
+cd web
+npm install
+npm run dev
 ```
 
-Optional frameworks:
+Then open the printed URL. `npm test` runs the model tests, and `npm run build` makes a
+static site in `web/dist` that you can host anywhere (for example, GitHub Pages).
+
+## Build another city
 
 ```bash
-pip install -e .[graph2city]
-pip install -e .[abm]
-pip install -e .[frameworks]
-```
-
-## CLI
-
-```bash
-civicmorph build-baseline --osm-pbf data/boulder/boulder.osm.pbf --dem data/boulder/boulder_dem.tif --project-dir runs/boulder_demo
-civicmorph generate --project-dir runs/boulder_demo --profile optimistic_courtyard_city --ensemble 50 --seed 1
-civicmorph score --project-dir runs/boulder_demo --with-abm --abm-top 10
-civicmorph export --project-dir runs/boulder_demo --top 5 --graph2city-out
-```
-
-Alternative OSM selectors (when local PBF is not passed):
-
-```bash
-civicmorph build-baseline --place "Boulder, Colorado" --project-dir runs/boulder_place
-civicmorph build-baseline --study-area data/boulder/boulder_polygon.geojson --constraint-mask data/boulder/flood_mask.geojson
-```
-
-Mesa simulation options for scoring:
-
-- `abm`: heterogeneous household/developer/employer + planner/operator feedback
-- `dla`: DLA-inspired growth around seeded clusters
-- `ca`: stochastic cellular automata (`--ca-tessellation grid|hex`)
-- `network`: network intervention growth (`--network-*` levers)
-- `multi_scale`: coupled cell/corridor/regional simulation (`--regional-*` levers)
-
-```bash
-civicmorph score \
-  --project-dir runs/boulder_demo \
-  --with-abm \
-  --abm-mode multi_scale \
-  --ca-tessellation hex \
-  --policy-upzone 1.2 \
-  --policy-transit-investment 1.3 \
-  --network-new-links 6 \
-  --network-bus-lane-km 24 \
-  --network-station-infill 4 \
-  --regional-growth-boundary 0.95 \
-  --regional-conservation-share 0.3
-```
-
-ABM-enhanced scoring outputs include:
-
-- `abm_mode`
-- `abm_penalty`
-- `abm_growth_focus_index`
-- `abm_capacity_utilization`
-- `abm_network_access_gain`
-
-Python support functions for data retrieval:
-
-- `retrieve_osm_data(...)` for OSM layers from PBF, place-name, or polygon selector.
-- `retrieve_dem_data(...)` for DEM source/fallback retrieval.
-- `retrieve_flood_data(...)` for flood layer retrieval or DEM-derived fallback.
-- `retrieve_constraint_masks(...)` for user mask ingestion.
-- `retrieve_tabular_source(...)` for local (and optional HTTP) tabular sources.
-
-Example:
-
-```python
-from civicmorph import retrieve_osm_data, retrieve_dem_data, retrieve_flood_data
-
-layers, osm_meta = retrieve_osm_data(
-    osm_pbf=None,
-    place_name="Boulder, Colorado",
-    study_area=None,
-)
-dem_table, dem_meta = retrieve_dem_data(None, seed_token="boulder")
-flood_table, flood_meta = retrieve_flood_data(None, dem_table=dem_table, seed_token="boulder")
-```
-
-### Graph2City seed modes
-
-- `--seed-source osm` (default)
-- `--seed-source graph2city --graph2city-in path/to/seed`
-- `--seed-source hybrid --graph2city-in path/to/seed`
-
-## Profiles and Parameters
-
-Profiles are YAML files in `config/profiles/` that scale generation behavior.
-Use them with `civicmorph generate --profile <name>`.
-
-Profile parameter definitions:
-
-| Parameter | Type | Default | Used by generator | Practical effect |
-|---|---:|---:|---|---|
-| `name` | `str` | profile filename | metadata | Scenario identifier in artifacts/logs. |
-| `transit_investment_intensity` | `float` | `1.0` | reserved | Kept for transit investment scenario labeling; currently not applied in core synthesis formulas. |
-| `green_budget` | `float` | `1.0` | yes | Multiplies green budget scalar, increasing/decreasing green access uplift and green network expansion. |
-| `street_conversion_budget` | `float` | `1.0` | yes | Multiplies street conversion scalar, affecting car deemphasis and street priority outcomes. |
-| `intensity_budget` | `float` | `1.0` | yes | Multiplies intensity scalar, shifting FAR allocation and resulting height-cap distribution. |
-| `terrain_sensitivity` | `float` | `1.0` | yes | Multiplies terrain penalty sensitivity, reducing intensity pressure in flood/slope constrained cells. |
-
-Built-in profile values:
-
-| Profile | transit_investment_intensity | green_budget | street_conversion_budget | intensity_budget | terrain_sensitivity |
-|---|---:|---:|---:|---:|---:|
-| `optimistic_courtyard_city` | 1.10 | 1.05 | 1.00 | 1.10 | 1.00 |
-| `green_weave_first` | 0.90 | 1.30 | 1.00 | 0.95 | 1.20 |
-| `transit_corridor_city` | 1.30 | 0.95 | 1.15 | 1.20 | 0.95 |
-| `bike_supergrid_city` | 1.00 | 1.10 | 1.30 | 1.00 | 1.05 |
-
-Boulder examples:
-
-```bash
-# Corridor-first scenario for Boulder
-civicmorph generate \
-  --project-dir runs/boulder_demo \
-  --profile transit_corridor_city \
-  --ensemble 50 \
-  --seed 1
-```
-
-Create a custom profile:
-
-```yaml
-# config/profiles/boulder_balanced_demo.yaml
-name: boulder_balanced_demo
-transit_investment_intensity: 1.2
-green_budget: 1.15
-street_conversion_budget: 1.1
-intensity_budget: 1.05
-terrain_sensitivity: 1.2
+pip install -e pipeline
 ```
 
 ```bash
-civicmorph generate \
-  --project-dir runs/boulder_demo \
-  --profile boulder_balanced_demo \
-  --ensemble 50 \
-  --seed 1
+civicmorph-build --place "Fort Collins, Colorado, USA" --slug fort-collins --out web/public/data
 ```
 
-## Output layout
+Then open the app with `?city=fort-collins`. Useful options: `--blue-line <m>` (an
+elevation above which development is barred), `--backdrop <m>` (elevation of the
+mountain face whose views are protected), `--margin W S E N` (extent around the city
+limits, in meters). Raw downloads are cached in `.cache/`. If the public Overpass server
+is busy, the pipeline tries mirrors.
 
-Artifacts are created under `runs/<run_id>/`:
+## Assumptions and limits
 
-- `baseline/` baseline cells, graph placeholders, terrain/public-green layers
-- `ensemble/member_<id>/` generated cells, blocks, transit, streets, green network
-- `scoring/` member scores, Pareto frontier, balanced exemplar, top5 list
-- `abm/` per-member ABM metrics and summary (when `--with-abm` is used)
-- `exports/` composite PNG/HTML/layer packages and optional Graph2City exports
+- Today's population and jobs are **estimated from OSM footprints and levels**
+  (110 m² per resident in detached homes, 48 m² in attached homes, 28 m² in dorms; job
+  densities by building type). This gives about 114,000 residents for Boulder, against
+  about 108,000 in the 2020 Census.
+- New homes are 85 m² gross with 2.1 people per household.
+- FEMA flood mapping is used where it exists. A DEM-derived fallback is not built yet.
+- New building massings are illustrative. The metrics come from the cell model, not
+  from the boxes.
+- Regional prisms are drawn 3× taller than life so changes read from afar.
 
-## Development
+## Data and credits
 
-```bash
-pytest
-```
-
-## Documentation
-
-- Sphinx docs root: `docs/source/index.rst`
-- Boulder tutorial notebook: `output/jupyter-notebook/civicmorph-boulder-colorado-tutorial.ipynb`
+OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Flood
+Hazard Layer, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
+[momepy](https://docs.momepy.org), [three.js](https://threejs.org). Method after
+G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010).

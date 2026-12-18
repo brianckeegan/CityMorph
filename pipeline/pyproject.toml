@@ -1,0 +1,32 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "civicmorph-pipeline"
+version = "0.2.0"
+description = "Builds CivicMorph city data bundles from OSM (OSMnx + city2graph), USGS 3DEP and FEMA NFHL."
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "osmnx>=2.0",
+  "city2graph>=1.2",
+  "momepy>=0.9",
+  "geopandas>=1.0",
+  "rasterio>=1.3",
+  "scipy>=1.11",
+  "numpy>=1.26",
+  "pillow>=10",
+  "requests>=2.31",
+  "pyarrow>=14",
+]
+
+[project.scripts]
+civicmorph-build = "civicmorph_pipeline.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["civicmorph_pipeline"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"

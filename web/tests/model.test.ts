@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { runSimulation } from '../src/sim/model';
+import { defaultParams } from '../src/sim/presets';
+import type { CellData, FieldName, Manifest, Params } from '../src/types';
+
+/** A 30 x 30 synthetic town: one commercial center, a creek + floodway down column 5,
+ *  a hill in the north-west corner, sprawl everywhere else. */
+function town(): CellData {
+  const nx = 30, ny = 30, n = nx * ny, cell = 100;
+  const names: FieldName[] = [
+    'city', 'elev', 'slope', 'slope_p90', 'tpi', 'd_stream_min', 'd_stream_max', 'd_lake_min', 'd_lake_max', 'ditch',
+    'water', 'flood_fw', 'flood_100', 'flood_500', 'd_flood_min', 'd_flood_max', 'open', 'park', 'parking', 'campus',
+    'lu_res', 'lu_com', 'lu_ind', 'farm', 'bldg_cov', 'floor_res', 'floor_nonres', 'pop0', 'jobs0', 'bldg_h',
+    'int_density', 'deadend', 'road', 'd_bus', 'poi', 'view_score', 'view_cap',
+  ];
+  const fields = Object.fromEntries(names.map((k) => [k, new Float32Array(n)])) as Record<FieldName, Float32Array>;
+  for (let r = 0; r < ny; r++)
+    for (let c = 0; c < nx; c++) {
+      const i = r * nx + c;
+      const f = fields;
+      f.city[i] = 1;
+      f.elev[i] = 1600 + (c < 6 && r > 23 ? 200 : 0);
+      f.tpi[i] = c < 6 && r > 23 ? 30 : 0;
+      f.slope[i] = 2;
+      f.slope_p90[i] = 3;
+      const dx = Math.abs(c - 5) * cell;
+      f.d_stream_min[i] = Math.max(0, dx - 50);
+      f.d_stream_max[i] = dx + 50;
+      f.d_lake_min[i] = f.d_lake_max[i] = 5000;
+      f.flood_fw[i] = c === 5 ? 1 : 0;
+      f.flood_100[i] = c === 4 || c === 6 ? 1 : 0;
+      f.d_flood_min[i] = Math.max(0, (Math.abs(c - 5) - 1) * cell - 50);
+      f.d_flood_max[i] = f.d_flood_min[i] + 100;
+      const center = Math.abs(c - 15) <= 1 && Math.abs(r - 15) <= 1;
+      f.lu_com[i] = center ? 0.8 : 0;
+      f.parking[i] = center ? 0.4 : 0;
+      f.lu_res[i] = center ? 0 : 1;
+      const hill = c < 6 && r > 23;
+      f.bldg_cov[i] = hill ? 0.02 : 0.15; // the hill is mostly undeveloped
+      f.floor_res[i] = center ? 0 : 2200;
+      f.floor_nonres[i] = center ? 3000 : 0;
+      f.pop0[i] = center ? 0 : 30;
+      f.jobs0[i] = center ? 60 : 0;
+      f.bldg_h[i] = 5;
+      f.int_density[i] = 60;
+      f.deadend[i] = 0.3;
+      f.road[i] = 0.2;
+      f.d_bus[i] = Math.abs(r - 15) * cell;
+      f.view_cap[i] = c === 20 ? 7 : 999;
+      f.view_score[i] = c < 6 && r > 23 ? 0.9 : 0.1;
+    }
+  const manifest: Manifest = {
+    name: 'Testville', place: 'Testville', slug: 'test', crs: 'EPSG:32613', extent: [0, 0, nx * cell, ny * cell],
+    cellSize: cell, nx, ny, fields: names, heightmap: { w: 2, h: 2, res: 3000, min: 1600, scale: 0.1 },
+    centers: [{ name: 'Main St', x: 1550, y: 1550, activity: 50 }, { name: 'Corner', x: 2550, y: 550, activity: 20 }],
+    blueLine: 1700, backdropElevation: 2000,
+    assumptions: { m2PerResident: {}, m2PerJob: 45, floorHeight: 3.3, baselineNote: '' },
+    baseline: { population: 0, jobs: 0, buildings: 0 }, sources: [], built: '',
+  };
+  // Walking distance ~ Manhattan distance between cell centers.
+  const centerDist = new Uint16Array(manifest.centers.length * n);
+  manifest.centers.forEach((c, k) => {
+    for (let i = 0; i < n; i++) {
+      const x = (i % nx + 0.5) * cell, y = (Math.floor(i / nx) + 0.5) * cell;
+      centerDist[k * n + i] = Math.min(65535, Math.abs(x - c.x) + Math.abs(y - c.y));
+    }
+  });
+  return { manifest, n, fields, centerDist };
+}
+
+function params(over: (p: Params) => void = () => {}): Params {
+  const p = defaultParams(1700);
+  p.regionalCores = 1;
+  p.townCenters = 1;
+  p.neighborhoodCenters = 0;
+  p.viewParks = 0;
+  p.floodRetreat = 0;
+  over(p);
+  return p;
+}
+
+const sum = (a: ArrayLike<number>, pick: (i: number) => boolean = () => true) => {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) if (pick(i)) s += a[i];
+  return s;
+};
+
+describe('runSimulation', () => {
+  const d = town();
+
+  it('places the full target when capacity allows and reports it in metrics', () => {
+    const r = runSimulation(d, params((p) => (p.targetResidents = 3000)));
+    expect(r.shortfall).toBe(0);
+    expect(r.placedResidents).toBeCloseTo(3000, 0);
+    expect(r.proposed.population - r.baseline.population).toBeCloseTo(3000, 0);
+  });
+
+  it('reports a shortfall when the target exceeds capacity', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 10_000_000; p.maxStories = 3; }));
+    expect(r.shortfall).toBeGreaterThan(0);
+  });
+
+  it('concentrates growth at the chosen centers first', () => {
+    const r = runSimulation(d, params((p) => (p.targetResidents = 1500)));
+    const near = sum(r.newFloor, (i) => d.centerDist[i] <= 400);
+    expect(near / sum(r.newFloor)).toBeGreaterThan(0.6);
+  });
+
+  it('keeps all new development out of the floodway when flood weight is 1', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 40_000; p.penalties.flood.weight = 1; }));
+    expect(sum(r.newFloor, (i) => d.fields.flood_fw[i] > 0)).toBe(0);
+    expect(sum(r.newFloor, (i) => d.fields.flood_100[i] > 0)).toBe(0);
+  });
+
+  it('a wider creek setback never adds development near the creek', () => {
+    const near = (buffer: number) => {
+      const r = runSimulation(d, params((p) => {
+        p.targetResidents = 40_000; p.penalties.stream.weight = 0.8; p.penalties.stream.buffer = buffer;
+      }));
+      return sum(r.newFloor, (i) => d.fields.d_stream_min[i] < 250);
+    };
+    expect(near(200)).toBeLessThanOrEqual(near(20));
+  });
+
+  it('bars development above the Blue Line', () => {
+    const r = runSimulation(d, params((p) => (p.targetResidents = 60_000)));
+    expect(sum(r.newFloor, (i) => d.fields.elev[i] > 1700)).toBe(0);
+  });
+
+  it('holds heights under protected view corridors', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 60_000; p.maxStories = 10; }));
+    for (let i = 0; i < d.n; i++) if (d.fields.view_cap[i] < 900 && r.newFloor[i] > 0) expect(r.height[i]).toBeLessThanOrEqual(7);
+    expect(r.proposed.viewConflicts).toBe(0);
+  });
+
+  it('turns hilltop vantage points into parks and adds green space', () => {
+    const base = runSimulation(d, params((p) => { p.blueLine.enabled = false; p.viewParks = 0; }));
+    const parks = runSimulation(d, params((p) => { p.blueLine.enabled = false; p.viewParks = 3; }));
+    expect(parks.proposed.greenHa).toBeGreaterThan(base.proposed.greenHa);
+  });
+
+  it('floodway retreat moves residents out of the floodway and re-houses them', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 1000; p.floodRetreat = 1; }));
+    expect(r.retreatedResidents).toBeGreaterThan(0);
+    expect(r.proposed.floodResidents).toBeLessThan(r.baseline.floodResidents);
+    expect(r.proposed.population - r.baseline.population).toBeCloseTo(1000, 0);
+  });
+
+  it('dropping a center removes it from the plan', () => {
+    const r = runSimulation(d, params((p) => (p.excludedCenters = [0])));
+    expect(r.centers.map((c) => c.name)).not.toContain('Main St');
+  });
+});

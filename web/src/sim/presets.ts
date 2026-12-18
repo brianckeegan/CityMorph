@@ -1,0 +1,61 @@
+import type { Params, ProfileScalars } from '../types';
+
+/**
+ * The four CivicMorph profiles, carried over from the original Python package, now
+ * expressed as presets for the regional sliders.
+ */
+export const PROFILES: Record<string, { label: string; blurb: string; scalars: ProfileScalars; tweak: Partial<Params> }> = {
+  optimistic_courtyard_city: {
+    label: 'Courtyard city',
+    blurb: 'Balanced intensification: perimeter-block courtyards around every center.',
+    scalars: { intensity: 1.1, green: 1.05, transit: 1.1, streetConversion: 1.0, terrainSensitivity: 1.0 },
+    tweak: { regionalCores: 1, townCenters: 3, neighborhoodCenters: 8, maxStories: 5 },
+  },
+  transit_corridor_city: {
+    label: 'Transit corridors',
+    blurb: 'Concentrates growth at a regional core and along frequent bus corridors.',
+    scalars: { intensity: 1.2, green: 0.95, transit: 1.3, streetConversion: 1.15, terrainSensitivity: 0.95 },
+    tweak: { regionalCores: 2, townCenters: 3, neighborhoodCenters: 5, maxStories: 7 },
+  },
+  bike_supergrid_city: {
+    label: 'Bike supergrid',
+    blurb: 'Many small neighborhood centers on a reconnected street grid.',
+    scalars: { intensity: 1.0, green: 1.1, transit: 1.0, streetConversion: 1.3, terrainSensitivity: 1.05 },
+    tweak: { regionalCores: 0, townCenters: 3, neighborhoodCenters: 14, maxStories: 4 },
+  },
+  green_weave_first: {
+    label: 'Green weave',
+    blurb: 'Landscape first: wide creek setbacks, view parks, floodway retreat.',
+    scalars: { intensity: 0.95, green: 1.3, transit: 0.9, streetConversion: 1.0, terrainSensitivity: 1.2 },
+    tweak: { regionalCores: 1, townCenters: 2, neighborhoodCenters: 8, maxStories: 4, viewParks: 10, floodRetreat: 0.5 },
+  },
+};
+
+export function defaultParams(blueLine: number | null): Params {
+  const prof = PROFILES.optimistic_courtyard_city;
+  return {
+    targetResidents: 30000,
+    profile: { ...prof.scalars },
+    regionalCores: 1,
+    townCenters: 3,
+    neighborhoodCenters: 8,
+    excludedCenters: [],
+    maxStories: 5,
+    penalties: {
+      flood: { weight: 0.9, buffer: 30 },
+      stream: { weight: 0.8, buffer: 30 },
+      lake: { weight: 0.8, buffer: 50 },
+      slope: { weight: 0.7, buffer: 15 },
+      hilltop: { weight: 0.5, buffer: 12 },
+      views: { weight: 1, buffer: 0 },
+    },
+    blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
+    viewParks: 4,
+    floodRetreat: 0.25,
+  };
+}
+
+export function applyProfile(p: Params, key: string): Params {
+  const prof = PROFILES[key];
+  return { ...p, ...prof.tweak, profile: { ...prof.scalars } };
+}

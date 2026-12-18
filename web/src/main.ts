@@ -1,0 +1,282 @@
+import * as THREE from 'three';
+import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import './style.css';
+import { type CityBundle, loadCity } from './data/load';
+import { ExistingBuildings, Massings } from './scene/buildings';
+import { CellPrisms, type Epoch } from './scene/cells';
+import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlays';
+import { Terrain } from './scene/terrain';
+import { World } from './scene/world';
+import { SimClient } from './sim/client';
+import { defaultParams } from './sim/presets';
+import type { Params, SimResult } from './types';
+import { ControlPanel } from './ui/controls';
+import { el, toggle } from './ui/dom';
+import { Inspector } from './ui/inspector';
+import { renderLegend } from './ui/legend';
+import { MetricsPanel } from './ui/metrics';
+
+/** Camera distance (m) below which block-scale buildings replace regional prisms. */
+const BLOCK_SCALE_DISTANCE = 4200;
+
+class App {
+  world!: World;
+  private terrain!: Terrain;
+  private painter!: OverlayPainter;
+  private prisms!: CellPrisms;
+  private existing: ExistingBuildings | null = null;
+  private massings: Massings | null = null;
+  private sim!: SimClient;
+  private params!: Params;
+  private result: SimResult | null = null;
+  private controls!: ControlPanel;
+  private metrics!: MetricsPanel;
+  private inspector!: Inspector;
+  private legend = el('div', { class: 'legend panel' });
+  private centerLabels = new THREE.Group();
+  private epoch: Epoch = 'proposed';
+  private blockScale = false;
+  private overlay: OverlayState = {
+    mode: 'zones', flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
+  };
+
+  constructor(private city: CityBundle) {}
+
+  start(): void {
+    const { manifest } = this.city;
+    const w = manifest.extent[2] - manifest.extent[0];
+    const h = manifest.extent[3] - manifest.extent[1];
+    const stage = document.getElementById('stage')!;
+    // Center the scene on the city (east of the mountain margin) rather than the extent.
+    const cityCx = manifest.centers.length
+      ? manifest.centers.reduce((s, c) => s + c.x, 0) / manifest.centers.length
+      : w / 2;
+    const cityCy = manifest.centers.length
+      ? manifest.centers.reduce((s, c) => s + c.y, 0) / manifest.centers.length
+      : h / 2;
+    this.world = new World(stage, cityCx, cityCy, Math.max(w, h));
+    this.terrain = new Terrain(this.world, this.city);
+    const target = this.world.toScene(cityCx, cityCy, this.terrain.groundY(cityCx, cityCy));
+    this.world.controls.target.copy(target);
+    this.world.camera.position.set(target.x + 2500, target.y + 9000, target.z + 10500);
+    this.world.sun.target.position.copy(target);
+    this.painter = new OverlayPainter(this.terrain, this.city);
+    this.prisms = new CellPrisms(this.world, this.terrain, this.city);
+    this.world.scene.add(this.centerLabels);
+
+    this.params = defaultParams(manifest.blueLine);
+    this.metrics = new MetricsPanel(manifest.assumptions.baselineNote);
+    this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
+    this.inspector = new Inspector(this.city);
+
+    const shell = document.getElementById('app')!;
+    shell.append(this.controls.root, this.metrics.root, this.toolbar(), this.legend, this.inspector.root);
+    document.getElementById('city-name')!.textContent = manifest.name;
+
+    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r));
+    this.run();
+    this.world.onFrame(() => this.checkScale());
+    this.bindPicking();
+    this.loadBlockScale();
+  }
+
+  private run(): void {
+    this.sim.run(this.params);
+  }
+
+  private onResult(r: SimResult): void {
+    this.result = r;
+    this.metrics.update(r);
+    this.controls.showResult(r);
+    this.repaint();
+    this.prisms.update(r, this.epoch, this.overlay.mode);
+    if (this.blockScale) this.massings?.update(r);
+    this.updateLabels(r);
+  }
+
+  private repaint(): void {
+    this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'none'].includes(this.overlay.mode)
+      ? { ...this.overlay, mode: 'none', walksheds: false }
+      : this.overlay, this.result, this.params);
+    this.renderLegend();
+  }
+
+  private renderLegend(): void {
+    const mode = this.epoch === 'today' && !['domains', 'penalty'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
+    renderLegend(this.legend, mode, this.overlay.flood);
+  }
+
+  /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
+  lookAt(x: number, y: number, dist: number, azimuthDeg = 200, elevDeg = 38): void {
+    const t = this.world.toScene(x, y, this.terrain.groundY(x, y));
+    const az = (azimuthDeg * Math.PI) / 180, el = (elevDeg * Math.PI) / 180;
+    this.world.controls.target.copy(t);
+    this.world.camera.position.set(
+      t.x + dist * Math.cos(el) * Math.sin(az), t.y + dist * Math.sin(el), t.z - dist * Math.cos(el) * Math.cos(az),
+    );
+    this.world.invalidate();
+  }
+
+  private setMode(mode: MapMode): void {
+    this.overlay.mode = mode;
+    this.modeSelect.value = mode;
+    if (mode !== 'domains' && mode !== 'penalty') this.setEpoch('proposed');
+    this.repaint();
+    if (this.result) this.prisms.update(this.result, this.epoch, mode);
+  }
+
+  private setEpoch(e: Epoch): void {
+    this.epoch = e;
+    for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
+    this.repaint();
+    if (this.result) this.prisms.update(this.result, e, this.overlay.mode);
+    if (this.massings) this.massings.visible = this.blockScale && e === 'proposed';
+    this.centerLabels.visible = e === 'proposed';
+  }
+
+  // ----------------------------------------------------------------- toolbar
+  private epochButtons: HTMLButtonElement[] = [];
+  private modeSelect!: HTMLSelectElement;
+
+  private toolbar(): HTMLElement {
+    const seg = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Show' });
+    for (const [e, label] of [['today', 'Today'], ['proposed', 'Repaired']] as const) {
+      const b = el('button', { type: 'button', 'data-epoch': e, class: e === this.epoch ? 'on' : '' }, label);
+      b.addEventListener('click', () => this.setEpoch(e));
+      this.epochButtons.push(b);
+      seg.append(b);
+    }
+    this.modeSelect = el('select', { 'aria-label': 'Map colors' });
+    const modes: [MapMode, string][] = [
+      ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
+      ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
+      ['none', 'Terrain only'],
+    ];
+    for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));
+    this.modeSelect.value = this.overlay.mode;
+    this.modeSelect.addEventListener('change', () => this.setMode(this.modeSelect.value as MapMode));
+
+    const layer = (key: keyof Omit<OverlayState, 'mode'>, label: string) =>
+      toggle(label, this.overlay[key], (v) => { this.overlay[key] = v; this.repaint(); }).root;
+    const layers = el('details', { class: 'layers' }, el('summary', {}, 'Layers'),
+      el('div', { class: 'layers-menu' },
+        layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
+        layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
+        el('div', { class: 'slider compact' },
+          el('label', {}, 'Terrain relief'),
+          (() => {
+            const i = el('input', { type: 'range', min: '1', max: '3', step: '0.1', value: String(this.terrain.exaggeration) });
+            i.addEventListener('change', () => this.setExaggeration(Number(i.value)));
+            return i;
+          })()),
+      ));
+    return el('div', { class: 'toolbar panel' }, seg, this.modeSelect, layers);
+  }
+
+  private setExaggeration(v: number): void {
+    this.terrain.setExaggeration(v);
+    if (this.result) {
+      this.prisms.update(this.result, this.epoch, this.overlay.mode);
+      this.updateLabels(this.result);
+      if (this.blockScale) this.massings?.update(this.result);
+    }
+    this.existing?.build();
+    if (this.existing) this.existing.visible = this.blockScale;
+  }
+
+  // ----------------------------------------------------------------- block scale
+  private async loadBlockScale(): Promise<void> {
+    const [buildings, blocks] = await Promise.all([this.city.buildings, this.city.blocks]);
+    this.existing = new ExistingBuildings(this.world, this.terrain, buildings);
+    this.existing.build();
+    this.existing.visible = false;
+    this.massings = new Massings(this.world, this.terrain, this.city, blocks, this.existing);
+    this.massings.visible = false;
+    this.checkScale(true);
+  }
+
+  private checkScale(force = false): void {
+    const d = this.world.camera.position.distanceTo(this.world.controls.target);
+    const want = this.blockScale ? d < BLOCK_SCALE_DISTANCE * 1.15 : d < BLOCK_SCALE_DISTANCE;
+    if (want === this.blockScale && !force) return;
+    if (!this.existing || !this.massings) return;
+    this.blockScale = want;
+    this.prisms.mesh.visible = !want;
+    this.existing.visible = want;
+    this.massings.visible = want && this.epoch === 'proposed';
+    if (want && this.result) this.massings.update(this.result);
+    document.body.classList.toggle('block-scale', want);
+    this.renderLegend();
+    this.world.invalidate(true);
+  }
+
+  // ----------------------------------------------------------------- labels
+  private updateLabels(r: SimResult): void {
+    for (const o of [...this.centerLabels.children]) {
+      this.centerLabels.remove(o);
+      (o as CSS2DObject).element.remove();
+    }
+    for (const c of r.centers) {
+      const tier = c.tier === 'core' ? 'Regional core' : c.tier === 'town' ? 'Town center' : 'Neighborhood center';
+      const div = el('div', { class: `center-label tier-${c.tier}` },
+        el('span', { class: 'cl-dot' }), el('span', { class: 'cl-name' }, c.name), el('span', { class: 'cl-tier' }, tier));
+      div.title = `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to drop.`;
+      div.addEventListener('click', () => this.controls.excludeCenter(c.index));
+      const obj = new CSS2DObject(div);
+      obj.position.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y) + 40));
+      this.centerLabels.add(obj);
+    }
+    this.world.invalidate();
+  }
+
+  // ----------------------------------------------------------------- picking
+  private bindPicking(): void {
+    const ray = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const canvas = this.world.renderer.domElement;
+    let last = 0;
+    canvas.addEventListener('pointermove', (ev) => {
+      const now = performance.now();
+      if (now - last < 50 || ev.buttons) return;
+      last = now;
+      if (!this.result) return;
+      const rect = canvas.getBoundingClientRect();
+      ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
+      ray.setFromCamera(ndc, this.world.camera);
+      const hits = ray.intersectObjects([this.prisms.mesh.visible ? this.prisms.mesh : this.terrain.mesh, this.terrain.mesh], false);
+      if (!hits.length) return this.inspector.hide();
+      const hit = hits[0];
+      let cell: number;
+      if (hit.object === this.prisms.mesh && hit.instanceId !== undefined) cell = this.prisms.cellOf[hit.instanceId];
+      else {
+        const { x, y } = this.world.toLocal(hit.point);
+        const { nx, ny, cellSize } = this.city.manifest;
+        const col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
+        cell = col >= 0 && row >= 0 && col < nx && row < ny ? row * nx + col : -1;
+      }
+      this.inspector.show(cell, this.result, ev.clientX, ev.clientY);
+    });
+    canvas.addEventListener('pointerleave', () => this.inspector.hide());
+    canvas.addEventListener('pointerdown', () => this.inspector.hide());
+  }
+}
+
+async function boot(): Promise<void> {
+  const status = document.getElementById('loading-status')!;
+  const slug = new URLSearchParams(location.search).get('city') ?? 'boulder';
+  try {
+    const city = await loadCity(slug, (m) => (status.textContent = m));
+    status.textContent = 'Building the scene';
+    await new Promise((r) => requestAnimationFrame(r));
+    const app = new App(city);
+    app.start();
+    (window as unknown as { civicmorph: App }).civicmorph = app; // handy for debugging and scripted tours
+    document.body.classList.add('ready');
+  } catch (err) {
+    console.error(err);
+    status.textContent = `Could not load city data for "${slug}". Run the pipeline first (see README).`;
+    document.body.classList.add('failed');
+  }
+}
+
+boot();
