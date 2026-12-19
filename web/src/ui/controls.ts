@@ -9,6 +9,7 @@ import { planFitNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS } from './scenarios';
+import { applyPlan, onlyIn } from './plans';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['annealing'];
@@ -141,7 +142,7 @@ export class ControlPanel {
     this.onChange();
   }
 
-  private section(step: '1' | '2' | '3' | '4' | '5' | '6' | '7', title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string): Section {
+  private section(step: '1' | '2' | '3' | '4' | '5' | '6' | '7', title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string, growthNote?: string): Section {
     const summary = el('div', { class: 'step-summary' });
     const show = mode ? el('button', { class: 'link', type: 'button' }, 'Show on map') : null;
     show?.addEventListener('click', () => this.onFocusMode(mode!));
@@ -149,7 +150,8 @@ export class ControlPanel {
     const det = el('details', { class: 'step', ...(step === '2' || step === '3' ? { open: '' } : {}) },
       el('summary', {}, el('span', { class: 'step-num' }, step), el('span', { class: 'step-title' }, title)),
       unitText(el('p', { class: 'intro' }), intro),
-      cleanNote ? unitText(el('p', { class: 'intro clean-only clean-note' }), cleanNote) : null,
+      cleanNote ? onlyIn(unitText(el('p', { class: 'intro clean-note' }), cleanNote), 'clean') : null,
+      growthNote ? onlyIn(unitText(el('p', { class: 'intro clean-note' }), growthNote), 'growth') : null,
       summary,
       show,
       body,
@@ -199,8 +201,8 @@ export class ControlPanel {
         x.b.setAttribute('aria-checked', String(x.value === p.growthMode));
       }
     };
-    const modeField = el('div', { class: 'not-growth' }, fieldHead('Growth', HELP.growthMode), modeSeg);
-    const modeNote = el('p', { class: 'intro growth-only' }, 'The growth plan always builds to a target.');
+    const modeField = onlyIn(el('div', {}, fieldHead('Growth', HELP.growthMode), modeSeg), 'repair', 'clean');
+    const modeNote = onlyIn(el('p', { class: 'intro' }, 'The growth plan always builds to a target.'), 'growth');
     const target = slider({
       label: 'New residents to welcome', min: none, max: range.max, step: range.step,
       value: Math.max(none, p.targetResidents),
@@ -248,8 +250,7 @@ export class ControlPanel {
         if (on) planHint.textContent = x.text;
       }
       const plan = this.params.plan;
-      this.root.classList.toggle('plan-clean', plan !== 'repair');
-      this.root.classList.toggle('plan-growth', plan === 'growth');
+      applyPlan(this.root, plan);
       this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
       this.paintMode();
       this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
@@ -328,13 +329,13 @@ export class ControlPanel {
     s2.body.append(lv('natural', el('div', { class: 'feature' },
       el('div', { class: 'feature-name label-with-info' }, 'Natural by default (T1)', infoButton(HELP.natural, 'Natural by default')),
       explainBlock(HELP.natural), natFloodway.root, natProminence.root)));
-    s2.body.append(lv('viewParks', el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root)));
+    s2.body.append(lv('viewParks', onlyIn(el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root), 'repair', 'clean')));
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
       'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones',
       'Clean slate: a civic core on the best central ground, then neighborhoods on a half-mile lattice so 5-minute walk sheds just touch. Every third lattice point in each direction is a town center. Each neighborhood gets a civic green, and neighborhoods are built whole, outward from the core, until everyone is housed.');
-    s3.body.classList.add('repair-only');
+    onlyIn(s3.body, 'repair');
     if (this.manifest.walkGraph) {
       const modes: [CenterSiting, string, string][] = [
         ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
@@ -387,16 +388,16 @@ export class ControlPanel {
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x, help: HELP.transit,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
-    s4.body.append(lv('transit', tr.root));
+    s4.body.append(lv('transit', onlyIn(tr.root, 'repair', 'clean'))); // growth does not use it
     const bus = toggle('Neighborhood bus routes', p.clean.localBus,
       (v) => { p.clean.localBus = v; this.change(); }, HELP.localBus);
-    bus.root.classList.add('clean-only', 'clean-slate-only');
+    onlyIn(bus.root, 'clean');
     lv('localBus', bus.root);
     this.toggles.localBus = bus;
     const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
       format: fmt.len, kind: 'length', help: HELP.localStopSpacing,
       onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
-    busSpacing.root.classList.add('clean-only', 'clean-slate-only');
+    onlyIn(busSpacing.root, 'clean');
     lv('localStopSpacing', busSpacing.root);
     this.sliders.localStopSpacing = busSpacing;
     s4.body.append(bus.root, busSpacing.root);
@@ -419,23 +420,23 @@ export class ControlPanel {
     const streets = slider({ label: 'Street conversion', min: 0.6, max: 1.6, step: 0.05, value: p.profile.streetConversion, format: fmt.x,
       help: HELP.streets,
       onInput: (v) => { p.profile.streetConversion = v; this.change(); } });
-    streets.root.classList.add('repair-only');
+    onlyIn(streets.root, 'repair');
     add('streets', streets);
 
     add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
       help: HELP.terrain,
       onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
-    s5.body.append(lv('streetPattern', this.buildStreetPattern()));
+    s5.body.append(lv('streetPattern', onlyIn(this.buildStreetPattern(), 'clean', 'growth')));
 
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Managed retreat & transfer of development rights',
       'A share of the homes on hazard land moves to the core and town centers. Floodway and wildland become open space; land near airports, landfills and similar nuisances keeps its jobs but takes no new homes.',
-      undefined, 'Clean slate: nothing to transfer. A retreat slider above 0 keeps new homes off that hazard\u2019s land. Floodplain and wildfire land becomes greenway or fuel break; nuisance buffers take jobs but no homes. Land more than 60% penalized is never built.');
-    s6.root.classList.add('not-growth');
+      undefined, 'Clean slate: nothing to transfer. A retreat switch that is on keeps new homes off that hazard\u2019s land, whatever the share. Floodplain and wildfire land becomes greenway or fuel break; nuisance buffers take jobs but no homes. Land more than 60% penalized is never built.',
+      'Growth: nobody is moved, and the retreat switches do nothing here. Flood mitigation, the wildfire settings and the nuisance buffers still steer where the city grows, through the Step 2 penalties.');
     this.buildRetreat(s6.body);
     const keep = toggle('Keep airports and seaports', p.clean.keepInfrastructure,
       (v) => { p.clean.keepInfrastructure = v; this.change(); }, HELP.keepInfrastructure);
-    keep.root.classList.add('clean-only', 'clean-slate-only');
+    onlyIn(keep.root, 'clean');
     lv('keepInfrastructure', keep.root);
     this.toggles.keepInfrastructure = keep;
     s6.body.append(keep.root);
@@ -447,7 +448,7 @@ export class ControlPanel {
       help: HELP.cleanJobs,
       onInput: (v) => { p.clean.jobsPerHome = v < 0.75 ? null : Math.round(v * 10) / 10; this.change(); },
     });
-    jobsSlider.root.classList.add('clean-only', 'clean-slate-only');
+    onlyIn(jobsSlider.root, 'clean');
     lv('cleanJobs', jobsSlider.root);
     this.sliders.cleanJobs = jobsSlider;
     s6.body.append(jobsSlider.root);
@@ -456,6 +457,7 @@ export class ControlPanel {
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
+    this.paintPlan(); // hide the controls that do nothing in the current plan
   }
 
   /** Clean slate and growth: the street pattern, and the settings that apply to it. */
@@ -529,8 +531,8 @@ export class ControlPanel {
         share.root.querySelector('input')!.disabled = !on;
       };
       paints.push(paint);
-      share.root.classList.add('repair-only'); // a clean slate keeps homes off the land outright
-      lv(`retreat.${key}.on` as ControlId, sw.root);
+      onlyIn(share.root, 'repair'); // a clean slate keeps homes off the land whatever the share; growth never reads it
+      lv(`retreat.${key}.on` as ControlId, onlyIn(sw.root, 'repair', 'clean'));
       lv(`retreat.${key}.more` as ControlId, share.root);
       box.append(sw.root, share.root);
       return box;
@@ -555,9 +557,9 @@ export class ControlPanel {
     };
 
     const flood = block('flood', 'Floodplains', 'Retreat from flooding', 'Share who move');
-    flood.append(lv('retreat.flood.more', extent('Flood extent', HELP['extent.flood'],
+    flood.append(lv('retreat.flood.more', onlyIn(extent('Flood extent', HELP['extent.flood'],
       [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
-      () => p.exposure.flood, (v) => { p.exposure.flood = v; })));
+      () => p.exposure.flood, (v) => { p.exposure.flood = v; }), 'repair', 'clean'))); // growth never reads it
     // Flood mitigation: an alternative or complement to retreat. A switch, a measure and how much of the
     // 100- and 500-year floodplain it takes out (nearest the channel first; the floodway never shrinks).
     const lastReduction = { v: p.mitigation.reduction > 0 ? p.mitigation.reduction : 0.25 };
@@ -725,10 +727,10 @@ export class ControlPanel {
       label.textContent = `Run ${g.seed}`;
       this.change();
     });
-    return lv('growth', tour('growth-model', el('div', { class: 'growth-only feature' },
+    return lv('growth', tour('growth-model', onlyIn(el('div', { class: 'feature' },
       fieldHead('Growth model', HELP.growthModel, { for: 'growth-model' }), select, blurb, ...Object.values(groups), seeds,
       num('runs', 'Runs to average', 1, 8, 1, (v) => String(v)),
-      el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again'))))));
+      el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again')))), 'growth')));
   }
 
   /** Beginner: the three scenarios as cards, each with a picture of the outcome and a one-line description. */

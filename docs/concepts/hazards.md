@@ -50,7 +50,10 @@ vacated ones turn light red, and new massings turn green, the same red and green
 keep the removed buildings readable without color. Today never shows the flags, and the legend lists them while
 they show. Hovering a cell reports how many buildings it removes.
 
-On a clean slate or growth plan, the retreat sliders only decide whether a hazard's extent is left unbuilt.
+Only sprawl repair moves people, so only it shows the retreat shares. On a clean slate nobody is moved: a hazard's
+retreat switch only decides whether that hazard's land is left unbuilt, and the share behind it is ignored. The
+growth plan ignores retreat altogether; there the hazards act only through the Step 2 penalties (the wildfire and
+nuisance settings, and flood mitigation), so the panel shows those and hides the retreat switches and shares.
 
 ## Flood mitigation
 
