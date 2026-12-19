@@ -13,10 +13,12 @@ import { defaultParams } from './sim/presets';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Params, SimResult } from './types';
 import { ControlPanel } from './ui/controls';
-import { el, toggle } from './ui/dom';
+import { attachTip, el, fieldHead, infoButton, toggle } from './ui/dom';
+import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
 import { MetricsPanel } from './ui/metrics';
+import { PanelDock } from './ui/panels';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
 const BLOCK_SCALE_DISTANCE = 4200;
@@ -39,7 +41,9 @@ class App {
   private controls!: ControlPanel;
   private metrics!: MetricsPanel;
   private inspector!: Inspector;
-  private legend = el('div', { class: 'legend panel' });
+  private legendBody = el('div', { class: 'legend-body' });
+  private legend = el('div', { class: 'legend panel' }, this.legendBody);
+  private dock!: PanelDock;
   private centerLabels = new THREE.Group();
   private epoch: Epoch = 'proposed';
   private blockScale = false;
@@ -90,12 +94,23 @@ class App {
     this.inspector = new Inspector(this.city);
 
     const shell = document.getElementById('app')!;
-    shell.append(this.controls.root, this.metrics.root, this.toolbar(), this.legend, this.inspector.root);
+    const toolbar = this.toolbar();
+    shell.append(this.controls.root, this.metrics.root, toolbar, this.legend, this.inspector.root);
+    this.dock = new PanelDock(shell);
+    this.controls.root.prepend(el('div', { class: 'panel-head sticky' },
+      el('div', { class: 'panel-title' }, 'Plan & settings'), this.dock.add('controls', this.controls.root, 'Plan & settings')));
+    this.metrics.head.append(this.dock.add('metrics', this.metrics.root, 'Compared to today'));
+    this.legend.prepend(this.dock.add('legend', this.legend, 'Legend'));
+    toolbar.append(this.dock.add('toolbar', toolbar, 'Map view'));
+    this.dock.onChange = () => this.refocus();
+    this.brandTools();
+    window.addEventListener('resize', () => this.refocus());
     document.getElementById('city-name')!.textContent = manifest.name;
     void cityPicker(manifest.slug);
 
     this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net));
     this.run();
+    this.refocus();
     this.world.onFrame(() => this.checkScale());
     this.bindPicking();
     this.loadBlockScale();
@@ -185,7 +200,7 @@ class App {
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legend, mode, this.overlay.flood, this.blank, this.shownNetwork);
+    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
@@ -221,6 +236,7 @@ class App {
 
   private toolbar(): HTMLElement {
     const seg = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Show' });
+    const epochInfo = infoButton(HELP.epoch, 'Today or plan');
     for (const [e, label] of [['today', 'Today'], ['proposed', 'Repaired']] as const) {
       const b = el('button', { type: 'button', 'data-epoch': e, class: e === this.epoch ? 'on' : '' }, label);
       b.addEventListener('click', () => this.setEpoch(e));
@@ -239,21 +255,67 @@ class App {
     this.modeSelect.addEventListener('change', () => this.setMode(this.modeSelect.value as MapMode));
 
     const layer = (key: keyof Omit<OverlayState, 'mode'>, label: string) =>
-      toggle(label, this.overlay[key], (v) => { this.overlay[key] = v; this.repaint(); }).root;
+      toggle(label, this.overlay[key], (v) => { this.overlay[key] = v; this.repaint(); }, HELP[`layer.${key}`]).root;
     const layers = el('details', { class: 'layers' }, el('summary', {}, 'Layers'),
       el('div', { class: 'layers-menu' },
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
         layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
         layer('transit', 'Transit network'),
         el('div', { class: 'slider compact' },
-          el('label', {}, 'Terrain relief'),
+          fieldHead('Terrain relief', HELP.relief),
           (() => {
             const i = el('input', { type: 'range', min: '1', max: '3', step: '0.1', value: String(this.terrain.exaggeration) });
             i.addEventListener('change', () => this.setExaggeration(Number(i.value)));
             return i;
           })()),
       ));
-    return el('div', { class: 'toolbar panel' }, seg, this.modeSelect, layers);
+    // The Layers menu closes on a click outside it and on Escape.
+    document.addEventListener('pointerdown', (e) => {
+      if (layers.open && !layers.contains(e.target as Node) && !(e.target as Element).closest?.('.tip')) layers.open = false;
+    });
+    layers.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && layers.open) {
+        layers.open = false;
+        layers.querySelector('summary')?.focus();
+      }
+    });
+    return el('div', { class: 'toolbar panel' }, seg, epochInfo, this.modeSelect, infoButton(HELP.mapColors, 'Map colors'), layers);
+  }
+
+  /** Header buttons: explain every setting inline, and hide or show every panel (H). */
+  private brandTools(): void {
+    const explain = el('button', { type: 'button', class: 'brand-btn', 'aria-pressed': 'false' }, '?');
+    explain.setAttribute('aria-label', 'Explain everything');
+    const hide = el('button', { type: 'button', class: 'brand-btn wide' });
+    const paint = () => {
+      const on = document.body.classList.contains('explain-all');
+      explain.setAttribute('aria-pressed', String(on));
+      hide.textContent = this.dock.allCollapsed ? 'Show' : 'Hide';
+      hide.setAttribute('aria-label', this.dock.allCollapsed ? 'Show all panels' : 'Hide all panels');
+    };
+    let stored = false;
+    try { stored = localStorage.getItem('civicmorph.explain') === '1'; } catch { /* no storage */ }
+    document.body.classList.toggle('explain-all', stored);
+    explain.addEventListener('click', () => {
+      const on = document.body.classList.toggle('explain-all');
+      try { localStorage.setItem('civicmorph.explain', on ? '1' : '0'); } catch { /* no storage */ }
+      paint();
+    });
+    hide.addEventListener('click', () => this.dock.toggleAll());
+    attachTip(explain, { text: 'Explain everything: show every setting\u2019s and metric\u2019s explanation inline. Or use the \u201ci\u201d buttons one at a time.' });
+    attachTip(hide, { text: 'Hide every panel to explore the map, or show them again. Shortcut: H.' });
+    const prev = this.dock.onChange;
+    this.dock.onChange = () => { prev(); paint(); };
+    paint();
+    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, explain, hide));
+  }
+
+  /** Center the city in the map area the open side panels leave. */
+  private refocus(): void {
+    const wide = window.innerWidth > 820;
+    const left = wide && this.dock.isOpen('controls') ? this.controls.root.getBoundingClientRect().right : 0;
+    const right = wide && this.dock.isOpen('metrics') ? window.innerWidth - this.metrics.root.getBoundingClientRect().left : 0;
+    this.world.setFocusShift((left - right) / 2);
   }
 
   private setExaggeration(v: number): void {

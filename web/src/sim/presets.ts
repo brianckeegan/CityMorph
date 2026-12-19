@@ -32,9 +32,24 @@ export const PROFILES: Record<string, { label: string; blurb: string; scalars: P
   },
 };
 
-/** Default growth: about a quarter of today's residents (Boulder: +30,000), in steps of 5,000. */
+/** Slider step for the growth target: 1,000 under 50,000 residents, 5,000 under 500,000, then 10,000. */
+export function targetStep(baselinePopulation: number): number {
+  return baselinePopulation < 50_000 ? 1000 : baselinePopulation < 500_000 ? 5000 : 10_000;
+}
+
+/** The growth target's range: 20% to 200% of today's residents, in nice steps. (0, no growth, sits
+ *  one step below the minimum on the slider.) */
+export function targetRange(baselinePopulation: number): { min: number; max: number; step: number } {
+  const step = targetStep(baselinePopulation);
+  const min = Math.max(step, Math.round((0.2 * baselinePopulation) / step) * step);
+  const max = Math.max(min + step, Math.round((2 * baselinePopulation) / step) * step);
+  return { min, max, step };
+}
+
+/** Default growth: about a quarter of today's residents (Boulder: +30,000), on the slider's steps. */
 export function defaultTarget(baselinePopulation: number): number {
-  return Math.max(5000, Math.round((0.25 * baselinePopulation) / 5000) * 5000);
+  const { min, max, step } = targetRange(baselinePopulation);
+  return Math.min(max, Math.max(min, Math.round((0.25 * baselinePopulation) / step) * step));
 }
 
 /** Default four-step line budget: about 1 km per 2,000 residents, in steps of 5 km. */

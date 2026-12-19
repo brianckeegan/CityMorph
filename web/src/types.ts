@@ -297,6 +297,10 @@ export interface SimResult {
   /** Residents relocated from each hazard (a cell exposed to several splits its share), and
    *  the open space created on flood and fire land (ha). */
   retreat: { flood: number; fire: number; nuisance: number; openHa: number };
+  /** Sprawl repair only: about how many more new residents would fit without the height limit,
+   *  without the Step 2 protections (on land still zoned for building), without view caps, or at the
+   *  intensity slider's top. */
+  limits?: { height: number; protections: number; views: number; intensity: number };
   /** Clean slate only: what it took to fit everyone and today's jobs. Infill neighborhoods added on land
    *  the lattice left unclaimed, and the intensity multipliers applied to the planned
    *  FAR of T4-T6 (hi) and T3 (lo), 1 and 1 when the first plan fit; and the jobs that

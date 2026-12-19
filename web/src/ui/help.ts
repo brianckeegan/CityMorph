@@ -1,0 +1,280 @@
+/**
+ * Every plain-language explanation in the app, in one place: what each setting does, what moving
+ * it changes, and a source where one applies. Shown in info popovers, and inline when
+ * "Explain everything" is on. Keep to everyday words and American English.
+ */
+import type { PlanMode } from '../types';
+import { fmt } from './dom';
+
+export interface Help {
+  /** One sentence on what it is, one on what moving it changes. */
+  text: string;
+  source?: string;
+}
+
+const TACHIEVA = 'Tachieva, Sprawl Repair Manual (2010)';
+
+export const HELP = {
+  // ---- scenario ----------------------------------------------------------------------------
+  plan: {
+    text: 'Three ways to house the same people on the same land. Sprawl repair retrofits today\u2019s city, a clean slate lays out a new one by the manual\u2019s principles, and growth lets one grow with no plan at all, for comparison.',
+    source: TACHIEVA,
+  },
+  profile: {
+    text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
+  },
+  growthModel: {
+    text: 'The rule the city grows by: three classic growth models from physics, each with one or two settings. Compare how compact or sprawling each city comes out, and how much land it takes.',
+    source: 'Batty & Longley, Fractal Cities (1994)',
+  },
+  stick: {
+    text: 'Low: newcomers wander into the gaps between branches before settling, and the city fills in compactly. High: they settle on first contact, and it grows thin, branching fingers.',
+    source: 'Witten & Sander (1981)',
+  },
+  eta: {
+    text: '0: every edge site is equally likely to grow, and the city grows as a compact blob (Eden growth). 1: like aggregation. Higher: growth races ahead at the tips, in long straight fingers.',
+    source: 'Niemeyer, Pietronero & Wiesmann (1984); Batty (1991)',
+  },
+  alpha: {
+    text: 'How patchy the land\u2019s appeal is. Low: large, smooth patches, so the city comes in big pieces and satellite towns. Toward 2: fine-grained noise and a speckled edge.',
+    source: 'Makse, Havlin & Stanley (1995)',
+  },
+  lambda: {
+    text: 'How fast density falls off from the seeds. Short: a compact, dense city. Long: growth scattered far out.',
+    source: 'Makse, Havlin & Stanley (1995)',
+  },
+  seeds: {
+    text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart. More seeds give a city of several towns.',
+  },
+  growAgain: {
+    text: 'A different random run with the same settings. Each run is repeatable: the same run number always grows the same city.',
+  },
+
+  // ---- step 2: preservation ----------------------------------------------------------------
+  weight: {
+    text: 'How strongly this feature repels development. At 0 it is ignored; higher values cut how much can be built on and near it, and \u201cprohibit\u201d bars building outright.',
+  },
+  flood: {
+    text: 'How far beyond the mapped 100-year floodplain the penalty reaches. Floodway and 100-year zones count fully; 500-year zones count about half.',
+    source: 'FEMA National Flood Hazard Layer',
+  },
+  stream: {
+    text: 'Width of the protected strip along mapped rivers, streams and their tributaries. Wider setbacks protect more creek corridor and leave less land to build.',
+  },
+  lake: {
+    text: 'Width of the protected strip along lakes, reservoirs and wetlands. Wider setbacks protect more shoreline and leave less land to build.',
+  },
+  slope: {
+    text: 'Land steeper than this is protected. A lower threshold protects more hillside.',
+  },
+  hilltop: {
+    text: 'A hilltop counts as a prominence when it stands this far above the surrounding 800 m. Lower values protect more knolls and bluffs.',
+  },
+  views: {
+    text: 'Caps building height under sightlines from public parks to the mountain backdrop. A higher weight holds more buildings below the sightlines.',
+  },
+  blueLine: {
+    text: 'An elevation set in the city charter above which the city will not extend water service, so nothing is built above it.',
+    source: 'Boulder City Charter, Blue Line (1959)',
+  },
+  natural: {
+    text: 'Zones these T1 natural with no new growth: cells mostly in the regulatory floodway, and prominences above the threshold. Existing homes stay unless Step 6 moves them.',
+    source: TACHIEVA,
+  },
+  viewParks: {
+    text: 'Turns the best hilltop vantage points into public parks. More parks give more people a view, and take those hilltops out of development.',
+  },
+
+  // ---- step 3: centers ---------------------------------------------------------------------
+  siting: {
+    text: 'How centers are chosen: from today\u2019s clusters of shops and services, from the ground alone, or a blend. The map\u2019s siting score shows the terrain ranking.',
+  },
+  regionalCores: {
+    text: 'The region\u2019s main downtowns: up to 10 stories at the core, with a half-mile of mid-rise around it. Each one draws the most new homes and jobs.',
+    source: TACHIEVA,
+  },
+  townCenters: {
+    text: 'Main-street centers, with mixed use within a 5-minute walk. More town centers spread growth into more walkable places.',
+    source: TACHIEVA,
+  },
+  neighborhoodCenters: {
+    text: 'Corner-store centers, with townhouses within a quarter mile. More of them put more homes within a short walk of daily needs.',
+    source: TACHIEVA,
+  },
+  centers: {
+    text: 'The centers in this plan, with homes per acre within a quarter-mile walk, today \u2192 proposed. Click one to drop it; the next best site takes its place.',
+  },
+
+  // ---- step 4: transit ---------------------------------------------------------------------
+  transit: {
+    text: 'How much frequent bus service lifts the land near stops. Higher values raise the zoning near stops and make those sites more appealing to build on.',
+  },
+  network: {
+    text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan.',
+  },
+  decay: {
+    text: 'How sharply trips fall off with distance. Higher keeps trips local; lower sends more trips across the region.',
+    source: 'McNally, The Four-Step Model (2007)',
+  },
+  budgetKm: {
+    text: 'Total length of line to build. More line reaches more people but costs more to build and run.',
+  },
+  proximity: {
+    text: 'Each attractor links to this many nearest attractors. 1 gives a lean tree; more adds loops, which cost length but keep working if a link breaks.',
+    source: 'Kay et al. (2022)',
+  },
+  attractors: {
+    text: 'What the network connects: the plan\u2019s centers, or the peaks of where people live.',
+    source: 'Kay et al. (2022)',
+  },
+  beta: {
+    text: 'At 1, each trip takes a direct line. Toward 2, traffic consolidates onto shared, branching trunks: less line, more transfers.',
+    source: 'Leite & De Bacco (2024)',
+  },
+  od: {
+    text: 'Where trips start: at the centers, or at every home. Every home spreads the network over the whole city; centers give a leaner one.',
+    source: 'Leite & De Bacco (2024)',
+  },
+
+  // ---- step 5: targets & form --------------------------------------------------------------
+  intensity: {
+    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it.',
+  },
+  maxStories: {
+    text: 'The tallest buildings allowed anywhere. A lower limit keeps a human scale but holds less floor area, so growth spreads over more land.',
+  },
+  green: {
+    text: 'Share of each repaired hectare set aside for plazas, courtyards and pocket parks. More green means less floor area per hectare.',
+  },
+  streets: {
+    text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
+    source: TACHIEVA,
+  },
+  terrain: {
+    text: 'Scales every preservation weight at once. Higher protects more of the landscape; lower opens more of it to building.',
+  },
+
+  // ---- step 6: retreat ---------------------------------------------------------------------
+  'retreat.flood': {
+    text: 'Share of residents in the regulatory floodway who move to the core and town centers. Their land becomes open space.',
+    source: 'FEMA National Flood Hazard Layer',
+  },
+  'retreat.fire': {
+    text: 'Share of residents in the wildfire transmission zone (wildland vegetation near homes) who move. Their land becomes open space.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  'retreat.nuisance': {
+    text: 'Share of residents near airports, ports, landfills, wastewater plants and power plants who move. The land keeps its jobs but takes no new homes.',
+  },
+
+  // ---- toolbar -----------------------------------------------------------------------------
+  epoch: { text: 'Switch the map between today\u2019s city and the plan.' },
+  mapColors: {
+    text: 'What the map\u2019s colors show. Repair domains, development penalty and center siting describe today, so the map stays on today for them.',
+  },
+  relief: {
+    text: 'Exaggerates terrain height so landforms read at regional scale. It changes the view only, not the plan.',
+  },
+  'layer.flood': { text: 'FEMA floodway, 100-year and 500-year floodplains.', source: 'FEMA National Flood Hazard Layer' },
+  'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
+  'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
+  'layer.roads': { text: 'Today\u2019s streets from OpenStreetMap, or a clean slate\u2019s new grid.' },
+  'layer.walksheds': { text: 'Land within a 5-minute (400 m) walk of each center, measured on the street network.' },
+  'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
+  'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
+
+  // ---- metrics -----------------------------------------------------------------------------
+  population: { text: 'Residents after the plan, and the change from today\u2019s estimate.' },
+  homes: { text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.' },
+  jobs: { text: 'Jobs, estimated from nonresidential floor area at about 45 m\u00b2 per job.' },
+  greenHa: { text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks.' },
+  greenPerResident: { text: 'Green and open space per resident. It falls as population grows even when green space is added.' },
+  densityDuAc: { text: 'Homes per acre, gross, over land that can be built on. About 15 supports frequent bus service.', source: TACHIEVA },
+  imperviousShare: { text: 'Share of land under roofs and pavement. Less impervious cover means less runoff and heat.' },
+  developedHa: {
+    text: 'Hectares in urban use: the city\u2019s footprint. Less land for the same people means less sprawl.',
+  },
+  jobsPerHome: {
+    text: 'About 1.5 is a balanced community. Far above it means many people commute in; far below, a bedroom suburb.',
+  },
+  walkShedShare: { text: 'Residents within a 5-minute (400 m) walk of a chosen center, on the street network.' },
+  transitShare: { text: 'Residents within 400 m of a bus stop.' },
+  nearGreenShare: { text: 'Residents within 400 m of a park or open space.' },
+  transitSupportive: {
+    text: 'Centers whose quarter-mile walk shed reaches 15 homes per acre, enough to support frequent bus service.',
+    source: TACHIEVA,
+  },
+  'net.km': { text: 'Total length of line: the cost to build and run.' },
+  'net.stops': { text: 'Stops at every end and junction, then about every 500 m.' },
+  'net.coverage': { text: 'Share of residents within 400 m of a stop.' },
+  'net.travelMin': {
+    text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
+  },
+  'net.vulnerability': {
+    text: 'The mean rise in center-to-center time when one link is cut, over links from busiest to quietest. Lower means a sturdier network.',
+    source: 'Kay et al. (2022)',
+  },
+  'net.gini': {
+    text: 'How unevenly traffic is spread over the lines: 0 spreads it evenly, 1 puts it all on one link.',
+    source: 'Leite & De Bacco (2024)',
+  },
+  'net.branching': {
+    text: 'Share of network nodes where three or more links meet: high for trees and grids, low for simple lines.',
+    source: 'Leite & De Bacco (2024)',
+  },
+  floodResidents: { text: 'Residents living in the FEMA 100-year floodplain.', source: 'FEMA National Flood Hazard Layer' },
+  fireResidents: {
+    text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  nuisanceResidents: { text: 'Residents within the Step 2 buffers around airports, ports, landfills, wastewater and power plants.' },
+  bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
+  viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
+  hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
+} satisfies Record<string, Help>;
+
+export type HelpKey = keyof typeof HELP;
+
+/** The growth target's explanation, which depends on the plan. */
+export function targetHelp(plan: PlanMode, today: number): Help {
+  const t = fmt.int(today);
+  const range = 'The range runs from 20% to 200% of today\u2019s residents; \u201cNone\u201d keeps today\u2019s population.';
+  return {
+    text: plan === 'clean'
+      ? `A clean slate houses today\u2019s ${t} residents and makes room for today\u2019s jobs, plus this many new residents. ${range}`
+      : plan === 'growth'
+        ? `The city grows until it houses today\u2019s ${t} residents and today\u2019s jobs, plus this many new residents. ${range}`
+        : `The model places this many new residents on the most suitable land first; past what the limits allow, it reports a shortfall. ${range}`,
+  };
+}
+
+/** Legend explainers: transect zones, sectors and repair domains, by their palette code. */
+export const ZONE_HELP: Record<number, string> = {
+  1: 'Natural: floodways, steep slopes, prominences and preserves. No new growth.',
+  2: 'Reserved: hazard land or setbacks held open. Little or no new growth.',
+  3: 'Sub-urban: houses and small apartment buildings, up to 3 stories.',
+  4: 'General urban: townhouses, small apartment buildings and corner shops, up to 4 stories.',
+  5: 'Urban center: main-street mixed use, shops below homes and offices, up to 6 stories.',
+  6: 'Urban core: the region\u2019s densest center, up to 10 stories.',
+};
+
+export const SECTOR_HELP: Record<number, string> = {
+  1: 'Preserved open: land protected now, such as preserves, floodways and view parks.',
+  2: 'Reserved open: hazard land that should become open space, such as retreat areas and unbuilt setbacks.',
+  3: 'Restricted growth: built land with no new floor area in this plan.',
+  4: 'Controlled growth: land zoned for more, but not built on in this plan.',
+  5: 'Intended growth: new urban-center intensity away from the core and town centers.',
+  6: 'Infill growth at the centers: new floor area near the core and town centers.',
+  7: 'Sprawl repair: new floor area on strip malls, parking and cul-de-sac subdivisions.',
+  8: 'Special district: nuisance buffers that keep their jobs but take no new homes.',
+};
+
+export const DOMAIN_HELP: Record<number, string> = {
+  1: 'Parks, preserves, water and other open land.',
+  2: 'Neighborhoods on a connected, walkable street grid.',
+  3: 'Cul-de-sac subdivisions with few through streets: the main target of sprawl repair.',
+  4: 'Strip malls, big boxes and parking lots: the easiest land to repair.',
+  5: 'Campuses, hospitals, schools and other institutions.',
+  6: 'Industrial land.',
+  7: 'Vacant or agricultural land.',
+};

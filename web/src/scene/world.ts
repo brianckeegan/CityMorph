@@ -15,6 +15,8 @@ export class World {
   readonly sun: THREE.DirectionalLight;
   private listeners: Array<() => void> = [];
   private needsRender = true;
+  /** Horizontal shift (px) of the view's center, so the scene centers in the map area the panels leave. */
+  private shift = 0;
 
   constructor(private host: HTMLElement, readonly cx: number, readonly cy: number, span: number) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
@@ -87,8 +89,18 @@ export class World {
     this.renderer.setSize(w, h);
     this.labels.setSize(w, h);
     this.camera.aspect = w / Math.max(h, 1);
+    if (this.shift) this.camera.setViewOffset(w, h, -this.shift, 0, w, h);
+    else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.invalidate();
+  }
+
+  /** Center the view `px` to the right of the canvas center (negative: left), e.g. between open panels. */
+  setFocusShift(px: number): void {
+    const shift = Math.round(px);
+    if (shift === this.shift) return;
+    this.shift = shift;
+    this.resize();
   }
 
   private frame(): void {
