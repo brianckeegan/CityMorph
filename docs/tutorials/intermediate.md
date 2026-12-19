@@ -27,7 +27,7 @@ The **Profile** menu lists the ten scenarios in four groups (Balanced, Landscape
 Housing and land), each with its aim underneath. Each scenario sets many details at once, then you can fine-tune.
 The full list, with every setting each one changes, is in the [settings reference](../reference/settings.md#scenarios).
 
-Pick **Green weave** (landscape first: wide creek setbacks, 10 view parks, 50% floodway retreat):
+Pick **Green weave** (landscape first: wide creek setbacks, 10 view parks that the scenario sets, 50% floodway retreat):
 
 ```{image} ../_static/shots/intermediate-green-weave.jpg
 :alt: Boulder repaired with the Green weave scenario
@@ -60,8 +60,8 @@ plan.
 
 Open **Preservation and reservation** (Step 2). Each landscape feature has a **weight** (how strongly it repels
 development: 0 ignores it, 100% prohibits building on it) and an **offset** or threshold (how far the protection
-reaches). Intermediate shows the weight of floodplains, creeks, lakes and slopes, the offsets of floodplains and
-creeks, and the Blue Line switch.
+reaches). Intermediate shows the weight and offset of floodplains; the creek, lake and slope settings and the Blue
+Line switch appear at Advanced.
 
 Return to **Courtyard city**, then set:
 
@@ -69,7 +69,7 @@ Return to **Courtyard city**, then set:
 |---|---|---|
 | Floodplains (FEMA): Weight | 90% | 100% (prohibit) |
 | Offset from 100-yr floodplain | 30 m | 100 m |
-| Creeks and rivers: Riparian setback | 30 m | 60 m |
+| Creeks and rivers: Riparian setback (Advanced level) | 30 m | 60 m |
 
 ```{image} ../_static/shots/intermediate-floodplain.jpg
 :alt: Boulder with the floodplain weight at its maximum, showing where growth goes with the FEMA flood zones drawn

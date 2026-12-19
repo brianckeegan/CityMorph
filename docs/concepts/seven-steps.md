@@ -63,7 +63,7 @@ exposure to the feature, from 0 to 1. The features are:
 | Steep slopes | Smooth step on mean and 90th-percentile slope | Slope threshold (degrees) |
 | Hilltops and prominences | Smooth step on topographic position (TPI) | Height above the surroundings (m) |
 | Wildfire | Share on exposed land, widened by the fire buffer | Exposure extent, buffer (m) |
-| Nuisances | Share inside the buffers (airports, ports, landfills, wastewater, power, optional industry) and the aviation noise level | Buffer per kind (m), noise threshold (dB) |
+| Nuisances | Share inside the buffers (airports, ports, landfills, wastewater, power, optional industry) and the aviation noise level | One buffer (m) with a kind picker, noise band (45, 50, 55, 60, 70 or 80 dB, or off) |
 | Hospitals, fire and police stations | A softer nuisance: never barred, nobody moved | Hospital buffer (m) |
 | Mitigated floodplain | Residual-risk share, weighted by the mitigation penalty | See [Hazards](hazards.md) |
 | The Blue Line | Barred entirely above the elevation | Elevation (m) |
@@ -76,12 +76,16 @@ add up to eight stories of leeway). The pipeline finds the sightlines; see
 **Natural by default.** Cells mostly in the regulatory floodway, and prominences above the
 threshold, are zoned T1 natural (sector O-1) with no new growth. Existing homes stay. Each rule
 has its own switch. School grounds and, in sprawl repair, existing parks take no new floor area.
-**View parks** open the best vantage points on prominences to the public.
+**View parks** open the best vantage points on prominences to the public. The number is not a control; the scenarios
+set it (Green weave 10, Park city 20, the rest 4).
 
 ## 3. Centers
 
 Three tiers of centers each get a real walking shed on the street network: regional **cores**,
-**town centers** and **neighborhood centers**. Their numbers are sliders. They can be sited three
+**town centers** and **neighborhood centers**. One slider, **Number of centers**, sets how many; its top is the
+number of candidate centers the city's data holds (Boulder's data lists 18, and the model fills at most about 14 of them). At Advanced, a
+**Tier mix** (downtown-led, balanced or neighborhood-led) says how that number splits among the three kinds. The
+three counts are still stored separately, so a scenario can set its own. Centers can be sited three
 ways:
 
 - **Existing activity**: clusters of shops, offices and services in OpenStreetMap, ranked by activity and
@@ -129,7 +133,8 @@ Three further rules adjust that:
 | T5 Urban center | 2.20 | 6 | 0.55 | 75% |
 | T6 Urban core | 3.60 | 10 | 0.60 | 60% |
 
-**Capacity** is the new floor area a cell can take, after the intensity slider $k$, the height limit and
+**Capacity** is the new floor area a cell can take, after the intensity slider $k$ (0.3 to 1.3; it changes little above
+about 1.25), the height limit (2 to 10 stories) and
 every protection:
 
 $$

@@ -90,6 +90,11 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-ra
 
 .feature { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 6px; background: #fff; margin-bottom: 6px; }
 .feature-name { font-weight: 600; font-size: 12px; margin-bottom: 2px; }
+/* Settings that act only together sit side by side (issue #107): a weight and its distance, two growth-model settings. */
+.pair-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; align-items: start; }
+.pair-grid[hidden] { display: none; }
+.pair-grid > .feature-name, .pair-grid > .explain, .pair-grid > .hint { grid-column: 1 / -1; }
+.measure-off button { opacity: 0.5; }
 
 .slider { display: grid; gap: 2px; padding: 3px 0; }
 .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
@@ -243,14 +248,10 @@ body.block-scale .center-label { opacity: 0.85; }
 
 /* ---- Plan switch: sprawl repair vs. clean slate */
 .plan-switch { margin-bottom: 6px; }
-.controls.plan-clean .repair-only { display: none; }
-.controls:not(.plan-clean) .clean-only { display: none; }
+/* A control tagged data-plans (ui/plans.ts) that does nothing in the plan on the map is hidden. */
+.controls .plan-off { display: none !important; }
 /* Build out the zoning has no target to set. */
 .controls.mode-buildout .target-field { display: none; }
-.controls.plan-growth .clean-note { display: none; }
-.controls:not(.plan-growth) .growth-only { display: none; }
-.controls.plan-growth .not-growth, .controls.plan-growth .clean-slate-only { display: none; }
-.controls:not(.plan-clean):not(.plan-growth) .street-pattern { display: none; }
 .street-pattern select { width: 100%; }
 .street-stats td { text-align: right; font-variant-numeric: tabular-nums; }
 .growth-seed { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-2); margin-top: 4px; }

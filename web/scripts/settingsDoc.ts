@@ -18,6 +18,7 @@ import type { Manifest } from '../src/types';
 import { ControlPanel } from '../src/ui/controls';
 import { sliderInfo } from '../src/ui/dom';
 import { CONTROL_LEVELS, LEVELS, type Level, rank } from '../src/ui/levels';
+import { PLANS, PLAN_NAMES, shownInPlan } from '../src/ui/plans';
 import { setUnits } from '../src/ui/units';
 
 /** Where the page is written, relative to web/ (the directory the tests and npm scripts run in). */
@@ -61,16 +62,7 @@ const DISPLAY: Record<string, string> = {
   view: 'The view panel: rotate, north, plan view and reset.',
   'view.tilt': 'The Tilt slider in the view panel.',
   'view.relief': 'The Terrain relief slider in the view panel.',
-  viewParks: 'The number of public view parks.',
 };
-
-const PLAN_OF: [string, string][] = [
-  ['repair-only', 'Sprawl repair'],
-  ['clean-slate-only', 'Clean slate'],
-  ['clean-only', 'Clean slate, growth'],
-  ['growth-only', 'Growth'],
-  ['not-growth', 'Sprawl repair, clean slate'],
-];
 
 const NAMES: Record<Level, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 
@@ -88,17 +80,10 @@ function levelOf(e: Element): Level {
   return best;
 }
 
+/** The plans a control acts in, from its `data-plans` tags (and its ancestors'). */
 function planOf(e: Element): string {
-  const found = new Set<string>();
-  for (let n: Element | null = e; n; n = n.parentElement)
-    for (const [cls, name] of PLAN_OF) if (n.classList?.contains(cls)) found.add(name);
-  // The narrowest tag wins: "clean slate only" inside "clean slate, growth" is just the clean slate.
-  for (const [cls, name] of PLAN_OF) {
-    if (!found.has(name)) continue;
-    if (cls === 'clean-slate-only') return name;
-  }
-  for (const [, name] of PLAN_OF) if (found.has(name)) return name;
-  return 'All';
+  const on = PLANS.filter((pl) => shownInPlan(e, pl));
+  return on.length === PLANS.length ? 'All' : on.map((pl) => PLAN_NAMES[pl]).join(', ');
 }
 
 /** The explanation behind a control's "i" button, without its source citation. */

@@ -6,7 +6,7 @@ switch freely. A note above the scenarios says when the plan on the map uses set
 | Level | Shows |
 |---|---|
 | **Beginner** | Three scenario cards, one slider for new residents, and the results in plain words |
-| **Intermediate** | All ten scenarios and the main settings of each step, with flood, wildfire and nuisance retreat as on and off choices |
+| **Intermediate** | All ten scenarios and the main settings of each step, with flood, wildfire and nuisance retreat as on and off choices, plus hazard extents, the wildfire and nuisance weights and buffer, and mitigation |
 | **Advanced** | Everything: the clean slate and growth plans, every weight and offset, transit design, mitigation, street patterns and the full tables |
 
 Which setting appears at which level is listed in the [settings reference](../reference/settings.md).

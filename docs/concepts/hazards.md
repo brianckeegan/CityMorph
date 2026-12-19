@@ -19,6 +19,10 @@ once at least 15% of it is exposed (`RETREAT_MIN_EXPOSURE`).
 | Aviation noise | DOT National Transportation Noise Map, 2020 aviation | Threshold, default 60 dB (24-hour average, LAeq) | 60 dB |
 | Hospitals, fire and police stations | OSM | A softer, never-barred nuisance: hospital 150 m (helipad 300 m), fire station 100 m, police 75 m, Step 2 weight 0.3 | n/a |
 
+How hard wildfire and nuisance land repels new homes is set by two Advanced sliders, **Avoid wildfire land** and
+**Avoid nuisance land** (the Step 2 weights for those hazards, default 60%; Safe ground uses 100%). They act in all
+three plans, whether or not a retreat switch is on.
+
 Industrial land is not a nuisance by default, because retrofitting it is a core sprawl-repair move and OSM
 does not tell light industry from heavy.
 
@@ -50,7 +54,10 @@ vacated ones turn light red, and new massings turn green, the same red and green
 keep the removed buildings readable without color. Today never shows the flags, and the legend lists them while
 they show. Hovering a cell reports how many buildings it removes.
 
-On a clean slate or growth plan, the retreat sliders only decide whether a hazard's extent is left unbuilt.
+Only sprawl repair moves people, so only it shows the retreat shares. On a clean slate nobody is moved: a hazard's
+retreat switch only decides whether that hazard's land is left unbuilt, and the share behind it is ignored. The
+growth plan ignores retreat altogether; there the hazards act only through the Step 2 penalties (the wildfire and
+nuisance settings, and flood mitigation), so the panel shows those and hides the retreat switches and shares.
 
 ## Flood mitigation
 
@@ -64,9 +71,9 @@ result is unchanged.
 | Measure | What it does |
 |---|---|
 | Channel improvements | Remove a share of both extents, nearest the channel first |
-| Levees and floodwalls | Remove land from the 100-year extent only; the 500-year extent stays as mapped. If the levee fails, the mapped extents return for exposure and the metrics count who is exposed again |
+| Levees and floodwalls | Remove land from the 100-year extent only; the 500-year extent stays as mapped. The model can also treat the levee as failed (the mapped extents return for exposure, and the metrics count who is exposed again), but that setting is no longer in the panel: it showed in one metric only |
 | Detention basins | Lower both extents like channel work but cost land: whole cells of unbuilt, unmapped land within about 2 km of the channel, area 0.3 times the floodplain removed. The reduction scales down if too little land fits. Basin land becomes open space |
-| Fill | Raised ground takes 100-year cells out of the floodplain (the most populated first, or the farthest first); fill displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the 100-year extent. Fill volume is the footprint times 0.6 m |
+| Fill | Raised ground takes 100-year cells out of the floodplain (the most populated first); fill displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the 100-year extent. Fill volume is the footprint times 0.6 m |
 | Stream restoration | Takes half the effect of channel work but gains greenway: unbuilt land within 300 m of the channel becomes open space |
 
 A relative cost index (in points) and a retreat-versus-mitigation comparison table are reported. The shrunken

@@ -102,10 +102,37 @@ export const PROFILES: Record<string, Profile> = {
     label: 'Compact & low-carbon', group: 'Housing & land',
     blurb: 'Tall, tight centers on frequent transit, so people need less land, pavement and driving.',
     goal: 'Aims to lower developed land and paved-over (impervious) cover per resident.',
-    scalars: { intensity: 1.6, green: 1.0, transit: 1.4, streetConversion: 1.2, terrainSensitivity: 1.0 },
+    scalars: { intensity: 1.3, green: 1.0, transit: 1.4, streetConversion: 1.2, terrainSensitivity: 1.0 },
     tweak: { regionalCores: 2, townCenters: 3, neighborhoodCenters: 5, maxStories: 10 },
   },
 };
+
+/** Ranges of the sliders that were re-ranged to where they act (issue #105, from the #82 sweeps). */
+export const INTENSITY_RANGE = { min: 0.3, max: 1.3 };
+export const STORIES_RANGE = { min: 2, max: 10 };
+export const FIRE_BUFFER_MAX = 1500;
+/** Aviation noise levels (dB) the data has contours for; any other threshold gives the same map as the band above it. */
+export const NOISE_BANDS = [0, 45, 50, 55, 60, 70, 80] as const;
+
+/** The lowest band at or above `db` (0, off, stays off; past the top is the top band): the same cells are exposed. */
+export function snapNoise(db: number): number {
+  if (!(db > 0)) return 0;
+  return NOISE_BANDS.find((b) => b >= db) ?? NOISE_BANDS[NOISE_BANDS.length - 1];
+}
+
+const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+/**
+ * Bring settings that fall outside a control's current range back inside it (older saved or shared
+ * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
+ */
+export function clampParams(p: Params): Params {
+  p.profile.intensity = clampTo(p.profile.intensity, INTENSITY_RANGE.min, INTENSITY_RANGE.max);
+  p.maxStories = clampTo(Math.round(p.maxStories), STORIES_RANGE.min, STORIES_RANGE.max);
+  p.exposure.fireBuffer = clampTo(p.exposure.fireBuffer ?? 0, 0, FIRE_BUFFER_MAX);
+  p.exposure.noise = snapNoise(p.exposure.noise);
+  return p;
+}
 
 export const PROFILE_GROUPS: ProfileGroup[] = ['Balanced', 'Landscape & safety', 'Getting around', 'Housing & land'];
 

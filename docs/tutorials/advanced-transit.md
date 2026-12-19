@@ -26,7 +26,7 @@ Open **Transit and infrastructure** (Step 4). **Network design** offers:
 | Design | Settings (default) |
 |---|---|
 | **Four-step** | Distance decay 2.0; line budget (55 km for Boulder) |
-| **Slime mold** | Neighbors joined 2; attractors: centers |
+| **Slime mold** | Attractors: centers (neighbors joined is fixed at 2) |
 | **Optimal transport** (the default) | Economy of scale 1.5; trips from the centers |
 
 All three share **Topology**: 0 routes crosstown trips through the core (hub and spoke), 1 links the town centers
@@ -78,8 +78,8 @@ settings none does.
 
 - **Four-step:** raise the line budget to reach more people at the cost of length; lower distance decay to send
   more trips across the region.
-- **Slime mold:** neighbors joined 1 gives a lean tree; 3 or more adds loops that keep working when a link breaks.
-  Attractors can be the plan's centers or the peaks of where people live.
+- **Slime mold:** each attractor is joined to its 2 nearest neighbors (there is no control for this number; it
+  never changed the network by more than a hair). Attractors can be the plan's centers or the peaks of where people live.
 - **Optimal transport:** economy of scale 1 gives direct lines; toward 2 trips consolidate onto fewer, branching
   trunks. Trips can start at the centers or at every home.
 - **Topology:** slide toward hub to hub to add a ring linking the town centers; crosstown time falls and fewer

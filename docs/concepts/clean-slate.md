@@ -14,8 +14,7 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
    just touch, each nudged onto the best ground nearby. Every third lattice point in each direction is a town
    center.
 3. **Streets and transit.** A connected street layout (see below). Transit corridors link the core and town
-   centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them (stop spacing is
-   a setting).
+   centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them, with stops about every 400 m.
 4. **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance to its center
    (T6 at the core down to T3 at the edge), gets a civic green, and is built whole at the zone's planned
    intensity, in order outward from the core, until everyone is housed. Centers are mixed use. Workplaces for

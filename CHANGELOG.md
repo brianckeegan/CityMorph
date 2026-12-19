@@ -59,6 +59,22 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   detour, and a snap prefers the main road network to a cut-off stub (#90).
 
 ### Changed
+- The settings panel is simpler, from the sensitivity analysis (#82). Controls follow what each plan does (#101):
+  growth shows the wildfire, nuisance and flood-mitigation settings that steer it and hides transit emphasis and the
+  retreat switches and shares it never reads; a clean slate shows the retreat switches (a switch only decides whether
+  that hazard's land stays unbuilt) and no share. The wildfire and nuisance weights, which only scenarios could set,
+  are now sliders, "Avoid wildfire land" and "Avoid nuisance land" (#102). The three center-count sliders are one
+  **Number of centers**, capped at the centers the city has, with an Advanced tier mix (#103). The six nuisance
+  buffers are one **Nuisance buffer** with a picker for the kind (#104). Height limit runs 2 to 10 stories, intensity
+  0.3 to 1.3, the fire buffer 0 to 1,500 m, and aviation noise is a choice of the 45, 50, 55, 60, 70 and 80 dB
+  contours; older values are clamped on load and in links, and the Compact and low-carbon scenario now sets
+  intensity 1.3 (#105). View parks, levee fails, fill order, the hilltop weight, local stop spacing and slime-mold
+  neighbors joined no longer have controls; their settings keep their defaults and each scenario's values (#106).
+  Settings that act together sit side by side, intensity sits under the target, and the mitigation measure dims
+  until a reduction is on (#107). Experience levels follow the report: hazard extents, buffers, terrain sensitivity,
+  Census calibration and mitigation move to Intermediate; centers, the creek, lake and slope settings and street
+  conversion move to Advanced.
+
 - The growth plan offers three models instead of seven: directed aggregation (diffusion-limited
   aggregation, dielectric breakdown and ballistic aggregation folded into one, with a directedness
   and a sticking setting), simulated annealing, and a new gravity attraction with spring repulsion

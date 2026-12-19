@@ -113,24 +113,17 @@ export const HELP = {
     text: 'Zones these T1 natural with no new growth: cells mostly in the regulatory floodway, and prominences above the threshold. Existing homes stay unless Step 6 moves them.',
     source: TACHIEVA,
   },
-  viewParks: {
-    text: 'Turns the best hilltop vantage points into public parks. More parks give more people a view, and take those hilltops out of development.',
-  },
 
   // ---- step 3: centers ---------------------------------------------------------------------
   siting: {
     text: 'How centers are chosen: from today\u2019s clusters of shops and services, from the ground alone, or a blend. The map\u2019s siting score shows the terrain ranking.',
   },
-  regionalCores: {
-    text: 'The region\u2019s main downtowns: up to 10 stories at the core, with a half-mile of mid-rise around it. Each one draws the most new homes and jobs.',
+  centerCount: {
+    text: 'How many centers the plan builds around: regional cores, town centers and neighborhood centers together. The three counts moved together in every test, so one number is enough. More centers spread growth across more walkable places, until the city runs out of places the data supports; past that, the number changes nothing.',
     source: TACHIEVA,
   },
-  townCenters: {
-    text: 'Main-street centers, with mixed use within a 5-minute walk. More town centers spread growth into more walkable places.',
-    source: TACHIEVA,
-  },
-  neighborhoodCenters: {
-    text: 'Corner-store centers, with townhouses within a quarter mile. More of them put more homes within a short walk of daily needs.',
+  centerMix: {
+    text: 'How the centers split among the three kinds. Regional cores draw the most growth (up to 10 stories, a half-mile of mid-rise around each); town centers are main streets with mixed use in a 5-minute walk; neighborhood centers are corner stores with townhouses within a quarter mile. Picking a mix keeps the total and changes the kinds.',
     source: TACHIEVA,
   },
   centers: {
@@ -151,10 +144,6 @@ export const HELP = {
   budgetKm: {
     text: 'Total length of line to build, as drawn: on the streets in sprawl repair, so the network\u2019s length matches it. More line reaches more people but costs more to build and run.',
   },
-  proximity: {
-    text: 'Each attractor links to this many nearest attractors. 1 gives a lean tree; more adds loops, which cost length but keep working if a link breaks.',
-    source: 'Kay et al. (2022)',
-  },
   attractors: {
     text: 'What the network connects: the plan\u2019s centers, or the peaks of where people live.',
     source: 'Kay et al. (2022)',
@@ -173,7 +162,7 @@ export const HELP = {
 
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
-    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it.',
+    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it. It acts below about 1: at low values the plan cannot fit its target, so the slider reaches down to 0.3. Above about 1.25 a typical target already fits, so it stops at 1.3. It works together with New residents to welcome (a big target needs more intensity) and with the nuisance buffer (a wide buffer leaves less land).',
   },
   maxStories: {
     text: 'The tallest buildings allowed anywhere. A lower limit keeps a human scale but holds less floor area, so growth spreads over more land.',
@@ -213,12 +202,6 @@ export const HELP = {
   'mitigation.measure': {
     text: 'One measure at a time, since stacking them would count the same land twice; retreat combines with any of them. Channel improvements (widening, culverts, engineered creeks) shrink both extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees. Detention basins take whole cells of unbuilt land within {len:2000} of the channel, highest ground first, with an area of 0.3 times the floodplain area removed; if too little land fits, the reduction scales down and the metrics report what was achieved. Basin land becomes open space in every plan. Fill raises 100-year land (a {depth:0.6} depth over the footprint, like a site-by-site LOMR-F) and pushes 15% of that footprint\u2019s area of nearest 500-year land into the 100-year extent; the \u201cWhich land to raise\u201d choice says where it goes first. Stream restoration widens the riparian corridor and reconnects the floodplain: it takes half the floodplain a channel project of the same size would, but turns unbuilt land within {len:300} of the channel into greenway (open space, sector O-2). Whatever the measure, the land stays a residual risk.',
   },
-  'mitigation.fillOrder': {
-    text: 'Fill only. Which 100-year land is raised first. Most populated first protects the most residents, so fill is less likely to leave more people exposed than before. Farthest from the channel first raises the emptiest land, which is cheap to raise but protects few residents, while the displaced storage (nearest 500-year land) can fall on populated blocks. The map shows the displaced land, and the metrics count the residents it newly exposes beside those protected.',
-  },
-  'mitigation.leveeFails': {
-    text: 'Levees only. Simulates a failure: the mapped floodplain returns for every exposure count, and the metrics show how many residents are exposed again. Off shows the levee holding.',
-  },
   'mitigation.penalty': {
     text: 'A Step 2-style weight on residual-risk land, the land mitigation took out of the mapped floodplain. 0 treats it as safe for new development; 100% prohibits it. Mitigated land is not safe: channels can be overtopped, levees can fail and fill displaces storage nearby. It steers where new homes go, so it moves \u201cNew homes on mitigated land\u201d far more than the headline totals: population, homes and floor area follow the growth target, so homes kept off this land are placed elsewhere, and the residents already living on it stay unless retreat moves them.',
   },
@@ -240,6 +223,16 @@ export const HELP = {
     text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about {len:400}, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
     source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
   },
+  'penalty.fire': {
+    text: 'How strongly wildfire-exposed land (the extent and buffer above) repels new homes, whatever the retreat switch says. 0 ignores wildfire when siting growth; 100% keeps new homes off it. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  'penalty.nuisance': {
+    text: 'How strongly land inside the nuisance buffers and the aviation noise contour repels new homes, whatever the retreat switch says. 0 ignores them when siting growth; 100% keeps new homes out. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+  },
+  bufferKind: {
+    text: 'Which kind of nuisance the buffer below sets: industrial land, airports, ports, landfills, wastewater plants or power plants (only the kinds this city has). Industry carries most of the effect and starts off; the others keep their own distances until you pick them. The buffer and the retreat switch above act together: the buffer says how far, the switch says whether the people inside it move. A wide buffer leaves less land to build on, so if the target stops fitting, raise Intensity.',
+  },
   'buffer.industry': {
     text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
     source: 'OpenStreetMap landuse=industrial',
@@ -250,7 +243,7 @@ export const HELP = {
   'buffer.wastewater': { text: 'Distance from a wastewater plant within which homes count as exposed. Zero means wastewater plants are not a nuisance.', source: 'OpenStreetMap man_made=wastewater_plant' },
   'buffer.power': { text: 'Distance from a power plant (rooftop and solar arrays excluded) within which homes count as exposed. Zero means power plants are not a nuisance.', source: 'OpenStreetMap power=plant' },
   noise: {
-    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). Off ignores noise; 65 dB is near the level at which federal guidance discourages homes.',
+    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). The data has contours at 45, 50, 55, 60, 70 and 80 dB, so those are the choices; any other level would give the same map as the one above it. Off ignores noise; 60 dB is the default, and federal guidance discourages homes above about 65 dB (day-night average).',
     source: 'U.S. DOT National Transportation Noise Map',
   },
   keepInfrastructure: {
@@ -258,9 +251,6 @@ export const HELP = {
   },
   localBus: {
     text: 'Clean slate: add neighborhood bus routes. Each neighborhood center is linked to the nearest point on the network that already reaches a core or town center, so every center has a bus that connects to the trunk corridors. Their stops count toward "Near a bus stop". Off leaves only the trunk corridors.',
-  },
-  localStopSpacing: {
-    text: 'Clean slate: distance between stops along neighborhood bus routes. Closer stops put more homes within {len:400} of a bus at the cost of slower trips.',
   },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
