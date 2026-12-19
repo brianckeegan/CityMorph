@@ -30,17 +30,12 @@
  * nearest-neighbor links up to a length that grows with t; optimal transport mixes flow to the
  * core with flows to every hub (a multi-commodity problem with shared conductivities).
  *
- * Networks are regional (issue #40): people commute across city limits, so the routing grid
- * covers the study area around the city, not only the city, and lines may leave it. Beyond the
- * limits the homes and jobs are today's (the plan only changes the city), counted at a share
- * set by `regional` (0: the city alone, as before; 1: in full). The densest places outside the
- * city are regional hubs: attractors for the slime mold, extra origins for optimal transport,
- * and the places "time to the region" is measured to. Coverage still scores the city's
- * residents; the regional figure adds its neighbors. Neighbors beyond the study area itself are
- * gateways (bundle manifest `gateways`: nearby cities, airports, universities, stations and
- * park-and-rides, projected to the extent's edge and weighted by gravity). They are hubs too:
- * external zones of the four-step model (the grid keeps a corridor of nodes out to each), attractors
- * of the slime mold, extra sinks of optimal transport, and destinations of "time to the region".
+ * Networks serve the city (issue #75): trips, attractors, origins and destinations come from the
+ * city's cells alone, in every generator and every plan. Lines need not obey the city limits,
+ * though: the routing grid keeps a band of land (`BAND`) around the city, so a line may leave
+ * it to take the better path between two places inside it. Nothing reaches for neighboring
+ * towns or the map edge. (The regional reach of issue #40 and the gateways of issue #70, which
+ * drew lines out to them, were dropped; the manifest still lists `gateways`, unused here.)
  *
  * Pure functions over typed arrays, so it runs in the worker and in tests.
  */
@@ -54,15 +49,15 @@ import { arcCosts, followThoroughfares, snapToThoroughfare } from './thoroughfar
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
 
-/** Largest number of nodes in the regional grid; the grid coarsens to fit. */
+/** Largest number of nodes in the routing grid; the grid coarsens to fit. */
 export const GRID_NODES = 1600;
-/** The same, when the grid reaches beyond the city. */
-export const REGION_NODES = 2400;
 /** Gravity-model zones, at most. */
 export const ZONES = 150;
 export const STOP_SPACING = 500;
-/** Blocks of margin around the city and the settlements beyond it that the regional grid keeps. */
-const MARGIN = 1;
+/** Band (m) of land around the city that the routing grid keeps, so lines can cut across the
+ *  limits where that is shorter: about two stop spacings, wide enough to take a corner of the
+ *  limits or round an enclave, too narrow to reach another town. */
+export const BAND = 1000;
 /** Speeds (km/h) for travel times: in-vehicle including stops, and walking to the line. */
 export const TRANSIT_KMH = 22;
 export const WALK_KMH = 4.8;
@@ -80,13 +75,6 @@ export interface TransitMetrics {
   stops: number;
   /** Share of residents within 400 m of a stop. */
   coverage: number;
-  /** Share of everyone in the study area, the city's neighbors too, within 400 m of a stop. */
-  regionalCoverage: number;
-  /** Stops outside the city limits. */
-  stopsOutside: number;
-  /** Mean door-to-door time from the main centers to the regional hubs outside the city,
-   *  weighted by each hub's size (0 when there are none). */
-  regionMin: number;
   /** Mean door-to-door time between the main centers: walk to the line, ride, walk off (or
    *  walk the whole way, where that is quicker or the lines do not join them). */
   travelMin: number;
@@ -166,68 +154,14 @@ export function jobsAt(d: CellData, s: PlanSnapshot, i: number): number {
   return d.fields.jobs0[i] + add;
 }
 
-/** Residents of a cell for the regional network: the plan's inside the city, today's outside. */
-export function regionalResidents(d: CellData, s: PlanSnapshot, i: number): number {
-  return isCityCell(d.fields.city[i]) ? s.residents[i] : d.fields.pop0[i];
+/** Residents of a cell for the network: the plan's in the city, none beyond it. */
+export function cityResidents(d: CellData, s: PlanSnapshot, i: number): number {
+  return isCityCell(d.fields.city[i]) ? s.residents[i] : 0;
 }
 
-/** Jobs of a cell for the regional network: the plan's inside the city, today's outside. */
-export function regionalJobs(d: CellData, s: PlanSnapshot, i: number): number {
-  return isCityCell(d.fields.city[i]) ? jobsAt(d, s, i) : d.fields.jobs0[i];
-}
-
-/** Regional hubs: the densest places outside the city (homes and jobs together), at least
- *  1.5 km apart and each at least a tenth of the largest, six at most. Weights are scaled by
- *  `regional`; none at 0. */
-export function regionalHubs(d: CellData, s: PlanSnapshot, regional: number): RegionalHub[] {
-  if (!(regional > 0)) return [];
-  const { nx, ny, cellSize } = d.manifest;
-  const sm = new Float32Array(d.n);
-  for (let i = 0; i < d.n; i++) {
-    if (isCityCell(d.fields.city[i])) continue;
-    const v = regionalResidents(d, s, i) + regionalJobs(d, s, i);
-    if (!(v > 0)) continue;
-    const c = i % nx, r = (i / nx) | 0;
-    for (let dr = -3; dr <= 3; dr++)
-      for (let dc = -3; dc <= 3; dc++) {
-        const cc = c + dc, rr = r + dr;
-        if (cc >= 0 && rr >= 0 && cc < nx && rr < ny) sm[rr * nx + cc] += v;
-      }
-  }
-  const order = [...sm.keys()].filter((i) => sm[i] > 0 && !isCityCell(d.fields.city[i])).sort((a, b) => sm[b] - sm[a]);
-  const out: RegionalHub[] = [];
-  for (const i of order) {
-    if (out.length >= 6 || sm[i] < 0.1 * sm[order[0]]) break;
-    const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
-    if (out.some((a) => Math.hypot(a.x - x, a.y - y) < 1500)) continue;
-    out.push({ x, y, w: sm[i] * regional });
-  }
-  for (const gw of gatewayHubs(d, regional))
-    if (!out.some((a) => !a.gateway && Math.hypot(a.x - gw.x, a.y - gw.y) < 1500 && gw.inside)) out.push(gw);
-  return out;
-}
-
-export interface RegionalHub { x: number; y: number; w: number; gateway?: boolean; inside?: boolean; name?: string }
-
-/** Most gateways used as hubs, and the least weight (share of the heaviest) one needs. */
-const GATEWAY_HUBS = 8;
-const GATEWAY_MIN_SHARE = 0.05;
-
-/**
- * Gateways of the bundle (destinations beyond the extent) as hubs, weights scaled by `regional`;
- * none at 0 or in bundles without them. A gateway inside the extent that is a place is left out:
- * its homes and jobs are cells already.
- */
-export function gatewayHubs(d: CellData, regional: number): RegionalHub[] {
-  const gws = d.manifest.gateways;
-  if (!(regional > 0) || !gws?.length) return [];
-  const { nx, ny, cellSize } = d.manifest;
-  const keep = gws.filter((g) => !(g.inside && g.kind === 'place')).sort((a, b) => b.weight - a.weight);
-  const top = keep[0]?.weight ?? 0;
-  return keep.filter((g) => g.weight >= GATEWAY_MIN_SHARE * top).slice(0, GATEWAY_HUBS).map((g) => ({
-    x: Math.min(nx * cellSize - 1, Math.max(1, g.x)), y: Math.min(ny * cellSize - 1, Math.max(1, g.y)),
-    w: g.weight * regional, gateway: true, inside: g.inside, name: g.name,
-  }));
+/** Jobs of a cell for the network: the plan's in the city, none beyond it. */
+export function cityJobs(d: CellData, s: PlanSnapshot, i: number): number {
+  return isCityCell(d.fields.city[i]) ? jobsAt(d, s, i) : 0;
 }
 
 // ------------------------------------------------------------------- graphs
@@ -278,6 +212,28 @@ function arcSources(g: Csr): Uint32Array {
   return out;
 }
 
+/**
+ * The cells the network may use: the city's (more than half inside the limits) and every cell
+ * within `BAND` m of one. Slightly generous: a cell counts when its center is in reach.
+ */
+export function cityBand(d: CellData): Uint8Array {
+  const { nx, ny, cellSize } = d.manifest;
+  const out = new Uint8Array(d.n);
+  const reach = Math.ceil(BAND / cellSize);
+  const offs: [number, number][] = [];
+  for (let dr = -reach; dr <= reach; dr++)
+    for (let dc = -reach; dc <= reach; dc++) if (Math.hypot(dr, dc) * cellSize <= BAND) offs.push([dc, dr]);
+  for (let i = 0; i < d.n; i++) {
+    if (!isCityCell(d.fields.city[i])) continue;
+    const c = i % nx, r = (i / nx) | 0;
+    for (const [dc, dr] of offs) {
+      const cc = c + dc, rr = r + dr;
+      if (cc >= 0 && rr >= 0 && cc < nx && rr < ny) out[rr * nx + cc] = 1;
+    }
+  }
+  return out;
+}
+
 export interface RegionGrid {
   g: EdgeGraph;
   res: Float64Array;
@@ -289,90 +245,49 @@ export interface RegionGrid {
 }
 
 /**
- * The regional grid: cells grouped into k x k blocks (at most GRID_NODES of them touch the
- * city), each joined to its 8 neighbors. Routing costs are stretched by slope, water and the
- * plan's hazard penalty, so lines prefer easy, safe ground and cross water only where they must.
+ * The routing grid: cells grouped into k x k blocks (at most GRID_NODES of them in the city
+ * and its band), each joined to its 8 neighbors. The grid keeps the city's blocks and a band
+ * of `BAND` m around them, so a line may leave the limits where that is the better path, but
+ * no node lies farther out. Only the city's homes and jobs are demand. Routing costs are
+ * stretched by slope, water and the plan's hazard penalty, so lines prefer easy, safe ground
+ * and cross water only where they must.
  */
-export function regionGrid(d: CellData, s: PlanSnapshot, regional = 1): RegionGrid {
+export function regionGrid(d: CellData, s: PlanSnapshot): RegionGrid {
   const { nx, ny, cellSize } = d.manifest;
   const f = d.fields;
-  // Size the blocks by the cells the grid keeps: the city, and (reaching beyond it) the land
-  // where people live or work, not the whole study rectangle with its mountains and lake.
-  let active = 0, settled = 0;
-  for (let i = 0; i < d.n; i++) {
-    if (f.city[i] > 0.05) { active++; settled++; } else if (f.water[i] < 0.85 && f.pop0[i] + f.jobs0[i] > 0) settled++;
-  }
-  const k = Math.max(1, Math.ceil(Math.sqrt(regional > 0 ? settled / REGION_NODES : active / GRID_NODES)));
+  // Size the blocks by the cells the grid keeps: the city and its band.
+  const inBand = cityBand(d);
+  let active = 0;
+  for (let i = 0; i < d.n; i++) if (inBand[i]) active++;
+  const k = Math.max(1, Math.ceil(Math.sqrt(active / GRID_NODES)));
   const bx = Math.ceil(nx / k), by = Math.ceil(ny / k);
   const nb = bx * by;
   const res = new Float64Array(nb), jobs = new Float64Array(nb);
-  const cells = new Uint16Array(nb), city = new Float32Array(nb), water = new Float32Array(nb);
-  const occupied = new Uint8Array(nb);
+  const cells = new Uint16Array(nb), kept = new Uint16Array(nb), water = new Float32Array(nb);
   const slope = new Float32Array(nb), pen = new Float32Array(nb), sx = new Float64Array(nb), sy = new Float64Array(nb);
   for (let i = 0; i < d.n; i++) {
     const c = i % nx, r = (i / nx) | 0;
     const b = ((r / k) | 0) * bx + ((c / k) | 0);
     cells[b]++;
-    city[b] += f.city[i];
+    if (inBand[i]) kept[b]++;
     water[b] += f.water[i];
     slope[b] += f.slope[i];
     pen[b] += s.penalty[i];
-    sx[b] += (c + 0.5) * cellSize;
-    sy[b] += (r + 0.5) * cellSize;
-    if (f.city[i] > 0.05 && isCityCell(f.city[i])) {
-      res[b] += s.residents[i];
-      jobs[b] += jobsAt(d, s, i);
-    } else if (regional > 0) {
-      res[b] += regionalResidents(d, s, i) * regional;
-      jobs[b] += regionalJobs(d, s, i) * regional;
-      occupied[b] = 1;
-    }
+    // A node sits at the mean of the block's cells that are in the band, so it is in the band.
+    if (inBand[i]) { sx[b] += (c + 0.5) * cellSize; sy[b] += (r + 0.5) * cellSize; }
+    res[b] += cityResidents(d, s, i);
+    jobs[b] += cityJobs(d, s, i);
   }
-  // Gateways: external zones at the edge. Their weight is half homes, half jobs (they stand for
-  // whole towns), and a corridor of blocks runs from the city to each so lines can reach it.
-  if (regional > 0) {
-    let cx = 0, cy = 0, cw = 0;
-    for (let i = 0; i < d.n; i++)
-      if (isCityCell(f.city[i])) { cx += ((i % nx) + 0.5) * cellSize; cy += (((i / nx) | 0) + 0.5) * cellSize; cw++; }
-    for (const h of gatewayHubs(d, regional)) {
-      const c1 = Math.min(nx - 1, Math.floor(h.x / cellSize)), r1 = Math.min(ny - 1, Math.floor(h.y / cellSize));
-      const b1 = ((r1 / k) | 0) * bx + ((c1 / k) | 0);
-      res[b1] += h.w / 2;
-      jobs[b1] += h.w / 2;
-      occupied[b1] = 1;
-      if (!cw) continue;
-      const x0 = cx / cw, y0 = cy / cw;
-      const steps = Math.ceil(Math.hypot(h.x - x0, h.y - y0) / (k * cellSize * 0.5));
-      for (let t = 0; t <= steps; t++) {
-        const px = x0 + ((h.x - x0) * t) / steps, py = y0 + ((h.y - y0) * t) / steps;
-        const cc = Math.min(nx - 1, Math.max(0, Math.floor(px / cellSize))), rr = Math.min(ny - 1, Math.max(0, Math.floor(py / cellSize)));
-        occupied[((rr / k) | 0) * bx + ((cc / k) | 0)] = 1;
-      }
-    }
-  }
-  // Beyond the city: the blocks with people or jobs, and a margin of one block around them (and
-  // around the city) for lines to run through; at 0 the grid is the city alone.
-  const near = new Uint8Array(nb);
-  if (regional > 0)
-    for (let b = 0; b < nb; b++) {
-      if (!occupied[b] && !(cells[b] && city[b] / cells[b] >= 0.05)) continue;
-      const c = b % bx, r = (b / bx) | 0;
-      for (let dr = -MARGIN; dr <= MARGIN; dr++)
-        for (let dc = -MARGIN; dc <= MARGIN; dc++) {
-          const cc = c + dc, rr = r + dr;
-          if (cc >= 0 && rr >= 0 && cc < bx && rr < by) near[rr * bx + cc] = 1;
-        }
-    }
   const id = new Int32Array(nb).fill(-1);
   const xs: number[] = [], ys: number[] = [], cost: number[] = [], keep: number[] = [];
   for (let b = 0; b < nb; b++) {
-    if (!cells[b] || (city[b] / cells[b] < 0.05 && !near[b])) continue;
+    if (!cells[b] || !kept[b]) continue;
     const w = water[b] / cells[b];
     if (w > 0.85) continue; // open water: no line across a lake or bay
     id[b] = keep.length;
     keep.push(b);
-    xs.push(sx[b] / cells[b]);
-    ys.push(sy[b] / cells[b]);
+    xs.push(sx[b] / kept[b]);
+    ys.push(sy[b] / kept[b]);
     cost.push(1 + slope[b] / cells[b] / 10 + 3 * w + 0.5 * (pen[b] / cells[b]));
   }
   const ea: number[] = [], eb: number[] = [], len: number[] = [], geo: number[] = [];
@@ -580,7 +495,8 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topo
 }
 
 // ------------------------------------------------------------------- 2. slime mold (Kay et al.)
-/** The clean slate's mesh: its planned grid, 8-connected, around water and steep ground. */
+/** The clean slate's mesh: its planned grid, 8-connected, around water and steep ground, over
+ *  the city and its band. */
 const meshCache = new WeakMap<CellData, { csr: Csr; x: Float32Array; y: Float32Array }>();
 function cellMesh(d: CellData): { csr: Csr; x: Float32Array; y: Float32Array } {
   const hit = meshCache.get(d);
@@ -589,7 +505,8 @@ function cellMesh(d: CellData): { csr: Csr; x: Float32Array; y: Float32Array } {
   const f = d.fields;
   const offsets = new Uint32Array(d.n + 1);
   const targets: number[] = [], lengths: number[] = [];
-  const ok = (i: number) => f.water[i] < 0.6 && f.slope[i] < 20;
+  const inBand = cityBand(d);
+  const ok = (i: number) => inBand[i] === 1 && f.water[i] < 0.6 && f.slope[i] < 20;
   for (let i = 0; i < d.n; i++) {
     const c = i % nx, r = (i / nx) | 0;
     if (ok(i))
@@ -614,15 +531,12 @@ function cellMesh(d: CellData): { csr: Csr; x: Float32Array; y: Float32Array } {
 
 /** Kay et al.'s population-density attractors: the densest spots, at least 1.2 km apart, one
  *  per ~10,000 residents (6 to 60). */
-export function densityAttractors(d: CellData, s: PlanSnapshot, regional = 0): { x: number; y: number; w: number }[] {
+export function densityAttractors(d: CellData, s: PlanSnapshot): { x: number; y: number; w: number }[] {
   const { nx, ny, cellSize } = d.manifest;
   const sm = new Float32Array(d.n);
   let pop = 0;
   for (let i = 0; i < d.n; i++) {
-    // Outside the city, today's residents count at the regional share.
-    const wt = isCityCell(d.fields.city[i]) ? 1 : regional;
-    if (!(wt > 0)) continue;
-    const here = regionalResidents(d, s, i) * wt;
+    const here = cityResidents(d, s, i);
     pop += here;
     if (!(here > 0)) continue;
     const c = i % nx, r = (i / nx) | 0;
@@ -655,12 +569,10 @@ const CORE_REACH = 1500;
  * to each attractor's p nearest neighbors, are added shortest first: a share t of them (all at
  * t = 1; none at t = 0, a star).
  */
-export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density', topology = 1, regional = 0): Lines {
+export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density', topology = 1): Lines {
   const pts = attractors === 'density'
-    ? densityAttractors(d, s, regional)
-    : [...s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1, town: c.tier === 'town' })),
-      // Neighboring towns and job centers count as towns.
-      ...regionalHubs(d, s, regional).map((h) => ({ x: h.x, y: h.y, w: 2, town: true }))];
+    ? densityAttractors(d, s)
+    : s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1, town: c.tier === 'town' }));
   const inputs = pts.map((a) => ({ x: a.x, y: a.y, kind: 'attractor' as const, weight: a.w }));
   const K = pts.length;
   if (K < 2 || p < 1) return { segs: [], load: [], inputs };
@@ -680,6 +592,13 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     X = new Float32Array(csr.n);
     Y = new Float32Array(csr.n);
     for (let i = 0; i < csr.n; i++) { X[i] = w.xy[2 * i]; Y[i] = w.xy[2 * i + 1]; }
+    // The streets beyond the city's band are closed: no path leaves it (the arcs cost infinity).
+    const inBand = cityBand(d);
+    const open = Uint8Array.from({ length: csr.n }, (_, i) => inBand[cellOf(X[i], Y[i])]);
+    const lengths = Float32Array.from(csr.lengths);
+    for (let v = 0; v < csr.n; v++)
+      for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) if (!open[v] || !open[csr.targets[k]]) lengths[k] = Infinity;
+    csr = { ...csr, lengths };
     nodeOf = (cell) => w.cellNode[cell];
   } else {
     ({ csr, x: X, y: Y } = cellMesh(d));
@@ -730,6 +649,22 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     const ra = find(a), rb = find(b);
     if (ra !== rb) { parent[ra] = rb; pairs.add(key(a, b)); }
   }
+  // Attractors the streets do not join (the band cuts them off, or the street graph has a gap)
+  // are still part of the city: a straight link joins each such group to the nearest other one.
+  const gaps: number[] = [];
+  const at = (k: number): [number, number] => (src[k] >= 0 ? [X[src[k]], Y[src[k]]] : [pts[k].x, pts[k].y]);
+  for (;;) {
+    let bd = Infinity, ba = -1, bb = -1;
+    for (let a = 0; a < K; a++)
+      for (let b = a + 1; b < K; b++) {
+        if (find(a) === find(b)) continue;
+        const dd = Math.hypot(pts[a].x - pts[b].x, pts[a].y - pts[b].y);
+        if (dd < bd) { bd = dd; ba = a; bb = b; }
+      }
+    if (ba < 0) break;
+    parent[find(ba)] = find(bb);
+    gaps.push(...at(ba), ...at(bb));
+  }
   // Each mesh edge once, loaded by the number of attractor pairs whose walk uses it.
   const use = new Map<number, number>();
   for (const k of pairs) {
@@ -751,6 +686,10 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     segs.push(X[u], Y[u], X[v], Y[v]);
     load.push(c / max);
   }
+  // Gap links carry the least load drawn (the weakest segment's).
+  let low = 1;
+  for (const l of load) low = Math.min(low, l);
+  for (let j = 0; j < gaps.length; j += 4) { segs.push(gaps[j], gaps[j + 1], gaps[j + 2], gaps[j + 3]); load.push(low); }
   return { segs, load, inputs };
 }
 
@@ -876,7 +815,7 @@ const OT_HUBS = 8;
  * from every home on the grid. With topology t > 0, a share t of the trips instead goes to
  * every hub in proportion to its catchment, one commodity per hub.
  */
-export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed', topology = 0, regional = 0): Lines {
+export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed', topology = 0): Lines {
   const { g, res, comp } = grid;
   const inputs: TransitNetwork['inputs'] = [];
   const dest = hubCenter(d, s);
@@ -888,29 +827,21 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
   // single-destination problem; up to OT_HUBS when trips also go hub to hub).
   const tiers = { core: 0, town: 1, neighborhood: 2 };
   const others = s.centers.filter((c) => c !== dest).sort((a, b) => tiers[a.tier] - tiers[b.tier]);
-  // Neighboring towns and job centers are hubs of their own (origins for the centers problem).
-  const outsideHubs = regionalHubs(d, s, regional);
-  const outside = outsideHubs.map((h, k): ChosenCenter => ({
-    id: `r${k}`, index: -1, name: 'Regional', tier: 'town', x: h.x, y: h.y, duPerAcre: 0, duPerAcreBefore: 0,
-  }));
-  const hubs = [dest, ...others, ...outside];
+  const hubs = [dest, ...others];
   const { nx, cellSize } = d.manifest;
   // Each hub's catchment: the residents nearer to it than to any other hub.
   const catchment = (list: ChosenCenter[]) => {
     const w = new Float64Array(list.length);
     for (let i = 0; i < d.n; i++) {
-      const wt = isCityCell(d.fields.city[i]) ? 1 : regional;
-      if (!(wt > 0) || !(regionalResidents(d, s, i) > 0)) continue;
+      if (!(cityResidents(d, s, i) > 0)) continue;
       const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
       let best = 0, bd = Infinity;
       list.forEach((c, k) => { const dd = Math.hypot(x - c.x, y - c.y); if (dd < bd) { bd = dd; best = k; } });
-      w[best] += regionalResidents(d, s, i) * wt;
+      w[best] += cityResidents(d, s, i);
     }
     return w;
   };
   const hubW = catchment(hubs);
-  // A gateway has no homes of its own in the study area: its pull is its gravity weight.
-  outsideHubs.forEach((h, k) => { if (h.gateway) hubW[1 + others.length + k] += h.w; });
   const hubNode = hubs.map((c) => nearestNode(grid, c.x, c.y));
   let homeW = 0;
   for (let i = 0; i < g.n; i++) if (comp[i] && res[i] > 0) homeW += res[i];
@@ -1035,8 +966,8 @@ function placeStops(g: EdgeGraph, degree: Uint16Array, nodeLoad: Float64Array): 
   return out;
 }
 
-/** Share of residents within `reach` m of any of the points. */
-function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): { city: number; region: number } {
+/** Share of the city's residents within `reach` m of any of the points. */
+function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): number {
   const { nx, ny, cellSize } = d.manifest;
   const mask = new Uint8Array(d.n);
   for (let j = 0; j < pts.length; j += 2) {
@@ -1044,16 +975,13 @@ function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): {
     if (c >= 0 && r >= 0 && c < nx && r < ny) mask[r * nx + c] = 1;
   }
   const dist = greenDistance(d, mask);
-  let near = 0, all = 0, nearR = 0, allR = 0;
+  let near = 0, all = 0;
   for (let i = 0; i < d.n; i++) {
-    const r = regionalResidents(d, s, i);
-    allR += r;
-    if (dist[i] <= reach) nearR += r;
-    if (!isCityCell(d.fields.city[i])) continue;
+    const r = cityResidents(d, s, i);
     all += r;
     if (dist[i] <= reach) near += r;
   }
-  return { city: all > 0 ? near / all : 0, region: allR > 0 ? nearR / allR : 0 };
+  return all > 0 ? near / all : 0;
 }
 
 /** Hubs within this distance of the core count as the core: no crosstown trips to them, and
@@ -1145,50 +1073,6 @@ function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph
 }
 
 /**
- * Mean door-to-door time from the main centers to the regional hubs, weighted by hub size:
- * walk to the nearest line node, ride, walk off, or walk all the way if that is quicker.
- */
-function timeToRegion(s: PlanSnapshot, lg: ReturnType<typeof lineGraph>, outside: { x: number; y: number; w: number }[]): number {
-  const { g, csr } = lg;
-  const tiers = { core: 0, town: 1, neighborhood: 2 };
-  const hubs = [...s.centers].sort((a, b) => tiers[a.tier] - tiers[b.tier]).slice(0, HUBS);
-  if (!hubs.length || !outside.length) return 0;
-  const walkMin = (m: number) => (m / 1000 / WALK_KMH) * 60;
-  const attach = (x: number, y: number) => {
-    let best = -1, bd = Infinity;
-    for (let v = 0; v < g.n; v++) { const dd = Math.hypot(g.x[v] - x, g.y[v] - y); if (dd < bd) { bd = dd; best = v; } }
-    return { node: best, walk: bd };
-  };
-  const out = outside.map((o) => attach(o.x, o.y));
-  let sum = 0, wsum = 0;
-  for (const h of hubs) {
-    const a = attach(h.x, h.y);
-    const dist = new Float64Array(g.n).fill(Infinity);
-    if (a.node >= 0) {
-      const heap = new Heap();
-      dist[a.node] = 0;
-      heap.push(a.node, 0);
-      while (heap.size) {
-        const [v, dv] = heap.pop();
-        if (dv > dist[v]) continue;
-        for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) {
-          const t = csr.targets[k], nd = dv + csr.lengths[k];
-          if (nd < dist[t]) { dist[t] = nd; heap.push(t, nd); }
-        }
-      }
-    }
-    outside.forEach((o, j) => {
-      let t = walkMin(CIRCUITY * Math.hypot(h.x - o.x, h.y - o.y));
-      const ride = out[j].node >= 0 ? dist[out[j].node] : Infinity;
-      if (Number.isFinite(ride)) t = Math.min(t, (ride / 1000 / TRANSIT_KMH) * 60 + walkMin(CIRCUITY * (a.walk + out[j].walk)));
-      sum += o.w * t;
-      wsum += o.w;
-    });
-  }
-  return wsum > 0 ? sum / wsum : 0;
-}
-
-/**
  * Marks each segment as a ring (crosstown) link or not. The lines split into chains between
  * ends and junctions; a chain that turns around the core more than it runs toward it, and
  * stays clear of the core, is a ring link. Spokes, and everything at the core, are not.
@@ -1227,7 +1111,7 @@ function ringLinks(lg: ReturnType<typeof lineGraph>, core: { x: number; y: numbe
   return out;
 }
 
-function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lines, t0: number, regional: number): Omit<TransitNetwork, 'settings'> {
+function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lines, t0: number): Omit<TransitNetwork, 'settings'> {
   const lg = lineGraph(lines.segs);
   const nodeLoad = new Float64Array(lg.g.n);
   for (let e = 0; e < lines.load.length; e++) {
@@ -1243,17 +1127,10 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   const core = hub ? { x: hub.x, y: hub.y } : null;
   const tv = travelAndVulnerability(s, lg, lines.load, core);
   const cov = coverage(d, s, stops, 400);
-  const { nx, ny, cellSize } = d.manifest;
-  let outsideStops = 0;
-  for (let j = 0; j < stops.length; j += 2) {
-    const c = Math.floor(stops[j] / cellSize), r = Math.floor(stops[j + 1] / cellSize);
-    if (c < 0 || r < 0 || c >= nx || r >= ny || !isCityCell(d.fields.city[r * nx + c])) outsideStops++;
-  }
   return {
     generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs, ring: ringLinks(lg, core), core,
     metrics: {
-      km, stops: stops.length / 2, coverage: cov.city, regionalCoverage: cov.region, stopsOutside: outsideStops,
-      regionMin: timeToRegion(s, lg, regionalHubs(d, s, regional)), travelMin: tv.travelMin,
+      km, stops: stops.length / 2, coverage: cov, travelMin: tv.travelMin,
       vulnerability: tv.vulnerability, connected: tv.connected, gini: gini(lines.load), branching: nodes ? branch / nodes : 0,
       crosstownMin: tv.crosstownMin, throughCore: tv.throughCore, coreVulnerability: tv.coreVulnerability,
       pathLength: lines.pathLength, iterations: lines.iterations,
@@ -1264,9 +1141,9 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
 
 /** The settings a generator reads, as a key: a network is current while this is unchanged. */
 export function settingsKey(g: Generator, n: Params['network']): string {
-  if (g === 'fourstep') return `${n.decay}|${n.budgetKm}|${n.topology}|${n.regional}`;
-  if (g === 'slime') return `${n.proximity}|${n.attractors}|${n.topology}|${n.regional}`;
-  return `${n.beta}|${n.od}|${n.topology}|${n.regional}`;
+  if (g === 'fourstep') return `${n.decay}|${n.budgetKm}|${n.topology}`;
+  if (g === 'slime') return `${n.proximity}|${n.attractors}|${n.topology}`;
+  return `${n.beta}|${n.od}|${n.topology}`;
 }
 
 /** One generator's network for a plan. */
@@ -1274,23 +1151,23 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   const t0 = performance.now();
   const n = p.network;
   let lines: Lines;
-  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology, n.regional);
+  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology);
   else {
-    grid ??= regionGrid(d, s, n.regional);
+    grid ??= regionGrid(d, s);
     if (generator === 'fourstep') {
       const hub = hubCenter(d, s);
       lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1);
-    } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology, n.regional);
+    } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
     // A repaired city's lines follow its existing arterials and collectors (issue #51): the
     // grid's corridors are laid onto the street network. Lengths stay the streets' own.
     if (s.plan === 'repair' && d.walk?.cls) lines = { ...lines, ...followThoroughfares(d.walk, lines.segs, lines.load) };
   }
-  return { ...evaluate(d, s, generator, lines, t0, n.regional), settings: settingsKey(generator, n) };
+  return { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n) };
 }
 
 /** All three generators for a plan, the active one first. */
 export function planTransport(d: CellData, s: PlanSnapshot, p: Params): TransitPlans {
-  const grid = regionGrid(d, s, p.network.regional);
+  const grid = regionGrid(d, s);
   const active = p.network.generator;
   const networks: TransitPlans['networks'] = {};
   for (const gen of [active, ...GENERATORS.filter((x) => x !== active)]) networks[gen] = planNetwork(d, s, p, gen, grid);

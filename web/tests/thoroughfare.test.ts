@@ -70,7 +70,7 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
 
   it('a route between two hubs takes the arterial, not the shorter local cut-through', () => {
     const { d, s } = twoHubTown();
-    const lines = slimeMold(d, s, 1, 'centers', 1, 0);
+    const lines = slimeMold(d, s, 1, 'centers', 1);
     expect(touches(lines.segs, XY[P1][0], XY[P1][1])).toBe(true);
     expect(touches(lines.segs, XY[P2][0], XY[P2][1])).toBe(true);
     expect(touches(lines.segs, XY[M][0], XY[M][1])).toBe(false);
@@ -83,7 +83,7 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
 
   it('keeps today\'s shortest-street behavior when the bundle has no classes', () => {
     const { d, s } = twoHubTown(false);
-    const lines = slimeMold(d, s, 1, 'centers', 1, 0);
+    const lines = slimeMold(d, s, 1, 'centers', 1);
     expect(touches(lines.segs, XY[M][0], XY[M][1])).toBe(true);
     expect(km(lines.segs)).toBeCloseTo(2, 3);
   });
@@ -97,7 +97,7 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
       { id: 'a', index: 0, name: 'A', tier: 'core', x: XY[A][0], y: XY[A][1], duPerAcre: 1, duPerAcreBefore: 1 },
       { id: 'b', index: 1, name: 'B', tier: 'town', x: XY[B][0], y: XY[B][1], duPerAcre: 1, duPerAcreBefore: 1 },
     ];
-    const lines = slimeMold(d, s, 1, 'centers', 1, 0);
+    const lines = slimeMold(d, s, 1, 'centers', 1);
     expect(touches(lines.segs, XY[M][0], XY[M][1])).toBe(false);
     expect(touches(lines.segs, XY[P1][0], XY[P1][1])).toBe(true);
   });
@@ -119,6 +119,26 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
     expect(out.segs).toHaveLength(4 * 4); // three arterial edges plus the stray link
     expect(out.load).toEqual(expect.arrayContaining([0.5, 1]));
     expect(new Router(w).path(A, B, 1e9)).toEqual([A, P1, P2, B]);
+  });
+
+  it('a segment with no street route stays straight, from the snapped ends, so the network stays joined', () => {
+    // Two arterial stubs with no street between them: a grid link from near one to near the other.
+    const xy: [number, number][] = [[0, 0], [500, 0], [2000, 0], [2500, 0]];
+    const w = graph(xy, [[0, 1, 3], [2, 3, 3]]);
+    const out = followThoroughfares(w, [100, 60, 2400, 40], [1]);
+    expect(out.segs).toEqual([0, 0, 2500, 0]);
+  });
+
+  it('slime mold joins attractors the streets do not (a straight link between the groups)', () => {
+    const { d, s } = twoHubTown();
+    // Cut the only streets between the hubs: A with P1, P2 with B, nothing between P1 and P2.
+    d.walk = graph(XY, [[A, P1, 3], [P2, B, 3]], true, Int32Array.from(d.walk!.cellNode));
+    const lines = slimeMold(d, s, 1, 'centers', 1);
+    expect(touches(lines.segs, XY[A][0], XY[A][1])).toBe(true);
+    expect(touches(lines.segs, XY[B][0], XY[B][1])).toBe(true);
+    // The link runs from the street end beside one hub to the street end beside the other.
+    expect(touches(lines.segs, XY[P1][0], XY[P1][1]) || touches(lines.segs, XY[A][0], XY[A][1])).toBe(true);
+    expect(planNetwork(d, s, params(), 'slime').metrics.connected).toBe(1);
   });
 
   it('four-step and optimal transport lines in a street grid run along its arterial', () => {

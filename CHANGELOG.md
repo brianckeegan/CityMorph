@@ -14,6 +14,15 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   and a sticking setting), simulated annealing, and a new gravity attraction with spring repulsion
   model. Correlated percolation, cluster condensation and reaction-diffusion are removed, and saved
   settings naming a removed model grow by directed aggregation (#77).
+- Transit serves the city again, without the regional reach of #45 and the gateways of #70, which drew
+  lines out toward neighboring towns and the map edge and left the city's centers unconnected. Trips,
+  attractors, origins and destinations are the city's alone in every generator and plan; the routing
+  grid keeps the city plus a 1 km band, so a line may cross the limits where that is the better path
+  but no node lies beyond it. The "Regional reach" slider, the regional metrics (region near a stop,
+  stops outside the city, time to the region) and the gateway markers are gone; a saved `regional`
+  setting is ignored, and the manifest keeps `gateways`, unused by transit. Lines laid onto the
+  thoroughfares that find no street route now stay joined to their neighbors, and the slime mold
+  links attractors the streets do not join with a straight segment (#75).
 
 ### Added
 - Multitouch on the 3D map: pinch zooms toward the midpoint of the fingers, a two-finger twist turns the

@@ -179,7 +179,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     },
     network: {
       generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),
-      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers', topology: 0.5, regional: 0.5,
+      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers', topology: 0.5,
     },
     natural: { floodway: true, prominence: true },
   };
