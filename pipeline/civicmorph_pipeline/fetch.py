@@ -424,11 +424,12 @@ def fetch_aviation_noise(area: StudyArea, cache: Path, res: float) -> np.ndarray
 
 
 # Hazard zones to fetch: the SFHA, the shaded Zone X flavors (0.2%-annual-chance, levee-reduced risk,
-# shallow 1% flooding) and the regulatory floodway. Plain "minimal hazard" Zone X is fetched
-# separately, only to know where FEMA has mapped at all (see ``fetch_flood``).
+# shallow 1% flooding) and the regulatory floodway. Everything else FEMA has mapped (minimal-hazard
+# Zone X, open water) is fetched separately, only to know where FEMA has mapped at all (see
+# ``fetch_flood``); Zone D ("undetermined") and areas not included are not mapped.
 NFHL_HAZARD_WHERE = ("SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%' "
                      "OR ZONE_SUBTY LIKE '%REDUCED FLOOD RISK%' OR ZONE_SUBTY LIKE '1 PCT%'")
-NFHL_MINIMAL_WHERE = "FLD_ZONE <> 'D' AND ZONE_SUBTY = 'AREA OF MINIMAL FLOOD HAZARD'"
+NFHL_COVERAGE_WHERE = "FLD_ZONE <> 'D' AND FLD_ZONE <> 'AREA NOT INCLUDED'"
 
 
 def classify_flood(zone_subty, sfha_tf) -> np.ndarray:
@@ -447,19 +448,20 @@ def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     """FEMA National Flood Hazard Layer polygons intersecting the extent.
 
     ``flood_class``: 3 = regulatory floodway, 2 = 1%-annual-chance (100-yr) SFHA, 1 = 0.2%-annual-chance
-    (500-yr), 0 = minimal hazard (mapped, no hazard). Where no polygon exists FEMA has not mapped the
+    (500-yr), 0 = minimal hazard (mapped, no hazard: minimal-hazard Zone X, open water). Where no polygon exists FEMA has not mapped the
     ground (Zone D or nothing), which is where the terrain-derived estimate takes over.
     """
-    path = cache / "fema_nfhl_v2.parquet"
+    path = cache / "fema_nfhl_v3.parquet"
     if path.exists():
         return gpd.read_parquet(path)
     x0, y0, x1, y1 = area.extent_gdf.to_crs(4326).total_bounds
-    # Hazard zones are simplified to ~3 m, the minimal-hazard coverage to ~30 m, in tiles of about
-    # 4 km: big coastal requests make the server 500. A polygon crossing tiles is returned once per
-    # tile, so it is de-duplicated on its id.
+    # Hazard zones are simplified to ~3 m, the coverage polygons to ~30 m, in tiles of about 4 km:
+    # big coastal requests make the server 500. A polygon crossing tiles is returned once per tile,
+    # and hazard polygons come back again among the coverage ones, so features are de-duplicated on
+    # their id (the finer hazard copy is kept).
     tiles = lonlat_tiles((x0, y0, x1, y1))
     feats: dict[str, dict] = {}
-    for where, offset in ((NFHL_HAZARD_WHERE, 0.00003), (NFHL_MINIMAL_WHERE, 0.0003)):
+    for where, offset in ((NFHL_HAZARD_WHERE, 0.00003), (NFHL_COVERAGE_WHERE, 0.0003)):
         for env in tiles:
             for f in _nfhl_tile(env, where, offset):
                 feats.setdefault(str(f["properties"].get("FLD_AR_ID") or id(f)), f)

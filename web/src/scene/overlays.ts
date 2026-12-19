@@ -146,8 +146,7 @@ export class OverlayPainter {
     const m = this.city.manifest;
     const W = m.nx * m.cellSize, H = m.ny * m.cellSize;
     const top = Math.max(...gws.map((g) => g.weight));
-    const k = this.terrain.pxPerMeter;
-    const fs = Math.max(11, 0.0038 * ctx.canvas.width);
+    const fs = Math.max(11, 0.024 * ctx.canvas.width); // the texture is shrunk to the screen: size marks by it
     ctx.save();
     ctx.font = `600 ${fs}px sans-serif`;
     ctx.textBaseline = 'middle';
@@ -159,10 +158,10 @@ export class OverlayPainter {
       const dxe = Math.min(g.x, W - g.x), dye = Math.min(g.y, H - g.y);
       const horizontal = dxe < dye;
       const outX = horizontal ? (g.x < W / 2 ? -1 : 1) : 0, outY = horizontal ? 0 : (g.y < H / 2 ? -1 : 1); // map y up
-      const r = Math.max(4, 22 * k);
+      const r = Math.max(6, 0.011 * ctx.canvas.width);
       ctx.fillStyle = '#3a2f6e';
       ctx.strokeStyle = '#fff';
-      ctx.lineWidth = Math.max(1.5, 5 * k);
+      ctx.lineWidth = Math.max(2, r / 3);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -182,7 +181,7 @@ export class OverlayPainter {
       ty = Math.min(ctx.canvas.height - fs, Math.max(fs, ty));
       if (taken.some(([a, b, c, d]) => tx < c && tx + tw > a && ty - fs / 2 < d && ty + fs / 2 > b)) continue;
       taken.push([tx, ty - fs / 2, tx + tw, ty + fs / 2]);
-      ctx.lineWidth = 4;
+      ctx.lineWidth = Math.max(4, fs / 4);
       ctx.strokeStyle = 'rgba(255,255,255,0.9)';
       ctx.strokeText(text, tx, ty);
       ctx.fillStyle = '#3a2f6e';
