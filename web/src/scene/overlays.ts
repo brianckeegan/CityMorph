@@ -10,7 +10,7 @@ import {
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
-export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint' | 'access';
+export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint' | 'access' | 'water';
 
 export interface OverlayState {
   mode: MapMode;
@@ -26,6 +26,13 @@ export interface OverlayState {
 
 /** Map modes that show retreat cells striped. 'change' paints them by loss; 'hazards' draws its own retreat. */
 const RETREAT_MARKED = new Set<MapMode>(['zones', 'sectors', 'domains', 'penalty', 'suitability', 'siting']);
+
+/** Overlay (#127): colors of the blue-green network map. */
+export const WATER_NET = {
+  corridor: [88, 168, 140] as [number, number, number],
+  line: [[130, 190, 225], [60, 130, 200], [25, 80, 165]] as [number, number, number][],
+  storage: [20, 60, 140] as [number, number, number],
+};
 
 const hex = (c: string): [number, number, number] => [
   parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16),
@@ -194,6 +201,16 @@ export class OverlayPainter {
             alpha = 0.7;
           }
           break;
+        case 'water': {
+          // Overlay (#127): the blue-green network. Corridors in green-teal, drainage lines in blue (deeper where more water
+          // gathers), storage zones in deep blue and striped.
+          const wr = r.water;
+          if (!wr) break;
+          if (wr.storage[i]) { rgb = WATER_NET.storage; alpha = 0.75; hatch = true; }
+          else if (wr.line[i]) { rgb = ramp(wr.flow[i], WATER_NET.line); alpha = 0.7 + 0.25 * wr.flow[i]; }
+          else if (wr.corridor[i] > 0.02) { rgb = WATER_NET.corridor; alpha = 0.35 + 0.4 * wr.corridor[i]; }
+          break;
+        }
         case 'siting':
           if (r.siting[i] > 0) {
             rgb = ramp(r.siting[i], SITING_RAMP);

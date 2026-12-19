@@ -1,4 +1,5 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
+import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
 import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
@@ -146,6 +147,18 @@ function clampAccess(p: Params): void {
   if (!ACCESS_CATEGORIES.some((c) => a.categories[c])) for (const c of ACCESS_CATEGORIES) a.categories[c] = true;
 }
 
+/** The water-led overlay's settings (issue #127), filled in for an older saved or shared set and brought inside their ranges. */
+function clampWater(p: Params): void {
+  const w = { ...WATER_DEFAULTS, ...p.water };
+  const r = WATER_RANGE;
+  p.water = {
+    on: w.on === true,
+    corridorWidth: clampTo(Number.isFinite(w.corridorWidth) ? w.corridorWidth : WATER_DEFAULTS.corridorWidth, r.corridorWidth.min, r.corridorWidth.max),
+    capture: clampTo(Number.isFinite(w.capture) ? w.capture : WATER_DEFAULTS.capture, r.capture.min, r.capture.max),
+    depave: clampTo(Number.isFinite(w.depave) ? w.depave : WATER_DEFAULTS.depave, r.depave.min, r.depave.max),
+  };
+}
+
 /**
  * Bring settings that fall outside a control's current range back inside it (older saved or shared
  * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
@@ -164,6 +177,7 @@ export function clampParams(p: Params): Params {
   rs.threshold = clampTo(Number.isFinite(rs.threshold) ? rs.threshold : RIGHTSIZE_DEFAULTS.threshold, 0, 1);
   if (!RIGHTSIZE_REUSES.includes(rs.reuse)) rs.reuse = RIGHTSIZE_DEFAULTS.reuse;
   clampAccess(p);
+  clampWater(p);
   return p;
 }
 
@@ -243,6 +257,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     parkingReform: 0,
     rightsize: { ...RIGHTSIZE_DEFAULTS },
     access: defaultAccess(),
+    water: { ...WATER_DEFAULTS },
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

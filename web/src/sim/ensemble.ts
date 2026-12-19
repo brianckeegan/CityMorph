@@ -18,6 +18,7 @@ import { calibratedCells } from './calibrate';
 import { runGrowth } from './growth';
 import { mitigatedCells } from './mitigate';
 import { runSimulation } from './model';
+import { withWater } from './overlays/water';
 
 /** Most runs that can be averaged. */
 export const MAX_RUNS = 8;
@@ -141,7 +142,7 @@ export async function runGrowthEnsemble(d: CellData, p: Params, hooks: EnsembleH
   const results: SimResult[] = [];
   for (let k = 0; k < runs; k++) {
     if (k > 0 && hooks.proceed && !(await hooks.proceed())) return null;
-    const r = runGrowth(cells, runParams(p, k));
+    const r = withWater(cells, p, runGrowth(cells, runParams(p, k))); // the water-led overlay (#127) adds its network to each run
     results.push(r);
     acc.add(r);
     if (k === 0) hooks.first?.(r);

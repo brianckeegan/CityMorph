@@ -5,7 +5,7 @@ import { ZONE_COLORS, CHANGE_RAMP, LOSS_RAMP, lossColor } from './palette';
 import { FLAG_PARTLY, FLAG_REMOVED, buildingShares, classifyBuildings } from './buildingFlags';
 import type { Terrain } from './terrain';
 import type { World } from './world';
-import { classifyUse, USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
+import { classifyUse, nativeForm, USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
 import { DISTRICT_CELLS, planSites, siteScore, type Site } from './redevelop';
 import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, pointInRing, rectFrame, RoadIndex, type BlockInput } from './placement';
 
@@ -443,6 +443,7 @@ export class Massings {
     // Each cell's new floor area goes to the blocks centered in it, in proportion to their area.
     const cellArea = new Map<number, number>();
     for (const c of cands) cellArea.set(c.cell, (cellArea.get(c.cell) ?? 0) + c.area);
+    const corridor = r.water?.corridor;
     const sites: Site[] = cands.map((c) => {
       let score = 0.5;
       if (!clean) {
@@ -450,6 +451,7 @@ export class Massings {
         const d = r.domain[c.cell];
         score = siteScore(f.parking[c.cell], info.coverage, info.height, d === Domain.Commercial || d === Domain.Campus || d === Domain.Industrial ? 1 : 0, r.parkingReform ?? 0);
       }
+      if (corridor && corridor[c.cell] > 0) score = 0; // water overlay (#127): block redevelopment keeps off the corridors
       return {
         id: c.id, district: Math.floor(c.row / DISTRICT_CELLS) * 4096 + Math.floor(c.col / DISTRICT_CELLS), area: c.area, use: c.use, score,
         floor: (r.newFloor[c.cell] * c.area) / (cellArea.get(c.cell) || 1),
@@ -458,8 +460,10 @@ export class Massings {
     const plans = new Map(planSites(sites, concentration).map((p) => [p.id, p]));
     const inputs: BlockInput[] = [];
     for (const c of cands) {
-      const p = plans.get(c.id)!;
+      let p = plans.get(c.id)!;
       if (!p.kept) continue;
+      // Water overlay (#127): a block redevelopment never replaces what stands on a corridor cell.
+      if (p.replace && corridor && corridor[c.cell] > 0) { p = { ...p, replace: false, form: nativeForm(c.use) }; plans.set(c.id, p); }
       inputs.push({
         ring: c.ring, inset: c.inset, zone: c.zone, stories: c.stories, id: c.id, use: c.use, form: p.form,
         replace: p.replace && !clean, storiesScale: p.scale, targetFloor: p.target,

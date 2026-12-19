@@ -16,7 +16,7 @@ export const EXPORT_FORMAT = 'citymorph-export';
 export const EXPORT_VERSION = 1;
 
 /** Each metric: the label, and its unit in SI (or a plain count or share). */
-export const METRIC_COLUMNS: Record<keyof Metrics, { label: string; unit: string }> = {
+export const METRIC_COLUMNS: Record<Exclude<keyof Metrics, 'runoffIndex' | 'stormStorageM3' | 'pluvialResidents'>, { label: string; unit: string }> = {
   population: { label: 'Residents', unit: 'residents' },
   homes: { label: 'Homes', unit: 'homes' },
   jobs: { label: 'Jobs', unit: 'jobs' },
@@ -55,6 +55,13 @@ export const METRIC_COLUMNS: Record<keyof Metrics, { label: string; unit: string
   jobsPerHome: { label: 'Jobs per home', unit: 'ratio' },
 };
 
+/** Figures only an overlay adds (the water-led overlay's Water group), present while it is on. */
+const OVERLAY_COLUMNS: Partial<Record<keyof Metrics, { label: string; unit: string }>> = {
+  runoffIndex: { label: 'Design-storm runoff, water-led overlay (screening index)', unit: 'share of rain (0-1)' },
+  stormStorageM3: { label: 'Storm storage held by the blue-green network', unit: 'm3' },
+  pluvialResidents: { label: 'Residents on flow paths and low points', unit: 'residents' },
+};
+
 export interface MetricRow {
   key: string;
   label: string;
@@ -71,7 +78,7 @@ export function metricRows(today: Metrics, plan: Metrics): MetricRow[] {
   for (const key of keys) {
     const a = (today as unknown as Record<string, unknown>)[key], b = (plan as unknown as Record<string, unknown>)[key];
     if (typeof a !== 'number' && typeof b !== 'number') continue; // absent in older results, or not a number
-    const col = METRIC_COLUMNS[key as keyof Metrics] ?? { label: key, unit: '' };
+    const col = (METRIC_COLUMNS as Record<string, { label: string; unit: string }>)[key] ?? OVERLAY_COLUMNS[key as keyof Metrics] ?? { label: key, unit: '' };
     const x = typeof a === 'number' ? a : 0, y = typeof b === 'number' ? b : 0;
     rows.push({ key, label: col.label, unit: col.unit, today: x, plan: y, change: y - x });
   }

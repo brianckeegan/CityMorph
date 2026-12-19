@@ -44,6 +44,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   plans with runs recorded before the overlay). The pipeline gains `amenities.py`: grocery, pharmacy, clinic, library,
   food and culture counts per cell (`am_*` fields, from the OpenStreetMap features it already downloads), with tests;
   the app uses them when a bundle has them. The city bundles have not been rebuilt with them yet.
+- Water-led overlay (#127), the first of the framework overlays (a new **Overlays** section in the settings panel, off
+  by default). A deterministic D8 flow accumulation over the terrain (priority-flood, so every cell drains to an outlet)
+  finds drainage lines and low points; the lines are widened to a corridor of the chosen width and reserved as open
+  space, and the low points become storage zones sized to hold a share of an illustrative design storm. The Step 2
+  penalties gain a flow-path term (relaxed by the "into hazard zones" provocation), Step 3 sites centers and growth
+  seeds off the network, Step 5 caps impervious cover beside it and turns a share of the parking and a quarter of
+  the street area into swales, and Step 6 detention basins and restored greenway count as storage. New `water`
+  settings (`on`, `corridorWidth`, `capture`, `depave`) in share links, the sensitivity inventory and the settings
+  reference; a Water group in the metrics (design-storm runoff index, storm storage, residents on flow paths and low
+  points); a *Blue-green network* map color; help text and `docs/concepts/water-led.md`, which says plainly that this is
+  not a hydrologic model. With the overlay off, results are bit-identical to before, on Boulder, Tempe and Madison in
+  all three plans.
 - Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
   fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
   development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,

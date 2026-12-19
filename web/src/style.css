@@ -84,6 +84,8 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-ra
 .step > summary::after, .overlays-section > summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(-45deg); transition: transform 0.15s; }
 .step[open] > summary::after, .overlays-section[open] > summary::after { transform: rotate(45deg); }
 .step-num, .overlays-section .step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; flex: none; }
+.overlay-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; margin-bottom: 8px; }
+.overlay-note { margin: 4px 0 0; }
 .step-body { display: grid; gap: 4px; padding-bottom: 12px; }
 .step-summary { font-size: 12px; color: var(--ink); background: #f5f3ee; border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; }
 .step-summary:empty { display: none; }
