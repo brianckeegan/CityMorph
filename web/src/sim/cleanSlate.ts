@@ -429,14 +429,20 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   }
 
   // ---- metrics -------------------------------------------------------------------------
+  // Neighborhood bus routes feed the trunk corridors; they count toward bus access but
+  // not toward the zoning above (which follows the trunk stops).
+  const local = p.clean.localBus
+    ? localRoutes(sites.map((s) => ({ ...s, xy: xyOf(s.cell, nx, cellSize) })), p.clean.localStopSpacing)
+    : { routes: [] as number[], stops: [] as number[] };
+  const dBus = local.stops.length ? stopDistances(d, local.stops, dStop) : dStop;
   const proposed = cleanMetrics(d, p, {
-    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop, greenShare,
+    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop: dBus, greenShare,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   const baseline = todayMetrics(d, p, penalty);
 
   return {
-    plan: 'clean', streets, corridors, stops,
+    plan: 'clean', streets, corridors, stops, localRoutes: local.routes, localStops: local.stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
@@ -482,7 +488,6 @@ export function landform(d: CellData, p: Params) {
 
 /** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */
 export function corridorStops(d: CellData, corridors: number[]): { stops: number[]; dStop: Float32Array } {
-  const { nx, cellSize } = d.manifest;
   const stops: number[] = [];
   for (let s = 0; s < corridors.length; s += 4) {
     const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
@@ -490,13 +495,53 @@ export function corridorStops(d: CellData, corridors: number[]): { stops: number
     const m = Math.max(1, Math.round(L / STOP_SPACING));
     for (let t = 0; t <= m; t++) stops.push(x1 + ((x2 - x1) * t) / m, y1 + ((y2 - y1) * t) / m);
   }
-  const dStop = new Float32Array(d.n).fill(1e9);
+  return { stops, dStop: stopDistances(d, stops) };
+}
+
+/** Each city cell's walk to the nearest of `stops` (flat x, y), never more than `base` where given. */
+export function stopDistances(d: CellData, stops: number[], base?: Float32Array): Float32Array {
+  const { nx, cellSize } = d.manifest;
+  const dStop = base ? Float32Array.from(base) : new Float32Array(d.n).fill(1e9);
   for (let i = 0; i < d.n; i++) {
     if (!d.fields.city[i]) continue;
     const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
     for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * DETOUR);
   }
-  return { stops, dStop };
+  return dStop;
+}
+
+/**
+ * Neighborhood bus routes: each neighborhood center is linked to the nearest point already
+ * on the network, starting from the core and town centers (the trunk), so every center is
+ * on a route that reaches a trunk stop. Stops sit at every route end and about every
+ * `spacing` meters between. Returns routes as [x1, y1, x2, y2, ...] and stops as [x, y, ...].
+ */
+export function localRoutes(
+  sites: { tier: CenterTier; xy: [number, number] }[], spacing: number,
+): { routes: number[]; stops: number[] } {
+  const on = sites.filter((s) => s.tier !== 'neighborhood').map((s) => s.xy);
+  const todo = sites.filter((s) => s.tier === 'neighborhood').map((s) => s.xy);
+  const routes: number[] = [], stops: number[] = [];
+  const seen = new Set<string>();
+  const stop = (x: number, y: number) => {
+    const key = `${Math.round(x / 40)},${Math.round(y / 40)}`;
+    if (!seen.has(key)) { seen.add(key); stops.push(x, y); }
+  };
+  if (!on.length) return { routes, stops };
+  while (todo.length) {
+    let bi = 0, bj = 0, bd = Infinity;
+    todo.forEach((a, i) => on.forEach((b, j) => {
+      const dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (dd < bd) { bd = dd; bi = i; bj = j; }
+    }));
+    const [a] = todo.splice(bi, 1);
+    const b = on[bj];
+    routes.push(b[0], b[1], a[0], a[1]);
+    const m = Math.max(1, Math.round(bd / spacing));
+    for (let t = 0; t <= m; t++) stop(b[0] + ((a[0] - b[0]) * t) / m, b[1] + ((a[1] - b[1]) * t) / m);
+    on.push(a);
+  }
+  return { routes, stops };
 }
 
 /** Heights from floor area and a connected street grid over the built cells (100 m blocks

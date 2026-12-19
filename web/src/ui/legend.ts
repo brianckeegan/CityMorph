@@ -93,6 +93,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     body.push(el('div', { class: 'lg-sep' }));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:#f6f3ec;border:1px solid #ccc' }), 'New street grid'));
     if (!network) body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#343042' }), 'Transit corridor & stops'));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#3f8f8a' }), 'Neighborhood bus route & stops'));
   }
   if (network) {
     const c = GENERATOR_COLORS[network.generator];

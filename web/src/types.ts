@@ -175,7 +175,7 @@ export interface Params {
   mitigation: { measure: MitigationMeasure; reduction: number };
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
-  clean: { keepInfrastructure: boolean; jobsPerHome: number | null };
+  clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number };
   /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
    *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
    *  and density gradient length lambda in km); the number of seed centers; and the random
@@ -328,6 +328,10 @@ export interface SimResult {
   corridors: number[];
   /** Clean slate only: transit stops as flat [x, y, ...]. */
   stops: number[];
+  /** Clean slate only: neighborhood bus routes feeding the trunk corridors, same layout as `corridors`. */
+  localRoutes?: number[];
+  /** Clean slate only: stops along the neighborhood routes, as flat [x, y, ...]. */
+  localStops?: number[];
   zone: Uint8Array;
   sector: Uint8Array;
   domain: Uint8Array;

@@ -254,6 +254,12 @@ export const HELP = {
   keepInfrastructure: {
     text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
   },
+  localBus: {
+    text: 'Clean slate: add neighborhood bus routes. Each neighborhood center is linked to the nearest point on the network that already reaches a core or town center, so every center has a bus that connects to the trunk corridors. Their stops count toward "Near a bus stop". Off leaves only the trunk corridors.',
+  },
+  localStopSpacing: {
+    text: 'Clean slate: distance between stops along neighborhood bus routes. Closer stops put more homes within {len:400} of a bus at the cost of slower trips.',
+  },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
   },

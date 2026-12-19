@@ -285,11 +285,21 @@ export class ControlPanel {
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
       'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus. A transit network is then designed for the plan, by one of three methods.',
-      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every {len:600}, on a connected street grid ({len:100} blocks in T4\u2013T6, {len:200} \u00d7 {len:100} in T3). The designed network below replaces them on the map.');
+      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every {len:600}, and lighter neighborhood bus routes feed them from every neighborhood center, on a connected street grid ({len:100} blocks in T4\u2013T6, {len:200} \u00d7 {len:100} in T3). The designed network below replaces them on the map.');
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x, help: HELP.transit,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
     s4.body.append(tr.root);
+    const bus = toggle('Neighborhood bus routes', p.clean.localBus,
+      (v) => { p.clean.localBus = v; this.change(); }, HELP.localBus);
+    bus.root.classList.add('clean-only', 'clean-slate-only');
+    this.toggles.localBus = bus;
+    const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
+      format: fmt.len, help: HELP.localStopSpacing,
+      onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
+    busSpacing.root.classList.add('clean-only', 'clean-slate-only');
+    this.sliders.localStopSpacing = busSpacing;
+    s4.body.append(bus.root, busSpacing.root);
     this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
@@ -670,6 +680,8 @@ export class ControlPanel {
     this.paintRetreat();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
+    this.toggles.localBus?.set(p.clean.localBus);
+    set('localStopSpacing', p.clean.localStopSpacing);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
