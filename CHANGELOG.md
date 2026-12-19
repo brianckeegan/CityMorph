@@ -8,6 +8,13 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Changed
+- The growth plan offers three models instead of seven: directed aggregation (diffusion-limited
+  aggregation, dielectric breakdown and ballistic aggregation folded into one, with a directedness
+  and a sticking setting), simulated annealing, and a new gravity attraction with spring repulsion
+  model. Correlated percolation, cluster condensation and reaction-diffusion are removed, and saved
+  settings naming a removed model grow by directed aggregation (#77).
+
 ### Added
 - Multitouch on the 3D map: pinch zooms toward the midpoint of the fingers, a two-finger twist turns the
   heading around that point, and a two-finger vertical drag tilts. Each gesture locks once it starts (a

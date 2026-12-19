@@ -118,8 +118,8 @@ opens it with **Calibrate to Census** on and a line in the footnote saying so: N
   using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
   centers 800 m), or a *blend* of the two. Click a center to drop it.
 - **Let a city grow.** The third plan, *Growth*, grows a city for the same people on the
-  same land with no plan at all, by one of seven growth and pattern models from physics
-  (see [Growth](#growth)).
+  same land with no plan at all, by one of three growth models from physics (directed aggregation, simulated annealing, or gravity
+  attraction with spring repulsion; see [Growth](#growth)).
 - **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
   or clean slate, by one of three methods, and redraws it whenever the plan changes. The
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
@@ -197,107 +197,89 @@ residents are within 400 m of green space, 73% are within a 5-minute walk of a c
 *Growth* is the counterpoint to the two designed plans: what the same people on the same
 land look like when no one lays the city out. Like the clean slate, it keeps only the
 landform, its hazards and the Step 2 settings, and it houses today's residents, today's jobs
-and the growth target. It grows by **diffusion-limited aggregation** (Witten & Sander 1981;
-for cities, Batty & Longley, *Fractal Cities*, 1994):
+and the growth target. Three growth models, each with two settings, grow the city on a
+200 m lattice:
 
-- **Seeds.** A core on the best central ground (as the clean slate places it), then town
-  seeds on the next-best flat, clear ground at least 2.4 km apart.
-- **Walkers.** Newcomers are released on a circle around the city and random-walk on a
-  200 m lattice. A walker next to the city settles on its site with probability
-  `stick × (1 − penalty)`.
-  - Water, the floodway, prominences and land more than 60% penalized take none.
-  - Protected land inside the city limits (parks, creek setbacks, steep banks) can join,
-    rarely, as an unbuilt crossing, the way a street crosses a greenway. Without this the
-    city could never reach land on the far side.
-- **Infill.** Once walkers from outside no longer get through, newcomers start on the
-  remaining open land instead. Walkers stop getting through when the city has reached its
-  limits and its outer branches screen the land between them.
+- **Directed aggregation** (seeded). One model folds in diffusion-limited aggregation
+  (Witten & Sander 1981; for cities, Batty & Longley, *Fractal Cities*, 1994), dielectric
+  breakdown (Niemeyer, Pietronero & Wiesmann 1984; Batty 1991) and ballistic aggregation
+  (Vold 1963; Family & Vicsek 1985). Laplace's equation is solved around the city (0 on it,
+  1 at the edge of the region), and a site on the city's edge joins with weight
+  `(1 − penalty) × ((1 − stick) + stick × φ^η)`, with η = 3 × directedness. Settings:
+  - **directedness** (0 to 1): 0 grows a compact, Eden-like blob; about a third (η = 1) is
+    statistically DLA, with branching; higher values race ahead at the tips and grow
+    straight fingers and corridors from the seeds, the way ballistic newcomers follow
+    their lines of approach;
+  - **sticking probability:** the compact-to-branching control. At 0 every edge site is
+    equally likely, so the city fills in whatever the directedness; at 1 the potential
+    rules. Default 0.8.
+- **Simulated annealing** of a lattice gas (Ising model; Kirkpatrick, Gelatt & Vecchi
+  1983; seedless). Sites are built or open. The energy rewards built neighbors
+  (agglomeration *J*) and charges each built site its penalty, and built sites swap places
+  by Metropolis moves while the temperature cools to *T*. Cold gives a few large compact
+  districts, warm a scattered mix. The biggest pieces become the core and town seeds (up to
+  eight, at least 2.4 km apart), and the city is zoned and built from them, centers first.
+- **Gravity attraction with spring repulsion** (seeded; a force-directed layout, after
+  Fruchterman & Reingold 1991, with Newtonian gravity as in Wilson 1970). Development
+  parcels are particles: at most 240, each a clump of the sites the city needs. Gravity pulls
+  every parcel toward the seeds and the other parcels in proportion to mass over distance
+  squared (the seeds together weigh 30% of the parcels, the core counting double). Parcels
+  closer than the spring's rest length push apart, so crowding spreads growth out, and the
+  slope of each site's settling chance pushes parcels off poor ground. The positions relax
+  in 160 damped steps from a start drawn with the run's random seed, then each parcel snaps
+  to the nearest free buildable sites, weighted by their penalties. Water, the floodway,
+  prominences and land more than 60% penalized take none. Settings:
+  - **gravity** (0 to 1, default 0.6): strong gives a dense core with satellites;
+  - **spring stiffness** (0 to 1, default 0.3): stiffer springs are also longer, from one
+    parcel's side when soft to 3.5 when stiff, and give an even, polycentric spread.
+
+The two seeded models start from a core on the best central ground (as the clean slate
+places it), then town seeds on the next-best flat, clear ground at least 2.4 km apart, or
+from seeds you place by hand. Protected land inside the city limits (parks, creek
+setbacks, steep banks) can join, rarely, as an unbuilt crossing, the way a street crosses a
+greenway; without this the city could never reach land on the far side.
+
+Every model is zoned and built the same way:
+
 - **Building.** Each built cell is zoned by its distance from its seed: T6 within 400 m of
   the core, T5 within 1 km, T4 within 2.4 km (1.6 km of a town seed), and T3 beyond. It is
   built mixed use at the clean slate's planned intensity, in the order the city grew.
   Remaining jobs go into offices at centers and along corridors. If the land runs out first,
   intensity rises in steps, as on the clean slate.
-
-Settings:
-
-- **Sticking probability.** Low values let newcomers wander into the gaps between branches,
-  so the city fills in compactly. At 1 they settle on first contact, and it grows thin,
-  branching fingers.
-- **Seeds:** 1 to 8.
+- **Seeds:** 1 to 8 (not used by annealing).
 - **Grow again:** a different random run. Each run is repeatable.
 
-Two more models grow from the same seeds and are zoned and built the same way:
+A model saved by an earlier version (diffusion-limited aggregation, dielectric breakdown,
+correlated percolation, ballistic aggregation, cluster condensation or reaction-diffusion)
+runs as directed aggregation.
 
-- **Dielectric breakdown** (Niemeyer, Pietronero & Wiesmann 1984; Batty 1991). Laplace's
-  equation is solved around the city: 0 on it, 1 at the edge of the region. A site on the
-  city's edge joins with probability proportional to `φ^η × (1 − penalty)`. One exponent
-  spans the family:
-  - η = 0 is Eden growth (a compact blob);
-  - η = 1 is statistically DLA;
-  - higher η grows ever straighter fingers.
-- **Correlated percolation** (Makse, Havlin & Stanley 1995). A random field with
-  power-law correlations lies over a density that falls off exponentially from the seeds.
-  Sites are occupied where the field beats the falling density, best first, until everyone
-  is housed. This gives a dense core, satellite towns and a ragged edge, and the pieces need
-  not touch. Settings:
-  - **correlation α:** low gives large, smooth patches; toward 2 gives speckle;
-  - **density gradient λ** (km).
-- **Ballistic aggregation** (Vold 1963; Family & Vicsek 1985). Newcomers fly in straight
-  lines and settle on first contact. Settings:
-  - **sticking probability**;
-  - **spread of approach:** 0 aims every newcomer at a seed, giving ribbons of growth along
-    the lines of approach; 1 sends them in on any inward heading.
-
-Three more have no fixed seeds. They find their own centers: the biggest pieces they form
-become the core and town seeds (up to eight, at least 2.4 km apart), and the city is zoned
-and built from them, centers first.
-
-- **Cluster condensation** (Meakin 1983; Kolb, Botet & Jullien 1983). Today's homes start
-  as scattered particles. They random-walk as rigid clusters and merge on contact, until
-  they have condensed into as many towns as the *Seeds* setting asks for. This is the most
-  literal counterpart to sprawl repair. Settings:
-  - **mobility exponent:** how much slower big clusters move;
-  - **merge probability.**
-- **Reaction–diffusion** (Gray & Scott 1983, after Turing). Two chemicals react and spread
-  over the land; edges of the buildable land are walls. The city starts on the pattern they
-  settle into and grows along it. Settings:
-  - **pattern:** spots (evenly spaced towns), stripes (corridors) or a maze;
-  - **spacing** (km) between the pattern's features.
-- **Simulated annealing** of a lattice gas (Ising model). Sites are built or open. The
-  energy rewards built neighbors (agglomeration *J*) and charges each built site its
-  penalty, and built sites swap places by Metropolis moves while the temperature cools to
-  *T*. Cold gives a few large compact districts, warm a scattered mix.
-
-The metrics panel reports the city's box-counting fractal dimension, how many separate
-pieces it has and the largest one's share, and how much of it grew as infill. A run takes
-about 0.1–0.7 s.
+The metrics panel reports the city's box-counting fractal dimension, and how many separate
+pieces it has and the largest one's share. A run takes about 0.1-0.5 s; on Madison, the
+largest city, directed aggregation takes about 1.2 s (as the old aggregation did) and the
+other two about 0.5 s.
 
 Chapel Hill at the defaults (+20,000 residents, 3 seeds), against 987 ha on the clean slate:
 
 | Model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Aggregation, sticking 0.35 | 979 ha | 18.5 | 1.43 | 1 |
-| Dielectric breakdown, η = 1 | 918 ha | 19.7 | 1.36 | 2 |
-| Ballistic aggregation, spread 0.3 | 701 ha | 25.8 | 1.36 | 3 |
-| Correlated percolation, α = 0.6, λ = 3 km | 914 ha | 19.8 | 1.26 | 50 |
-| Cluster condensation, mobility 0.5 | 716 ha | 25.3 | 1.17 | 8 |
-| Reaction–diffusion, spots, 3 km | 771 ha | 23.5 | 1.45 | 1 |
-| Simulated annealing, *J* = 1, *T* = 0.3 | 508 ha | 35.6 | 1.01 | 7 |
+| Directed aggregation, directedness 0.35, sticking 0.8 | 690 ha | 26.2 | 1.31 | 3 |
+| Gravity and springs, gravity 0.6, stiffness 0.3 | 598 ha | 30.3 | 1.35 | 10 |
+| Simulated annealing, *J* = 1, *T* = 0.3 | 514 ha | 35.2 | 1.06 | 7 |
 
 Other settings, in Chapel Hill:
 
-| Model | Setting | Developed land | Homes per acre |
-|---|---|---|---|
-| Dielectric breakdown | η = 0 | 619 ha | 29.2 |
-| Correlated percolation | λ = 1 km | 681 ha | 26.6 |
-| Correlated percolation | λ = 8 km | 1,106 ha | 16.4 |
+| Model | Setting | Developed land | Homes per acre | Pieces |
+|---|---|---|---|---|
+| Gravity and springs | gravity 0.1 | 614 ha | 29.5 | 17 |
+| Gravity and springs | gravity 1 | 584 ha | 31.0 | 4 |
+| Gravity and springs | stiffness 0 | 596 ha | 30.4 | 8 |
+| Gravity and springs | stiffness 1 | 1,144 ha | 15.8 | 65 |
+| Simulated annealing | *T* = 1 | 548 ha | 33.0 | 11 |
 
-The seedless models mostly come out denser: condensation and annealing put up to eight
-centers on the land, so more of it falls in the centers' T5 and T6 rings. Annealing at
-*T* = 1 scatters Chapel Hill over 537 ha in 14 pieces.
-
-For aggregation, the sticking probability mostly changes how much of the city grows as
-infill once it reaches its limits: 6% at 0.05 and 38% at 1.
+Chapel Hill's hills and creeks leave little room for the aggregation settings to show
+(directedness 0 and 1 both use about 690 ha). On open land they matter a great deal: in the
+tests, the fractal dimension falls steadily as directedness rises, from a compact blob to
+fingers.
 
 ## Transit network
 
@@ -683,13 +665,11 @@ G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Growth after T. A. Wit
 critical phenomenon", *Phys. Rev. Lett.* 47:1400 (1981); L. Niemeyer, L. Pietronero &
 H. J. Wiesmann, "Fractal dimension of dielectric breakdown", *Phys. Rev. Lett.* 52:1033
 (1984); M. Batty, "Generating urban forms from diffusive growth", *Environment and Planning
-A* 23:511 (1991); H. A. Makse, S. Havlin & H. E. Stanley, "Modelling urban growth
-patterns", *Nature* 377:608 (1995); M. J. Vold, *J. Colloid Sci.* 18:684 (1963);
-F. Family & T. Vicsek, *J. Phys. A* 18:L75 (1985); P. Meakin, *Phys. Rev. Lett.* 51:1119
-(1983); M. Kolb, R. Botet & R. Jullien, *Phys. Rev. Lett.* 51:1123 (1983); P. Gray &
-S. K. Scott, *Chem. Eng. Sci.* 38:29 (1983); J. E. Pearson, "Complex patterns in a simple
-system", *Science* 261:189 (1993); S. Kirkpatrick, C. D. Gelatt & M. P. Vecchi,
-"Optimization by simulated annealing", *Science* 220:671 (1983); and M. Batty &
+A* 23:511 (1991); M. J. Vold, *J. Colloid Sci.* 18:684 (1963); F. Family & T. Vicsek,
+*J. Phys. A* 18:L75 (1985); S. Kirkpatrick, C. D. Gelatt & M. P. Vecchi, "Optimization by
+simulated annealing", *Science* 220:671 (1983); T. M. J. Fruchterman & E. M. Reingold,
+"Graph drawing by force-directed placement", *Software: Practice and Experience* 21:1129
+(1991); A. G. Wilson, *Entropy in Urban and Regional Modelling* (Pion, 1970); and M. Batty &
 P. Longley, *Fractal Cities* (Academic Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
 template for urban design", *Scientific Reports* 12:1322 (2022), D. Leite & C. De

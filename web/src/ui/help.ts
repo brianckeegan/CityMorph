@@ -27,55 +27,30 @@ export const HELP = {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },
   growthModel: {
-    text: 'The rule the city grows by: seven classic growth and pattern models from physics, each with one or two settings. Compare how compact or sprawling each city comes out, and how much land it takes.',
+    text: 'The rule the city grows by: three growth models, each with two settings: directed aggregation, simulated annealing, and gravity attraction with spring repulsion. Compare how compact or sprawling each city comes out, and how much land it takes.',
     source: 'Batty & Longley, Fractal Cities (1994)',
   },
+  directedness: {
+    text: 'How strongly growth follows the lines of approach. 0: every edge site is equally likely, and the city grows as a compact blob. About a third: branching, like diffusion-limited aggregation. 1: growth races ahead at the tips, in long straight fingers and corridors from the seeds.',
+    source: 'Witten & Sander (1981); Niemeyer, Pietronero & Wiesmann (1984); Vold (1963)',
+  },
   stick: {
-    text: 'Low: newcomers wander into the gaps between branches before settling, and the city fills in compactly. High: they settle on first contact, and it grows thin, branching fingers.',
+    text: 'Compact to branching. Low: newcomers slip into the gaps between branches, and the city fills in whatever the directedness. High: they settle on first contact, and directedness shapes the fingers.',
     source: 'Witten & Sander (1981)',
   },
-  eta: {
-    text: '0: every edge site is equally likely to grow, and the city grows as a compact blob (Eden growth). 1: like aggregation. Higher: growth races ahead at the tips, in long straight fingers.',
-    source: 'Niemeyer, Pietronero & Wiesmann (1984); Batty (1991)',
+  gravity: {
+    text: 'How strongly parcels pull toward the seeds and each other, in proportion to mass over distance squared. Strong: a dense core with satellites. Weak: a loose scatter around the seeds.',
+    source: 'Wilson (1970)',
   },
-  alpha: {
-    text: 'How patchy the land\u2019s appeal is. Low: large, smooth patches, so the city comes in big pieces and satellite towns. Toward 2: fine-grained noise and a speckled edge.',
-    source: 'Makse, Havlin & Stanley (1995)',
-  },
-  lambda: {
-    text: 'How fast density falls off from the seeds. Short: a compact, dense city. Long: growth scattered far out.',
-    source: 'Makse, Havlin & Stanley (1995)',
+  spring: {
+    text: 'How stiff and far-reaching the springs are that push crowded parcels apart. Stiff: an even, polycentric spread of towns. Soft: parcels pack close around the seeds.',
+    source: 'Fruchterman & Reingold (1991)',
   },
   seeds: {
     text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least {dist:2.4} apart. More seeds give a city of several towns.',
   },
   editSeeds: {
-    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within {len:200}; water, the floodway, hills and land above the Blue Line are refused. Works with the aggregation, dielectric breakdown, percolation and ballistic models; the other three find their own centers. Reset returns to the automatic seeds.',
-  },
-  seedsCondensation: {
-    text: 'How many towns the sprawl condenses into: clusters keep wandering and merging until this many are left (or time runs out). The biggest become the core and town centers.',
-  },
-  ballisticStick: {
-    text: 'Chance a newcomer settles where it first meets the city. Low: they glance off and fly on into the gaps, so the city fills in. High: growth piles up on the side they come from.',
-    source: 'Vold (1963)',
-  },
-  aim: {
-    text: 'Where newcomers come from. Aimed (0): straight at a seed, so growth runs in ribbons along the lines of approach. Any heading (1): from every direction, a rounder, denser city.',
-    source: 'Family & Vicsek (1985)',
-  },
-  mobility: {
-    text: 'How much slower big clusters move than small ones. 0: all move alike, so a few roaming clusters sweep up the rest. Higher: big towns stay put and small clusters drift to them.',
-    source: 'Meakin (1983); Kolb, Botet & Jullien (1983)',
-  },
-  merge: {
-    text: 'Chance two clusters join when they touch. Low: they jostle into compact towns before joining. High: they lock together on contact, in branching, open shapes.',
-  },
-  pattern: {
-    text: 'The pattern the reaction settles into. Spots: evenly spaced towns. Stripes: corridors. Maze: a connected web of narrow districts.',
-    source: 'Gray & Scott (1983); Pearson (1993)',
-  },
-  spacing: {
-    text: 'Distance between the pattern\u2019s spots or stripes. Shorter: more, smaller towns. Longer: fewer, bigger ones; at the longest, a small city may hold only one.',
+    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within {len:200}; water, the floodway, hills and land above the Blue Line are refused. Works with directed aggregation and the gravity model; annealing finds its own centers. Reset returns to the automatic seeds.',
   },
   coupling: {
     text: 'How strongly built land attracts built land, against each site\u2019s penalty. Higher: built land clumps into districts even on worse ground. 0: only the penalties matter.',

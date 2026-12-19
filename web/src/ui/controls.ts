@@ -2,14 +2,14 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 
 /** Growth models that find their own centers, so have no seeds to place. */
-const SEEDLESS: GrowthModel[] = ['condensation', 'reaction', 'annealing'];
+const SEEDLESS: GrowthModel[] = ['annealing'];
 const EDIT_HINT = 'Click open land to add a seed, click a seed to remove it, drag to move it, shift-click to make it the core. Esc to finish.';
 const SEEDLESS_NOTE = 'This model finds its own centers, so seeds cannot be placed. Pick another model to place them.';
 
@@ -572,7 +572,7 @@ export class ControlPanel {
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
   private growthControls(): HTMLElement {
     const g = this.params.growth;
-    type NumKey = 'stick' | 'eta' | 'alpha' | 'lambda' | 'seeds' | 'aim' | 'mobility' | 'merge' | 'spacing' | 'coupling' | 'temperature';
+    type NumKey = 'directedness' | 'stick' | 'gravity' | 'spring' | 'seeds' | 'coupling' | 'temperature';
     // A setting may appear under more than one model (the sticking probability), so each slider
     // is registered under its model too; sync() sets every copy.
     const num = (key: NumKey, label: string, min: number, max: number, step: number, format: (v: number) => string,
@@ -582,42 +582,20 @@ export class ControlPanel {
       return s.root;
     };
     const models: [GrowthModel, string, string][] = [
-      ['dla', 'Aggregation', 'Diffusion-limited aggregation (Witten & Sander): newcomers wander in from beyond the city and settle where they first touch it.'],
-      ['dbm', 'Dielectric breakdown', 'Dielectric breakdown (Niemeyer, Pietronero & Wiesmann; Batty): the city grows like a spark, fastest where it reaches farthest out. One exponent spans compact to branching growth.'],
-      ['percolation', 'Correlated percolation', 'Correlated percolation (Makse, Havlin & Stanley): random, patchy suitability over a density that falls off from the seeds. Builds a dense core, satellite towns and a ragged edge; its pieces need not touch.'],
-      ['ballistic', 'Ballistic aggregation', 'Ballistic aggregation (Vold; Family & Vicsek): newcomers arrive in straight lines and settle on first contact. Denser than aggregation, with ribbons of growth along the lines of approach.'],
-      ['condensation', 'Cluster condensation', 'Cluster-cluster condensation (Meakin; Kolb, Botet & Jullien): today\u2019s scattered homes wander as clusters and merge on contact until the sprawl has condensed into a few towns. No fixed seeds: the biggest clusters become the centers.'],
-      ['reaction', 'Reaction\u2013diffusion', 'Reaction\u2013diffusion (Gray & Scott, after Turing): two chemicals react and spread over the land and settle into spots, stripes or a maze. The city takes the pattern: evenly spaced towns or corridors, with no fixed seeds.'],
-      ['annealing', 'Simulated annealing', 'Simulated annealing of a lattice gas (Ising model): built land attracts built land, each site pays its penalty, and built sites swap places as the system cools. Cold: a few big, compact districts. Warm: a scattered mix.'],
+      ['aggregation', 'Directed aggregation', 'Newcomers settle on the city\u2019s edge (Witten & Sander; Niemeyer, Pietronero & Wiesmann; Vold). Low directedness: a compact, filled-in blob. Middle: branching, like diffusion-limited aggregation. High: growth races ahead along fingers and corridors from the seeds.'],
+      ['annealing', 'Simulated annealing', 'Simulated annealing of a lattice gas (Ising model): built land attracts built land, each site pays its penalty, and built sites swap places as the system cools. Cold: a few big, compact districts. Warm: a scattered mix. No fixed seeds: the biggest districts become the centers.'],
+      ['gravity', 'Gravity and springs', 'Development parcels are pulled toward the seeds and each other by gravity, and push apart like springs when crowded, then settle on buildable land. Strong gravity: a dense core with satellites. Stiff springs: an even spread of towns.'],
     ];
-    const patternSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Pattern' });
-    const patterns: [RdPattern, string][] = [['spots', 'Spots'], ['stripes', 'Stripes'], ['maze', 'Maze']];
-    const patternButtons = patterns.map(([value, text]) => {
-      const b = el('button', { type: 'button', role: 'radio' }, text);
-      b.addEventListener('click', () => { g.pattern = value; this.paintGrowth(); this.change(); });
-      return { b, value };
-    });
-    patternSeg.append(...patternButtons.map((x) => x.b));
     const groups: Record<GrowthModel, HTMLElement> = {
-      dla: el('div', { class: 'gen-settings' },
-        num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2))),
-      dbm: el('div', { class: 'gen-settings' },
-        num('eta', 'Exponent (\u03b7)', 0, 4, 0.25, (v) => v.toFixed(2))),
-      percolation: el('div', { class: 'gen-settings' },
-        num('alpha', 'Correlation (\u03b1)', 0.1, 1.9, 0.1, (v) => v.toFixed(1)),
-        num('lambda', 'Density gradient (\u03bb)', 0.5, 8, 0.5, fmt.dist)),
-      ballistic: el('div', { class: 'gen-settings' },
-        num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2), HELP.ballisticStick, 'ballistic'),
-        num('aim', 'Spread of approach', 0, 1, 0.05, (v) => (v === 0 ? 'aimed' : v === 1 ? 'any heading' : v.toFixed(2)))),
-      condensation: el('div', { class: 'gen-settings' },
-        num('mobility', 'Mobility exponent', 0, 2, 0.1, (v) => v.toFixed(1)),
-        num('merge', 'Merge probability', 0.05, 1, 0.05, (v) => v.toFixed(2))),
-      reaction: el('div', { class: 'gen-settings' },
-        fieldHead('Pattern', HELP.pattern), patternSeg,
-        num('spacing', 'Spacing', 1.5, 6, 0.5, fmt.dist)),
+      aggregation: el('div', { class: 'gen-settings' },
+        num('directedness', 'Directedness', 0, 1, 0.05, (v) => (v === 0 ? 'compact' : v.toFixed(2))),
+        num('stick', 'Sticking probability', 0, 1, 0.05, (v) => v.toFixed(2))),
       annealing: el('div', { class: 'gen-settings' },
         num('coupling', 'Agglomeration (J)', 0, 2, 0.1, (v) => v.toFixed(1)),
         num('temperature', 'Temperature (T)', 0.05, 1.5, 0.05, (v) => v.toFixed(2))),
+      gravity: el('div', { class: 'gen-settings' },
+        num('gravity', 'Gravity', 0, 1, 0.05, (v) => v.toFixed(2)),
+        num('spring', 'Spring stiffness', 0, 1, 0.05, (v) => v.toFixed(2))),
     };
     const blurb = el('p', { class: 'hint' });
     const select = el('select', { id: 'growth-model', 'aria-label': 'Growth model' });
@@ -652,20 +630,14 @@ export class ControlPanel {
       this.setSeedNote('');
     };
     this.paintGrowth = () => {
+      g.model = growthModelOf(g.model); // a saved model since removed grows by directed aggregation
       select.value = g.model;
       blurb.textContent = models.find((m) => m[0] === g.model)![2];
       for (const k of Object.keys(groups) as GrowthModel[]) groups[k].hidden = k !== g.model;
-      for (const x of patternButtons) {
-        const on = x.value === (g.pattern ?? 'spots');
-        x.b.classList.toggle('on', on);
-        x.b.setAttribute('aria-checked', String(on));
-      }
-      // Reaction-diffusion and annealing find their own centers; condensation stops at as many
-      // towns as there are seeds.
-      seeds.hidden = g.model === 'reaction' || g.model === 'annealing';
+      // Annealing finds its own centers.
+      seeds.hidden = g.model === 'annealing';
       if (SEEDLESS.includes(g.model)) this.stopSeedEditing();
       this.paintSeeds();
-      this.sliders['growth.seeds']?.setHelp(g.model === 'condensation' ? HELP.seedsCondensation : HELP.seeds);
     };
     this.paintGrowth();
     const label = el('span', {}, `Run ${g.seed}`);
