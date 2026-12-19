@@ -262,7 +262,12 @@ export class ControlPanel {
     };
     planSeg.append(...planButtons.map((x) => x.b));
     const group = (...kids: (Node | null)[]) => el('div', { class: 'lvg' }, ...kids);
+    // Intensity works with the target (it is what lets a big target fit), so it sits right under it (issue #107).
+    const intensity = slider({ label: 'Intensity', min: 0.3, max: 1.3, step: 0.05, value: p.profile.intensity, format: fmt.x, help: HELP.intensity,
+      onInput: (v) => { p.profile.intensity = v; this.change(); } });
+    this.sliders.intensity = intensity;
     lv('target', target.root);
+    lv('intensity', intensity.root);
     lv('calibrate', calibrate.root);
     this.root.append(
       el('div', { class: 'scenario' },
@@ -272,7 +277,7 @@ export class ControlPanel {
         this.growthControls(),
         lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileSelect, this.profileBlurb))),
         lv('growthMode', group(modeField, modeNote)),
-        tour('target', target.root), calibrate.root),
+        tour('target', target.root), intensity.root, calibrate.root),
     );
     this.paintPlan();
     this.paintLevelNote();
@@ -288,7 +293,7 @@ export class ControlPanel {
     const pen = p.penalties;
     const pair = (key: keyof Params['penalties'] & HelpKey, name: string, bufLabel: string, min: number, max: number, step: number,
       f: (v: number) => string, kind: SliderKind = 'none', withWeight = true) => {
-      const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
+      const box = el('div', { class: bufLabel && withWeight ? 'feature pair-grid' : 'feature' }, el('div', { class: 'feature-name' }, name));
       const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
         help: bufLabel ? HELP.weight : HELP[key], onInput: (v) => { pen[key].weight = v; this.change(); } });
       lv(`${key}.w` as ControlId, w.root);
@@ -423,8 +428,6 @@ export class ControlPanel {
     const s5 = this.section('5', 'Repair targets & form',
       'Capacity comes from transect zone standards, limited by penalties, view caps, and your height limit.', 'suitability');
     const add = (key: ControlId, s: Slider) => { this.sliders[key] = s; s5.body.append(lv(key, s.root)); };
-    add('intensity', slider({ label: 'Intensity', min: 0.3, max: 1.3, step: 0.05, value: p.profile.intensity, format: fmt.x, help: HELP.intensity,
-      onInput: (v) => { p.profile.intensity = v; this.change(); } }));
     add('maxStories', slider({ label: 'Height limit', min: 2, max: 10, step: 1, value: p.maxStories,
       format: (v) => `${v} stories`,
       help: { text: `${HELP.maxStories.text} ${this.manifest.slug === 'boulder'
@@ -605,11 +608,14 @@ export class ControlPanel {
       mitPenalty.set(p.mitigation.penalty);
     };
     paints.push(paintLevee);
-    mitBox.append(mitSwitch.root,
-      extent('Measure', HELP['mitigation.measure'],
-        [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill'], ['restoration', 'Stream restoration']],
-        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
-      mitShare.root, mitPenalty.root);
+    // The measure only acts once a reduction is on, so it sits with the reduction and dims until then (issue #107).
+    const measureField = extent('Measure', HELP['mitigation.measure'],
+      [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill'], ['restoration', 'Stream restoration']],
+      () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); });
+    const paintMeasure = () => measureField.classList.toggle('measure-off', !(p.mitigation.reduction > 0));
+    paints.push(paintMeasure);
+    mitSwitch.root.addEventListener('change', paintMeasure);
+    mitBox.append(mitSwitch.root, measureField, mitShare.root, mitPenalty.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(lv('retreat.fire.more', extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
@@ -693,13 +699,13 @@ export class ControlPanel {
       ['gravity', 'Gravity and springs', 'Development parcels are pulled toward the seeds and each other by gravity, and push apart like springs when crowded, then settle on buildable land. Strong gravity: a dense core with satellites. Stiff springs: an even spread of towns.'],
     ];
     const groups: Record<GrowthModel, HTMLElement> = {
-      aggregation: el('div', { class: 'gen-settings' },
+      aggregation: el('div', { class: 'gen-settings pair-grid' },
         num('directedness', 'Directedness', 0, 1, 0.05, (v) => (v === 0 ? 'compact' : v.toFixed(2))),
         num('stick', 'Sticking probability', 0, 1, 0.05, (v) => v.toFixed(2))),
-      annealing: el('div', { class: 'gen-settings' },
+      annealing: el('div', { class: 'gen-settings pair-grid' },
         num('coupling', 'Agglomeration (J)', 0, 2, 0.1, (v) => v.toFixed(1)),
         num('temperature', 'Temperature (T)', 0.05, 1.5, 0.05, (v) => v.toFixed(2))),
-      gravity: el('div', { class: 'gen-settings' },
+      gravity: el('div', { class: 'gen-settings pair-grid' },
         num('gravity', 'Gravity', 0, 1, 0.05, (v) => v.toFixed(2)),
         num('spring', 'Spring stiffness', 0, 1, 0.05, (v) => v.toFixed(2))),
     };

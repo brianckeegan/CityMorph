@@ -231,7 +231,7 @@ export const HELP = {
     text: 'How strongly land inside the nuisance buffers and the aviation noise contour repels new homes, whatever the retreat switch says. 0 ignores them when siting growth; 100% keeps new homes out. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
   },
   bufferKind: {
-    text: 'Which kind of nuisance the buffer below sets: industrial land, airports, ports, landfills, wastewater plants or power plants (only the kinds this city has). Industry carries most of the effect and starts off; the others keep their own distances until you pick them. The buffer and the retreat switch above act together: the buffer says how far, the switch says whether the people inside it move.',
+    text: 'Which kind of nuisance the buffer below sets: industrial land, airports, ports, landfills, wastewater plants or power plants (only the kinds this city has). Industry carries most of the effect and starts off; the others keep their own distances until you pick them. The buffer and the retreat switch above act together: the buffer says how far, the switch says whether the people inside it move. A wide buffer leaves less land to build on, so if the target stops fitting, raise Intensity.',
   },
   'buffer.industry': {
     text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
