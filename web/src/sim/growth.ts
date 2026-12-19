@@ -1,5 +1,5 @@
 /**
- * Growth by diffusion-limited aggregation (issue #25): a counterpoint to the two designed
+ * Growth by a low-parameter growth model (issues #25, #26): a counterpoint to the two designed
  * plans. Like the clean slate it ignores every built feature and houses today's residents,
  * today's jobs and the growth target on the same land, under the same Step 2 penalties. But
  * no one lays it out: random walkers wander in from beyond the city and settle where they
@@ -25,6 +25,22 @@
  * A low sticking probability lets walkers slip into the fjords between branches: compact,
  * filled-in growth (Eden-like). At 1 they settle on first contact: thin, branching fingers.
  * The random seed makes each set of settings grow the same city every time.
+ *
+ * Two other models grow the same way, site by site from the same seeds, and are zoned and
+ * built the same way:
+ *
+ *  - Dielectric breakdown (L. Niemeyer, L. Pietronero & H. J. Wiesmann, Phys. Rev. Lett.
+ *    52:1033, 1984; for cities, M. Batty, Environment and Planning A 23:511, 1991). Solve
+ *    Laplace's equation around the city (0 on it, 1 at the edge of the region); a site on its
+ *    edge joins with probability proportional to `phi^eta x (1 - penalty)`. eta = 0 is Eden
+ *    growth (compact blobs), eta = 1 is statistically DLA, and larger eta grows ever
+ *    straighter fingers: one exponent spans the family.
+ *  - Correlated percolation (H. A. Makse, S. Havlin & H. E. Stanley, Nature 377:608, 1995).
+ *    A random field with power-law correlations (exponent alpha: lower is smoother, with
+ *    larger patches) is laid over a density that falls off exponentially from the seeds
+ *    (length lambda). Sites are occupied where the field beats the falling density, best
+ *    first, until everyone is housed: a dense core, satellite towns and a ragged edge. Its
+ *    sites need not touch.
  */
 
 import {
@@ -62,6 +78,84 @@ const MAX_STEPS = 2000;
 export const CROSSING = 0.15;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/** In-place radix-2 complex FFT of length 2^k (inverse when `inv`; unscaled). */
+export function fft(re: Float64Array, im: Float64Array, inv = false): void {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      [re[i], re[j]] = [re[j], re[i]];
+      [im[i], im[j]] = [im[j], im[i]];
+    }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = ((inv ? 2 : -2) * Math.PI) / len;
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const a = i + k, b = a + len / 2;
+        const tr = re[b] * cr - im[b] * ci, ti = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti;
+        re[a] += tr; im[a] += ti;
+        const t = cr * wr - ci * wi;
+        ci = cr * wi + ci * wr;
+        cr = t;
+      }
+    }
+  }
+}
+
+/**
+ * A Gaussian random field on a w x h lattice whose correlations fall off as r^-alpha (power
+ * spectrum k^(alpha - 2) in two dimensions), by filtering white noise in Fourier space.
+ * Returned with zero mean and unit variance.
+ */
+export function correlatedField(w: number, h: number, alpha: number, rand: () => number): Float64Array {
+  let P = 1;
+  while (P < Math.max(w, h)) P <<= 1;
+  const re = new Float64Array(P * P), im = new Float64Array(P * P);
+  for (let i = 0; i < P * P; i++) {
+    // Box-Muller
+    const u = Math.max(rand(), 1e-12), v = rand();
+    re[i] = Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  const row = (inv: boolean) => {
+    const r = new Float64Array(P), m = new Float64Array(P);
+    for (let y = 0; y < P; y++) {
+      r.set(re.subarray(y * P, y * P + P)); m.set(im.subarray(y * P, y * P + P));
+      fft(r, m, inv);
+      re.set(r, y * P); im.set(m, y * P);
+    }
+    for (let x = 0; x < P; x++) {
+      for (let y = 0; y < P; y++) { r[y] = re[y * P + x]; m[y] = im[y * P + x]; }
+      fft(r, m, inv);
+      for (let y = 0; y < P; y++) { re[y * P + x] = r[y]; im[y * P + x] = m[y]; }
+    }
+  };
+  row(false);
+  for (let y = 0; y < P; y++)
+    for (let x = 0; x < P; x++) {
+      const kx = x <= P / 2 ? x : x - P, ky = y <= P / 2 ? y : y - P;
+      const k = Math.hypot(kx, ky);
+      const amp = k > 0 ? k ** ((alpha - 2) / 2) : 0;
+      re[y * P + x] *= amp;
+      im[y * P + x] *= amp;
+    }
+  row(true);
+  const out = new Float64Array(w * h);
+  let mean = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { out[y * w + x] = re[y * P + x]; mean += re[y * P + x]; }
+  mean /= w * h;
+  let v = 0;
+  for (let i = 0; i < out.length; i++) { out[i] -= mean; v += out[i] * out[i]; }
+  const sd = Math.sqrt(v / out.length) || 1;
+  for (let i = 0; i < out.length; i++) out[i] /= sd;
+  return out;
+}
 
 /** A small, fast, seeded PRNG (mulberry32). */
 export function prng(seed: number): () => number {
@@ -193,14 +287,16 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // in offices up to the zone's built form.
   let resRoom = 0, jobRoom = 0;
 
-  /** Join site `b` to the city and zone its buildable cells. */
-  const settle = (b: number, from: number) => {
+  const model = p.growth.model ?? 'dla';
+  /** Join site `b` to the city and zone its buildable cells. Its seed is `from`'s, or
+   *  `ownerOf` when given (sites that need not touch the city). */
+  const settle = (b: number, from: number, ownerOf = -1) => {
     occupied[b] = 1;
     sites++;
     if (infill) infillSites++;
     const col = b % bx, row = (b / bx) | 0;
     rMax = Math.max(rMax, Math.hypot(col - cx, row - cy));
-    for (let dy = -CAP; dy <= CAP; dy++) {
+    if (model === 'dla') for (let dy = -CAP; dy <= CAP; dy++) {
       const r = row + dy;
       if (r < 0 || r >= by) continue;
       for (let dx = -CAP; dx <= CAP; dx++) {
@@ -210,7 +306,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
         if (dd < df[j]) df[j] = dd;
       }
     }
-    owner[b] = from < 0 ? seedBlocks.indexOf(b) : owner[from];
+    owner[b] = ownerOf >= 0 ? ownerOf : from < 0 ? seedBlocks.indexOf(b) : owner[from];
     // The transect steps down with straight-line distance from the seed the site grew from.
     const s0 = seeds[owner[b]];
     const ring = GROWTH_RINGS[owner[b] === 0 ? 0 : 1];
@@ -253,9 +349,95 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   };
 
   const done = () => resRoom >= target && jobRoom >= jobsTarget;
+
+  /** An occupied neighbor of site `b` (8-neighborhood), or -1. */
+  const neighborOf = (b: number) => {
+    const col = b % bx, row = (b / bx) | 0;
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const c = col + dx, r = row + dy;
+        if ((dx || dy) && c >= 0 && r >= 0 && c < bx && r < by && occupied[r * bx + c]) return r * bx + c;
+      }
+    return -1;
+  };
+
+  /**
+   * Dielectric breakdown: relax Laplace's equation around the city (successive
+   * over-relaxation, warm-started), then add a batch of edge sites, each drawn with weight
+   * phi^eta x chance (Efraimidis-Spirakis sampling without replacement). Batches grow with
+   * the city (about 2% of it), so the potential is re-solved some 200-400 times.
+   */
+  function breakdown(): void {
+    const eta = Math.max(0, p.growth.eta);
+    const phi = new Float32Array(nb).fill(1);
+    for (let b = 0; b < nb; b++) if (occupied[b]) phi[b] = 0;
+    const relax = (sweeps: number) => {
+      const w = 1.85;
+      for (let s = 0; s < sweeps; s++)
+        for (let r = 1; r < by - 1; r++)
+          for (let c = 1; c < bx - 1; c++) {
+            const b = r * bx + c;
+            if (occupied[b]) continue;
+            const avg = 0.25 * (phi[b - 1] + phi[b + 1] + phi[b - bx] + phi[b + bx]);
+            phi[b] += w * (avg - phi[b]);
+          }
+    };
+    relax(120);
+    while (!done()) {
+      const keys: [number, number][] = [];
+      for (let b = 0; b < nb; b++) {
+        if (occupied[b] || chanceAt[b] <= 0 || neighborOf(b) < 0) continue;
+        const wgt = Math.max(phi[b], 1e-9) ** eta * chanceAt[b];
+        keys.push([Math.log(Math.max(rand(), 1e-300)) / wgt, b]); // larger is likelier
+      }
+      if (!keys.length) break; // no land left that touches the city
+      keys.sort((a, b) => b[0] - a[0]);
+      const batch = Math.max(1, Math.ceil(sites * 0.02));
+      for (let k = 0; k < Math.min(batch, keys.length) && !done(); k++) {
+        const b = keys[k][1];
+        const from = neighborOf(b);
+        if (from < 0) continue;
+        settle(b, from);
+        phi[b] = 0;
+      }
+      relax(6);
+    }
+  }
+
+  /**
+   * Correlated percolation: rank buildable sites by (field quantile) x e^(r / lambda) /
+   * chance, where r is the distance to the nearest seed (a town seed's counts 1.5 times, so the
+   * core dominates), and occupy them best first until everyone fits.
+   */
+  function percolation(): void {
+    const field = correlatedField(bx, by, Math.min(1.99, Math.max(0.05, p.growth.alpha)), rand);
+    const rank = Array.from({ length: nb }, (_, b) => b).sort((a, b) => field[a] - field[b]);
+    const quantile = new Float32Array(nb);
+    rank.forEach((b, k) => { quantile[b] = (k + 0.5) / nb; });
+    const lambda = Math.max(0.2, p.growth.lambda) * 1000 / (cellSize * BLOCK); // in sites
+    const owners = new Int16Array(nb);
+    const keys: [number, number][] = [];
+    for (let b = 0; b < nb; b++) {
+      if (occupied[b] || chanceAt[b] <= CROSSING) continue; // buildable land only
+      const col = b % bx, row = (b / bx) | 0;
+      let r = Infinity;
+      seedBlocks.forEach((s, k) => {
+        const dd = Math.hypot(col - (s % bx), row - ((s / bx) | 0)) * (k === 0 ? 1 : 1.5);
+        if (dd < r) { r = dd; owners[b] = k; }
+      });
+      keys.push([quantile[b] * Math.exp(Math.min(r / lambda, 600)) / chanceAt[b], b]);
+    }
+    keys.sort((a, b) => a[0] - b[0]);
+    for (const [, b] of keys) {
+      if (done()) break;
+      settle(b, -1, owners[b]);
+    }
+  }
   const stick = clamp01(p.growth.stick);
   let walkers = 0, sinceLast = 0;
-  while (seeds.length && !done()) {
+  if (model === 'dbm') breakdown();
+  else if (model === 'percolation') percolation();
+  while (model === 'dla' && seeds.length && !done()) {
     if (sinceLast >= (infill ? GIVE_UP : STALL)) {
       if (infill) break;
       // Walkers from outside no longer get through: from now on newcomers start on the
@@ -410,7 +592,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0,
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     growth: {
-      fractalDim: fractalDimension(occupied, bx), walkers, cells: sites * BLOCK * BLOCK,
+      model, fractalDim: fractalDimension(occupied, bx), walkers, cells: sites * BLOCK * BLOCK,
       infillCells: infillSites * BLOCK * BLOCK, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),
     },
     ms: performance.now() - t0,

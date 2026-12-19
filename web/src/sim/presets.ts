@@ -75,7 +75,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     retreat: { ...DEFAULT_RETREAT },
-    growth: { stick: 0.35, seeds: 3, seed: 1 },
+    growth: { model: 'dla', stick: 0.35, eta: 1, alpha: 0.6, lambda: 3, seeds: 3, seed: 1 },
     network: {
       generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),
       proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers',

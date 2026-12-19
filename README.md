@@ -75,7 +75,8 @@ target is about a quarter of each city's estimated population.
   using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
   centers 800 m), or a *blend* of the two. Click a center to drop it.
 - **Let a city grow.** The third plan, *Growth*, grows a city for the same people on the
-  same land with no plan at all, by diffusion-limited aggregation (see [Growth](#growth)).
+  same land with no plan at all, by one of three growth models from physics: aggregation,
+  dielectric breakdown or correlated percolation (see [Growth](#growth)).
 - **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
   or clean slate, by one of three methods, and redraws it whenever the plan changes. The
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
@@ -155,19 +156,38 @@ Settings:
 - **Seeds:** 1 to 8.
 - **Grow again:** a different random run. Each run is repeatable.
 
+Two more models grow from the same seeds and are zoned and built the same way:
+
+- **Dielectric breakdown** (Niemeyer, Pietronero & Wiesmann 1984; Batty 1991). Laplace's
+  equation is solved around the city: 0 on it, 1 at the edge of the region. A site on the
+  city's edge joins with probability proportional to `φ^η × (1 − penalty)`. One exponent
+  spans the family:
+  - η = 0 is Eden growth (a compact blob);
+  - η = 1 is statistically DLA;
+  - higher η grows ever straighter fingers.
+- **Correlated percolation** (Makse, Havlin & Stanley 1995). A random field with
+  power-law correlations lies over a density that falls off exponentially from the seeds.
+  Sites are occupied where the field beats the falling density, best first, until everyone
+  is housed. This gives a dense core, satellite towns and a ragged edge, and the pieces need
+  not touch. Settings:
+  - **correlation α:** low gives large, smooth patches; toward 2 gives speckle;
+  - **density gradient λ** (km).
+
 The metrics panel reports the city's box-counting fractal dimension and how much of it grew
 as infill. A run takes about 0.1–0.6 s.
 
-Durham at the defaults (+65,000 residents, 3 seeds):
+Durham at the defaults (+65,000 residents, 3 seeds), against 3,068 ha on the clean slate:
 
-| Sticking probability | Fractal dimension | Infill share |
-|---|---|---|
-| 0.05 | 1.62 | 6% |
-| 0.35 | 1.59 | 31% |
-| 1 | 1.59 | 38% |
+| Model | Developed land | Homes per acre | Fractal dimension | Run time |
+|---|---|---|---|---|
+| Aggregation, sticking 0.35 | 9,690 ha | 6.4 | 1.60 | 0.65 s |
+| Breakdown, η = 0 | 3,200 ha | 19.5 | 1.63 | 0.36 s |
+| Breakdown, η = 1 | 10,240 ha | 6.1 | 1.61 | 0.5 s |
+| Percolation, α = 0.6, λ = 1 km | 2,540 ha | 24.5 | 1.40 | 0.1 s |
+| Percolation, α = 0.6, λ = 8 km | 5,550 ha | 11.2 | 1.25 | 0.1 s |
 
-At 0.35, everyone is housed on about 9,850 ha at about 6 homes per acre, against 3,068 ha
-on the clean slate.
+For aggregation, the sticking probability mostly changes how much of the city grows as
+infill once it reaches its limits: 6% at 0.05 and 38% at 1.
 
 ## Transit network
 
@@ -342,8 +362,12 @@ Hazard Layer, USDA Forest Service Wildfire Risk to Communities (Scott, Dillon, J
 al.), U.S. DOT National Transportation Noise Map, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
 [momepy](https://docs.momepy.org), [three.js](https://threejs.org). Method after
 G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Growth after T. A. Witten & L. M. Sander, "Diffusion-limited aggregation, a kinetic
-critical phenomenon", *Phys. Rev. Lett.* 47:1400 (1981), and M. Batty & P. Longley,
-*Fractal Cities* (Academic Press, 1994). Transit network methods after
+critical phenomenon", *Phys. Rev. Lett.* 47:1400 (1981); L. Niemeyer, L. Pietronero &
+H. J. Wiesmann, "Fractal dimension of dielectric breakdown", *Phys. Rev. Lett.* 52:1033
+(1984); M. Batty, "Generating urban forms from diffusive growth", *Environment and Planning
+A* 23:511 (1991); H. A. Makse, S. Havlin & H. E. Stanley, "Modelling urban growth
+patterns", *Nature* 377:608 (1995); and M. Batty & P. Longley, *Fractal Cities* (Academic
+Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
 template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
 Bacco, "Similarity and economy of scale in urban transportation networks and optimal

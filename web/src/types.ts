@@ -108,10 +108,13 @@ export interface PenaltySetting {
 /**
  * 'repair': retrofit today's city as mapped in OpenStreetMap (default).
  * 'clean': ignore every built feature and lay out a new city on the same land.
- * 'growth': ignore every built feature and grow a city on the same land by
- *   diffusion-limited aggregation (sim/growth.ts).
+ * 'growth': ignore every built feature and grow a city on the same land with a
+ *   low-parameter growth model (sim/growth.ts): diffusion-limited aggregation, dielectric
+ *   breakdown, or correlated percolation.
  */
 export type PlanMode = 'repair' | 'clean' | 'growth';
+/** Growth models (issues #25, #26). */
+export type GrowthModel = 'dla' | 'dbm' | 'percolation';
 
 export interface Params {
   plan: PlanMode;
@@ -145,9 +148,13 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
-  /** Growth plan (sim/growth.ts): sticking probability (0-1), number of seed centers, and
-   *  the random seed (the same settings always grow the same city). */
-  growth: { stick: number; seeds: number; seed: number };
+  /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
+   *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
+   *  and density gradient length lambda in km); the number of seed centers; and the random
+   *  seed (the same settings always grow the same city). */
+  growth: {
+    model: GrowthModel; stick: number; eta: number; alpha: number; lambda: number; seeds: number; seed: number;
+  };
   /** Transportation layer (sim/transport.ts): the generator and its settings. */
   network: NetworkParams;
   /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
@@ -300,6 +307,7 @@ export interface SimResult {
    *  those joined once growth turned to infill; and the intensity multipliers needed (as on
    *  the clean slate). */
   growth?: {
+    model: GrowthModel;
     fractalDim: number; walkers: number; cells: number; infillCells: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;
   };

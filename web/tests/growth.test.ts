@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, fractalDimension, prng, runGrowth } from '../src/sim/growth';
+import { BLOCK, correlatedField, fft, fractalDimension, prng, runGrowth } from '../src/sim/growth';
 import { runSimulation } from '../src/sim/model';
 import { params, town } from './fixtures';
 
@@ -55,7 +55,7 @@ describe('growth by aggregation', () => {
       let D = 0, land = 0;
       for (const seed of [1, 2, 3]) {
         const r = runGrowth(d, params((p) => {
-          p.plan = 'growth'; p.targetResidents = 200_000; p.growth = { stick, seeds: 1, seed };
+          p.plan = 'growth'; p.targetResidents = 200_000; p.growth = { ...p.growth, stick, seeds: 1, seed };
         }));
         expect(r.growth!.infillCells).toBe(0); // open country: walkers always get through
         D += r.growth!.fractalDim / 3;
@@ -86,5 +86,72 @@ describe('growth by aggregation', () => {
       expect(x).toBeLessThan(1);
     }
     expect(BLOCK).toBe(2);
+  });
+});
+
+describe('other growth models', () => {
+  const run = (d: ReturnType<typeof plain>, over: (p: ReturnType<typeof params>) => void) =>
+    runGrowth(d, params((p) => { p.plan = 'growth'; p.targetResidents = 150_000; p.growth = { ...p.growth, seeds: 1, seed: 1 }; over(p); }));
+
+  it('dielectric breakdown grows compact at eta = 0 and branching as eta rises', () => {
+    const d = plain(200);
+    const eden = run(d, (p) => { p.growth.model = 'dbm'; p.growth.eta = 0; });
+    const spark = run(d, (p) => { p.growth.model = 'dbm'; p.growth.eta = 2; });
+    expect(eden.growth!.model).toBe('dbm');
+    expect(eden.shortfall).toBe(0);
+    expect(eden.growth!.fractalDim).toBeGreaterThan(spark.growth!.fractalDim + 0.15);
+    expect(eden.proposed.developedHa).toBeLessThan(spark.proposed.developedHa);
+  });
+
+  it('correlated percolation packs the city closer to its core as lambda shortens', () => {
+    const d = plain(200);
+    const { nx, cellSize } = d.manifest;
+    const nearCore = (r: ReturnType<typeof runGrowth>) => {
+      const core = r.centers[0];
+      let near = 0, all = 0;
+      for (let i = 0; i < d.n; i++) {
+        if (!r.residents[i]) continue;
+        const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
+        all += r.residents[i];
+        if (Math.hypot(x - core.x, y - core.y) <= 3000) near += r.residents[i];
+      }
+      return near / all;
+    };
+    const tight = run(d, (p) => { p.growth.model = 'percolation'; p.growth.lambda = 1; });
+    const loose = run(d, (p) => { p.growth.model = 'percolation'; p.growth.lambda = 8; });
+    expect(tight.shortfall).toBe(0);
+    expect(nearCore(tight)).toBeGreaterThan(nearCore(loose) + 0.1);
+  });
+
+  it('every model is repeatable and keeps off the floodway and the hill', () => {
+    for (const model of ['dla', 'dbm', 'percolation'] as const) {
+      const a = grow((p) => { p.growth.model = model; }), b = grow((p) => { p.growth.model = model; });
+      expect(Array.from(a.residents), model).toEqual(Array.from(b.residents));
+      const { nx } = town().manifest;
+      for (let i = 0; i < a.newFloor.length; i++) {
+        const c = i % nx, row = (i / nx) | 0;
+        if (c === 5 || (c < 6 && row > 23)) expect(a.newFloor[i], `${model} ${i}`).toBe(0);
+      }
+    }
+  });
+
+  it('filters white noise into a correlated field', () => {
+    const smooth = correlatedField(64, 64, 0.3, prng(1)), rough = correlatedField(64, 64, 1.9, prng(1));
+    // Neighbor correlation: high for a smooth field, near zero for nearly white noise.
+    const corr = (f: Float64Array) => {
+      let s = 0;
+      for (let y = 0; y < 64; y++) for (let x = 0; x < 63; x++) s += f[y * 64 + x] * f[y * 64 + x + 1];
+      return s / (64 * 63);
+    };
+    expect(corr(smooth)).toBeGreaterThan(0.5);
+    expect(corr(rough)).toBeLessThan(0.3);
+  });
+
+  it('computes an FFT that inverts', () => {
+    const re = Float64Array.from({ length: 16 }, (_, i) => Math.sin(i) + i / 7), im = new Float64Array(16);
+    const orig = re.slice();
+    fft(re, im);
+    fft(re, im, true);
+    for (let i = 0; i < 16; i++) expect(re[i] / 16).toBeCloseTo(orig[i], 9);
   });
 });
