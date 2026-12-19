@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { gridDistances } from '../src/sim/cleanSlate';
 import { runSimulation } from '../src/sim/model';
+import { dijkstra } from '../src/sim/network';
 import { defaultParams } from '../src/sim/presets';
 import { SPACING } from '../src/sim/siting';
 import type { CellData, FieldName, Manifest, Params, WalkGraph } from '../src/types';
@@ -319,6 +321,34 @@ describe('runSimulation', () => {
       expect(r.proposed.population).toBeCloseTo(basePop + 5000, 0);
     });
 
+    it('fits a city that outgrows its first plan: infill, then intensity at centers first', () => {
+      const small = clean();
+      expect(small.cleanFit).toEqual({ infillCenters: 0, intensity: { hi: 1, lo: 1 }, jobsShortfall: 0 });
+      // The most the land can hold at the top intensity step...
+      const max = clean((p) => (p.targetResidents = 10_000_000));
+      expect(max.shortfall).toBeGreaterThan(0);
+      expect(max.cleanFit?.intensity).toEqual({ hi: 3, lo: 2 });
+      // ...so 90% of it fits, but only by building more intensively than planned.
+      const big = clean((p) => (p.targetResidents = Math.round(0.9 * max.placedResidents)));
+      expect(big.shortfall).toBe(0);
+      expect(big.cleanFit!.jobsShortfall).toBe(0);
+      expect(big.cleanFit!.intensity.hi).toBeGreaterThan(1);
+      // Raising intensity never breaks the zone's built form or the height limit.
+      for (let i = 0; i < d.n; i++) if (big.newFloor[i] > 0) expect(big.stories[i]).toBeLessThanOrEqual(5);
+    });
+
+    it('claims a pocket of land the lattice skipped with an infill neighborhood', () => {
+      // Water everywhere except the town east of column 10 and a 4x4 pocket in the far
+      // south-west corner, cut off by water from every lattice center.
+      const pocket = (i: number) => i % 30 < 4 && Math.floor(i / 30) < 4;
+      const wet: CellData = { ...d, fields: { ...d.fields, water: new Float32Array(d.n) } };
+      for (let i = 0; i < d.n; i++) if (i % 30 < 10 && !pocket(i)) wet.fields.water[i] = 1;
+      const r = runSimulation(wet, params((p) => { p.plan = 'clean'; p.targetResidents = 10_000_000; }));
+      expect(r.cleanFit!.infillCenters).toBeGreaterThan(0);
+      expect(sum(r.newFloor, pocket)).toBeGreaterThan(0);
+      for (let i = 0; i < d.n; i++) if (wet.fields.water[i] > 0.6) expect(r.newFloor[i]).toBe(0);
+    });
+
     it('lays a street grid on every built cell and no sprawl-repair sector', () => {
       const r = clean();
       for (let i = 0; i < d.n; i++) {
@@ -326,5 +356,43 @@ describe('runSimulation', () => {
         expect(r.sector[i]).not.toBe(7);
       }
     });
+  });
+});
+
+describe('routing', () => {
+  // Float32 distance arrays once made Dijkstra skip nodes whose key rounded down on
+  // storage, leaving holes of "unreachable" cells in plain open grids.
+  it('grid router reaches every cell in range with exact 8-neighbor distances', () => {
+    const nx = 30, ny = 30, n = nx * ny;
+    const row = new Uint16Array(n);
+    gridDistances(new Uint8Array(n).fill(1), nx, ny, 100, 14 * nx + 16, row, new Float32Array(n));
+    for (let i = 0; i < n; i++) {
+      const dx = Math.abs((i % nx) - 16), dy = Math.abs(Math.floor(i / nx) - 14);
+      const exact = (Math.min(dx, dy) * Math.SQRT2 + Math.abs(dx - dy)) * 100 * 1.15;
+      if (exact <= 2400) expect(Math.abs(row[i] - exact)).toBeLessThanOrEqual(1);
+      else expect(row[i]).toBe(65535);
+    }
+  });
+
+  it('network Dijkstra settles every node of a grid graph', () => {
+    const nx = 40, n = nx * nx;
+    const offsets = new Uint32Array(n + 1), targets: number[] = [], lengths: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const c = i % nx, r = Math.floor(i / nx);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const cc = c + dc, rr = r + dr;
+        if (cc < 0 || rr < 0 || cc >= nx || rr >= nx) continue;
+        targets.push(rr * nx + cc);
+        lengths.push(83.3); // not exactly representable in float32
+      }
+      offsets[i + 1] = targets.length;
+    }
+    const g = { xy: new Float32Array(2 * n), offsets, targets: new Uint32Array(targets), lengths: new Float32Array(lengths), cellNode: new Int32Array(0) };
+    const out = new Float32Array(n);
+    dijkstra(g, 0, 1e9, out);
+    for (let i = 0; i < n; i++) {
+      const hops = (i % nx) + Math.floor(i / nx);
+      expect(out[i]).toBeCloseTo(hops * Math.fround(83.3), 1);
+    }
   });
 });

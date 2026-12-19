@@ -67,7 +67,9 @@ export function dijkstra(g: WalkGraph, source: number, limit: number, out: Float
     if (du > out[u] || du > limit) continue;
     for (let e = g.offsets[u]; e < g.offsets[u + 1]; e++) {
       const v = g.targets[e];
-      const dv = du + g.lengths[e];
+      // Work in float32, like `out`: a float64 key that rounds on storage would look
+      // stale when popped (du > out[u]) and the node would never be settled.
+      const dv = Math.fround(du + g.lengths[e]);
       if (dv < out[v] && dv <= limit) {
         out[v] = dv;
         heap.push(v, dv);

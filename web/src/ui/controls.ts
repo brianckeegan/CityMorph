@@ -1,6 +1,7 @@
 import { PROFILES, applyProfile } from '../sim/presets';
 import type { CenterSiting, Manifest, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
+import { cleanFitNote } from './fit';
 
 type Section = { body: HTMLElement; summary: HTMLElement };
 
@@ -305,9 +306,9 @@ export class ControlPanel {
     }
     this.summaries['2'].textContent = `${fmt.int(protectedHa)} ha preserved \u00b7 ${fmt.int(reserved)} ha reserved`;
     const placed = r.placedResidents;
-    this.summaries['5'].textContent = r.shortfall > 1
+    this.summaries['5'].textContent = cleanFitNote(r) ?? (r.shortfall > 1
       ? `Placed ${fmt.int(placed)}; capacity ran out ${fmt.int(r.shortfall)} short. Loosen limits or add centers.`
-      : `All ${fmt.int(placed)} new residents placed.`;
+      : `All ${fmt.int(placed)} new residents placed.`);
     this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
     if (this.baselinePop !== r.baseline.population) {
       this.baselinePop = r.baseline.population;
