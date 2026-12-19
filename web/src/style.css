@@ -286,7 +286,7 @@ body.collapsed-controls { --legend-left: 12px; }
   cursor: help; text-transform: none; letter-spacing: 0;
 }
 .info:hover, .info[aria-describedby] { border-color: var(--accent); color: var(--accent); }
-.explain { color: var(--ink-2); font-size: 11px; line-height: 1.35; background: #f6f3ec; border-left: 2px solid #d9c2cd; border-radius: 0 4px 4px 0; padding: 3px 7px; margin: 2px 0 4px; font-weight: 400; text-transform: none; letter-spacing: 0; text-align: left; white-space: normal; }
+.explain { color: var(--ink-2); font-size: 11px; line-height: 1.35; background: #f7f1f4; border: 1px solid #eadde3; border-radius: 5px; padding: 3px 7px; margin: 2px 0 4px; font-weight: 400; text-transform: none; letter-spacing: 0; text-align: left; white-space: normal; }
 body:not(.explain-all) .explain { display: none; }
 .explain .source { color: var(--ink-3); font-style: italic; }
 .tip {
