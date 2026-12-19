@@ -27,6 +27,9 @@ import { liveHref, openLiveDialog } from './ui/liveCity';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
 import { type UnitSystem, getUnits, onUnits, setUnits } from './ui/units';
+import { LEVELS, LEVEL_INFO, type Level, getLevel, levelChosen, lv, onLevel, setLevel, tour, tourSeen } from './ui/levels';
+import { type TourHost, startTour } from './ui/tour';
+import { openWelcome } from './ui/welcome';
 import { ViewCluster } from './ui/viewcluster';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
@@ -122,6 +125,11 @@ class App {
     this.view.root.prepend(el('div', { class: 'panel-head' }, el('div', { class: 'panel-title' }, 'View'),
       this.dock.add('view', this.view.root, 'View controls')));
     this.dock.onChange = () => this.refocus();
+    lv('legend', tour('legend', this.legend));
+    for (const [chip, id] of [['.chip-legend', 'legend'], ['.chip-view', 'view']] as const) {
+      const node = shell.querySelector<HTMLElement>(chip);
+      if (node) lv(id, node);
+    }
     this.brandTools();
     window.addEventListener('resize', () => this.refocus());
     document.getElementById('city-name')!.textContent = manifest.name;
@@ -333,13 +341,19 @@ class App {
         layers.querySelector('summary')?.focus();
       }
     });
-    return el('div', { class: 'toolbar panel' }, seg, epochInfo, this.modeSelect, infoButton(HELP.mapColors, 'Map colors'), layers);
+    lv('epoch', tour('epoch', seg));
+    lv('epoch', epochInfo);
+    lv('mapColors', this.modeSelect);
+    lv('layers', layers);
+    const colorsInfo = lv('mapColors', infoButton(HELP.mapColors, 'Map colors'));
+    return tour('layers', el('div', { class: 'toolbar panel' }, seg, epochInfo, this.modeSelect, colorsInfo, layers));
   }
 
   /** Header buttons: explain every setting inline, and hide or show every panel (H). */
   private brandTools(): void {
     const explain = el('button', { type: 'button', class: 'brand-btn', 'aria-pressed': 'false' }, '?');
     explain.setAttribute('aria-label', 'Explain everything');
+    tour('help', explain);
     const hide = el('button', { type: 'button', class: 'brand-btn wide' });
     const paint = () => {
       const on = document.body.classList.contains('explain-all');
@@ -372,7 +386,63 @@ class App {
     const prev = this.dock.onChange;
     this.dock.onChange = () => { prev(); paint(); };
     paint();
-    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, units, explain, hide));
+    document.querySelector('.brand-row')!.append(el('div', { class: 'brand-tools' }, explain, hide));
+    document.querySelector('.brand')!.append(this.levelBar(units));
+  }
+
+  // ----------------------------------------------------------------- experience level (#78)
+  private get tourHost(): TourHost {
+    return { openPanel: (key) => { if (!this.dock.isOpen(key)) this.dock.set(key, false); } };
+  }
+
+  private runTour(level: Level): void {
+    startTour(level, this.tourHost);
+  }
+
+  /** The level switch, and the links to the tour and the welcome. Switching never changes the plan. */
+  private levelBar(units: HTMLElement): HTMLElement {
+    const seg = el('div', { class: 'segmented wide level-switch', role: 'radiogroup', 'aria-label': 'Experience level' });
+    const buttons = LEVELS.map((l) => {
+      const b = el('button', { type: 'button', role: 'radio' }, LEVEL_INFO[l].label);
+      b.addEventListener('click', () => {
+        if (l === getLevel()) return;
+        setLevel(l);
+        if (!tourSeen(l)) window.setTimeout(() => this.runTour(l), 250); // each level's tour runs once by itself
+      });
+      return { b, l };
+    });
+    seg.append(...buttons.map((x) => x.b));
+    const paint = () => {
+      for (const x of buttons) {
+        x.b.classList.toggle('on', x.l === getLevel());
+        x.b.setAttribute('aria-checked', String(x.l === getLevel()));
+      }
+    };
+    onLevel(paint);
+    paint();
+    const tourLink = el('button', { type: 'button', class: 'link' }, 'Take the tour');
+    tourLink.addEventListener('click', () => this.runTour(getLevel()));
+    const welcomeLink = el('button', { type: 'button', class: 'link' }, 'Welcome');
+    welcomeLink.addEventListener('click', () => this.welcome(false));
+    return tour('levels', el('div', { class: 'level-bar' },
+      el('div', { class: 'level-row' }, seg, infoButton(HELP.level, 'Experience level')),
+      el('div', { class: 'level-links' }, tourLink, welcomeLink, units)));
+  }
+
+  /** The welcome: pick a level. On the first visit it opens by itself, and the chosen level's tour follows. */
+  welcome(first: boolean): void {
+    openWelcome({
+      current: getLevel(), first,
+      onChoose: (l) => {
+        setLevel(l);
+        if (first || !tourSeen(l)) window.setTimeout(() => this.runTour(l), 250);
+      },
+    });
+  }
+
+  /** After the scene is up: a first-time visitor sees the welcome. */
+  begin(): void {
+    if (!levelChosen()) this.welcome(true);
   }
 
   /** Center the city in the map area the open side panels leave. */
@@ -572,7 +642,7 @@ async function cityPicker(current: string): Promise<void> {
     select.value = current;
     openLiveDialog(go);
   });
-  document.getElementById('city-name')!.replaceWith(select);
+  document.getElementById('city-name')!.replaceWith(tour('city', select));
 }
 
 const LIVE_OPTION = '__live__';
@@ -590,6 +660,7 @@ async function boot(): Promise<void> {
     w.citymorph = app; // handy for debugging and scripted tours
     w.civicmorph = app; // compatibility alias from before the rename (#47); remove after the next release
     document.body.classList.add('ready');
+    app.begin();
   } catch (err) {
     console.error(err);
     status.textContent = `Could not load city data for "${slug}". Run the pipeline first (see README), or build it from the city picker.`;

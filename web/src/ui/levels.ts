@@ -1,0 +1,224 @@
+/**
+ * Experience levels (issue #78): Beginner, Intermediate and Advanced set how much of the interface shows.
+ * A level only hides or shows controls. It never changes the plan, so switching is lossless.
+ *
+ * The assignment of controls to levels is the single table below (CONTROL_LEVELS), plus the tour
+ * targets (TOUR_TARGETS). Each control is tagged in the DOM with `data-level="<lowest level that
+ * shows it>"`, and the stylesheet hides it below that level. To move a control to another level,
+ * change one line here. The sensitivity analysis (issue #82) will inform which sliders belong at
+ * which level; revise this table from its ranking.
+ *
+ * First visit: the welcome asks for a level with Beginner preselected, and until a choice is made the
+ * app behaves as Beginner (Esc in the welcome picks Beginner). A returning visitor, one with any
+ * `citymorph.*` setting already stored, starts at Advanced so nothing they relied on disappears.
+ */
+import { returningVisitor } from '../storage';
+
+export type Level = 'beginner' | 'intermediate' | 'advanced';
+
+export const LEVELS: Level[] = ['beginner', 'intermediate', 'advanced'];
+
+export const LEVEL_INFO: Record<Level, { label: string; blurb: string }> = {
+  beginner: {
+    label: 'Beginner',
+    blurb: 'Pick one of three ways to repair today\u2019s city, choose how many new neighbors to welcome, and read the results in plain words.',
+  },
+  intermediate: {
+    label: 'Intermediate',
+    blurb: 'All ten repair scenarios and the main settings for each step, with flood, fire and nuisance retreat as simple on and off choices.',
+  },
+  advanced: {
+    label: 'Advanced',
+    blurb: 'Everything: every weight and offset, a clean slate and growth plans, transit design, mitigation, street patterns and the full tables.',
+  },
+};
+
+/** The lowest level that shows each control. Keys are used by `lv()` in the panels. */
+export const CONTROL_LEVELS = {
+  // ---- scenario block ----
+  'note.level': 'beginner', // the "some settings are hidden" note
+  scenarios: 'beginner', // the three scenario cards (Beginner only: replaced by the profile list above it)
+  plan: 'advanced', // sprawl repair / clean slate / growth
+  growth: 'advanced', // growth model, its settings and seeds
+  profile: 'intermediate', // all ten repair profiles
+  growthMode: 'advanced', // build to a target / build out the zoning
+  target: 'beginner', // new residents to welcome
+  calibrate: 'advanced', // calibrate to the Census
+  // ---- step panels ----
+  'step.1': 'advanced', // repair domains
+  'step.2': 'intermediate', // preservation and reservation
+  'step.3': 'intermediate', // centers
+  'step.4': 'intermediate', // transit
+  'step.5': 'intermediate', // targets and form
+  'step.6': 'intermediate', // retreat and mitigation
+  'step.7': 'advanced', // sector map
+  // ---- step 2: landscape weights and offsets ----
+  'flood.w': 'intermediate', 'flood.b': 'intermediate',
+  'stream.w': 'intermediate', 'stream.b': 'intermediate',
+  'lake.w': 'intermediate', 'lake.b': 'advanced',
+  'slope.w': 'intermediate', 'slope.b': 'advanced',
+  'hilltop.w': 'advanced', 'hilltop.b': 'advanced',
+  'quasi.w': 'advanced', 'quasi.b': 'advanced',
+  'school.w': 'advanced',
+  'views.w': 'advanced',
+  blueLine: 'intermediate',
+  natural: 'advanced',
+  viewParks: 'advanced',
+  // ---- step 3: centers ----
+  siting: 'advanced',
+  regionalCores: 'intermediate', townCenters: 'intermediate', neighborhoodCenters: 'intermediate',
+  centerList: 'advanced',
+  // ---- step 4: transit ----
+  transit: 'intermediate', // transit emphasis
+  localBus: 'advanced', localStopSpacing: 'advanced', // clean slate only
+  network: 'advanced', // the three network generators and their settings
+  // ---- step 5: targets and form ----
+  intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'intermediate',
+  terrain: 'advanced',
+  streetPattern: 'advanced',
+  // ---- step 6: hazards, retreat, mitigation ----
+  'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
+  'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // shares, extents, buffers, noise
+  mitigation: 'advanced',
+  showHazards: 'intermediate',
+  keepInfrastructure: 'advanced', cleanJobs: 'advanced',
+  // ---- metrics panel ----
+  'metrics.hero': 'beginner',
+  'metrics.homes': 'beginner', 'metrics.jobs': 'beginner', 'metrics.greenHa': 'beginner',
+  'metrics.greenPerResident': 'intermediate', 'metrics.densityDuAc': 'intermediate', 'metrics.imperviousShare': 'intermediate',
+  'metrics.developedHa': 'intermediate', 'metrics.jobsPerHome': 'intermediate',
+  'metrics.access': 'beginner', // the three "near a ..." meters
+  'metrics.transitShare': 'beginner', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate',
+  'metrics.transitLine': 'intermediate',
+  'metrics.network': 'advanced',
+  'metrics.streets': 'advanced',
+  'metrics.risks': 'intermediate',
+  'metrics.retreated': 'intermediate',
+  'metrics.compare': 'advanced',
+  'metrics.footnote': 'beginner',
+  // ---- toolbar, legend, view cluster ----
+  epoch: 'beginner',
+  mapColors: 'intermediate',
+  layers: 'intermediate',
+  legend: 'intermediate',
+  view: 'intermediate',
+  'view.tilt': 'advanced',
+  'view.relief': 'advanced',
+} as const satisfies Record<string, Level>;
+
+export type ControlId = keyof typeof CONTROL_LEVELS;
+
+/** Elements a tour can point at (`data-tour`), and the lowest level at which each is on screen. */
+export const TOUR_TARGETS = {
+  map: 'beginner',
+  epoch: 'beginner',
+  scenarios: 'beginner',
+  target: 'beginner',
+  headline: 'beginner', // population, homes and the access meters
+  help: 'beginner',
+  profile: 'intermediate',
+  steps: 'intermediate',
+  'flood-weight': 'intermediate',
+  layers: 'intermediate',
+  legend: 'intermediate',
+  plan: 'advanced',
+  'growth-model': 'advanced', // only while the Growth plan is selected
+  'transit-network': 'advanced',
+  'transit-table': 'advanced',
+  retreat: 'advanced',
+  mitigation: 'advanced',
+  'view-panel': 'intermediate',
+  'view-relief': 'advanced',
+  city: 'beginner',
+  levels: 'beginner',
+} as const satisfies Record<string, Level>;
+
+export type TourTarget = keyof typeof TOUR_TARGETS;
+
+export const rank = (l: Level): number => LEVELS.indexOf(l);
+
+/** Tag a control with its level from the table. */
+export function lv<T extends HTMLElement>(id: ControlId, node: T): T {
+  node.dataset.level = CONTROL_LEVELS[id];
+  return node;
+}
+
+/** Tag a container with the lowest level of any control inside it. */
+export function lvMin<T extends HTMLElement>(node: T, ...ids: ControlId[]): T {
+  node.dataset.level = ids.map((i) => CONTROL_LEVELS[i]).sort((a, b) => rank(a) - rank(b))[0];
+  return node;
+}
+
+/** Whether an element, or an ancestor, carries a level tag. */
+export function hasLevelTag(node: HTMLElement): boolean {
+  return node.closest('[data-level]') !== null;
+}
+
+/** Mark an element as a tour target. */
+export function tour<T extends HTMLElement>(id: TourTarget, node: T): T {
+  node.dataset.tour = id;
+  return node;
+}
+
+// ------------------------------------------------------------------------------ current level
+
+const KEY = 'citymorph.level';
+const TOUR_KEY = (l: Level) => `citymorph.tour.${l}`;
+
+function read(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function write(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* no storage: the choice just won't persist */ }
+}
+
+export const isLevel = (v: unknown): v is Level => LEVELS.includes(v as Level);
+
+let current: Level = 'beginner';
+let chosen = false;
+const listeners: ((l: Level) => void)[] = [];
+
+function paintBody(): void {
+  if (typeof document !== 'undefined' && document.body) document.body.dataset.level = current;
+}
+
+/** Read the stored level, or pick the default for a first-time or returning visitor. */
+export function initLevel(): void {
+  const stored = read(KEY);
+  if (isLevel(stored)) {
+    current = stored;
+    chosen = true;
+  } else if (returningVisitor) {
+    // Existing settings: keep everything available, and don't greet them with a welcome or a tour.
+    current = 'advanced';
+    chosen = true;
+    write(KEY, current);
+    for (const l of LEVELS) write(TOUR_KEY(l), '1');
+  } else {
+    current = 'beginner';
+    chosen = false;
+  }
+  paintBody();
+}
+
+export const getLevel = (): Level => current;
+/** Whether a level was ever chosen (false until the first visitor leaves the welcome). */
+export const levelChosen = (): boolean => chosen;
+
+export function setLevel(l: Level): void {
+  chosen = true;
+  write(KEY, l);
+  if (l === current) return paintBody();
+  current = l;
+  paintBody();
+  for (const fn of listeners) fn(l);
+}
+
+export function onLevel(fn: (l: Level) => void): void {
+  listeners.push(fn);
+}
+
+export const tourSeen = (l: Level): boolean => read(TOUR_KEY(l)) === '1';
+export const markTourSeen = (l: Level): void => write(TOUR_KEY(l), '1');
+
+initLevel();

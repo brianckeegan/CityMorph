@@ -7,6 +7,7 @@ import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
 import type { CompareColumn, CompareFigures, FloodComparison } from '../sim/compare';
 import { MEASURE_LABELS } from '../sim/mitigate';
+import { type ControlId, lv, tour } from './levels';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -115,25 +116,27 @@ export class MetricsPanel {
 
   constructor(baselineNote: string) {
     this.root = el('aside', { class: 'panel metrics', 'aria-live': 'polite' },
-      this.head,
-      el('div', { class: 'hero' },
+      lv('metrics.hero', this.head),
+      lv('metrics.hero', el('div', { class: 'hero' },
         el('div', { class: 'hero-label label-with-info' }, 'Population', infoButton(HELP.population, 'Population')),
-        explainBlock(HELP.population), this.hero, this.heroDelta),
-      this.tiles,
-      el('div', { class: 'section-label' }, 'Access'),
-      this.meters,
-      this.transit,
-      el('div', { class: 'section-label' }, 'Transit network'),
-      this.network,
-      this.streetHead,
-      this.streets,
-      el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
-      this.risks,
-      this.retreated,
-      this.compare,
-      this.footnote,
-      this.status,
+        explainBlock(HELP.population), this.hero, this.heroDelta)),
+      lv('metrics.hero', this.tiles),
+      lv('metrics.access', el('div', { class: 'section-label' }, 'Access')),
+      lv('metrics.access', this.meters),
+      lv('metrics.transitLine', this.transit),
+      lv('metrics.network', el('div', { class: 'section-label' }, 'Transit network')),
+      tour('transit-table', lv('metrics.network', this.network)),
+      lv('metrics.streets', this.streetHead),
+      lv('metrics.streets', this.streets),
+      lv('metrics.risks', el('div', { class: 'section-label' }, 'Hazard & landscape exposure')),
+      lv('metrics.risks', this.risks),
+      lv('metrics.retreated', this.retreated),
+      lv('metrics.compare', this.compare),
+      lv('metrics.footnote', this.footnote),
+      lv('metrics.footnote', this.status),
     );
+    // Beginner's headline: the population, the homes and how many people are near a bus stop.
+    tour('headline', this.root);
     this.setNote(baselineNote);
     // Redraw from the latest result so every figure, tooltip and table follows the units setting.
     onUnits(() => {
@@ -165,7 +168,7 @@ export class MetricsPanel {
         explainBlock(HELP[t.key]),
       );
       attachTip(tile, HELP[t.key], info);
-      return tile;
+      return lv(`metrics.${t.key}` as ControlId, tile);
     }));
 
     this.meters.replaceChildren(...METERS.map((m) => {
@@ -179,7 +182,7 @@ export class MetricsPanel {
           el('span', { class: 'meter-val' }, fmt.pct(after), el('span', { class: 'muted' }, ` (today ${fmt.pct(before)})`))),
         bar, explainBlock(HELP[m.key]));
       attachTip(meter, HELP[m.key], info);
-      return meter;
+      return lv(`metrics.${m.key}` as ControlId, meter);
     }));
 
     const n = r.centers.length;

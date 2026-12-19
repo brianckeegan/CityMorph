@@ -25,6 +25,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   links attractors the streets do not join with a straight segment (#75).
 
 ### Added
+- Experience levels: a welcome on the first visit and a header switch for Beginner (sprawl repair only,
+  three scenario cards, one slider, plain-language results), Intermediate (all ten profiles and the main
+  settings) and Advanced (everything), kept in `citymorph.level`. Switching never changes the plan, and
+  a note says when it uses settings the level hides. Each level has a guided tour that spotlights key
+  elements, with interactive steps and Next, Back, Skip and Esc, run once per level and again from "Take
+  the tour". A returning visitor starts at Advanced (#78).
 - Multitouch on the 3D map: pinch zooms toward the midpoint of the fingers, a two-finger twist turns the
   heading around that point, and a two-finger vertical drag tilts. Each gesture locks once it starts (a
   vertical drag never zooms or turns), one finger still pans, a one-finger tap shows the inspector, the browser's
