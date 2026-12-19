@@ -121,16 +121,12 @@ export const HELP = {
   siting: {
     text: 'How centers are chosen: from today\u2019s clusters of shops and services, from the ground alone, or a blend. The map\u2019s siting score shows the terrain ranking.',
   },
-  regionalCores: {
-    text: 'The region\u2019s main downtowns: up to 10 stories at the core, with a half-mile of mid-rise around it. Each one draws the most new homes and jobs.',
+  centerCount: {
+    text: 'How many centers the plan builds around: regional cores, town centers and neighborhood centers together. The three counts moved together in every test, so one number is enough. More centers spread growth across more walkable places, until the city runs out of places the data supports; past that, the number changes nothing.',
     source: TACHIEVA,
   },
-  townCenters: {
-    text: 'Main-street centers, with mixed use within a 5-minute walk. More town centers spread growth into more walkable places.',
-    source: TACHIEVA,
-  },
-  neighborhoodCenters: {
-    text: 'Corner-store centers, with townhouses within a quarter mile. More of them put more homes within a short walk of daily needs.',
+  centerMix: {
+    text: 'How the centers split among the three kinds. Regional cores draw the most growth (up to 10 stories, a half-mile of mid-rise around each); town centers are main streets with mixed use in a 5-minute walk; neighborhood centers are corner stores with townhouses within a quarter mile. Picking a mix keeps the total and changes the kinds.',
     source: TACHIEVA,
   },
   centers: {

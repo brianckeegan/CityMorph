@@ -53,7 +53,7 @@ afterEach(() => { document.body.innerHTML = ''; });
 /** Controls whose visibility depends on the plan: the plans each one acts in. */
 const R = 'repair', C = 'clean', G = 'growth';
 const ACTS: Record<string, PlanMode[]> = {
-  'Regional urban cores': [R], 'Town centers': [R], 'Neighborhood centers': [R], 'Site centers by': [R],
+  'Number of centers': [R], 'Tier mix': [R], 'Site centers by': [R],
   'Transit emphasis': [R, C],
   'Neighborhood bus routes': [C], 'Local stop spacing': [C], 'Keep airports and seaports': [C], 'Jobs to plan': [C],
   'Street conversion': [R],

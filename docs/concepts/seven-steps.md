@@ -81,7 +81,10 @@ has its own switch. School grounds and, in sprawl repair, existing parks take no
 ## 3. Centers
 
 Three tiers of centers each get a real walking shed on the street network: regional **cores**,
-**town centers** and **neighborhood centers**. Their numbers are sliders. They can be sited three
+**town centers** and **neighborhood centers**. One slider, **Number of centers**, sets how many; its top is the
+number of candidate centers the city's data holds (Boulder's data lists 18, and the model fills at most about 14 of them). At Advanced, a
+**Tier mix** (downtown-led, balanced or neighborhood-led) says how that number splits among the three kinds. The
+three counts are still stored separately, so a scenario can set its own. Centers can be sited three
 ways:
 
 - **Existing activity**: clusters of shops, offices and services in OpenStreetMap, ranked by activity and

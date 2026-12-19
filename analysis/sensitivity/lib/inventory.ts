@@ -8,6 +8,7 @@
  * today's population, retreat shares are 0 (off) to 1, jobs per home is 0.7 (today's jobs) to 2, and so on.
  */
 import type { CellData, Params, PlanMode } from '../../../web/src/types';
+import { MAX_CENTERS, MIXES, setCenters, tiersOf, totalOf } from '../../../web/src/sim/centerMix';
 import { targetStep } from '../../../web/src/sim/presets';
 
 export type Val = number | string | boolean;
@@ -87,6 +88,7 @@ const retreat = (k: 'flood' | 'fire' | 'nuisance', label: string, ctl: string): 
 
 const mitCtx = (measure?: string) => (p: Params) => { p.mitigation.reduction = 0.5; if (measure) p.mitigation.measure = measure as never; };
 
+const repairOnly: Plan[] = ['repair'];
 const cleanOnly: Plan[] = ['clean'];
 const streetPlans: Plan[] = ['clean', 'growth'];
 const growthOnly: Plan[] = ['growth'];
@@ -124,10 +126,11 @@ export const SETTINGS: Setting[] = [
   bool('natural.prominence', 'Natural by default: prominences', '2', 'Prominences above the threshold'),
 
   // --- 3 centers ---------------------------------------------------------------------------------------------
-  num('regionalCores', 'Regional urban cores', '3', 0, 2, 1, 'count:regionalCores', { beyond: [4], hiddenIn: ['clean', 'growth'] }),
-  num('townCenters', 'Town centers', '3', 0, 6, 1, 'count:townCenters', { beyond: [10], hiddenIn: ['clean', 'growth'] }),
-  num('neighborhoodCenters', 'Neighborhood centers', '3', 0, 16, 1, 'count:neighborhoodCenters', { beyond: [28], hiddenIn: ['clean', 'growth'] }),
-  cat('centerSiting', 'Site centers by', '3', ['activity', 'terrain', 'blend'], 'Site centers by', { needs: hasWalk, hiddenIn: ['clean', 'growth'] }),
+  // One control sets the three counts through the balanced tier mix (web/src/sim/centerMix.ts). The three counts
+  // responded alike (correlation 0.997 to 1.00), so the old per-tier entries are folded in here.
+  num('centerCount', 'Number of centers', '3', 0, MAX_CENTERS, 1, 'slider:Number of centers', { beyond: [40], plans: repairOnly,
+    get: (p) => totalOf(tiersOf(p)), set: (p, v) => setCenters(p, v as number, MIXES[1].ratio) }),
+  cat('centerSiting', 'Site centers by', '3', ['activity', 'terrain', 'blend'], 'Site centers by', { needs: hasWalk, plans: repairOnly }),
 
   // --- 4 transit (land-use side) -------------------------------------------------------------------------
   num('profile.transit', 'Transit emphasis', '4', 0.6, 1.6, 0.05, 'slider:Transit emphasis', { beyond: [0.3, 2.2] }),

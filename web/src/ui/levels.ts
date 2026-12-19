@@ -66,7 +66,8 @@ export const CONTROL_LEVELS = {
   viewParks: 'advanced',
   // ---- step 3: centers ----
   siting: 'advanced',
-  regionalCores: 'intermediate', townCenters: 'intermediate', neighborhoodCenters: 'intermediate',
+  centerCount: 'intermediate', // one number of centers, over the regional, town and neighborhood counts
+  centerMix: 'advanced', // how the total splits among the three kinds
   centerList: 'advanced',
   // ---- step 4: transit ----
   transit: 'intermediate', // transit emphasis

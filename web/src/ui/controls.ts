@@ -10,6 +10,7 @@ import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS } from './scenarios';
 import { applyPlan, onlyIn } from './plans';
+import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['annealing'];
@@ -45,6 +46,9 @@ export class ControlPanel {
   private paintGrowth: () => void = () => {};
   private paintStreetPattern: () => void = () => {};
   private paintRetreat: () => void = () => {};
+  private paintMix: () => void = () => {};
+  /** Proportions of regional, town and neighborhood centers that the number-of-centers slider keeps. */
+  private mixRatio: Tiers = MIXES[1].ratio;
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
   /** Growth: seed editing on the map was turned on or off. */
@@ -369,15 +373,36 @@ export class ControlPanel {
       seg.append(...buttons.map((x) => x.b));
       s3.body.append(lv('siting', el('div', { class: 'lvg' }, fieldHead('Site centers by', HELP.siting), seg, hint)));
     }
-    const count = (key: 'regionalCores' | 'townCenters' | 'neighborhoodCenters', label: string, max: number) => {
-      const s = slider({ label, min: 0, max, step: 1, value: p[key], format: (v) => String(v), help: HELP[key],
-        onInput: (v) => { p[key] = v; this.change(); } });
-      this.sliders[key] = s;
-      s3.body.append(lv(key, s.root));
+    // One number of centers, and a tier mix for how it splits (issue #103). The three counts stay in Params.
+    const maxCenters = Math.max(1, Math.min(MAX_CENTERS, this.manifest.centers?.length || MAX_CENTERS));
+    this.mixRatio = totalOf(tiersOf(p)) > 0 ? tiersOf(p) : MIXES[1].ratio;
+    const total = slider({ label: 'Number of centers', min: 0, max: maxCenters, step: 1, value: Math.min(totalOf(tiersOf(p)), maxCenters),
+      format: (v) => String(v), help: { ...HELP.centerCount, text: `${HELP.centerCount.text} ${this.manifest.name} has ${this.manifest.centers?.length ?? 0} candidate centers.` },
+      onInput: (v) => { setCenters(p, v, this.mixRatio); this.paintMix(); this.change(); } });
+    this.sliders.centerCount = total;
+    s3.body.append(lv('centerCount', total.root));
+    const mixSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Tier mix' });
+    const mixButtons = MIXES.map((m) => {
+      const b = el('button', { type: 'button', role: 'radio', title: m.blurb }, m.label);
+      b.addEventListener('click', () => {
+        this.mixRatio = m.ratio;
+        setCenters(p, Math.min(totalOf(tiersOf(p)), maxCenters), m.ratio);
+        this.paintMix();
+        this.change();
+      });
+      return { b, m };
+    });
+    mixSeg.append(...mixButtons.map((x) => x.b));
+    this.paintMix = () => {
+      const on = mixOf(tiersOf(p));
+      for (const x of mixButtons) {
+        x.b.classList.toggle('on', x.m === on);
+        x.b.setAttribute('aria-checked', String(x.m === on));
+      }
+      total.set(Math.min(totalOf(tiersOf(p)), maxCenters));
     };
-    count('regionalCores', 'Regional urban cores', 2);
-    count('townCenters', 'Town centers', 6);
-    count('neighborhoodCenters', 'Neighborhood centers', 16);
+    this.paintMix();
+    s3.body.append(lv('centerMix', el('div', { class: 'lvg' }, fieldHead('Tier mix', HELP.centerMix), mixSeg)));
     this.centerList = el('ol', { class: 'center-list' });
     s3.body.append(lv('centerList', el('div', { class: 'lvg' }, fieldHead('Chosen centers (click to drop)', HELP.centers), this.centerList)));
 
@@ -855,9 +880,9 @@ export class ControlPanel {
       set(`${k}.b`, p.penalties[k].buffer);
     }
     set('viewParks', p.viewParks);
-    set('regionalCores', p.regionalCores);
-    set('townCenters', p.townCenters);
-    set('neighborhoodCenters', p.neighborhoodCenters);
+    // A profile brings its own mix; keep the chosen one while the counts still follow from it.
+    if (!spread(totalOf(tiersOf(p)), this.mixRatio).every((v, k) => v === tiersOf(p)[k])) this.mixRatio = totalOf(tiersOf(p)) > 0 ? tiersOf(p) : MIXES[1].ratio;
+    this.paintMix();
     set('transit', p.profile.transit);
     set('intensity', p.profile.intensity);
     set('maxStories', p.maxStories);
