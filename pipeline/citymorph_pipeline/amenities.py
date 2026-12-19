@@ -24,9 +24,14 @@ existing ``poi`` field, the activity centers and every other field exactly as th
 
 from __future__ import annotations
 
+import argparse
+import json
+from pathlib import Path
+
 import geopandas as gpd
 import numpy as np
 import pandas as pd
+from shapely.geometry import box
 
 #: Field name -> {OSM key: values}. Order matters: a feature counts in the first kind that matches.
 KINDS: dict[str, dict[str, frozenset[str]]] = {
@@ -43,6 +48,13 @@ KINDS: dict[str, dict[str, frozenset[str]]] = {
     "am_library": {"amenity": frozenset({"library"})},
     "am_food": {"amenity": frozenset({"cafe", "restaurant", "fast_food", "bar", "pub", "ice_cream", "food_court"})},
     "am_culture": {"amenity": frozenset({"cinema", "theatre", "arts_centre", "community_centre"})},
+}
+
+#: The OpenStreetMap query for every kind above: each key with the union of its values. Features without a point or
+#: polygon geometry are not requested.
+TAGS: dict[str, list[str]] = {
+    key: sorted({v for tags in KINDS.values() for v in tags.get(key, ())})
+    for key in sorted({k for tags in KINDS.values() for k in tags})
 }
 
 #: The app function each field feeds (web/src/sim/overlays/access.ts reads the fields by name).
@@ -87,3 +99,71 @@ def cell_counts(pois: gpd.GeoDataFrame, origin: tuple[float, float], cell: float
         pick = inside & (kind == name).fillna(False).to_numpy()
         np.add.at(out[name], row[pick] * nx + col[pick], 1)
     return out
+
+
+def add_amenities(slug: str, out_dir: Path, cache_root: Path) -> dict:
+    """Add the ``am_*`` fields to the bundle ``out_dir/slug`` without rebuilding it: fetch the amenities over the
+    bundle's own extent, count them onto its grid, and write only those fields to ``cells.bin`` and the manifest
+    (``fields`` and an ``amenities`` summary). Replaces them when already present. Returns the manifest's summary."""
+    from . import fetch, raster
+
+    root = out_dir / slug
+    mf_path = root / "manifest.json"
+    manifest = json.loads(mf_path.read_text())
+    nx, ny, cell = manifest["nx"], manifest["ny"], manifest["cellSize"]
+    n = nx * ny
+    names: list[str] = manifest["fields"]
+    raw = np.fromfile(root / "cells.bin", dtype="<f4")
+    if raw.size != n * len(names):
+        raise RuntimeError(f"{slug}: cells.bin holds {raw.size} values, expected {n * len(names)}")
+    arrays = {k: raw[i * n:(i + 1) * n] for i, k in enumerate(names)}
+    cache = cache_root / slug
+    cache.mkdir(parents=True, exist_ok=True)
+    extent = tuple(manifest["extent"])
+    area = fetch.StudyArea(name=manifest["place"], crs=manifest["crs"],
+                           boundary=gpd.GeoDataFrame(geometry=[box(*extent)], crs=manifest["crs"]), extent=extent)
+    fetch.configure_osmnx(cache)
+    pois = fetch.fetch_amenities(area, cache)
+    g = raster.FineGrid(extent, 10.0, cell)
+    if (g.nx, g.ny) != (nx, ny):
+        raise RuntimeError(f"{slug}: grid {g.nx}x{g.ny} does not match the bundle's {nx}x{ny}")
+    new = cell_counts(pois, (extent[0], extent[1]), cell, nx, ny)
+    kept = [k for k in names if k not in new]
+    tmp = root / "cells.bin.tmp"
+    with open(tmp, "wb") as fh:
+        for k in kept:
+            fh.write(np.ascontiguousarray(arrays[k], dtype="<f4").tobytes())
+        for k in new:
+            fh.write(np.ascontiguousarray(new[k], dtype="<f4").tobytes())
+    tmp.replace(root / "cells.bin")
+    info = {k[3:]: int(v.sum()) for k, v in new.items()}
+    manifest["fields"] = kept + list(new)
+    manifest["amenities"] = info
+    mf_path.write_text(json.dumps(manifest, indent=1))
+    print(f"[amenities] {slug}: {len(pois)} features; " + ", ".join(f"{k} {v}" for k, v in info.items()))
+    return info
+
+
+def main() -> None:
+    from .cli import PRESETS
+
+    ap = argparse.ArgumentParser(description="Add the everyday-amenity counts (am_* fields) to existing city bundles")
+    ap.add_argument("--city", choices=sorted(PRESETS), help="One preset city")
+    ap.add_argument("--all", action="store_true", help="Every preset city")
+    ap.add_argument("--out", default="web/public/data", type=Path)
+    ap.add_argument("--cache", default=".cache", type=Path)
+    a = ap.parse_args()
+    slugs = list(PRESETS) if a.all else [a.city or "boulder"]
+    failed = []
+    for slug in slugs:
+        try:
+            add_amenities(slug, a.out, a.cache)
+        except Exception as e:  # noqa: BLE001 - report every city, leave a failed one untouched
+            failed.append(slug)
+            print(f"[amenities] {slug} FAILED: {type(e).__name__}: {e}")
+    if failed:
+        raise SystemExit(f"amenities failed for: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()

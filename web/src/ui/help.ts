@@ -206,7 +206,7 @@ export const HELP = {
     text: 'Land the plan may give to new hubs, in units. A neighborhood hub (shops, work, a school or library, and a plaza or park) costs 1; a town hub, which also holds a clinic, costs 2. Each goes where the most residents lack the most functions, at least {len:500} from any other center. 0 only changes the mix of uses at the existing centers.',
   },
   'access.categories': {
-    text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); cities rebuilt with the pipeline\u2019s amenity counts use shops, pharmacies, clinics and libraries instead.',
+    text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); bundles with the pipeline\u2019s amenity counts add shops, pharmacies, clinics and libraries. Civic cells of schools, universities, hospitals and clinics count as education and health care.',
   },
   accessAll: {
     text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick.',

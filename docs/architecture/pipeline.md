@@ -11,6 +11,7 @@
 | `raster.py` | A 10 m fine grid aggregated to the model's 100 m cells (mean, min, max or percentile), plus slope, topographic position and distance transforms |
 | `hydro.py` | The terrain flood estimate (height above the nearest drainage) where FEMA is unmapped |
 | `network.py` | Street layers and names, intersection density and dead ends, candidate activity centers, the walk graph and the vehicle layer (arterials, collectors and motorways from the drive graph, joined to the walk graph) in CSR form, and walking costs from every center to every cell and from every cell to the nearest bus stop (city2graph) |
+| `amenities.py` | Everyday amenities by function (`am_grocery`, `am_pharmacy`, `am_clinic`, `am_library`, `am_food`, `am_culture`) for the 15-minute city overlay. `python -m citymorph_pipeline.amenities --all` adds them to existing bundles without a rebuild |
 | `civic.py` | Civic and institutional land (schools, universities, hospitals, civic and municipal sites, military): the `civic` share and `civic_kind` fields. `python -m citymorph_pipeline.civic --all` adds them to existing bundles without a rebuild |
 | `nuisance.py`, `schools.py` | Nuisance land uses (industry, airports, ports, landfills, wastewater, power), quasi-nuisances (hospitals, fire and police stations, helipads) and school grounds, as distance fields or cell shares |
 | `views.py` | Backdrop targets, per-cell view quality, designated viewpoints in public parks and the sightline height caps (view corridors) |

@@ -123,6 +123,49 @@ describe('the category proxies', () => {
     expect(s.recreation[cell(13, 10)]).toBe(1);
   });
 
+  it('counts civic cells of education and health kind, and only those', () => {
+    const civicCells = new Map<number, [number, number]>([ // cell -> [civic share, civic_kind]
+      [cell(3, 3), [0.8, 1]], [cell(4, 3), [0.3, 1]], [cell(20, 20), [0.6, 2]], [cell(21, 20), [0.9, 3]], [cell(22, 20), [0.9, 4]],
+    ]);
+    const d = withFields(base, {
+      civic: (i) => civicCells.get(i)?.[0] ?? 0, civic_kind: (i) => civicCells.get(i)?.[1] ?? 0,
+      school: () => 0, d_hospital_min: () => 3000,
+    });
+    const s = categorySources(d);
+    expect(s.education[cell(3, 3)]).toBe(1); // a school or university cell
+    expect(s.education[cell(4, 3)]).toBe(0); // under the civic threshold
+    expect(s.education.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(s.health[cell(20, 20)]).toBe(1); // a hospital or clinic cell
+    expect(s.health[cell(21, 20)]).toBe(0); // city hall and the like are neither
+    expect(s.health[cell(22, 20)]).toBe(0);
+    expect(s.health.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(s.education[cell(20, 20)]).toBe(0);
+  });
+
+  it('counts a cell once when the amenity counts and the civic layer both name it', () => {
+    const d = withFields(base, {
+      am_grocery: () => 0, am_pharmacy: (i) => (i === cell(20, 20) ? 4 : 0), am_clinic: () => 0, am_food: () => 0, am_culture: () => 0,
+      am_library: (i) => (i === cell(3, 3) ? 2 : 0),
+      civic: (i) => (i === cell(3, 3) || i === cell(20, 20) ? 1 : 0), civic_kind: (i) => (i === cell(3, 3) ? 1 : i === cell(20, 20) ? 2 : 0),
+      school: (i) => (i === cell(3, 3) ? 0.5 : 0), d_hospital_min: (i) => (i === cell(20, 20) ? 0 : 3000),
+    });
+    const s = categorySources(d);
+    expect(s.education.reduce((a, b) => a + b, 0)).toBe(1);
+    expect(s.health.reduce((a, b) => a + b, 0)).toBe(1);
+  });
+
+  it('is unchanged on a bundle with neither the amenity counts nor the civic layer', () => {
+    const d = withFields(base, { school: (i) => (i === cell(3, 3) ? 0.4 : 0), d_hospital_min: (i) => (i === cell(20, 20) ? 0 : 3000) });
+    expect(d.fields.civic).toBeUndefined();
+    expect(d.fields.civic_kind).toBeUndefined();
+    const s = categorySources(d);
+    expect(Array.from(s.education.keys()).filter((i) => s.education[i])).toEqual([cell(3, 3)]);
+    expect(Array.from(s.health.keys()).filter((i) => s.health[i])).toEqual([cell(20, 20)]);
+    // a civic share with no kind field adds nothing either
+    const noKind = withFields(base, { civic: () => 1 });
+    expect(categorySources(noKind).education.reduce((a, b) => a + b, 0)).toBe(categorySources(base).education.reduce((a, b) => a + b, 0));
+  });
+
   it('finds every function in every real bundle', () => {
     for (const slug of ['boulder', 'tempe', 'madison']) {
       const s = categorySources(loadCity(slug));

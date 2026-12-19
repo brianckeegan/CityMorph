@@ -77,3 +77,37 @@ def test_no_features_gives_zero_counts_for_every_field():
 def test_every_field_feeds_one_of_the_apps_functions():
     assert set(amenities.FUNCTION) == set(amenities.KINDS)
     assert set(amenities.FUNCTION.values()) <= {"commerce", "health", "education", "recreation"}
+
+
+def test_query_covers_every_kind_and_nothing_else():
+    assert set(amenities.TAGS) == {"shop", "amenity", "healthcare"}
+    assert {"supermarket", "chemist"} <= set(amenities.TAGS["shop"])
+    assert {"pharmacy", "dentist", "arts_centre", "food_court", "library"} <= set(amenities.TAGS["amenity"])
+    assert "school" not in amenities.TAGS["amenity"]  # schools, hospitals and parks keep their own fields
+
+
+def test_add_amenities_appends_only_the_new_fields_to_an_existing_bundle(tmp_path, monkeypatch):
+    import json
+
+    from citymorph_pipeline import fetch
+
+    root = tmp_path / "data" / "town"
+    root.mkdir(parents=True)
+    city = np.ones(8, np.float32)
+    park = np.full(8, 0.25, np.float32)
+    (root / "cells.bin").write_bytes(city.astype("<f4").tobytes() + park.astype("<f4").tobytes())
+    (root / "manifest.json").write_text(json.dumps({
+        "place": "Testville", "crs": CRS, "extent": [0, 0, 400, 200], "cellSize": 100.0, "nx": 4, "ny": 2,
+        "fields": ["city", "park"]}))
+    pois = frame({"shop": ["supermarket", None], "amenity": [None, "pharmacy"],
+                  "geometry": [Point(50, 50), Point(350, 150)]})
+    monkeypatch.setattr(fetch, "configure_osmnx", lambda cache: None)
+    monkeypatch.setattr(fetch, "fetch_amenities", lambda area, cache: pois)
+    for _ in range(2):  # a second run replaces the fields instead of adding them again
+        info = amenities.add_amenities("town", tmp_path / "data", tmp_path / "cache")
+    mf = json.loads((root / "manifest.json").read_text())
+    assert mf["fields"] == ["city", "park", *amenities.KINDS]
+    assert info["grocery"] == 1 and info["pharmacy"] == 1 and mf["amenities"] == info
+    cells = np.fromfile(root / "cells.bin", dtype="<f4").reshape(len(mf["fields"]), 8)
+    assert cells[0].tolist() == city.tolist() and cells[1].tolist() == park.tolist()  # untouched
+    assert cells[2][0] == 1 and cells[3][7] == 1 and cells[2].sum() == 1
