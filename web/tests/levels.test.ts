@@ -86,7 +86,7 @@ describe('what each level shows', () => {
     expect(shown(controls.root, '.scenario-card', 'intermediate')).toHaveLength(0);
     expect(shown(controls.root, '#profile', 'intermediate')).toHaveLength(1);
     expect(controls.root.querySelectorAll('#profile option')).toHaveLength(10);
-    expect(shown(controls.root, 'details.step', 'intermediate')).toHaveLength(5);
+    expect(shown(controls.root, 'details.step', 'intermediate')).toHaveLength(4); // steps 2, 4, 5 and 6: centers (step 3) moved to Advanced with #103 and the level table of #107
     expect(shown(controls.root, '.plan-switch', 'intermediate')).toHaveLength(0);
     expect(shown(controls.root, '#growth-model', 'intermediate')).toHaveLength(0);
     // The main sliders only: fewer than Advanced shows.

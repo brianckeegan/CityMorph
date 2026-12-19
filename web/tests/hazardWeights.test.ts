@@ -27,14 +27,14 @@ const slider = (label: string) => {
 };
 
 describe('hazard avoidance weights (#102)', () => {
-  it('are controls at Advanced, each with help', () => {
+  it('are controls at Intermediate, each with help', () => {
     for (const label of ['Avoid wildfire land', 'Avoid nuisance land']) {
       const s = slider(label);
-      expect((s.root.closest('[data-level]') as HTMLElement).dataset.level).toBe('advanced');
+      expect((s.root.closest('[data-level]') as HTMLElement).dataset.level).toBe('intermediate');
       expect(s.root.querySelector('.explain')!.textContent!.length).toBeGreaterThan(40);
     }
-    expect(CONTROL_LEVELS['fire.w']).toBe('advanced');
-    expect(CONTROL_LEVELS['nuisance.w']).toBe('advanced');
+    expect(CONTROL_LEVELS['fire.w']).toBe('intermediate');
+    expect(CONTROL_LEVELS['nuisance.w']).toBe('intermediate');
   });
 
   it('start at the default profile\u2019s values, so nothing changes', () => {

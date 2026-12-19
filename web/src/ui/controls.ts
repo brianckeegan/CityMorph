@@ -577,7 +577,7 @@ export class ControlPanel {
     };
 
     const flood = block('flood', 'Floodplains', 'Retreat from flooding', 'Share who move');
-    flood.append(lv('retreat.flood.more', onlyIn(extent('Flood extent', HELP['extent.flood'],
+    flood.append(lv('extent.flood', onlyIn(extent('Flood extent', HELP['extent.flood'],
       [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
       () => p.exposure.flood, (v) => { p.exposure.flood = v; }), 'repair', 'clean'))); // growth never reads it
     // Flood mitigation: an alternative or complement to retreat. A switch, a measure and how much of the
@@ -603,6 +603,7 @@ export class ControlPanel {
     paints.push(paintMit);
     const mitPenalty = slider({ label: 'Residual-risk penalty', min: 0, max: 1, step: 0.05, value: p.mitigation.penalty, format: fmt.weight,
       help: HELP['mitigation.penalty'], onInput: (v) => { p.mitigation.penalty = v; this.change(); } });
+    lv('mitigation.penalty', mitPenalty.root);
     this.sliders['mitigation.penalty'] = mitPenalty;
     const paintLevee = () => {
       mitPenalty.set(p.mitigation.penalty);
@@ -617,14 +618,14 @@ export class ControlPanel {
     mitSwitch.root.addEventListener('change', paintMeasure);
     mitBox.append(mitSwitch.root, measureField, mitShare.root, mitPenalty.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
-    fire.append(lv('retreat.fire.more', extent('Wildfire extent', HELP['extent.fire'],
+    fire.append(lv('extent.fire', extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; })));
     const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 1500, step: 50, value: p.exposure.fireBuffer,
       format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
-    fire.append(lv('retreat.fire.more', fireBuf.root));
+    fire.append(lv('buffer.fire', fireBuf.root));
     // The two hazard weights have no retreat switch of their own: they steer where growth goes (issue #102).
     const fireW = slider({ label: 'Avoid wildfire land', min: 0, max: 1, step: 0.05, value: p.penalties.fire.weight, format: fmt.weight,
       help: HELP['penalty.fire'], onInput: (v) => { p.penalties.fire.weight = v; this.change(); } });
@@ -655,7 +656,7 @@ export class ControlPanel {
     for (const b of NOISE_BANDS) noise.append(el('option', { value: String(b) }, b === 0 ? 'Off' : `${b} dB`));
     noise.value = String(snapNoise(p.exposure.noise));
     noise.addEventListener('change', () => { p.exposure.noise = Number(noise.value); this.change(); });
-    nuis.append(lv('retreat.nuisance.more', el('div', { class: 'lvg' }, fieldHead('Aviation noise at or above', HELP.noise, { for: 'noise-band' }), noise)));
+    nuis.append(lv('noise', el('div', { class: 'lvg' }, fieldHead('Aviation noise at or above', HELP.noise, { for: 'noise-band' }), noise)));
     const nuisW = slider({ label: 'Avoid nuisance land', min: 0, max: 1, step: 0.05, value: p.penalties.nuisance.weight, format: fmt.weight,
       help: HELP['penalty.nuisance'], onInput: (v) => { p.penalties.nuisance.weight = v; this.change(); } });
     this.sliders['nuisance.w'] = nuisW;

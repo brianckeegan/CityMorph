@@ -25,7 +25,7 @@ export const LEVEL_INFO: Record<Level, { label: string; blurb: string }> = {
   },
   intermediate: {
     label: 'Intermediate',
-    blurb: 'All ten repair scenarios and the main settings for each step, with flood, fire and nuisance retreat as simple on and off choices.',
+    blurb: 'All ten repair scenarios and the main settings: hazard extents and buffers, how strongly hazards and terrain repel building, and flood, fire and nuisance retreat as simple on and off choices.',
   },
   advanced: {
     label: 'Advanced',
@@ -41,31 +41,31 @@ export const CONTROL_LEVELS = {
   plan: 'advanced', // sprawl repair / clean slate / growth
   growth: 'advanced', // growth model, its settings and seeds
   profile: 'intermediate', // all ten repair profiles
-  growthMode: 'advanced', // build to a target / build out the zoning
+  growthMode: 'intermediate', // build to a target / build out the zoning
   target: 'beginner', // new residents to welcome
-  calibrate: 'advanced', // calibrate to the Census
+  calibrate: 'intermediate', // calibrate to the Census
   // ---- step panels ----
   'step.1': 'advanced', // repair domains
   'step.2': 'intermediate', // preservation and reservation
-  'step.3': 'intermediate', // centers
+  'step.3': 'advanced', // centers (the counts moved only a few percent of cells in the sweeps)
   'step.4': 'intermediate', // transit
   'step.5': 'intermediate', // targets and form
   'step.6': 'intermediate', // retreat and mitigation
   'step.7': 'advanced', // sector map
   // ---- step 2: landscape weights and offsets ----
   'flood.w': 'intermediate', 'flood.b': 'intermediate',
-  'stream.w': 'intermediate', 'stream.b': 'intermediate',
-  'lake.w': 'intermediate', 'lake.b': 'advanced',
-  'slope.w': 'intermediate', 'slope.b': 'advanced',
+  'stream.w': 'advanced', 'stream.b': 'advanced',
+  'lake.w': 'advanced', 'lake.b': 'advanced',
+  'slope.w': 'advanced', 'slope.b': 'advanced',
   'hilltop.w': 'advanced', 'hilltop.b': 'advanced',
   'quasi.w': 'advanced', 'quasi.b': 'advanced',
   'school.w': 'advanced',
   'views.w': 'advanced',
-  blueLine: 'intermediate',
+  blueLine: 'advanced', // Boulder only, and it changes under 0.1% of cells
   natural: 'advanced',
   // ---- step 3: centers ----
   siting: 'advanced',
-  centerCount: 'intermediate', // one number of centers, over the regional, town and neighborhood counts
+  centerCount: 'advanced', // one number of centers, over the regional, town and neighborhood counts
   centerMix: 'advanced', // how the total splits among the three kinds
   centerList: 'advanced',
   // ---- step 4: transit ----
@@ -73,15 +73,17 @@ export const CONTROL_LEVELS = {
   localBus: 'advanced', // clean slate only
   network: 'advanced', // the three network generators and their settings
   // ---- step 5: targets and form ----
-  intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'intermediate',
-  terrain: 'advanced',
+  intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'advanced',
+  terrain: 'intermediate', // how much slope, creeks and hilltops repel building
   streetPattern: 'advanced',
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
-  'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // shares, extents, buffers, noise
+  'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // the shares of residents who move
+  'extent.flood': 'intermediate', 'extent.fire': 'intermediate', 'buffer.fire': 'intermediate', // what counts as exposed
+  noise: 'advanced', // aviation noise band
   'nuisance.buffer': 'intermediate', // the buffer distance, with a picker for the kind of nuisance
-  'fire.w': 'advanced', 'nuisance.w': 'advanced', // how strongly wildfire and nuisance land repel new homes
-  mitigation: 'advanced',
+  'fire.w': 'intermediate', 'nuisance.w': 'intermediate', // how strongly wildfire and nuisance land repel new homes
+  mitigation: 'intermediate', 'mitigation.penalty': 'advanced',
   showHazards: 'intermediate',
   keepInfrastructure: 'advanced', cleanJobs: 'advanced',
   // ---- metrics panel ----
@@ -128,7 +130,7 @@ export const TOUR_TARGETS = {
   'transit-network': 'advanced',
   'transit-table': 'advanced',
   retreat: 'advanced',
-  mitigation: 'advanced',
+  mitigation: 'intermediate',
   'view-panel': 'intermediate',
   'view-relief': 'advanced',
   city: 'beginner',
