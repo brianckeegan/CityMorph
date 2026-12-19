@@ -137,6 +137,9 @@ class App {
   }
 
   private run(): void {
+    // The subtitle names the plan on the map.
+    const plan = document.getElementById('plan-name');
+    if (plan) plan.textContent = { repair: 'Sprawl repair', clean: 'Clean slate', growth: 'Growth' }[this.params.plan];
     this.metrics.setNote(this.baselineNote());
     this.sim.run(this.params);
   }

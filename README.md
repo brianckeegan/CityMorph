@@ -328,39 +328,46 @@ All three share stops (at every end and junction, then about every 500 m) and me
 - the Gini coefficient of line loads;
 - the share of branch points.
 
-Building one network takes about 100–2,000 ms in the worker (the regional grid has more nodes). A newer slider move cancels the
-rest.
+Building one network takes about 100–500 ms in the worker; optimal transport with hub-to-hub
+trips solves one flow per hub and takes about 1.5 s. A newer slider move cancels the rest.
 
-Boulder repaired at the defaults (+30,000 residents, topology 0.5):
+Boulder repaired at the defaults (+30,000 residents, topology 0.5, regional reach 0.5):
 
 | | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 55 km | 40 km | 33 km |
-| Residents near a stop | 61% | 48% | 47% |
-| Center to center | 27 min | 19 min | 23 min |
-| Crosstown (hub to hub) | 31 min | 22 min | 26 min |
-| Crosstown trips via the core | 86% | 36% | 71% |
-| Slowdown if a link fails | +30% | +34% | +48% |
-| Slowdown if a core link fails | +48% | +5% | +34% |
+| Line length | 55 km | 33 km | 47 km |
+| Residents near a stop | 59% | 46% | 47% |
+| Region near a stop | 48% | 38% | 40% |
+| Center to center | 21 min | 19 min | 19 min |
+| Crosstown (hub to hub) | 25 min | 23 min | 22 min |
+| Crosstown trips via the core | 86% | 67% | 75% |
+| Slowdown if a link fails | +35% | +50% | +35% |
+| Slowdown if a core link fails | +94% | +98% | +56% |
 
-The four-step network spreads a fixed budget over the busiest corridors. The slime mold
-links centers directly, so it is quickest between them. Optimal transport builds the
-least line, on a few trunks to the core, and is the most fragile.
+The four-step network spreads a fixed budget over the busiest corridors, so it reaches the
+most residents. The slime mold links centers directly with the least line. Optimal transport
+consolidates trips onto a few trunks through the core.
 
-Across the topology, from via the core to hub to hub:
+Across the topology, from via the core to hub to hub (Boulder, regional reach 0.5):
 
-| Slime mold, Boulder | Via the core | Blend (0.5) | Hub to hub |
+| | Via the core | Blend (0.5) | Hub to hub |
 |---|---|---|---|
-| Line length | 33 km | 40 km | 55 km |
-| Crosstown time | 25 min | 22 min | 19 min |
-| Crosstown trips via the core | 87% | 36% | 9% |
-| Slowdown if a core link fails | +121% | +5% | +3% |
+| **Slime mold** line length | 30 km | 33 km | 47 km |
+| crosstown time | 24 min | 23 min | 19 min |
+| crosstown trips via the core | 89% | 67% | 31% |
+| slowdown if a core link fails | +131% | +98% | +3% |
+| **Optimal transport** line length | 39 km | 47 km | 32 km |
+| crosstown time | 24 min | 22 min | 20 min |
+| crosstown trips via the core | 86% | 75% | 17% |
+| slowdown if a core link fails | +95% | +56% | +28% |
+| **Four-step** crosstown time | 25 min | 25 min | 32 min |
+| crosstown trips via the core | 86% | 86% | 3% |
+| slowdown if a core link fails | +93% | +94% | +1% |
 
-Optimal transport goes from 89% of crosstown trips through the core to 14%. Its line length
-changes little (35 to 29 km), because at the default β its trunks consolidate either way.
-The four-step model spends the same budget at every setting. Hub to hub moves its lines off
-the core (0% of crosstown trips through it), but spreads them over local corridors, so its
-crosstown time rises.
+A wheel costs the slime mold more line and buys faster, sturdier crosstown travel. Optimal
+transport at the default β consolidates either way, so its line length does not grow. The
+four-step model spends the same budget at every setting: hub to hub moves its lines off the
+core but spreads them over local corridors, so its crosstown time rises.
 
 ## The model: seven regional steps
 

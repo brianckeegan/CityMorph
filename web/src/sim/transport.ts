@@ -267,12 +267,13 @@ export interface RegionGrid {
 export function regionGrid(d: CellData, s: PlanSnapshot, regional = 1): RegionGrid {
   const { nx, ny, cellSize } = d.manifest;
   const f = d.fields;
-  let active = 0;
+  // Size the blocks by the cells the grid keeps: the city, and (reaching beyond it) the land
+  // where people live or work, not the whole study rectangle with its mountains and lake.
+  let active = 0, settled = 0;
   for (let i = 0; i < d.n; i++) {
-    if (f.city[i] > 0.05) active++;
+    if (f.city[i] > 0.05) { active++; settled++; } else if (f.water[i] < 0.85 && f.pop0[i] + f.jobs0[i] > 0) settled++;
   }
-  // Reaching beyond the city, the grid covers the whole study area, with a few more nodes.
-  const k = Math.max(1, Math.ceil(Math.sqrt(regional > 0 ? Math.max(active, d.n) / REGION_NODES : active / GRID_NODES)));
+  const k = Math.max(1, Math.ceil(Math.sqrt(regional > 0 ? settled / REGION_NODES : active / GRID_NODES)));
   const bx = Math.ceil(nx / k), by = Math.ceil(ny / k);
   const nb = bx * by;
   const res = new Float64Array(nb), jobs = new Float64Array(nb);
@@ -749,6 +750,10 @@ function solve(g: EdgeGraph, w: Float64Array, f: Float64Array, u: Float64Array, 
  * exceeds them and decay elsewhere, toward mu_e = |F_e|^beta. `f` must sum to zero (sources
  * positive, sinks negative). The network has settled by about 40 steps of 0.5.
  */
+/** Solver tolerance with several commodities: each is warm-started from the last iteration, and
+ *  the shared conductivities need their flows only to a few digits. */
+const MULTI_TOL = 1e-3;
+
 export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5): DmkResult {
   // Several commodities (one per destination) share the conductivities: each is solved on its
   // own, and an edge grows with the 2-norm of its fluxes (the multi-commodity dynamics of
@@ -766,7 +771,7 @@ export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number
     flux.fill(0);
     fs.forEach((fk, k) => {
       const u = us[k];
-      solve(g, w, fk, u, 1e-6, 300);
+      solve(g, w, fk, u, fs.length > 1 ? MULTI_TOL : 1e-6, 300);
       for (let e = 0; e < E; e++) {
         const F = w[e] * (u[g.ea[e]] - u[g.eb[e]]);
         flux[e] = fs.length === 1 ? F : flux[e] + F * F;
@@ -802,7 +807,8 @@ function hubCenter(d: CellData, s: PlanSnapshot): ChosenCenter | null {
   return best;
 }
 
-/** At most this many hubs exchange trips in a wheel (the core and towns first). */
+/** At most this many hubs exchange trips in a wheel (the core and towns first); each one more
+ *  is one more solve per iteration. */
 const OT_HUBS = 8;
 
 /**
@@ -871,15 +877,19 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
   const fs: Float64Array[] = [];
   const toCore = commodity(0);
   if (!toCore) return { segs: [], load: [], inputs };
-  if (t < 1) fs.push(toCore.map((v) => v * (1 - t)));
+  // The core's flow appears in both mixes; fluxes are linear in f, so one solve, scaled by the
+  // 2-norm of its two weights, is exactly the same as solving it twice.
+  let coreW = t < 1 ? 1 - t : 0;
   if (t > 0) {
     const wheel = hubs.slice(0, OT_HUBS);
     const total = hubW.slice(0, wheel.length).reduce((a, b) => a + b, 0) || 1;
+    coreW = Math.hypot(coreW, t * (hubW[0] / total));
     wheel.forEach((_, h) => {
-      const f = h === 0 ? toCore : commodity(h);
+      const f = h === 0 ? null : commodity(h);
       if (f && hubW[h] > 0) fs.push(f.map((v) => v * t * (hubW[h] / total)));
     });
   }
+  if (coreW > 0) fs.unshift(toCore.map((v) => v * coreW));
   if (od === 'distributed') {
     for (let i = 0; i < g.n; i++) if (comp[i] && i !== dn && res[i] > 0) inputs.push({ x: g.x[i], y: g.y[i], kind: 'origin', weight: res[i] });
   } else hubs.forEach((c, k) => { if (k > 0) inputs.push({ x: c.x, y: c.y, kind: 'origin', weight: hubW[k] }); });
