@@ -167,6 +167,9 @@ export const HELP = {
     text: 'Where trips start: at the centers, or at every home. Every home spreads the network over the whole city; centers give a leaner one.',
     source: 'Leite & De Bacco (2024)',
   },
+  topology: {
+    text: 'Via the core: lines radiate from downtown and town-to-town trips transfer there (least line, strongest core, slow crosstown trips, and one failure at the core cuts much of the network). Hub to hub: a ring links the towns directly, plus spokes to the core (faster crosstown trips and a sturdier network, for more line). Between them, a blend: four-step routes that share of trips directly, the slime mold adds the shortest crosstown links first, and optimal transport sends that share of trips to every hub. With a strong economy of scale (\u03b2 well above 1), optimal transport still merges hub-to-hub flows into trunks through the core.',
+  },
 
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
@@ -283,6 +286,16 @@ export const HELP = {
   'net.coverage': { text: 'Share of residents within 400 m of a stop.' },
   'net.travelMin': {
     text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
+  },
+  'net.crosstownMin': {
+    text: 'Mean door-to-door time between hubs away from the core (more than 1.5 km out): the trips a ring speeds up.',
+  },
+  'net.throughCore': {
+    text: 'Share of crosstown trips whose ride passes within 1 km of the core: each is a transfer downtown. 100% is a pure hub and spoke.',
+  },
+  'net.coreVulnerability': {
+    text: 'The mean rise in center-to-center time when one of the busiest links within 1 km of the core is cut. A hub and spoke depends most on them.',
+    source: 'Kay et al. (2022)',
   },
   'net.vulnerability': {
     text: 'The mean rise in center-to-center time when one link is cut, over links from busiest to quietest. Lower means a sturdier network.',

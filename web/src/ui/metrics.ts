@@ -57,7 +57,10 @@ const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) 
   { key: 'stops', label: 'Stops', format: fmt.int, better: 'neutral' },
   { key: 'coverage', label: 'Residents near a stop', format: fmt.pct, better: 'up' },
   { key: 'travelMin', label: 'Center to center', format: (v) => `${v.toFixed(0)} min`, better: 'down' },
+  { key: 'crosstownMin', label: 'Crosstown (hub to hub)', format: (v) => (v > 0 ? `${v.toFixed(0)} min` : '\u2013'), better: 'down' },
+  { key: 'throughCore', label: 'Crosstown trips via the core', format: fmt.pct, better: 'neutral' },
   { key: 'vulnerability', label: 'Slowdown if a link fails', format: (v) => `+${(v * 100).toFixed(0)}%`, better: 'down' },
+  { key: 'coreVulnerability', label: 'Slowdown if a core link fails', format: (v) => `+${(v * 100).toFixed(0)}%`, better: 'down' },
   { key: 'gini', label: 'Traffic concentration', format: (v) => v.toFixed(2), better: 'neutral' },
   { key: 'branching', label: 'Branch points', format: fmt.pct, better: 'neutral' },
 ];

@@ -101,11 +101,16 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
         el('span', { style: `background:${c};height:2px` }), el('span', { style: `background:${c};height:4px` }),
         el('span', { style: `background:${c};height:7px` })),
       'Line, wider where it carries more'));
+    if (network.ring?.some((r) => r))
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: `background:color-mix(in srgb, ${c} 55%, #fff)` }),
+        'Crosstown link (around the core, not into it)'));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw stop', style: `border-color:${c}` }), 'Stop'));
     const label = inputLabel(network);
     if (label) body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${c};border:1.5px solid #fff;outline:1px solid #ccc` }), label));
     if (network.inputs.some((p) => p.kind === 'destination'))
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Destination (the main center)'));
+    else if (network.core && network.metrics.throughCore > 0)
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Core: crosstown trips through it transfer here'));
   }
   const blockScale = document.body.classList.contains('block-scale');
   const note = blockScale

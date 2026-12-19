@@ -278,7 +278,7 @@ Each time the model runs, the worker designs a transit network for the new plan:
 people live and work once growth, retreat and the clean slate's new neighborhoods are in
 place. The map draws the active network: lines in the method's color, wider where they carry
 more; stops; and what the method was built from. The other two are built in the background
-for the comparison table. Each method has two settings in Step 4. Changing one rebuilds
+for the comparison table. Each method has two settings in Step 4, plus the shared topology. Changing one rebuilds
 only the network, not the plan.
 
 | Method | How it works | Settings |
@@ -287,31 +287,68 @@ only the network, not the plan.
 | **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
+All three also share a **topology** setting (issue #29), from **via the core** (hub and
+spoke: lines radiate from downtown, and town-to-town trips transfer there) to **hub to hub**
+(a wheel: a ring links the town centers directly, plus spokes to the core). Each method
+honors it in its own way:
+
+| Method | Via the core (0) | Blend | Hub to hub (1) |
+|---|---|---|---|
+| Four-step | Every trip transfers at the core: origin → core → destination | That share of trips rides directly; the rest transfers | Shortest paths |
+| Slime mold | Every attractor joins the core (a star) | Adds that share of the ring and nearest-neighbor links, shortest first | Star, plus a ring through the towns in angular order around the core, plus *p* nearest neighbors |
+| Optimal transport | Trips to the main center, as in the paper | Mixes the two kinds of trips | Trips to every hub (core and towns, up to 8), each weighted by its catchment: one commodity per hub, sharing conductivities, with each link growing with the 2-norm of its fluxes (Lonardi et al. 2021) |
+
+On the map, crosstown (ring) links are drawn in a lighter shade of the method's color. When
+crosstown trips ride through the core, the core is marked as their transfer point. With a
+strong economy of scale (β well above 1), optimal transport merges even hub-to-hub flows
+into trunks through the core, so the hub and spoke is its optimum.
+
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
 - line length;
 - stops;
 - residents within 400 m of a stop;
 - mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
-- Kay et al.'s vulnerability: the mean rise in that time when one link is cut;
+- crosstown time: the same, between hubs more than 1.5 km from the core;
+- the share of crosstown trips whose ride passes within 1 km of the core (each a transfer there);
+- Kay et al.'s vulnerability: the mean rise in center-to-center time when one link is cut,
+  over all links and over the busiest links at the core;
 - the Gini coefficient of line loads;
 - the share of branch points.
 
 Building one network takes about 50–700 ms in the worker. A newer slider move cancels the
 rest.
 
-Boulder repaired at the defaults (+30,000 residents):
+Boulder repaired at the defaults (+30,000 residents, topology 0.5):
 
 | | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 55 km | 43 km | 35 km |
-| Residents near a stop | 60% | 46% | 45% |
-| Center to center | 39 min | 19 min | 32 min |
-| Slowdown if a link fails | +2% | +11% | +38% |
+| Line length | 55 km | 40 km | 33 km |
+| Residents near a stop | 61% | 48% | 47% |
+| Center to center | 27 min | 19 min | 23 min |
+| Crosstown (hub to hub) | 31 min | 22 min | 26 min |
+| Crosstown trips via the core | 86% | 36% | 71% |
+| Slowdown if a link fails | +30% | +34% | +48% |
+| Slowdown if a core link fails | +48% | +5% | +34% |
 
 The four-step network spreads a fixed budget over the busiest corridors. The slime mold
 links centers directly, so it is quickest between them. Optimal transport builds the
 least line, on a few trunks to the core, and is the most fragile.
+
+Across the topology, from via the core to hub to hub:
+
+| Slime mold, Boulder | Via the core | Blend (0.5) | Hub to hub |
+|---|---|---|---|
+| Line length | 33 km | 40 km | 55 km |
+| Crosstown time | 25 min | 22 min | 19 min |
+| Crosstown trips via the core | 87% | 36% | 9% |
+| Slowdown if a core link fails | +121% | +5% | +3% |
+
+Optimal transport goes from 89% of crosstown trips through the core to 14%. Its line length
+changes little (35 to 29 km), because at the default β its trunks consolidate either way.
+The four-step model spends the same budget at every setting. Hub to hub moves its lines off
+the core (0% of crosstown trips through it), but spreads them over local corridors, so its
+crosstown time rises.
 
 ## The model: seven regional steps
 
@@ -457,6 +494,8 @@ system", *Science* 261:189 (1993); S. Kirkpatrick, C. D. Gelatt & M. P. Vecchi,
 "Optimization by simulated annealing", *Science* 220:671 (1983); and M. Batty &
 P. Longley, *Fractal Cities* (Academic Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
-template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
+template for urban design", *Scientific Reports* 12:1322 (2022), D. Leite & C. De
 Bacco, "Similarity and economy of scale in urban transportation networks and optimal
-transport-based infrastructures", *Nature Communications* 15:7981 (2024).
+transport-based infrastructures", *Nature Communications* 15:7981 (2024), and, for the
+multi-commodity dynamics, A. Lonardi, E. Facca, M. Putti & C. De Bacco, "Designing optimal
+networks for multicommodity transport problem", *Physical Review Research* 3:043010 (2021).

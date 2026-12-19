@@ -56,10 +56,13 @@ export class TransitLayer {
     const color = new THREE.Color(GENERATOR_COLORS[net.generator]);
     const dpr = this.world.renderer.getPixelRatio();
     // --- lines, in load classes, halo first
-    const byClass: number[][] = Array.from({ length: CLASSES }, () => []);
-    for (let e = 0; e < net.load.length; e++) byClass[Math.min(CLASSES - 1, Math.floor(net.load[e] * CLASSES))].push(e);
-    const width = (c: number) => 2 + 1.6 * c;
-    for (let c = 0; c < CLASSES; c++) {
+    // Crosstown (ring) links in a lighter shade of the generator's color, so they read apart from spokes.
+    const ringColor = color.clone().lerp(new THREE.Color(0xffffff), 0.45);
+    const byClass: number[][] = Array.from({ length: 2 * CLASSES }, () => []);
+    for (let e = 0; e < net.load.length; e++)
+      byClass[Math.min(CLASSES - 1, Math.floor(net.load[e] * CLASSES)) + (net.ring?.[e] ? CLASSES : 0)].push(e);
+    const width = (c: number) => 2 + 1.6 * (c % CLASSES);
+    for (let c = 0; c < 2 * CLASSES; c++) {
       if (!byClass[c].length) continue;
       const pos = new Float32Array(byClass[c].length * 6);
       byClass[c].forEach((e, j) => {
@@ -71,11 +74,11 @@ export class TransitLayer {
         const geo = new LineSegmentsGeometry();
         geo.setPositions(pos);
         const mat = new LineMaterial({
-          color: halo ? 0xffffff : color, linewidth: width(c) + (halo ? 3 : 0), depthTest: false, depthWrite: false,
+          color: halo ? 0xffffff : c >= CLASSES ? ringColor : color, linewidth: width(c) + (halo ? 3 : 0), depthTest: false, depthWrite: false,
           transparent: true, opacity: halo ? 0.9 : 1,
         });
         const line = new LineSegments2(geo, mat);
-        line.renderOrder = halo ? 20 : 21 + c;
+        line.renderOrder = halo ? 20 : 21 + (c % CLASSES);
         line.frustumCulled = false;
         this.group.add(line);
       }
@@ -96,6 +99,8 @@ export class TransitLayer {
     this.points(Array.from({ length: net.stops.length / 2 }, (_, j) => this.at(net.stops[2 * j], net.stops[2 * j + 1])),
       sprite('ring', '#ffffff', GENERATOR_COLORS[net.generator]), 8 * dpr, 31);
     const dest = net.inputs.filter((p) => p.kind === 'destination').map((p) => this.at(p.x, p.y));
+    // Where crosstown trips ride through the center, mark the core as their transfer point.
+    if (!dest.length && net.core && net.metrics.throughCore > 0) dest.push(this.at(net.core.x, net.core.y));
     this.points(dest, sprite('target', '#ffffff', GENERATOR_COLORS[net.generator]), 22 * dpr, 32);
   }
 

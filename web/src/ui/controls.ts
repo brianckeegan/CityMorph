@@ -497,7 +497,7 @@ export class ControlPanel {
       seg.append(...buttons.map((x) => x.b));
       return { root: el('div', {}, fieldHead(label, help), seg), paint };
     };
-    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta'), label: string, min: number, max: number, step: number,
+    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
       const s = slider({ label, min, max, step, value: n[key], format, help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
@@ -527,7 +527,10 @@ export class ControlPanel {
     };
     this.paintNetwork();
     this.summaries.network = el('div', { class: 'step-summary' });
-    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), this.summaries.network));
+    // Shared by all three generators (issue #29).
+    const topology = num('topology', 'Topology', 0, 1, 0.05,
+      (v) => (v < 0.025 ? 'Via the core' : v > 0.975 ? 'Hub to hub' : `Blend, ${Math.round(v * 100)}% hub to hub`));
+    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network));
   }
 
   /** The active network's headline numbers, under the generator. */
@@ -564,7 +567,7 @@ export class ControlPanel {
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
-    for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
+    for (const k of ['decay', 'budgetKm', 'proximity', 'beta', 'topology'] as const) set(`network.${k}`, p.network[k]);
     for (const [name, sl] of Object.entries(this.sliders)) {
       if (!name.startsWith('growth.')) continue;
       const key = name.slice(7).split('@')[0] as keyof Params['growth'];

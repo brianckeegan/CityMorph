@@ -191,6 +191,9 @@ export interface NetworkParams {
   attractors: 'centers' | 'density';
   beta: number;
   od: 'centers' | 'distributed';
+  /** Shared by all three (issue #29): 0 routes crosstown trips through the core (hub and
+   *  spoke), 1 links the hubs directly (a wheel), between them a blend. */
+  topology: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */

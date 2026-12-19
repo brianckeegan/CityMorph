@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
-  type EdgeGraph, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
+  type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
   planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
+import type { ChosenCenter } from '../src/types';
 import { params, town } from './fixtures';
 
 /** A straight line of `n` nodes 1 km apart. */
@@ -152,5 +153,62 @@ describe('transport: shared', () => {
       for (let b = a + 2; b < net.stops.length; b += 2)
         closest = Math.min(closest, Math.hypot(net.stops[a] - net.stops[b], net.stops[a + 1] - net.stops[b + 1]));
     expect(closest).toBeGreaterThan(100);
+  });
+});
+
+describe('transport: topology (via the core to hub to hub)', () => {
+  // A 6 km town with a core and four towns 2.3 km out on each side, on the planned
+  // 8-connected grid (a square street grid would make the ring no shorter than the spokes).
+  const d = town(60);
+  d.walk = undefined;
+  const s = snapshot(runSimulation(d, params()));
+  const mk = (tier: ChosenCenter['tier'], x: number, y: number, k: number): ChosenCenter =>
+    ({ id: `t${k}`, index: k, name: `T${k}`, tier, x, y, duPerAcre: 10, duPerAcreBefore: 5 });
+  s.centers = [mk('core', 3000, 3000, 0), mk('town', 5300, 3000, 1), mk('town', 3000, 5300, 2), mk('town', 700, 3000, 3), mk('town', 3000, 700, 4)];
+  const grid = regionGrid(d, s);
+  const net = (gen: Generator, t: number, beta = 1.2) =>
+    planNetwork(d, s, params((p) => { p.network.topology = t; p.network.budgetKm = 25; p.network.beta = beta; }), gen, grid);
+
+  it('via the core: every crosstown ride passes through the core, for every generator', () => {
+    for (const gen of GENERATORS) {
+      const n = net(gen, 0);
+      expect(n.metrics.throughCore).toBe(1);
+      expect(n.ring.some((r) => r)).toBe(false);
+    }
+  });
+
+  it('hub to hub: a ring joins the towns, and crosstown trips get faster and skip the core', () => {
+    for (const gen of ['slime', 'ot'] as const) {
+      const hub = net(gen, 0), wheel = net(gen, 1);
+      expect(wheel.ring.some((r) => r)).toBe(true);
+      expect(wheel.metrics.crosstownMin).toBeLessThan(hub.metrics.crosstownMin);
+      // Only the two pairs on opposite sides of the core still ride through it.
+      expect(wheel.metrics.throughCore).toBeCloseTo(1 / 3, 6);
+    }
+  });
+
+  it('line length grows from hub and spoke to blend to wheel; the four-step model keeps to its budget', () => {
+    for (const gen of ['slime', 'ot'] as const) {
+      const [a, b, c] = [0, 0.5, 1].map((t) => net(gen, t).metrics.km);
+      expect(b).toBeGreaterThanOrEqual(a - 1e-6);
+      expect(c).toBeGreaterThan(b);
+    }
+    for (const t of [0, 0.5, 1]) expect(net('fourstep', t).metrics.km).toBeLessThan(25 + 0.2);
+  });
+
+  it('a wheel is sturdier than a hub and spoke, above all at the core', () => {
+    for (const gen of ['slime', 'ot'] as const) {
+      const hub = net(gen, 0), wheel = net(gen, 1);
+      expect(wheel.metrics.vulnerability).toBeLessThan(hub.metrics.vulnerability);
+      expect(wheel.metrics.coreVulnerability).toBeLessThan(hub.metrics.coreVulnerability);
+    }
+  });
+
+  it('a strong economy of scale merges hub-to-hub flows into trunks through the core', () => {
+    expect(net('ot', 1, 1.5).metrics.throughCore).toBeGreaterThan(net('ot', 1, 1.2).metrics.throughCore);
+  });
+
+  it('the four-step model shifts crosstown riders off the core as the topology opens', () => {
+    expect(net('fourstep', 1).metrics.throughCore).toBeLessThan(net('fourstep', 0).metrics.throughCore);
   });
 });
