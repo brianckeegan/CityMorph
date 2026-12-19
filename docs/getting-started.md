@@ -55,13 +55,15 @@ Toggle *Today* in the map bar to compare any plan with the real city.
 
 ## A two-minute tour
 
+(Steps 4 and 5 need the Intermediate and Advanced levels; switch in the header.)
+
 1. Leave Boulder on *Sprawl repair* and read the population card: about +30,000 residents.
 2. Hover a built-up block in the center of the map to see its inspector card.
 3. Drag *New residents to welcome* up and down and watch new floor area appear in centers first.
 4. Open step 2, *Preservation & reservation*, and raise the floodplain weight; watch growth move.
 5. Switch the plan to *Clean slate*, then *Growth*, to compare the three on the same land.
 
-Guided tutorials with screenshots are coming; see [Tutorials](tutorials/index.md).
+Guided tutorials with screenshots, by experience level, are in [Tutorials](tutorials/index.md). The app also has a short tour for each level (*Take the tour* in the header).
 
 ## Where next
 

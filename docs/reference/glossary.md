@@ -34,8 +34,8 @@ FAR
   Floor area ratio: floor area divided by land area.
 
 Gateway
-  A regional destination beyond the extent (a nearby city, airport, university or station) used by the transit
-  generators. Being removed in [#75](https://github.com/brianckeegan/CityMorph/issues/75).
+  A regional destination beyond the extent (a nearby city, airport, university or station) in the manifest. The
+  transit generators no longer use them.
 
 HAND
   Height above the nearest drainage: the elevation of a point above the nearest stream. The basis of the terrain flood

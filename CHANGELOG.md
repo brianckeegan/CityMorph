@@ -32,6 +32,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   links attractors the streets do not join with a straight segment (#75).
 
 ### Added
+- Documentation, phase 2 (#80): step-by-step tutorials for Beginner, Intermediate, Advanced and other cities, with
+  screenshots and the exact settings; how-to guides (share a view, units, touch gestures, levels and tours, export
+  and compare); an FAQ; a data and credits page; and a settings reference generated from the control definitions
+  (`npm run docs:settings`), which a test keeps in step with the code. The growth and transit concept pages now
+  describe the three growth models and the city-only transit networks. The README is now an overview that links
+  into the docs, and it states the correct figure: five of the twelve cities, not seven, are within 10% of their
+  Census count.
+- A **Docs** link in the app header, next to Take the tour and Welcome.
 - Experience levels: a welcome on the first visit and a header switch for Beginner (sprawl repair only,
   three scenario cards, one slider, plain-language results), Intermediate (all ten profiles and the main
   settings) and Advanced (everything), kept in `citymorph.level`. Switching never changes the plan, and

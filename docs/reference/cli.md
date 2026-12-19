@@ -56,6 +56,7 @@ Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](
 | `npm run fetch-data` | `web/` | Download the pinned data release (see [Releases](../architecture/releases.md#pinning-the-data-and-npm-run-fetch-data)) |
 | `npm run bump -- X.Y.Z` | `web/` | Set the version everywhere (`scripts/bump-version.py`; `--check` verifies) |
 | `npm run docs:shots` | `web/` | Regenerate the documentation screenshots |
+| `npm run docs:settings` | `web/` | Regenerate the [settings reference](settings.md) from the control definitions (a test fails when it is stale) |
 | `PYTHONPATH=pipeline pytest pipeline` | repository root | Pipeline tests |
 | `ruff check pipeline` | repository root | Pipeline lint |
 | `sphinx-build -W --keep-going -b html docs docs/_build/html` | repository root | Build these docs |
