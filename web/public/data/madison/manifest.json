@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 111177,
-  "arcs": 314028
+  "arcs": 314028,
+  "cls": true
  },
  "streetNames": [
   "3rd Ave",
@@ -3181,7 +3192,113 @@
      "West Campus Cogeneration Facility"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 11,
+    "names": [
+     "American Family Children's Hospital",
+     "Eastpark Medical Center",
+     "Mendota Mental Health Institute",
+     "SSM Health Davis Duehr Dean Eye Care",
+     "Saint Mary's Hospital",
+     "UW Health East Madison Hospital",
+     "UW Health University Hospital",
+     "UnityPoint Health - Meriter",
+     "UnityPoint Health - Meriter - Child & Adolescent Psychiatry",
+     "Veterans Administration Hospital",
+     "William S. Middleton Memorial Veterans Hospital"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 27,
+    "names": [
+     "City of Sun Prairie Fire Department & EMS",
+     "Fire Station No 3",
+     "Fire Station No 9",
+     "Fire Station No. 12",
+     "Fire Station No. 2",
+     "Fire Station No. 6",
+     "Fire Station No. 7",
+     "Fitchburg Firehouse 1",
+     "Fitchburg Firehouse 2",
+     "Madison College Fire Service Education Center",
+     "Madison Fire Station #14",
+     "Madison Fire Station 11",
+     "Madison Fire Station 13",
+     "Madison Fire Station No. 1",
+     "Madison Fire Station No. 4",
+     "Maple Bluff Fire Department",
+     "McFarland Fire and Rescue",
+     "Middleton Fire Department",
+     "Shorewood Hills Fire Station",
+     "Station 5 - City of Madison"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 18,
+    "names": [
+     "Central Campus Police",
+     "Central District Station",
+     "City of Sun Prairie Police Department",
+     "Dane County Sheriff",
+     "Division of Community Corrections",
+     "Fitchburg Police Department",
+     "Madison Police Department - East District",
+     "Madison Police Department Midtown Station",
+     "Madison Police Department North District",
+     "McFarland Police Department",
+     "Middleton Police Department",
+     "UW Lifesaving Station",
+     "UW-Madison Police and Security Building",
+     "Verona Police",
+     "West District Police Station"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 5,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 138,
+  "names": [
+   "Abundant Life Christian School",
+   "Ada Deer Elementary School",
+   "Aldo Leopold Elementary School",
+   "Allis Elementary School",
+   "Arboretum Elementary School",
+   "Badger Ridge Middle School",
+   "Badger Rock Middle School",
+   "Blackhawk Middle School / Samuel Gompers Elementary School",
+   "Blessed Sacrament School",
+   "Bright Horizons at the American Center",
+   "Burke Station School",
+   "Capital High",
+   "Carl Sandburg Elementary School",
+   "Catfish School",
+   "Central Wisconsin Training School",
+   "Charis Classical Academy",
+   "Charmany Instructional Facility",
+   "Cherokee Heights Middle School",
+   "Clark Street Community School",
+   "Country View Elementary School",
+   "Creando Preschool",
+   "Creekside Elementary School",
+   "Crestwood Elementary School",
+   "Cultured Kids of Madison",
+   "Dr. Virginia Henderson Elementary School",
+   "E G Kromrey Middle School",
+   "EAGLE School",
+   "Elm Lawn Elementary School",
+   "Emerson Elementary School",
+   "Franklin Elementary School"
+  ]
  },
  "state": "Wisconsin",
  "placeFips": "5548000",
