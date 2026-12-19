@@ -18,6 +18,7 @@ accessibility
 fifteen-minute
 right-sizing
 alternatives
+street-space
 ```
 
 The model is plain TypeScript over typed arrays, one value per 100 m cell

@@ -50,6 +50,11 @@ export const TOURS: Record<Level, TourStep[]> = {
       panel: 'metrics',
     },
     {
+      target: 'overlays', title: 'A different plan',
+      text: 'Overlays change the plan itself. Street space quiets the side streets between the main roads and gives some of the street back as green space. Switch it on and watch the numbers, including what it costs the main roads.',
+      advanceOn: { events: ['change'], hint: 'Try it: switch on Street space.' },
+    },
+    {
       target: 'help', title: 'Help is one tap away',
       text: 'Press ? to explain every setting and number in plain words. The small i buttons explain one at a time.',
     },

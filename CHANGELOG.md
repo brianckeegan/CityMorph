@@ -56,6 +56,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   points); a *Blue-green network* map color; help text and `docs/concepts/water-led.md`, which says plainly that this is
   not a hydrologic model. With the overlay off, results are bit-identical to before, on Boulder, Tempe and Madison in
   all three plans.
+- Street space, an overlay (#126). A new *Overlays* section in the plan panel holds stackable alternatives to the
+  seven steps, all off by default; the first is street space, after Barcelona's superblocks and low-traffic
+  neighborhoods. Collectors and arterials form the perimeter, and the local streets between them become calm
+  cells with modal filters that leave no through route but stay walkable and reachable by car. Part of the interior
+  street area is given back as green space, plaza or frontage. The new step runs before Step 3 and adds an interior
+  flag, reclaimed land in Step 5 capacity and net land, and a small quiet-street bonus to suitability; transit lines
+  already run on thoroughfares only, so no filter touches them. Metrics put the costs next to the benefits: residents
+  in a calm cell, street given back, through-route length removed, the added detour per displaced trip, and the
+  trips that move to the perimeter roads. Settings `street.on`, `street.mode` (filters or superblocks),
+  `street.cellSize` (250 to 600 m) and `street.reclaim`; a *Street space* map layer and legend; a tour step; help;
+  `docs/concepts/street-space.md`. A clean slate or growth plan on the superblock pattern reports on the pattern's
+  own hierarchy. With the overlay off every result is identical to before (tested on three cities).
 - Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
   fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
   development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,

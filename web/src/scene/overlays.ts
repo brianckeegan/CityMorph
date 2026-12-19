@@ -6,11 +6,11 @@ import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   ACCESS_RAMP, CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, lossColor, ramp,
+  ZONE_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
-export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint' | 'access' | 'water';
+export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint' | 'access' | 'water' | 'street';
 
 export interface OverlayState {
   mode: MapMode;
@@ -47,6 +47,7 @@ export class OverlayPainter {
   private baseKey = '';
   private overlayKey = '';
   private netRef: StreetNetwork | null = null;
+  private filterRef: number[] | null = null;
 
   constructor(private terrain: Terrain, private city: CityBundle) {}
 
@@ -67,13 +68,16 @@ export class OverlayPainter {
     const transit = blank && result ? { corridors: trunk ? result.corridors : [], stops: trunk ? result.stops : [], localRoutes: result.localRoutes ?? [], localStops: result.localStops ?? [] } : null;
     const net = blank ? result?.network ?? null : null;
     if (net !== this.netRef) { this.netRef = net; this.overlayKey = ''; }
+    // Street space: the perimeter roads and the modal filters draw on the vector layer while that map is showing.
+    const filters = state.mode === 'street' ? result?.street?.filters ?? null : null;
+    if (filters !== this.filterRef) { this.filterRef = filters; this.overlayKey = ''; }
     const overlayKey = JSON.stringify([
-      transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
+      state.mode === 'street', transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
     ]);
     if (overlayKey !== this.overlayKey) {
       this.overlayKey = overlayKey;
-      this.paintOverlay(state, params, blank, transit, net);
+      this.paintOverlay(state, params, blank, transit, net, filters);
     }
     this.paintCells(state.mode, result, state.walksheds, blank, params);
   }
@@ -102,6 +106,7 @@ export class OverlayPainter {
 
   private paintOverlay(
     state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[]; localRoutes: number[]; localStops: number[] } | null, net: StreetNetwork | null,
+    filters: number[] | null = null,
   ): void {
     const { ctx, canvas } = this.terrain;
     const L = this.city.layers;
@@ -134,6 +139,7 @@ export class OverlayPainter {
     ctx.setLineDash([]);
     if (state.viewCorridors && params.penalties.views.weight > 0) this.paintViewCorridors();
     if (net) this.paintNetwork(net);
+    if (state.mode === 'street') this.paintStreetSpace(filters);
     if (transit) this.paintTransit(transit.corridors, transit.stops, transit.localRoutes, transit.localStops);
     ctx.restore();
     this.terrain.commitOverlay();
@@ -150,7 +156,8 @@ export class OverlayPainter {
     };
     const f = this.city.cells.fields;
     const n = nx * ny;
-    let maxChange = 1;
+    let maxChange = 1, maxReclaim = 0;
+    if (r?.street && mode === 'street') for (let i = 0; i < n; i++) maxReclaim = Math.max(maxReclaim, r.street.reclaim[i]);
     if (r && mode === 'change') for (let i = 0; i < n; i++) maxChange = Math.max(maxChange, r.newFloor[i]);
     const shed = new Uint8Array(n); // 1 = neighborhood, 2 = town, 3 = core
     if (r && walksheds)
@@ -226,6 +233,14 @@ export class OverlayPainter {
           hatch = h.cls === 'noise' || h.cls === 'mitigated' || h.cls === 'displaced' || h.cls === 'floodEst';
           break;
         }
+        case 'street':
+          // Street space: the calm interior, and where its street is given back, greener the more of the cell it frees.
+          if (r.street?.calm[i]) {
+            const t = Math.min(1, (r.street.reclaim[i] / maxReclaim) || 0);
+            rgb = t > 0 ? [STREET_CALM_RGB[0] + (STREET_RECLAIM_RGB[0] - STREET_CALM_RGB[0]) * t, STREET_CALM_RGB[1] + (STREET_RECLAIM_RGB[1] - STREET_CALM_RGB[1]) * t, STREET_CALM_RGB[2] + (STREET_RECLAIM_RGB[2] - STREET_CALM_RGB[2]) * t] : STREET_CALM_RGB;
+            alpha = 0.35 + 0.4 * t;
+          }
+          break;
         case 'change':
           if (r.newFloor[i] > 0) {
             rgb = ramp(Math.sqrt(r.newFloor[i] / maxChange), CHANGE_RAMP);
@@ -303,6 +318,27 @@ export class OverlayPainter {
       ctx.lineTo(x1, y1);
     }
     ctx.stroke();
+  }
+
+  /** Street space: the collectors and arterials that form the perimeter, drawn heavy, and a mark at each modal filter. */
+  private paintStreetSpace(filters: number[] | null): void {
+    const { ctx } = this.terrain;
+    const L = this.city.layers;
+    const k = this.terrain.pxPerMeter;
+    ctx.lineCap = 'round';
+    for (const cls of ['collector', 'arterial'] as const) this.strokeLines(L.roads[cls] ?? [], STREET_PERIMETER, Math.max(2, (cls === 'arterial' ? 16 : 11) * k));
+    if (!filters) return;
+    ctx.fillStyle = STREET_FILTER;
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = Math.max(1, 5 * k);
+    for (let j = 0; j < filters.length; j += 2) {
+      const [x, y] = this.terrain.px(filters[j], filters[j + 1]);
+      const h = Math.max(2.5, 17 * k);
+      ctx.beginPath();
+      ctx.rect(x - h / 2, y - h / 2, h, h);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 
   /** Clean slate: transit corridors linking the core and town centers, with their stops. */

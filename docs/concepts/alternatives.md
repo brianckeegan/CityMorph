@@ -63,3 +63,6 @@ Each framework is an *overlay*: a switch in the **Overlays** section of the sett
   drainage lines in the terrain, keeps them open as blue-green corridors with storage at the low points, steers
   building and centers away from them, caps impervious cover beside them and turns some parking and street area
   along them into swales. It is a screening index, not a hydrologic model. See [Water-led overlay](water-led.md).
+- **Street space** ([#126](https://github.com/brianckeegan/CityMorph/issues/126)): built as an *overlay*. Calm
+  cells bounded by collectors and arterials, modal filters inside, and interior street given back, with the cost
+  (detours and traffic moved to the perimeter) reported next to the benefit. See [Street space](street-space.md).

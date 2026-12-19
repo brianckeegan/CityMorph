@@ -5,7 +5,7 @@ import { mitigatedCells } from '../sim/mitigate';
 import type { Params, SimResult } from '../types';
 import { lossShare } from '../sim/loss';
 import { FLAG_RETREAT } from '../types';
-import { ACCESS_RAMP, DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor, lossColor, ramp } from './palette';
+import { ACCESS_RAMP, STREET_CALM_RGB, STREET_RECLAIM_RGB, DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor, lossColor, ramp } from './palette';
 import type { MapMode } from './overlays';
 import type { Terrain } from './terrain';
 import type { World } from './world';
@@ -149,6 +149,13 @@ export class CellPrisms {
         if (!a || (a.count[i] === 0 && a.missing[i] === 0)) return c.set('#e4ded0');
         const [R, G, B] = ramp(a.count[i] / a.categories.length, ACCESS_RAMP);
         return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);
+      }
+      case 'street': {
+        // Street space: calm cells teal, greener where more of the cell's street is given back.
+        if (!r.street?.calm[i]) return c.set('#e4ded0');
+        const t = Math.min(1, r.street.reclaim[i] * 4);
+        const [a, b] = [STREET_CALM_RGB, STREET_RECLAIM_RGB];
+        return c.setRGB((a[0] + (b[0] - a[0]) * t) / 255, (a[1] + (b[1] - a[1]) * t) / 255, (a[2] + (b[2] - a[2]) * t) / 255, THREE.SRGBColorSpace);
       }
       default:
         return r.newFloor[i] > 0 ? c.set(ZONE_COLORS[r.zone[i]] ?? '#d8d2c4') : c.set('#e4ded0');

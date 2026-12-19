@@ -33,6 +33,7 @@ import { distinctNames, eligibleClusters } from './centerNames';
 import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
 import { accessResult, withAccess, withHubs } from './overlays/access';
 import { waterCapRoom, waterKeep, waterNetwork, withWater } from './overlays/water';
+import { QUIET_BONUS, RECLAIM_FRONTAGE, streetCells, streetOnPlan, streetStats } from './overlays/street';
 
 export const UNREACHABLE = 65535;
 
@@ -267,8 +268,8 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
   d = mitigatedCells(calibratedCells(d, p), p);
-  if (p.plan === 'clean') return withAccess(withWater(d, p, runCleanSlate(d, p)), d, p);
-  if (p.plan === 'growth') return withAccess(withWater(d, p, runGrowth(d, p)), d, p);
+  if (p.plan === 'clean') return withAccess(streetOnPlan(withWater(d, p, runCleanSlate(d, p)), d, p), d, p);
+  if (p.plan === 'growth') return withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;
@@ -280,6 +281,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // Provocation (#121): "into hazard zones" relaxes the Step 2 exposure penalties (and lifts the natural floodway).
   const pe = relaxedHazards(p);
   penalties(d, pe, penalty, viewStories);
+  // Overlay, street space (#126): the calm cells, before the centers are chosen. Nothing changes while it is off.
+  const street = p.street?.on ? streetCells(d, p.street) : null;
 
   // Overlay (#129, access): with it on, small mixed-use hubs join the centers where the most residents lack everyday functions.
   const plan = withHubs(d, p, chooseCenters(d, p, penalty), penalty);
@@ -358,7 +361,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     const std = ZONE_STANDARDS[z];
     // School grounds and kept hospitals and emergency stations take no new floor; a partial cell loses its share.
     const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedShare(f, i, p, true));
-    const netLand = clamp01(1 - f.road[i] - greenShare);
+    // Street space: interior street given back, a share of it as frontage the cell can build on.
+    const netLand = clamp01(1 - f.road[i] - greenShare + (street ? RECLAIM_FRONTAGE * street.reclaim[i] : 0));
     // Fewer parking minimums: released parking land counts as buildable, and the FAR rises where parking was common.
     const built = parkRec[i] * PARKING_BUILT_SHARE;
     const relief = 1 + PARKING_FAR_RELIEF * reform * clamp01(f.parking[i] * 4);
@@ -384,6 +388,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     suitability[i] = 0.42 * access[i] + 0.2 * transit + 0.28 * potential + 0.1 * connectivity - 0.5 * penalty[i];
     // Provocation (#121): exposed land is cheap and open, so new residents are drawn to it.
     if (into) suitability[i] += HAZARD_PULL * p.hazardInto * into.score[i];
+    // Street space: a quiet street is a small draw.
+    if (street && street.cellOf[i] >= 0) suitability[i] += QUIET_BONUS;
   }
 
   // Dispersal only moves as many residents as the periphery has room for, so no one is lost.
@@ -494,7 +500,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     removed: dec.moved, moved: rsMoved, placedInStabilize: rsPlaced,
     destCells: newFloor.reduce((a, v, i) => a + (v > 0 && rsz.tier[i] === RS_TIER.stabilize && rsMoved > 0 ? 1 : 0), 0),
   }) : undefined;
-  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen, reuse: rightsize?.reuse };
+  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen, reuse: rightsize?.reuse, reclaim: street?.reclaim };
   const proposed = metrics(d, p, centers, domain, prop);
   const residents = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) residents[i] = residentsAt(d, i, prop);
@@ -523,6 +529,10 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     } : {}),
     ...(rightsize ? { rightsize } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
+    ...(street ? { street: {
+      mode: street.mode, calm: Uint8Array.from(street.cellOf, (c) => (c >= 0 ? 1 : 0)), reclaim: street.reclaim,
+      filters: street.filterPoints, stats: streetStats(street, residents),
+    } } : {}),
     ms: performance.now() - t0,
   });
 }
@@ -832,6 +842,8 @@ interface Proposal {
   viewStories?: Float32Array;
   /** Parking reform: the share of each cell's area that was parking and becomes green land. */
   parkGreen?: Float32Array;
+  /** Street space (#126): share of each cell's area reclaimed from interior street, as green space or plaza (the frontage part is built, so counts in the new floor). */
+  reclaim?: Float32Array;
 }
 
 function residentsAt(d: CellData, i: number, prop: Proposal | null): number {
@@ -932,6 +944,13 @@ export function metrics(
       }
       const pg = prop.parkGreen?.[i] ?? 0;
       if (pg > 0) { g += pg * a; imp -= pg * a; }
+      const back = prop.reclaim?.[i] ?? 0;
+      if (back > 0) {
+        // Street space: the interior street given back leaves the pavement; the part that stays public is green or plaza.
+        const area = back * cellArea;
+        g += area * (1 - RECLAIM_FRONTAGE);
+        imp -= area;
+      }
       if (newF > 0) {
         g += greenShare * a;
         const z = prop.zone[i];

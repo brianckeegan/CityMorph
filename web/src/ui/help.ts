@@ -219,6 +219,38 @@ export const HELP = {
   'layer.access': {
     text: 'Where homes stand, colored by how many of the chosen functions are within the travel time: dark where all are, pale where few are.',
   },
+  'overlay.street': {
+    text: 'An overlay on the seven steps. It turns the street network into a plan of its own: collectors and arterials form the perimeter, and the local streets between them become calm cells, closed to through traffic with modal filters (bollards or planters that let walkers, cyclists and emergency vehicles pass). Part of the interior street area is given back as green space or plaza. The costs are reported next to the benefits: through trips go around by the perimeter, so it carries more traffic. In sprawl repair it works on today\u2019s streets; on a clean slate or growth plan it reads the superblock street pattern. Off by default.',
+    beginner: 'Quiet the side streets. Neighborhoods between the main roads keep their own streets for homes, walking and biking, and cut-through traffic stays on the main roads. Some street space becomes green space. The panel shows the benefit and the cost.',
+    source: 'Rueda, Superblocks (Barcelona, 2018); Aldred and Goodman, low-traffic neighborhoods (2020)',
+  },
+  'street.mode': {
+    text: 'Filters closes the calm cells that streets and main roads already outline, with modal filters only, and gives back a small share of the street at the filters (pocket plazas). Superblocks also cuts larger areas into cells along designated through streets, lets cells be larger, and can give back all of the interior street.',
+  },
+  'street.cellSize': {
+    text: 'How wide a calm cell is meant to be. A piece of the local street network qualifies when it is between half this size and one and a half times it (twice in superblock mode), and opens onto a main road. Smaller cells mean more filters and shorter detours.',
+  },
+  'street.reclaim': {
+    text: 'The share of the interior street area given back. Of what is reclaimed, a quarter becomes frontage the cell can build on, and the rest is green space or plaza. It never exceeds the interior street area. In filters mode only a fifth of the interior street can be reached.',
+  },
+  'ss.calmShare': {
+    text: 'The share of residents in the repaired city who live inside a calm cell.',
+  },
+  'ss.cells': {
+    text: 'Calm cells formed, and how many have a through route that filters cut (two or more entrances from main roads), with the number of modal filters.',
+  },
+  'ss.reclaimed': {
+    text: 'Interior street area given back as green space, plaza or frontage, next to the interior street area in all cells. It cannot exceed it.',
+  },
+  'ss.through': {
+    text: 'Length of the local streets that were shortcuts between main roads and no longer are.',
+  },
+  'ss.detour': {
+    text: 'A cost. How much farther, on average, a trip that used to cut through a cell now drives by going around it, and the share of cell-crossing routes that go around.',
+  },
+  'ss.traffic': {
+    text: 'A cost, as an indicator and not a forecast. Vehicle trips a day (an assumed three per resident, 15% of them cut-through) that move to the perimeter roads, and for each length of the roads that border the cells. Traffic can also disappear when a route gets slower; the model does not count that, so this is the worst case.',
+  },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
     source: TACHIEVA,

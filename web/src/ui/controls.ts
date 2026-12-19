@@ -14,6 +14,7 @@ import { hazardMove, setHazardMove } from '../sim/hazardMove';
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, targetFloor } from '../sim/presets';
 import { ACCESS_CATEGORIES, ACCESS_LABELS, ACCESS_PROXIES, accessOf } from '../sim/overlays/access';
 import { overlayCard, overlaysSection } from './overlays';
+import { streetCard } from './streetOverlay';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
 /** Growth models that find their own centers, so have no seeds to place. */
@@ -597,6 +598,7 @@ export class ControlPanel {
       'sectors');
     const overlays = overlaysSection(this.root); // in the contract's order: water, street space, access, right-sizing
     this.buildWaterOverlay(overlays);
+    this.buildStreetOverlay(overlays);
     this.buildAccessOverlay(overlays);
     this.buildOverlays();
     this.paintPlan(); // hide the controls that do nothing in the current plan
@@ -743,6 +745,17 @@ export class ControlPanel {
     const all = ACCESS_CATEGORIES.every((c) => accessOf(this.params).categories[c]) ? 'all six' : `all ${a.categories.length} chosen`;
     this.accessNote.textContent = `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes (${fmt.pct(a.today.all)} today).${
       a.hubs.length ? ` ${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added.` : ''}`;
+  }
+
+  /** Street space (issue #126): its card (ui/streetOverlay.ts), a switch at Beginner and its controls from Intermediate. */
+  private paintStreet: () => void = () => {};
+  private buildStreetOverlay(host: HTMLElement): void {
+    tour('overlays', host.closest('details') ?? host);
+    const street = streetCard(this.params, () => this.change());
+    Object.assign(this.sliders, street.sliders);
+    Object.assign(this.toggles, street.toggles);
+    this.paintStreet = street.paint;
+    host.append(street.root);
   }
 
   /** Clean slate and growth: the street pattern, and the settings that apply to it. */
@@ -1191,6 +1204,7 @@ export class ControlPanel {
     set('terrain', p.profile.terrainSensitivity);
     this.paintRetreat();
     this.paintRightsize?.();
+    this.paintStreet();
     this.paintStreetPattern();
     this.paintAccess();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);

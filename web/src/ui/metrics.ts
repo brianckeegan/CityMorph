@@ -2,7 +2,7 @@ import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
 import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
-import { onUnits, perLand } from './units';
+import { onUnits, perLand, perRoad } from './units';
 import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
 import type { CompareColumn, CompareFigures, FloodComparison } from '../sim/compare';
@@ -119,6 +119,8 @@ export class MetricsPanel {
   private network = el('div', { class: 'network' });
   private streetHead = el('div', { class: 'section-label' }, 'Street network');
   private streets = el('table', { class: 'risks street-stats' });
+  private spaceHead = el('div', { class: 'section-label' }, 'Street space (overlay)');
+  private space = el('table', { class: 'risks street-space' });
   /** Choose a generator from the comparison table. */
   onPickGenerator: (g: Generator) => void = () => {};
   private status = el('div', { class: 'run-status' });
@@ -145,6 +147,8 @@ export class MetricsPanel {
       tour('transit-table', lv('metrics.network', this.network)),
       lv('metrics.streets', this.streetHead),
       lv('metrics.streets', this.streets),
+      lv('metrics.street', this.spaceHead),
+      lv('metrics.street', this.space),
       lv('metrics.risks', el('div', { class: 'section-label' }, 'Hazard & landscape exposure')),
       lv('metrics.risks', this.risks),
       lv('metrics.water', this.waterHead),
@@ -237,6 +241,7 @@ export class MetricsPanel {
     this.paintWater(r);
     this.paintStreets(r);
     this.paintRightsize(r);
+    this.paintStreetSpace(r);
     // The retreat versus mitigation table comes from extra runs that follow this result.
     const comparing = mitigating(p);
     this.compare.hidden = !comparing;
@@ -333,6 +338,39 @@ export class MetricsPanel {
     );
     this.rs.replaceChildren(el('tbody', {}, ...rows.map(([label, value]) =>
       el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, value)))));
+  }
+
+  /** The street-space overlay (issue #126): the benefits, then the costs next to them. */
+  private paintStreetSpace(r: SimResult): void {
+    const st = r.street?.stats;
+    this.spaceHead.hidden = this.space.hidden = !st;
+    if (!st) return;
+    const perKm = perRoad(st.perimeterTripsPerKm);
+    const row = (key: HelpKey, label: string, value: string, cost = false): HTMLElement => {
+      const info = infoButton(HELP[key], label);
+      const tr = el('tr', { class: cost ? 'cost' : 'benefit' },
+        el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, label, info), explainBlock(HELP[key])),
+        el('td', {}, value));
+      attachTip(tr, HELP[key], info);
+      return tr;
+    };
+    const group = (title: string) => el('tr', { class: 'group' }, el('th', { scope: 'colgroup', colspan: '2' }, title));
+    this.space.replaceChildren(el('tbody', {},
+      group('Benefits'),
+      row('ss.calmShare', 'Residents in a calm cell', fmt.pct(st.calmShare)),
+      row('ss.cells', 'Calm cells', fmt.int(st.cells)),
+      row('ss.cells', 'Modal filters', fmt.int(st.filters)),
+      row('ss.reclaimed', 'Street given back', fmt.area(st.reclaimedHa)),
+      row('ss.reclaimed', 'Interior street area', fmt.area(st.interiorHa)),
+      row('ss.through', 'Through-route length removed', fmt.dist(st.throughKm)),
+      group('Costs'),
+      ...(st.carDetour !== undefined
+        ? [row('street.carDetour', 'Route directness for cars', st.carDetour.toFixed(2), true)]
+        : [row('ss.detour', 'Added detour per displaced trip', fmt.len(st.detourM), true),
+          row('ss.detour', 'Cut-through routes that go around', fmt.pct(st.displacedShare), true)]),
+      row('ss.traffic', 'Trips moved to the perimeter roads', `${fmt.int(st.displacedTrips)} a day`, true),
+      row('ss.traffic', 'Extra trips on the bordering roads', `${fmt.int(perKm.value)} ${perKm.unit}`, true),
+    ));
   }
 
   /** Clean slate and growth: how the street pattern performs. */

@@ -109,6 +109,8 @@ export const SETTINGS: Record<string, Spec> = {
   'water.corridorWidth': num(WATER_RANGE.corridorWidth.min, WATER_RANGE.corridorWidth.max),
   'water.capture': num(WATER_RANGE.capture.min, WATER_RANGE.capture.max),
   'water.depave': num(WATER_RANGE.depave.min, WATER_RANGE.depave.max),
+  'street.on': bool, 'street.mode': en('filters', 'superblocks'),
+  'street.cellSize': num(250, 600), 'street.reclaim': num(0, 1),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

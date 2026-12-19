@@ -168,6 +168,13 @@ export function perLand(perKm2: number): { unit: string; value: number } {
     : { unit: 'per km\u00b2', value: perKm2 };
 }
 
+/** A rate per length of road: "per kilometer" or "per mile", and the value in that unit. */
+export function perRoad(perKm: number): { unit: string; value: number } {
+  return getUnits() === 'imperial'
+    ? { unit: 'per mile', value: perKm * (M_PER_MI / 1000) }
+    : { unit: 'per kilometer', value: perKm };
+}
+
 // ---------------------------------------------------------------------------- slider scales
 
 /** What a slider's value measures; the model holds m (length, elevation), km (distance) or ha (area). */
