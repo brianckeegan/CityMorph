@@ -1,0 +1,910 @@
+{
+ "boulder": {
+  "airports": 1,
+  "names": [
+   "Boulder Municipal Airport"
+  ],
+  "cells": 33306,
+  "share_ge45": 0.0027622650573470246,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 79,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 202,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 383,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 842,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1452,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2220,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 3144,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 79,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 202,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 383,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 842,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1452,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2220,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 3144,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "ann-arbor": {
+  "airports": 1,
+  "names": [
+   "Ann Arbor Municipal Airport"
+  ],
+  "cells": 21879,
+  "share_ge45": 0.0,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 299,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 491,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 724,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 1301,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1953,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2617,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 3356,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 299,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 491,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 724,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 1301,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1953,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2617,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 3356,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "cambridge": {
+  "airports": 0,
+  "names": [],
+  "cells": 9790,
+  "share_ge45": 0.2212461695607763,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "berkeley": {
+  "airports": 0,
+  "names": [],
+  "cells": 18204,
+  "share_ge45": 0.0,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "madison": {
+  "airports": 4,
+  "names": [
+   "Dane County Regional Airport",
+   "Middleton Municipal Airport - Morey Field",
+   "Verona Airport",
+   "Waunakee Airport"
+  ],
+  "cells": 73140,
+  "share_ge45": 0.10417008476893629,
+  "share_ge55": 0.028807765928356575,
+  "share_ge60": 0.012564943943122778,
+  "share_ge70": 0.0025977577249111294,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 1105,
+    "recall": 0.6474428726877041,
+    "precision": 0.5384615384615384
+   },
+   "250": {
+    "buffer_cells": 1932,
+    "recall": 0.7486398258977149,
+    "precision": 0.35610766045548653
+   },
+   "500": {
+    "buffer_cells": 2806,
+    "recall": 0.8171926006528836,
+    "precision": 0.2676407697790449
+   },
+   "1000": {
+    "buffer_cells": 4934,
+    "recall": 0.9270946681175191,
+    "precision": 0.17267936765301986
+   },
+   "1500": {
+    "buffer_cells": 7418,
+    "recall": 0.985854189336235,
+    "precision": 0.12213534645456997
+   },
+   "2000": {
+    "buffer_cells": 10360,
+    "recall": 1.0,
+    "precision": 0.08870656370656371
+   },
+   "2500": {
+    "buffer_cells": 13759,
+    "recall": 1.0,
+    "precision": 0.06679264481430336
+   }
+  },
+  "noise_ge60_cells": 919,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 1105,
+    "recall": 1.0,
+    "precision": 0.17194570135746606
+   },
+   "250": {
+    "buffer_cells": 1932,
+    "recall": 1.0,
+    "precision": 0.09834368530020704
+   },
+   "500": {
+    "buffer_cells": 2806,
+    "recall": 1.0,
+    "precision": 0.06771204561653599
+   },
+   "1000": {
+    "buffer_cells": 4934,
+    "recall": 1.0,
+    "precision": 0.038508309687880014
+   },
+   "1500": {
+    "buffer_cells": 7418,
+    "recall": 1.0,
+    "precision": 0.025613372876786195
+   },
+   "2000": {
+    "buffer_cells": 10360,
+    "recall": 1.0,
+    "precision": 0.01833976833976834
+   },
+   "2500": {
+    "buffer_cells": 13759,
+    "recall": 1.0,
+    "precision": 0.013809143106330402
+   }
+  },
+  "noise_ge70_cells": 190,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "chapel-hill": {
+  "airports": 1,
+  "names": [
+   "Horace Williams Airport"
+  ],
+  "cells": 16650,
+  "share_ge45": 0.0,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 52,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 171,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 320,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 747,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1328,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2060,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 2951,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 52,
+    "recall": null,
+    "precision": 0.0
+   },
+   "250": {
+    "buffer_cells": 171,
+    "recall": null,
+    "precision": 0.0
+   },
+   "500": {
+    "buffer_cells": 320,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1000": {
+    "buffer_cells": 747,
+    "recall": null,
+    "precision": 0.0
+   },
+   "1500": {
+    "buffer_cells": 1328,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2000": {
+    "buffer_cells": 2060,
+    "recall": null,
+    "precision": 0.0
+   },
+   "2500": {
+    "buffer_cells": 2951,
+    "recall": null,
+    "precision": 0.0
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "pasadena": {
+  "airports": 0,
+  "names": [],
+  "cells": 34830,
+  "share_ge45": 0.0,
+  "share_ge55": 0.0,
+  "share_ge60": 0.0,
+  "share_ge70": 0.0,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge60_cells": 0,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "250": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "1500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2000": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   },
+   "2500": {
+    "buffer_cells": 0,
+    "recall": null,
+    "precision": null
+   }
+  },
+  "noise_ge70_cells": 0,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "fort-collins": {
+  "airports": 2,
+  "names": [
+   "Christman Field",
+   "Northern Colorado Regional Airport"
+  ],
+  "cells": 46440,
+  "share_ge45": 0.05570628768303187,
+  "share_ge55": 0.007062876830318691,
+  "share_ge60": 0.0026055124892334193,
+  "share_ge70": 0.0005383290267011198,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 121,
+    "recall": 0.4132231404958678,
+    "precision": 0.4132231404958678
+   },
+   "250": {
+    "buffer_cells": 305,
+    "recall": 0.7851239669421488,
+    "precision": 0.3114754098360656
+   },
+   "500": {
+    "buffer_cells": 547,
+    "recall": 0.9256198347107438,
+    "precision": 0.20475319926873858
+   },
+   "1000": {
+    "buffer_cells": 1196,
+    "recall": 1.0,
+    "precision": 0.10117056856187291
+   },
+   "1500": {
+    "buffer_cells": 2085,
+    "recall": 1.0,
+    "precision": 0.05803357314148681
+   },
+   "2000": {
+    "buffer_cells": 3208,
+    "recall": 1.0,
+    "precision": 0.03771820448877806
+   },
+   "2500": {
+    "buffer_cells": 4567,
+    "recall": 1.0,
+    "precision": 0.026494416465951392
+   }
+  },
+  "noise_ge60_cells": 121,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 250,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 121,
+    "recall": 1.0,
+    "precision": 0.2066115702479339
+   },
+   "250": {
+    "buffer_cells": 305,
+    "recall": 1.0,
+    "precision": 0.08196721311475409
+   },
+   "500": {
+    "buffer_cells": 547,
+    "recall": 1.0,
+    "precision": 0.04570383912248629
+   },
+   "1000": {
+    "buffer_cells": 1196,
+    "recall": 1.0,
+    "precision": 0.020903010033444816
+   },
+   "1500": {
+    "buffer_cells": 2085,
+    "recall": 1.0,
+    "precision": 0.011990407673860911
+   },
+   "2000": {
+    "buffer_cells": 3208,
+    "recall": 1.0,
+    "precision": 0.007793017456359103
+   },
+   "2500": {
+    "buffer_cells": 4567,
+    "recall": 1.0,
+    "precision": 0.005474052988832932
+   }
+  },
+  "noise_ge70_cells": 25,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "tempe": {
+  "airports": 1,
+  "names": [
+   "Phoenix Sky Harbor International Airport"
+  ],
+  "cells": 23875,
+  "share_ge45": 0.2632460732984293,
+  "share_ge55": 0.07865968586387434,
+  "share_ge60": 0.026303664921465967,
+  "share_ge70": 0.001256544502617801,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 130,
+    "recall": 0.20382165605095542,
+    "precision": 0.9846153846153847
+   },
+   "250": {
+    "buffer_cells": 245,
+    "recall": 0.35509554140127386,
+    "precision": 0.9102040816326531
+   },
+   "500": {
+    "buffer_cells": 370,
+    "recall": 0.4984076433121019,
+    "precision": 0.845945945945946
+   },
+   "1000": {
+    "buffer_cells": 672,
+    "recall": 0.7101910828025477,
+    "precision": 0.6636904761904762
+   },
+   "1500": {
+    "buffer_cells": 1050,
+    "recall": 0.8439490445859873,
+    "precision": 0.5047619047619047
+   },
+   "2000": {
+    "buffer_cells": 1502,
+    "recall": 0.9347133757961783,
+    "precision": 0.39081225033288947
+   },
+   "2500": {
+    "buffer_cells": 2031,
+    "recall": 0.9936305732484076,
+    "precision": 0.3072378138847858
+   }
+  },
+  "noise_ge60_cells": 628,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 1000,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 130,
+    "recall": 0.9333333333333333,
+    "precision": 0.2153846153846154
+   },
+   "250": {
+    "buffer_cells": 245,
+    "recall": 1.0,
+    "precision": 0.12244897959183673
+   },
+   "500": {
+    "buffer_cells": 370,
+    "recall": 1.0,
+    "precision": 0.08108108108108109
+   },
+   "1000": {
+    "buffer_cells": 672,
+    "recall": 1.0,
+    "precision": 0.044642857142857144
+   },
+   "1500": {
+    "buffer_cells": 1050,
+    "recall": 1.0,
+    "precision": 0.02857142857142857
+   },
+   "2000": {
+    "buffer_cells": 1502,
+    "recall": 1.0,
+    "precision": 0.019973368841544607
+   },
+   "2500": {
+    "buffer_cells": 2031,
+    "recall": 1.0,
+    "precision": 0.014771048744460856
+   }
+  },
+  "noise_ge70_cells": 30,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "eugene": {
+  "airports": 1,
+  "names": [
+   "Eugene Airport"
+  ],
+  "cells": 41070,
+  "share_ge45": 0.13416118821524228,
+  "share_ge55": 0.058899439980521065,
+  "share_ge60": 0.03296810323837351,
+  "share_ge70": 0.009398587776966155,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 608,
+    "recall": 0.44903988183161003,
+    "precision": 1.0
+   },
+   "250": {
+    "buffer_cells": 981,
+    "recall": 0.7038404726735599,
+    "precision": 0.9714576962283384
+   },
+   "500": {
+    "buffer_cells": 1345,
+    "recall": 0.8611521418020679,
+    "precision": 0.866914498141264
+   },
+   "1000": {
+    "buffer_cells": 1999,
+    "recall": 0.9785819793205317,
+    "precision": 0.662831415707854
+   },
+   "1500": {
+    "buffer_cells": 2552,
+    "recall": 0.9985228951255539,
+    "precision": 0.5297805642633229
+   },
+   "2000": {
+    "buffer_cells": 3082,
+    "recall": 1.0,
+    "precision": 0.43932511356262166
+   },
+   "2500": {
+    "buffer_cells": 3640,
+    "recall": 1.0,
+    "precision": 0.371978021978022
+   }
+  },
+  "noise_ge60_cells": 1354,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 500,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 608,
+    "recall": 0.8549222797927462,
+    "precision": 0.5427631578947368
+   },
+   "250": {
+    "buffer_cells": 981,
+    "recall": 0.9870466321243523,
+    "precision": 0.38837920489296635
+   },
+   "500": {
+    "buffer_cells": 1345,
+    "recall": 1.0,
+    "precision": 0.2869888475836431
+   },
+   "1000": {
+    "buffer_cells": 1999,
+    "recall": 1.0,
+    "precision": 0.19309654827413708
+   },
+   "1500": {
+    "buffer_cells": 2552,
+    "recall": 1.0,
+    "precision": 0.15125391849529782
+   },
+   "2000": {
+    "buffer_cells": 3082,
+    "recall": 1.0,
+    "precision": 0.12524334847501623
+   },
+   "2500": {
+    "buffer_cells": 3640,
+    "recall": 1.0,
+    "precision": 0.10604395604395604
+   }
+  },
+  "noise_ge70_cells": 386,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ }
+}

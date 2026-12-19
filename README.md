@@ -604,6 +604,10 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
 
 ## Data and credits
 
+How the wildfire, flood and aviation-noise layers compare with independent data is in
+[docs/validation.md](docs/validation.md).
+
+
 OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Flood
 Hazard Layer, USDA Forest Service Wildfire Risk to Communities (Scott, Dillon, Jaffe et
 al.), U.S. DOT National Transportation Noise Map, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
