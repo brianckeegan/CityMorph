@@ -1,3 +1,4 @@
+import { isLiveSlug, loadLive } from '../live/store';
 import type { CellData, FieldName, Manifest, Nuisance, WalkGraph } from '../types';
 
 export interface Layers {
@@ -56,6 +57,7 @@ function image(url: string): Promise<HTMLImageElement> {
 }
 
 export async function loadCity(slug: string, onProgress: (msg: string) => void): Promise<CityBundle> {
+  if (isLiveSlug(slug)) return loadLiveCity(slug, onProgress);
   const base = `${import.meta.env.BASE_URL}data/${slug}/`;
   onProgress('Reading manifest');
   const manifest = await json<Manifest>(`${base}manifest.json`);
@@ -68,23 +70,50 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
     image(`${base}basemap.jpg`),
     manifest.walkGraph ? bin(`${base}walkgraph.bin`) : Promise.resolve(null),
   ]);
+  return assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, layers, basemap },
+    json<Buildings>(`${base}buildings.json`), json<number[][]>(`${base}blocks.json`));
+}
+
+/** A city built in this browser and kept in IndexedDB (see src/live/). */
+async function loadLiveCity(slug: string, onProgress: (msg: string) => void): Promise<CityBundle> {
+  onProgress('Reading the cached city');
+  const rec = await loadLive(slug);
+  if (!rec) throw new Error(`No cached city "${slug}" in this browser.`);
+  const url = URL.createObjectURL(rec.basemap);
+  const basemap = await image(url);
+  URL.revokeObjectURL(url);
+  return assemble(`live:${slug}/`, rec.manifest, {
+    cellsBuf: rec.cells, distBuf: rec.centerDist, hmBuf: rec.heightmap, walkBuf: rec.walk, layers: rec.layers, basemap,
+  }, Promise.resolve(rec.buildings), Promise.resolve(rec.blocks));
+}
+
+interface Parts {
+  cellsBuf: ArrayBuffer;
+  distBuf: ArrayBuffer;
+  hmBuf: ArrayBuffer;
+  walkBuf: ArrayBuffer | null;
+  layers: Layers;
+  basemap: HTMLImageElement;
+}
+
+function assemble(base: string, manifest: Manifest, p: Parts, buildings: Promise<Buildings>, blocks: Promise<number[][]>): CityBundle {
   const n = manifest.nx * manifest.ny;
   const fields = {} as Record<FieldName, Float32Array>;
   manifest.fields.forEach((name, k) => {
-    fields[name as FieldName] = new Float32Array(cellsBuf, k * n * 4, n);
+    fields[name as FieldName] = new Float32Array(p.cellsBuf, k * n * 4, n);
   });
-  const raw = new Uint16Array(hmBuf);
+  const raw = new Uint16Array(p.hmBuf);
   const heights = new Float32Array(raw.length);
   for (let i = 0; i < raw.length; i++) heights[i] = manifest.heightmap.min + raw[i] * manifest.heightmap.scale;
   return {
     base,
     manifest,
-    cells: { manifest, n, fields, centerDist: new Uint16Array(distBuf), walk: walkBuf ? parseWalk(walkBuf, manifest, n) : undefined },
+    cells: { manifest, n, fields, centerDist: new Uint16Array(p.distBuf), walk: p.walkBuf ? parseWalk(p.walkBuf, manifest, n) : undefined },
     heights,
-    layers,
-    basemap,
-    buildings: json<Buildings>(`${base}buildings.json`),
-    blocks: json<number[][]>(`${base}blocks.json`),
+    layers: p.layers,
+    basemap: p.basemap,
+    buildings,
+    blocks,
   };
 }
 
