@@ -6,7 +6,7 @@ import { NUISANCES, type CenterSiting, type GrowthMode, type GrowthModel, type M
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
-import { bindText, onUnits, tpl } from './units';
+import { type SliderKind, bindText, onUnits, tpl } from './units';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['condensation', 'reaction', 'annealing'];
@@ -213,25 +213,25 @@ export class ControlPanel {
       'Each landscape feature gets a weight (how strongly it repels development) and an offset or threshold.', 'penalty');
     const pen = p.penalties;
     const pair = (key: keyof Params['penalties'] & HelpKey, name: string, bufLabel: string, min: number, max: number, step: number,
-      f: (v: number) => string) => {
+      f: (v: number) => string, kind: SliderKind = 'none') => {
       const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
       const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
         help: bufLabel ? HELP.weight : HELP[key], onInput: (v) => { pen[key].weight = v; this.change(); } });
       box.append(w.root);
       this.sliders[`${key}.w`] = w;
       if (bufLabel) {
-        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, help: HELP[key],
+        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, kind, help: HELP[key],
           onInput: (v) => { pen[key].buffer = v; this.change(); } });
         box.append(b.root);
         this.sliders[`${key}.b`] = b;
       }
       s2.body.append(box);
     };
-    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len);
-    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len);
-    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len);
+    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len, 'length');
+    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len, 'length');
+    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len, 'length');
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg);
-    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len);
+    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len, 'length');
     // Cities without a mountain backdrop (no view targets) have no corridors to protect.
     if ((this.manifest.viewTargets ?? 1) > 0)
       pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.len);
@@ -316,7 +316,7 @@ export class ControlPanel {
     bus.root.classList.add('clean-only', 'clean-slate-only');
     this.toggles.localBus = bus;
     const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
-      format: fmt.len, help: HELP.localStopSpacing,
+      format: fmt.len, kind: 'length', help: HELP.localStopSpacing,
       onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
     busSpacing.root.classList.add('clean-only', 'clean-slate-only');
     this.sliders.localStopSpacing = busSpacing;
@@ -504,7 +504,7 @@ export class ControlPanel {
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
     const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
-      format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP['buffer.fire'],
+      format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
     fire.append(fireBuf.root);
@@ -515,7 +515,7 @@ export class ControlPanel {
       if (found && !(found[k]?.count > 0)) continue;
       const label = (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
       const s = slider({ label: `${label} buffer`, min: 0, max: 1000, step: 50, value: p.exposure.nuisance[k],
-        format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP[`buffer.${k}`],
+        format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP[`buffer.${k}`],
         onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
       this.sliders[`buffer.${k}`] = s;
       nuis.append(s.root);
@@ -548,7 +548,7 @@ export class ControlPanel {
     // is registered under its model too; sync() sets every copy.
     const num = (key: NumKey, label: string, min: number, max: number, step: number, format: (v: number) => string,
       help: Help = HELP[key], under = '') => {
-      const s = slider({ label, min, max, step, value: g[key], format, help, onInput: (v) => { g[key] = v; this.change(); } });
+      const s = slider({ label, min, max, step, value: g[key], format, kind: format === fmt.dist ? 'distance' : 'none', help, onInput: (v) => { g[key] = v; this.change(); } });
       this.sliders[`growth.${key}${under ? `@${under}` : ''}`] = s;
       return s.root;
     };
@@ -680,7 +680,7 @@ export class ControlPanel {
     };
     const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology' | 'regional'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
-      const s = slider({ label, min, max, step, value: n[key], format, help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
+      const s = slider({ label, min, max, step, value: n[key], format, kind: format === fmt.dist ? 'distance' : 'none', help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
       return s.root;
     };

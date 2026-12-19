@@ -9,6 +9,7 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Sliders step in round feet, miles and acres when Imperial units are on (#56).
 - More flood mitigation measures: detention basins and fill, a levee-failure toggle, an
   indicative cost index and a residual-risk penalty (#44).
 - Street patterns for the clean slate and growth plans: square, rotated, hexagonal,

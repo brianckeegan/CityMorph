@@ -2,8 +2,88 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { DOMAIN_HELP, HELP, PROFILE_HELP, SECTOR_HELP, ZONE_HELP } from '../src/ui/help';
 import * as u from '../src/ui/units';
 
+const controlsSource = Object.values(
+  import.meta.glob('../src/ui/controls.ts', { query: '?raw', import: 'default', eager: true }),
+)[0] as string;
+
 const use = (s: u.UnitSystem) => u.setUnits(s);
 beforeEach(() => use('metric'));
+
+describe('slider scales', () => {
+  const ft = (m: number) => m / u.M_PER_FT;
+  const near = (v: number, step: number) => Math.abs(v / step - Math.round(v / step)) < 1e-6;
+
+  it('lengths step in round feet, then twentieths of a mile', () => {
+    const stops = u.sliderStops('imperial', 'length', 0, 2000, 50);
+    expect(stops[0]).toBe(0);
+    for (const m of stops) {
+      const f = ft(m);
+      if (f <= 500 + 1e-6) expect(near(f, 25)).toBe(true);
+      else if (f <= 2000 + 1e-6) expect(near(f, 50)).toBe(true);
+      else expect(near(m / u.M_PER_MI, 0.05)).toBe(true);
+    }
+    expect(stops).toContain(500 * u.M_PER_FT);
+    expect(stops).toContain(2000 * u.M_PER_FT);
+    expect(stops[stops.length - 1]).toBeLessThanOrEqual(2000);
+    expect(stops.every((v, i) => i === 0 || v > stops[i - 1])).toBe(true);
+  });
+
+  it('metric keeps the slider\u2019s own step', () => {
+    expect(u.sliderStops('metric', 'length', 0, 200, 10)).toEqual([0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 170, 180, 190, 200]);
+    expect(u.sliderStops('metric', 'none', 0, 1, 0.05)).toHaveLength(21);
+    expect(u.sliderStops('imperial', 'none', 0, 1, 0.05)).toHaveLength(21);
+  });
+
+  it('distances step in round miles, areas in acres, elevations in round feet', () => {
+    for (const m of u.sliderStops('imperial', 'distance', 10, 300, 5)) expect(near(m / (u.M_PER_MI / 1000), 1)).toBe(true);
+    for (const km of u.sliderStops('imperial', 'distance', 0.5, 8, 0.5)) expect(near(km / (u.M_PER_MI / 1000), 0.25)).toBe(true);
+    for (const ha of u.sliderStops('imperial', 'area', 0, 500, 10)) expect(near(ha * u.ACRES_PER_HA, 25)).toBe(true);
+    for (const m of u.sliderStops('imperial', 'elevation', 1500, 2500, 50)) expect(near(ft(m), 100)).toBe(true);
+  });
+
+  it('labels name the stop they sit on, in both systems', () => {
+    use('imperial');
+    for (const m of u.sliderStops('imperial', 'length', 0, 2000, 50)) {
+      const label = u.exactly(() => u.len(m));
+      if (/ft$/.test(label)) expect(Number(label.replace(/[^\d.]/g, ''))).toBe(Math.round(ft(m)));
+      else expect(Number(label.replace(/[^\d.]/g, ''))).toBeCloseTo(Math.round((m / u.M_PER_MI) * 100) / 100, 9);
+    }
+    expect(u.exactly(() => u.len(25 * u.M_PER_FT))).toBe('25 ft');
+    expect(u.exactly(() => u.len(1050 * u.M_PER_FT))).toBe('1,050 ft');
+    expect(u.exactly(() => u.len(0.45 * u.M_PER_MI))).toBe('0.45 mi');
+    expect(u.exactly(() => u.dist(2.5 * (u.M_PER_MI / 1000)))).toBe('2.5 mi');
+    use('metric');
+    expect(u.exactly(() => u.len(150))).toBe('150 m');
+  });
+
+  it('switching systems back and forth never drifts the stored value', () => {
+    for (const stored of [400, 137, 0, 950]) {
+      let idxMetric = u.nearestStop(u.sliderStops('metric', 'length', 0, 1000, 50), stored);
+      for (let i = 0; i < 5; i++) {
+        const imp = u.sliderStops('imperial', 'length', 0, 1000, 50);
+        const snapped = imp[u.nearestStop(imp, stored)];
+        expect(Math.abs(snapped - stored)).toBeLessThanOrEqual(17); // within half a step (0.05 mi is 80 m)
+        idxMetric = u.nearestStop(u.sliderStops('metric', 'length', 0, 1000, 50), stored);
+      }
+      expect(idxMetric).toBe(u.nearestStop(u.sliderStops('metric', 'length', 0, 1000, 50), stored));
+    }
+  });
+
+  it('real sliders in controls.ts that show a length or distance carry a kind', () => {
+    const src = controlsSource;
+    for (const label of ['Local stop spacing', 'Fire buffer', 'Line budget', 'Density gradient', 'Spacing']) expect(src).toContain(label);
+    expect(src).toMatch(/Local stop spacing[\s\S]{0,200}kind: 'length'/);
+    expect(src).toMatch(/Fire buffer[\s\S]{0,200}kind: 'length'/);
+    expect(src).toMatch(/buffer`[\s\S]{0,200}kind: 'length'/);
+    expect(src).toMatch(/format === fmt\.dist \? 'distance'/);
+    for (const m of [/'Offset from 100-yr floodplain', 0, 200, 10, fmt\.len, 'length'/, /'Riparian setback', 0, 200, 5, fmt\.len, 'length'/,
+      /'Shoreline setback', 0, 250, 5, fmt\.len, 'length'/, /'Prominence threshold', 3, 40, 1, fmt\.len, 'length'/]) expect(src).toMatch(m);
+    // The actual configured ranges produce usable, round scales.
+    for (const [min, max, step] of [[0, 200, 10], [0, 200, 5], [0, 250, 5], [3, 40, 1], [200, 800, 50], [0, 2000, 50], [0, 1000, 50]])
+      expect(u.sliderStops('imperial', 'length', min, max, step).length).toBeGreaterThan(5);
+    expect(u.sliderStops('imperial', 'distance', 10, 300, 5).length).toBeGreaterThan(5);
+  });
+});
 
 describe('formatters', () => {
   it('metric', () => {
