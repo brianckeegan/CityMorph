@@ -148,7 +148,7 @@ const SHOTS = [
   },
   {
     name: 'beginner-scenarios',
-    alt: 'The Beginner level: three scenario cards and one slider',
+    alt: 'The Beginner level: three scenario cards and three sliders',
     city: 'boulder', level: 'beginner', scale: PANEL_SCALE,
     clip: async (page) => box(page)('#panel-controls'),
     prepare: async () => {},

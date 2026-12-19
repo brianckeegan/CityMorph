@@ -44,6 +44,7 @@ export const CONTROL_LEVELS = {
   growthMode: 'intermediate', // build to a target / build out the zoning
   target: 'beginner', // new residents to welcome
   consolidation: 'beginner', // residents of outlying low-density areas who move toward the centers (#116)
+  hazardMove: 'beginner', // residents of flood, fire and nuisance zones who move out of them (#117); the per-hazard switches and shares stay at Intermediate and Advanced
   calibrate: 'intermediate', // calibrate to the Census
   // ---- step panels ----
   'step.1': 'advanced', // repair domains

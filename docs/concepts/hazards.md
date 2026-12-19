@@ -46,7 +46,26 @@ $1-\prod_h(1-s_h e_h)$ of its residents, split among the hazards in proportion.
 - Defaults: floodway retreat 25%; wildfire and nuisance retreat off.
 - Aviation-noise retreat is counted together with nuisance retreat.
 
-Retreat is the only step that removes existing buildings (new massings steer around the ones that stay). On the
+**One slider for all three.** At every level, including Beginner, **Move people out of hazard zones** (0 to 100%,
+under *New residents to welcome* and the consolidation slider; sprawl repair only) sets the same share for flood,
+wildfire and nuisance retreat. It adds no setting: it writes `retreat.flood`, `retreat.fire` and `retreat.nuisance`
+together, the way *Number of centers* writes the three tier counts. The extents behind it are the Step 6 settings
+(floodway, wildfire transmission zone and the nuisance buffers and noise contour, at their defaults at Beginner),
+and the help says so in plain words. The label shows how many residents move once the model has run. At
+Intermediate and Advanced the per-hazard switches and shares stay as overrides: a share above 0 is what a switch
+being on means, so they cannot disagree. When the three shares differ the slider reads **Custom, up to** the
+largest, and moving it replaces all three with its value (none turns all three switches off, and switching a
+hazard back on restores the share it last had). Today's default, floodway retreat at 25% alone, is therefore
+shown as *Custom, up to 25%*; no default changed. In Boulder, 50% on all three moves about 2,000 residents
+(1,100 from flood land, 900 from nuisance buffers) and 100% about 4,000; in Tempe, 50% moves about 2,500 and 100%
+about 5,000, most of them from the nuisance buffers around the airport and industry.
+
+[Consolidation](seven-steps.md#5-repair-targets) moves residents of outlying low-density cells into the same
+receiving areas. Retreat comes first, and consolidation takes its share of whoever is left, so a resident moves
+at most once. The Step 5 note reports the two counts apart ("N move out of hazard zones, M move from outlying
+areas").
+
+Retreat and [consolidation](seven-steps.md#5-repair-targets) are the only steps that remove existing buildings (new massings steer around the ones that stay). On the
 Repaired view, an existing building is flagged by the share of its cell's residents who leave: **removed** at 90%
 or more, **partly vacated** below that, **kept** at zero. As the camera closes from about 1.9 mi to 1 mi (the flags
 fade in smoothly between), removed buildings reappear as translucent striped red ghosts at their old height, partly

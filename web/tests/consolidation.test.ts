@@ -191,7 +191,7 @@ describe('the consolidation slider', () => {
     const r = runSimulation(town(), params((q) => { q.consolidation = 0.2; q.targetResidents = 1000; }));
     panel.showResult(r);
     expect(find().querySelector('.move-note')!.textContent).toMatch(/residents move from outlying areas toward centers/);
-    expect(find().querySelector('output')!.textContent).toMatch(/^20%/);
+    expect(find().querySelector('output')!.textContent).toBe('20%');
   });
 
   it('follows a profile or a shared link back to its value', () => {

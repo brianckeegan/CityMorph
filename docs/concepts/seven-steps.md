@@ -178,7 +178,8 @@ shows retreat, striped red.
 
 See [Hazards, retreat and mitigation](hazards.md). Residents who move are rehoused first, in the T4
 walk sheds of the core and town centers. Consolidation (Step 5) uses the same receiving areas and the same
-change-map path.
+change-map path. The top-level slider **Move people out of hazard zones** sets all three retreat shares at once;
+the switches and shares in this step are its per-hazard overrides.
 
 ## 7. Sectors
 

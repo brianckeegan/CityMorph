@@ -8,6 +8,7 @@
  * today's population, retreat shares are 0 (off) to 1, jobs per home is 0.7 (today's jobs) to 2, and so on.
  */
 import type { CellData, Params, PlanMode } from '../../../web/src/types';
+import { hazardMove, setHazardMove } from '../../../web/src/sim/hazardMove';
 import { MAX_CENTERS, MIXES, setCenters, tiersOf, totalOf } from '../../../web/src/sim/centerMix';
 import { CONSOLIDATION_MAX, targetStep } from '../../../web/src/sim/presets';
 
@@ -100,8 +101,14 @@ export const SETTINGS: Setting[] = [
     plans: ALL, ctl: 'slider:New residents to welcome', get: (p) => p.targetResidents, // read through defaultOf, which knows the city's population
     set: (p, v, pop) => { const s = targetStep(pop); p.targetResidents = Math.round(((v as number) * pop) / s) * s; },
   },
-  // The slider under the target moves residents who live here today: sprawl repair only (#116).
+  // The two sliders under the target move residents who live here today: sprawl repair only (#116, #117).
   num('consolidation', 'Move outlying residents to centers (share)', 'Plan', 0, CONSOLIDATION_MAX, 0.05, 'slider:Move outlying residents to centers', { plans: ALL, hiddenIn: ['clean', 'growth'] }),
+  // One share for all three hazards. The per-hazard retreat entries below stay as the overrides.
+  {
+    id: 'retreat.all', label: 'Move people out of hazard zones (all three hazards)', panel: 'Plan', kind: 'num', min: 0, max: 1, step: 0.05,
+    plans: ALL, hiddenIn: ['clean', 'growth'], ctl: 'slider:Move people out of hazard zones',
+    get: (p) => hazardMove(p.retreat).value, set: (p, v) => setHazardMove(p.retreat, v as number),
+  },
   cat('growthMode', 'Growth mode', 'Plan', ['target', 'buildout'], 'Growth', { plans: ['repair', 'clean'] }),
   bool('calibrateCensus', 'Calibrate to Census', 'Plan', 'Calibrate to Census'),
 

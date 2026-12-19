@@ -9,6 +9,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Move people out of hazard zones (#117). A third slider under *New residents to welcome* and the consolidation
+  slider, at every level including Beginner and in sprawl repair only, sets one share (0 to 100%) for flood,
+  wildfire and nuisance retreat. It adds no setting: it writes the three existing `retreat` shares, so shared
+  links and the sensitivity inventory keep their per-hazard fields, and the Step 6 switches (Intermediate) and
+  shares (Advanced) stay as per-hazard overrides. When they differ the slider reads *Custom, up to* the largest
+  share, and moving it sets all three. The help says in plain words what counts as a hazard zone, the label shows
+  how many residents move, and the Step 5 note reports the two moves apart ("N move out of hazard zones, M move
+  from outlying areas"). Defaults are unchanged: the floodway-only default reads as Custom, up to 25%.
 - Move outlying residents to the centers (#116). A slider directly under *New residents to welcome*, at every
   level including Beginner and in sprawl repair only, relocates 0 to 50% of the residents of outlying
   low-density cells (cul-de-sac residential land that is still sub-urban T3 and outside every center's walk

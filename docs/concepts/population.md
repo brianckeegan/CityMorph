@@ -28,8 +28,8 @@ city's estimated population, rounded to the slider's step.
 ## Residents who move
 
 Two settings move people who already live in the city, on top of the new residents; both house them first in the
-T4 walk sheds of the core and town centers. *Managed retreat* ([Hazards](hazards.md)) moves residents out of
-flood, wildfire and nuisance land. *Consolidation* (the **Move outlying residents to centers** slider, 0 to 50%,
+T4 walk sheds of the core and town centers. *Managed retreat* ([Hazards](hazards.md); the **Move people out of hazard zones** slider sets all three
+shares) moves residents out of flood, wildfire and nuisance land. *Consolidation* (the **Move outlying residents to centers** slider, 0 to 50%,
 sprawl repair only) moves a share of the residents of outlying low-density cells: cul-de-sac residential land that
 is still sub-urban (T3) and outside every center's walk shed. Retreat comes first and consolidation takes its
 share of the residents left, so no one moves twice. The model reports the two counts separately
