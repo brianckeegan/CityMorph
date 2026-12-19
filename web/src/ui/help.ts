@@ -20,6 +20,9 @@ export const HELP = {
     text: 'Three ways to house the same people on the same land. Sprawl repair retrofits today\u2019s city, a clean slate lays out a new one by the manual\u2019s principles, and growth lets one grow with no plan at all, for comparison.',
     source: TACHIEVA,
   },
+  growthMode: {
+    text: 'How much the city grows. \u201cBuild to a target\u201d places the number of new residents you choose on the best land first. \u201cBuild out the zoning\u201d ignores any target and fills every site that has room, up to the height and density its zone allows, still keeping homes off hazard land, protected views and retreat areas. The population is then whatever that adds up to. The Growth plan always builds to a target.',
+  },
   profile: {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },
@@ -262,6 +265,49 @@ export const HELP = {
   },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
+  },
+
+  streetPattern: {
+    text: 'Clean slate and growth: how the new streets are laid out. Square is today\u2019s {len:100} grid. The others turn it, or swap in a different tessellation: each block is one face of the street network. Changing it changes street area, walking distances and every block\u2019s shape.',
+  },
+  'streetPattern.square': {
+    text: 'Square: {len:100} blocks, {len:200} \u00d7 {len:100} in the suburban edge. Simple, legible and efficient lots, but every corner is a four-way crossing, so there are many conflict points. The default.',
+  },
+  'streetPattern.rotated': {
+    text: 'Rotated grid: the same square grid turned to an angle, to fit the city\u2019s existing street bearing or a slope. Same efficiency and walking directness as the square grid; the buildings follow the new angle.',
+  },
+  'streetPattern.hex': {
+    text: 'Hexagonal: three-way intersections only, no four-way crossings, so fewer places where cars and walkers conflict and slower through traffic. Good for neighborhoods. Walking is about as indirect as on a square grid, and the six-sided blocks have angled lots.',
+  },
+  'streetPattern.triangular': {
+    text: 'Triangular (diagonals): a grid with diagonals, like L\u2019Enfant\u2019s Washington. Walking across town is much shorter, but every intersection joins six streets and the triangular blocks make odd, pointed lots.',
+  },
+  'streetPattern.voronoi': {
+    text: 'Organic (Voronoi): blocks grown around jittered points, with streets along their edges, like a medieval town. Mostly three-way intersections and fairly direct walking, but irregular lots.',
+  },
+  streetBearing: {
+    text: 'How far the grid is turned, in degrees counterclockwise. "City\u2019s own" uses the prevailing bearing of today\u2019s street network, so new blocks line up with the old ones. Applies to the rotated, hexagonal and triangular patterns.',
+  },
+  streetIrregularity: {
+    text: 'How far the organic pattern\u2019s block centers stray from a regular lattice. Low is nearly a square grid; high gives blocks of very different sizes and shapes.',
+  },
+  'street.intersections': {
+    text: 'Intersections of three or more streets, per square kilometer of block area. More intersections mean shorter blocks and more route choices, but also more crossings to manage.',
+  },
+  'street.threeWay': {
+    text: 'Share of intersections where three streets meet. Three-way (T) intersections have fewer conflict points and calm traffic.',
+  },
+  'street.fourWay': {
+    text: 'Share of intersections where four streets cross. These have the most conflict points; the rest of the intersections join five or more streets.',
+  },
+  'street.detour': {
+    text: 'Route directness: walking distance along the streets over straight-line distance, measured on the pattern. 1.0 would be a straight line; a square grid is about 1.27.',
+  },
+  'street.blockHa': {
+    text: 'Mean block area. Smaller blocks are more walkable and give more street frontage, but need more street.',
+  },
+  'street.share': {
+    text: 'Share of the land given to streets in a mixed-use neighborhood (T4\u2013T6). The more street, the less land for buildings and the more pavement.',
   },
 
   // ---- toolbar -----------------------------------------------------------------------------

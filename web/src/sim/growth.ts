@@ -67,7 +67,7 @@ import {
   type CellData, type ChosenCenter, type Params, type SimResult, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, Sector, Zone,
 } from '../types';
 import {
-  BOOSTS, CIVIC_GREEN, PLANNED_FAR, RES_SHARE, STREET_SHARE, cleanMetrics, corridorStops, gridDistances, landform, massing,
+  BOOSTS, CIVIC_GREEN, PLANNED_FAR, RES_SHARE, cleanMetrics, corridorStops, gridDistances, landform, massing, streetLayout,
   sumJobs, sumPop, todayMetrics, transitNetwork, xyOf,
 } from './cleanSlate';
 import { ACRE, HOUSING, ZONE_STANDARDS } from './model';
@@ -310,6 +310,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const n = d.n;
   const { nx, ny, cellSize } = d.manifest;
   const cellArea = cellSize * cellSize;
+  const layout = streetLayout(d, p);
   const rand = prng(p.growth.seed * 7919 + 17);
 
   // ---- land and seeds -----------------------------------------------------------------
@@ -414,7 +415,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       if (viewStories[i] < st) { st = viewStories[i]; flags[i] |= FLAG_VIEW_CAPPED; }
       stories[i] = Math.max(1, st);
       const civicLand = seeds.includes(i) ? CIVIC_GREEN / cellArea : 0;
-      const net = clamp01(1 - STREET_SHARE[z] - greenShare - civicLand);
+      const net = clamp01(1 - layout.shares[z] - greenShare - civicLand);
       base[i] = PLANNED_FAR[z] * p.profile.intensity * land[i] * cellArea;
       form[i] = stories[i] * std.coverage * net * land[i] * cellArea;
       order.push(i);
@@ -1005,12 +1006,12 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     if (domain[i] === Domain.Outside || newFloor[i] > 0) continue;
     zone[i] = domain[i] === Domain.Preserve ? Zone.T1 : Zone.T2; // greenbelt
   }
-  const { height, streets } = massing(d, zone, land, newFloor, stories);
+  const { height, streets, network, streetStats } = massing(d, zone, land, newFloor, stories, layout);
   const scratch = new Float32Array(n);
   const centerDist = new Uint16Array(seeds.length * n);
   const row = new Uint16Array(n);
   seeds.forEach((s, k) => {
-    gridDistances(passable, nx, ny, cellSize, s, row, scratch);
+    gridDistances(passable, nx, ny, cellSize, s, row, scratch, layout.detour);
     centerDist.set(row, k * n);
   });
   const centers: ChosenCenter[] = seeds.map((s, k) => {
@@ -1027,7 +1028,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     };
   });
   const corridors = transitNetwork(centers.map((c) => [c.x, c.y] as [number, number]));
-  const { stops, dStop } = corridorStops(d, corridors);
+  const { stops, dStop } = corridorStops(d, corridors, layout.detour);
 
   const sector = new Uint8Array(n);
   const suitability = new Float32Array(n);
@@ -1040,11 +1041,11 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   }
 
   const proposed = cleanMetrics(d, p, {
-    residents, newFloor, zone, land, stories, height, flags, civic: new Set(seeds), dist: centerDist, centers, dStop, greenShare,
+    residents, newFloor, zone, land, stories, height, flags, civic: new Set(seeds), dist: centerDist, centers, dStop, greenShare, shares: layout.shares,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   return {
-    plan: 'growth', streets, corridors, stops,
+    plan: 'growth', streets, network, streetStats, corridors, stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p, penalty), proposed,
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),

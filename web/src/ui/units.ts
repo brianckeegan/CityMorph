@@ -131,3 +131,10 @@ onUnits(() => {
 });
 
 if (typeof document !== 'undefined') document.body?.setAttribute('data-units', getUnits());
+
+/** A density per unit of land: "per km²" or "per square mile", and the value in that unit. */
+export function perLand(perKm2: number): { unit: string; value: number } {
+  return getUnits() === 'imperial'
+    ? { unit: 'per square mile', value: perKm2 * (M_PER_MI / 1000) ** 2 }
+    : { unit: 'per km\u00b2', value: perKm2 };
+}

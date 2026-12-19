@@ -135,8 +135,14 @@ export type GrowthModel = 'dla' | 'dbm' | 'percolation' | 'ballistic' | 'condens
 /** Reaction-diffusion patterns (Gray-Scott feed and kill rates). */
 export type RdPattern = 'spots' | 'stripes' | 'maze';
 
+/** 'target': place the requested new residents on the best land first. 'buildout': fill every
+ *  cell with capacity to its planned intensity and report the resulting population. */
+export type GrowthMode = 'target' | 'buildout';
+
 export interface Params {
   plan: PlanMode;
+  /** How growth is sized (sprawl repair and clean slate; the growth plan is always target-driven). */
+  growthMode: GrowthMode;
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;
@@ -175,7 +181,7 @@ export interface Params {
   mitigation: { measure: MitigationMeasure; reduction: number };
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
-  clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number };
+  clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number } & StreetSetting;
   /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
    *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
    *  and density gradient length lambda in km); the number of seed centers; and the random
@@ -320,10 +326,52 @@ export interface Metrics {
   jobsPerHome: number;
 }
 
+/** Street layouts for a clean slate or grown city (sim/streets.ts); 'square' is the cell-edge grid. */
+export type StreetPattern = 'square' | 'rotated' | 'hex' | 'triangular' | 'voronoi';
+
+export interface StreetSetting {
+  pattern: StreetPattern;
+  /** Grid rotation in degrees (counterclockwise from east-west and north-south), or null for the
+   *  city's prevailing street bearing. Used by the rotated, hexagonal and triangular patterns. */
+  bearing: number | null;
+  /** Voronoi only: how far the block centers stray from a regular lattice (0-1). */
+  irregularity: number;
+}
+
+/** Street network of a new city in local meters, used by non-square patterns. */
+export interface StreetNetwork {
+  /** Flat [x, y, ...] of intersections. */
+  nodes: Float32Array;
+  /** Flat [a, b, ...] node pairs, one per street segment. */
+  edges: Uint32Array;
+  /** Closed rings [x0, y0, ..., x0, y0] of the blocks, with the model cell holding each center. */
+  blocks: { ring: number[]; cell: number }[];
+}
+
+/** How a street pattern performs, for comparing patterns. */
+export interface StreetStats {
+  pattern: StreetPattern;
+  /** Intersections (three or more streets) per square kilometer of block area. */
+  intersectionsPerKm2: number;
+  /** Shares of intersections with three and with four streets (the rest have five or more). */
+  threeWay: number;
+  fourWay: number;
+  /** Walking route over straight-line distance, measured on the pattern. */
+  detour: number;
+  /** Mean block area, hectares. */
+  blockHa: number;
+  /** Street right-of-way as a share of block land (T4-T6). */
+  streetShare: number;
+}
+
 export interface SimResult {
   plan: PlanMode;
   /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
   streets: Uint8Array;
+  /** Clean slate and growth with a non-square street pattern: the street network and its blocks. */
+  network?: StreetNetwork;
+  /** Clean slate and growth: how the street pattern performs. */
+  streetStats?: StreetStats;
   /** Clean slate only: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
   corridors: number[];
   /** Clean slate only: transit stops as flat [x, y, ...]. */
