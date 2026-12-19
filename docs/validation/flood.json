@@ -4,11 +4,11 @@
   "mapped_share": 0.9940551252026661,
   "unmapped_share": 0.0059448747973338545,
   "zone_d_or_not_included_share": 0.0,
-  "hazard_cell_share_100yr_or_floodway": 0.06590404131387738,
-  "hazard_cell_share_any_incl_500yr": 0.09902119738185312,
-  "hazard_cells_outside_mapped": 131,
+  "hazard_cell_share_100yr_or_floodway": 0.06623431213595148,
+  "hazard_cell_share_any_incl_500yr": 0.10013210832882964,
+  "hazard_cells_outside_mapped": 132,
   "baseline_residents_unmapped_share": 0.01616043411195278,
-  "baseline_residents_in_100yr_or_floodway_share": 0.06591890007257462,
+  "baseline_residents_in_100yr_or_floodway_share": 0.06724487245082855,
   "polygons": 3535,
   "panel_types": [
    "Community Based, Not Printed",
@@ -31,7 +31,7 @@
   "unmapped_share": 0.0011883541295305555,
   "zone_d_or_not_included_share": 0.0,
   "hazard_cell_share_100yr_or_floodway": 0.038712921065862244,
-  "hazard_cell_share_any_incl_500yr": 0.04780840074957722,
+  "hazard_cell_share_any_incl_500yr": 0.04785410667763609,
   "hazard_cells_outside_mapped": 12,
   "baseline_residents_unmapped_share": 0.0005333115113899112,
   "baseline_residents_in_100yr_or_floodway_share": 0.01391109824180603,
@@ -123,11 +123,11 @@
   "mapped_share": 0.9957957957957958,
   "unmapped_share": 0.004204204204204198,
   "zone_d_or_not_included_share": 0.0,
-  "hazard_cell_share_100yr_or_floodway": 0.11711711711711711,
-  "hazard_cell_share_any_incl_500yr": 0.12096096096096096,
-  "hazard_cells_outside_mapped": 26,
+  "hazard_cell_share_100yr_or_floodway": 0.11837837837837838,
+  "hazard_cell_share_any_incl_500yr": 0.12222222222222222,
+  "hazard_cells_outside_mapped": 28,
   "baseline_residents_unmapped_share": 0.0022341699805110693,
-  "baseline_residents_in_100yr_or_floodway_share": 0.02564590610563755,
+  "baseline_residents_in_100yr_or_floodway_share": 0.027145078405737877,
   "polygons": 1459,
   "panel_types": [
    "Statewide, Panel Printed"
@@ -164,11 +164,11 @@
   "mapped_share": 0.9973298880275624,
   "unmapped_share": 0.0026701119724376055,
   "zone_d_or_not_included_share": 0.0,
-  "hazard_cell_share_100yr_or_floodway": 0.07090869939707149,
-  "hazard_cell_share_any_incl_500yr": 0.08587424633936262,
-  "hazard_cells_outside_mapped": 78,
+  "hazard_cell_share_100yr_or_floodway": 0.07181309216192937,
+  "hazard_cell_share_any_incl_500yr": 0.08824289405684754,
+  "hazard_cells_outside_mapped": 83,
   "baseline_residents_unmapped_share": 0.0009623396908864379,
-  "baseline_residents_in_100yr_or_floodway_share": 0.006484178826212883,
+  "baseline_residents_in_100yr_or_floodway_share": 0.0070644523948431015,
   "polygons": 1363,
   "panel_types": [
    "Countywide, Not Printed",
@@ -190,7 +190,7 @@
   "unmapped_share": 0.03329842931937177,
   "zone_d_or_not_included_share": 0.03220942408376963,
   "hazard_cell_share_100yr_or_floodway": 0.03589528795811518,
-  "hazard_cell_share_any_incl_500yr": 0.9186596858638744,
+  "hazard_cell_share_any_incl_500yr": 0.9213821989528795,
   "hazard_cells_outside_mapped": 16,
   "baseline_residents_unmapped_share": 0.005222791340202093,
   "baseline_residents_in_100yr_or_floodway_share": 0.0037806532345712185,
@@ -225,6 +225,51 @@
   "panel_effective_years": [
    1999,
    2010
+  ]
+ },
+ "new-haven": {
+  "extent_km2": 224.75,
+  "mapped_share": 0.8231813125695217,
+  "unmapped_share": 0.17681868743047835,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.16324805339265852,
+  "hazard_cell_share_any_incl_500yr": 0.17664071190211347,
+  "hazard_cells_outside_mapped": 88,
+  "baseline_residents_unmapped_share": 0.0036968132480978966,
+  "baseline_residents_in_100yr_or_floodway_share": 0.05593832954764366,
+  "polygons": 1154,
+  "panel_types": [
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2010,
+   2013,
+   2017
+  ]
+ },
+ "baton-rouge": {
+  "extent_km2": 785.9,
+  "mapped_share": 0.9956483013105993,
+  "unmapped_share": 0.004351698689400663,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.4041735589769691,
+  "hazard_cell_share_any_incl_500yr": 0.7701107011070111,
+  "hazard_cells_outside_mapped": 252,
+  "baseline_residents_unmapped_share": 0.005623113829642534,
+  "baseline_residents_in_100yr_or_floodway_share": 0.20849917829036713,
+  "polygons": 1215,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2007,
+   2008,
+   2012,
+   2013,
+   2014
   ]
  }
 }

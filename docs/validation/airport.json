@@ -906,5 +906,187 @@
   "noise_ge70_cells": 386,
   "noise_ge70_beyond_reach": 0,
   "best_iou_radius_70dB": 0
+ },
+ "new-haven": {
+  "airports": 1,
+  "names": [
+   "Tweed New Haven Airport"
+  ],
+  "cells": 22475,
+  "share_ge45": 0.042625139043381534,
+  "share_ge55": 0.009076751946607342,
+  "share_ge60": 0.0036484983314794216,
+  "share_ge70": 0.0008898776418242492,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 195,
+    "recall": 1.0,
+    "precision": 0.4205128205128205
+   },
+   "250": {
+    "buffer_cells": 381,
+    "recall": 1.0,
+    "precision": 0.2152230971128609
+   },
+   "500": {
+    "buffer_cells": 605,
+    "recall": 1.0,
+    "precision": 0.13553719008264462
+   },
+   "1000": {
+    "buffer_cells": 1174,
+    "recall": 1.0,
+    "precision": 0.06984667802385008
+   },
+   "1500": {
+    "buffer_cells": 1889,
+    "recall": 1.0,
+    "precision": 0.04340921122286924
+   },
+   "2000": {
+    "buffer_cells": 2758,
+    "recall": 1.0,
+    "precision": 0.02973168963016679
+   },
+   "2500": {
+    "buffer_cells": 3783,
+    "recall": 1.0,
+    "precision": 0.021675918583135077
+   }
+  },
+  "noise_ge60_cells": 82,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 195,
+    "recall": 1.0,
+    "precision": 0.10256410256410256
+   },
+   "250": {
+    "buffer_cells": 381,
+    "recall": 1.0,
+    "precision": 0.05249343832020997
+   },
+   "500": {
+    "buffer_cells": 605,
+    "recall": 1.0,
+    "precision": 0.03305785123966942
+   },
+   "1000": {
+    "buffer_cells": 1174,
+    "recall": 1.0,
+    "precision": 0.017035775127768313
+   },
+   "1500": {
+    "buffer_cells": 1889,
+    "recall": 1.0,
+    "precision": 0.010587612493382742
+   },
+   "2000": {
+    "buffer_cells": 2758,
+    "recall": 1.0,
+    "precision": 0.007251631617113851
+   },
+   "2500": {
+    "buffer_cells": 3783,
+    "recall": 1.0,
+    "precision": 0.005286809410520751
+   }
+  },
+  "noise_ge70_cells": 20,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
+ },
+ "baton-rouge": {
+  "airports": 1,
+  "names": [
+   "Baton Rouge Metropolitan Airport"
+  ],
+  "cells": 78590,
+  "share_ge45": 0.02688637231199898,
+  "share_ge55": 0.00407176485557959,
+  "share_ge60": 0.0020486066929634814,
+  "share_ge70": 0.00041990075073164527,
+  "vs_60dB": {
+   "0": {
+    "buffer_cells": 371,
+    "recall": 1.0,
+    "precision": 0.4339622641509434
+   },
+   "250": {
+    "buffer_cells": 627,
+    "recall": 1.0,
+    "precision": 0.2567783094098884
+   },
+   "500": {
+    "buffer_cells": 912,
+    "recall": 1.0,
+    "precision": 0.17653508771929824
+   },
+   "1000": {
+    "buffer_cells": 1603,
+    "recall": 1.0,
+    "precision": 0.10043668122270742
+   },
+   "1500": {
+    "buffer_cells": 2443,
+    "recall": 1.0,
+    "precision": 0.0659025787965616
+   },
+   "2000": {
+    "buffer_cells": 3429,
+    "recall": 1.0,
+    "precision": 0.04695246427529892
+   },
+   "2500": {
+    "buffer_cells": 4566,
+    "recall": 1.0,
+    "precision": 0.035260621988611476
+   }
+  },
+  "noise_ge60_cells": 161,
+  "noise_ge60_beyond_reach": 0,
+  "best_iou_radius_60dB": 0,
+  "vs_70dB": {
+   "0": {
+    "buffer_cells": 371,
+    "recall": 1.0,
+    "precision": 0.0889487870619946
+   },
+   "250": {
+    "buffer_cells": 627,
+    "recall": 1.0,
+    "precision": 0.05263157894736842
+   },
+   "500": {
+    "buffer_cells": 912,
+    "recall": 1.0,
+    "precision": 0.03618421052631579
+   },
+   "1000": {
+    "buffer_cells": 1603,
+    "recall": 1.0,
+    "precision": 0.020586400499064253
+   },
+   "1500": {
+    "buffer_cells": 2443,
+    "recall": 1.0,
+    "precision": 0.013507981989357348
+   },
+   "2000": {
+    "buffer_cells": 3429,
+    "recall": 1.0,
+    "precision": 0.009623797025371828
+   },
+   "2500": {
+    "buffer_cells": 4566,
+    "recall": 1.0,
+    "precision": 0.007227332457293035
+   }
+  },
+  "noise_ge70_cells": 33,
+  "noise_ge70_beyond_reach": 0,
+  "best_iou_radius_70dB": 0
  }
 }

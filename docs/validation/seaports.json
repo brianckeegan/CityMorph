@@ -1,0 +1,137 @@
+{
+ "boulder": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 113683.6953125,
+  "airports": 1
+ },
+ "ann-arbor": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 132478.796875,
+  "airports": 1
+ },
+ "cambridge": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 123159.734375,
+  "airports": 0
+ },
+ "berkeley": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 93587.0546875,
+  "airports": 0
+ },
+ "madison": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 298115.09375,
+  "airports": 4
+ },
+ "chapel-hill": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 73878.40625,
+  "airports": 1
+ },
+ "pasadena": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 187668.9375,
+  "airports": 0
+ },
+ "fort-collins": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 169695.0,
+  "airports": 2
+ },
+ "tempe": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 218546.96875,
+  "airports": 1
+ },
+ "eugene": {
+  "ports": 0,
+  "names": [],
+  "cells_within_500m": 0,
+  "cells_within_1000m": 0,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 0.0,
+  "baseline_residents": 226888.359375,
+  "airports": 1
+ },
+ "new-haven": {
+  "ports": 1,
+  "names": [],
+  "cells_within_500m": 115,
+  "cells_within_1000m": 382,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 601.30810546875,
+  "baseline_residents": 55776.81640625,
+  "airports": 1
+ },
+ "baton-rouge": {
+  "ports": 32,
+  "names": [
+   "Associated Barge Terminal",
+   "Cargo Carriers",
+   "Cargo Carriers Fleet",
+   "Cargo Carriers Wharf",
+   "Cargo Dock No. 1",
+   "Cargo Dock No. 2",
+   "Dock Extension",
+   "Grain Dock",
+   "Louis Dreyfus Commodities",
+   "Petroleum Terminal",
+   "Port Allen Lock",
+   "Port Maintenance",
+   "Port of Greater Baton Rouge",
+   "Western Towing West Bank Fleet"
+  ],
+  "cells_within_500m": 930,
+  "cells_within_1000m": 1942,
+  "residents_within_500m": 0.0,
+  "residents_within_1000m": 280.7179260253906,
+  "baseline_residents": 51895.5078125,
+  "airports": 1
+ }
+}
