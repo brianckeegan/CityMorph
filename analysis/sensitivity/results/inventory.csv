@@ -1,0 +1,77 @@
+id,label,panel,kind,min,max,step,levels,beyond,plans,hidden_in_ui,has_control,layer,context,default,default_tempe,default_madison,cities
+targetFrac,New residents to welcome (share of today),Plan,num,0,2,0.1,,3,repair|clean|growth,,1,land,,0.25,0.25,0.25,boulder|tempe|madison
+growthMode,Growth mode,Plan,cat,,,,target|buildout,,repair|clean,,1,land,,target,target,target,boulder|tempe|madison
+calibrateCensus,Calibrate to Census,Plan,bool,,,,false|true,,repair|clean|growth,,1,land,,false,false,false,boulder|tempe|madison
+penalties.flood.weight,Floodplains: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.9,0.9,0.9,boulder|tempe|madison
+penalties.flood.buffer,Floodplains: offset,2,num,0,200,10,,400,repair|clean|growth,,1,land,,30,30,30,boulder|tempe|madison
+penalties.stream.weight,Creeks: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.8,0.8,0.8,boulder|tempe|madison
+penalties.stream.buffer,Creeks: setback,2,num,0,200,5,,400,repair|clean|growth,,1,land,,30,30,30,boulder|tempe|madison
+penalties.lake.weight,Lakes: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.8,0.8,0.8,boulder|tempe|madison
+penalties.lake.buffer,Lakes: setback,2,num,0,250,5,,500,repair|clean|growth,,1,land,,50,50,50,boulder|tempe|madison
+penalties.slope.weight,Steep slopes: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.7,0.7,0.7,boulder|tempe|madison
+penalties.slope.buffer,Steep slopes: threshold,2,num,5,30,1,,2|45,repair|clean|growth,,1,land,,15,15,15,boulder|tempe|madison
+penalties.hilltop.weight,Hilltops: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.5,0.5,0.5,boulder|tempe|madison
+penalties.hilltop.buffer,Hilltops: prominence threshold,2,num,3,40,1,,1|80,repair|clean|growth,,1,land,,12,12,12,boulder|tempe|madison
+penalties.quasi.weight,Hospitals and stations: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,0.3,0.3,0.3,boulder|tempe|madison
+penalties.quasi.buffer,Hospitals and stations: buffer,2,num,0,500,25,,1000,repair|clean|growth,,1,land,,150,150,150,boulder|tempe|madison
+penalties.school.weight,School grounds: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,1,1,1,boulder|tempe|madison
+penalties.views.weight,View corridors: weight,2,num,0,1,0.05,,,repair|clean|growth,,1,land,,1,1,1,boulder
+penalties.fire.weight,Wildfire land: weight (no control),2,num,0,1,0.05,,,repair|clean|growth,,0,land,,0.6,0.6,0.6,boulder|tempe|madison
+penalties.nuisance.weight,Nuisance land: weight (no control),2,num,0,1,0.05,,,repair|clean|growth,,0,land,,0.6,0.6,0.6,boulder|tempe|madison
+blueLine.enabled,Blue Line: no development above,2,bool,,,,false|true,,repair|clean|growth,,1,land,,true,false,false,boulder
+viewParks,Public view parks,2,num,0,20,1,,40,repair|clean|growth,,1,land,,4,4,4,boulder|tempe|madison
+natural.floodway,Natural by default: floodways,2,bool,,,,false|true,,repair|clean|growth,,1,land,,true,true,true,boulder|tempe|madison
+natural.prominence,Natural by default: prominences,2,bool,,,,false|true,,repair|clean|growth,,1,land,,true,true,true,boulder|tempe|madison
+regionalCores,Regional urban cores,3,num,0,2,1,,4,repair|clean|growth,clean|growth,1,land,,1,1,1,boulder|tempe|madison
+townCenters,Town centers,3,num,0,6,1,,10,repair|clean|growth,clean|growth,1,land,,3,3,3,boulder|tempe|madison
+neighborhoodCenters,Neighborhood centers,3,num,0,16,1,,28,repair|clean|growth,clean|growth,1,land,,8,8,8,boulder|tempe|madison
+centerSiting,Site centers by,3,cat,,,,activity|terrain|blend,,repair|clean|growth,clean|growth,1,land,,activity,activity,activity,boulder|tempe|madison
+profile.transit,Transit emphasis,4,num,0.6,1.6,0.05,,0.3|2.2,repair|clean|growth,,1,land,,1.1,1.1,1.1,boulder|tempe|madison
+clean.localBus,Neighborhood bus routes,4,bool,,,,false|true,,clean,,1,land,,true,true,true,boulder|tempe|madison
+clean.localStopSpacing,Local stop spacing,4,num,200,800,50,,100|1200,clean,,1,land,,400,400,400,boulder|tempe|madison
+profile.intensity,Intensity,5,num,0.6,1.6,0.05,,0.3|2.2,repair|clean|growth,,1,land,,1.1,1.1,1.1,boulder|tempe|madison
+maxStories,Height limit (stories),5,num,2,12,1,,1|16|24,repair|clean|growth,,1,land,,5,5,5,boulder|tempe|madison
+profile.green,Green budget,5,num,0.5,2,0.05,,0.25|3,repair|clean|growth,,1,land,,1.05,1.05,1.05,boulder|tempe|madison
+profile.streetConversion,Street conversion,5,num,0.6,1.6,0.05,,0.3|2.2,repair|clean|growth,clean|growth,1,land,,1,1,1,boulder|tempe|madison
+profile.terrainSensitivity,Terrain sensitivity,5,num,0.5,1.5,0.05,,0.2|2.5,repair|clean|growth,,1,land,,1,1,1,boulder|tempe|madison
+clean.pattern,Street pattern,5,cat,,,,square|rotated|hex|triangular|voronoi|terrain|superblock,,clean|growth,,1,land,,square,square,square,boulder|tempe|madison
+clean.blockHa,Block size,5,num,0.5,2,0.1,,0.25|4,clean|growth,,1,land,pattern = hexagonal,1,1,1,boulder|tempe|madison
+clean.bearing,Grid rotation (-46 = the city’s own),5,num,-46,45,1,,,clean|growth,,1,land,pattern = rotated grid,-46,-46,-46,boulder|tempe|madison
+clean.irregularity,Irregularity,5,num,0.05,1,0.05,,,clean|growth,,1,land,pattern = organic (Voronoi),0.6,0.6,0.6,boulder|tempe|madison
+clean.arterial,Arterial spacing,5,num,400,800,50,,200|1200,clean|growth,,1,land,pattern = superblocks,600,600,600,boulder|tempe|madison
+retreat.flood,"Retreat share, floods",6,num,0,1,0.05,,,repair|clean|growth,clean|growth,1,land,,0.25,0.25,0.25,boulder|tempe|madison
+retreat.fire,"Retreat share, wildfire",6,num,0,1,0.05,,,repair|clean|growth,clean|growth,1,land,,0,0,0,boulder|tempe|madison
+retreat.nuisance,"Retreat share, nuisances",6,num,0,1,0.05,,,repair|clean|growth,clean|growth,1,land,,0,0,0,boulder|tempe|madison
+exposure.flood,Flood extent,6,cat,,,,floodway|100yr|500yr,,repair|clean|growth,,1,land,flood retreat = 50%,floodway,floodway,floodway,boulder|tempe|madison
+exposure.fire,Wildfire extent,6,cat,,,,wildland|exposed,,repair|clean|growth,,1,land,wildfire retreat = 50%,wildland,wildland,wildland,boulder|tempe|madison
+exposure.fireBuffer,Fire buffer,6,num,0,2000,50,,4000,repair|clean|growth,,1,land,,400,400,400,boulder|tempe|madison
+exposure.nuisance.industry,Industry buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,nuisance retreat = 50%,0,0,0,boulder|tempe|madison
+exposure.nuisance.airport,Airport buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,nuisance retreat = 50%,300,300,300,boulder|tempe|madison
+exposure.nuisance.port,Port buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,,300,300,300,
+exposure.nuisance.landfill,Landfill buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,nuisance retreat = 50%,500,500,500,boulder|tempe|madison
+exposure.nuisance.wastewater,Wastewater buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,nuisance retreat = 50%,300,300,300,boulder|tempe|madison
+exposure.nuisance.power,Power plant buffer,6,num,0,1000,50,,2000,repair|clean|growth,,1,land,nuisance retreat = 50%,300,300,300,boulder|tempe|madison
+exposure.noise,Aviation noise at or above (dB),6,num,0,80,5,,90,repair|clean|growth,,1,land,nuisance retreat = 50%,60,60,60,boulder|tempe|madison
+mitigation.measure,Mitigation measure,6,cat,,,,channel|levee|detention|fill|restoration,,repair|clean|growth,growth,1,land,reduction = 50%,channel,channel,channel,boulder|tempe|madison
+mitigation.reduction,Floodplain reduction,6,num,0,1,0.05,,,repair|clean|growth,growth,1,land,,0,0,0,boulder|tempe|madison
+mitigation.penalty,Residual-risk penalty,6,num,0,1,0.05,,,repair|clean|growth,growth,1,land,channel at 50%,0.25,0.25,0.25,boulder|tempe|madison
+mitigation.leveeFails,Levee fails,6,bool,,,,false|true,,repair|clean|growth,growth,1,land,levee at 50%,false,false,false,boulder|tempe|madison
+mitigation.fillOrder,Which land to raise (fill),6,cat,,,,populated|farthest,,repair|clean|growth,growth,1,land,fill at 50%,populated,populated,populated,boulder|tempe|madison
+clean.keepInfrastructure,Keep airports and seaports,6,bool,,,,false|true,,clean,,1,land,,true,true,true,boulder|tempe|madison
+clean.jobsPerHome,Jobs to plan (0.7 = today’s jobs),6,num,0.7,2,0.1,,3,clean,,1,land,,0.7,0.7,0.7,boulder|tempe|madison
+growth.model,Growth model,Growth,cat,,,,aggregation|annealing|gravity,,growth,,1,land,,aggregation,aggregation,aggregation,boulder|tempe|madison
+growth.seeds,Seeds,Growth,num,1,8,1,,12,growth,,1,land,,3,3,3,boulder|tempe|madison
+growth.directedness,Directedness (aggregation),Growth,num,0,1,0.05,,,growth,,1,land,,0.35,0.35,0.35,boulder|tempe|madison
+growth.stick,Sticking probability (aggregation),Growth,num,0,1,0.05,,,growth,,1,land,,0.8,0.8,0.8,boulder|tempe|madison
+growth.coupling,Agglomeration J (annealing),Growth,num,0,2,0.1,,3,growth,,1,land,model = annealing,1,1,1,boulder|tempe|madison
+growth.temperature,Temperature T (annealing),Growth,num,0.05,1.5,0.05,,2.5,growth,,1,land,model = annealing,0.3,0.3,0.3,boulder|tempe|madison
+growth.gravity,Gravity (gravity and springs),Growth,num,0,1,0.05,,,growth,,1,land,model = gravity and springs,0.6,0.6,0.6,boulder|tempe|madison
+growth.spring,Spring stiffness (gravity and springs),Growth,num,0,1,0.05,,,growth,,1,land,model = gravity and springs,0.3,0.3,0.3,boulder|tempe|madison
+network.generator,Network design,Network,cat,,,,fourstep|slime|ot,,repair|clean|growth,,1,network,,ot,ot,ot,boulder|tempe|madison
+network.decay,"Distance decay (γ), four-step",Network,num,0.5,3,0.1,,0.1|5,repair|clean|growth,,1,network,generator = four-step,2,2,2,boulder|tempe|madison
+network.budgetKm,"Line budget, four-step (km)",Network,num,10,300,5,,5|600,repair|clean|growth,,1,network,generator = four-step,55,110,150,boulder|tempe|madison
+network.proximity,"Neighbors joined (p), slime mold",Network,num,1,5,1,,8,repair|clean|growth,,1,network,generator = slime mold,2,2,2,boulder|tempe|madison
+network.attractors,"Attractors, slime mold",Network,cat,,,,centers|density,,repair|clean|growth,,1,network,generator = slime mold,centers,centers,centers,boulder|tempe|madison
+network.beta,"Economy of scale (β), optimal transport",Network,num,1,1.95,0.05,,1.99,repair|clean|growth,,1,network,generator = optimal transport,1.5,1.5,1.5,boulder|tempe|madison
+network.od,"Trips from, optimal transport",Network,cat,,,,centers|distributed,,repair|clean|growth,,1,network,generator = optimal transport,centers,centers,centers,boulder|tempe|madison
+network.topology,Topology (hub and spoke to wheel),Network,num,0,1,0.05,,,repair|clean|growth,,1,network,,0.5,0.5,0.5,boulder|tempe|madison

@@ -15,6 +15,7 @@ downloads/
 eggs/
 .eggs/
 lib/
+!analysis/sensitivity/lib/
 lib64/
 parts/
 sdist/
@@ -218,3 +219,8 @@ pipeline/cache/
 
 # Data release staging (citymorph-release)
 release-data/
+
+# Sensitivity analysis: raw per-run results and the Python environment
+analysis/sensitivity/out/
+analysis/sensitivity/.venv/
+analysis/sensitivity/__pycache__/
