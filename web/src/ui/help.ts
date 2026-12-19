@@ -179,6 +179,17 @@ export const HELP = {
     beginner: 'Turn parking lots into homes and green space. At 0 the lots stay as they are.',
     source: 'Shoup, The High Cost of Free Parking (2005); Gabbe et al. (2020)',
   },
+  'overlay.rightsize': {
+    text: 'An overlay on the seven steps, in Step 5b. It scores each built cell for distress (few residents, little floor area, vacant land or parking, a lot of street per resident) and sorts the city into three tiers: stabilize, reinvent and transform. With a negative \u201cNew residents to welcome\u201d, the most distressed cells empty first, in place of the usual rule (most exposed, then least central). Otherwise the residents of the transform tier move into the stabilize tier. The freed lots take the use you choose, and the results report the street length and service area that could be decommissioned. Moving residents toward the edge (a negative \u201cMove outlying residents to centers\u201d) works against it. Fairness: planned shrinkage has a contested history. Plans that withdrew services from some neighborhoods, or moved their residents, often fell on poor and minority neighborhoods that had little say, and the evidence for the full program is thin (Hollander and N\u00e9meth 2011). This is a what-if, not a plan: it ranks land by physical measures, not by who lives there, and shows who moves and where they go. A real program needs the consent, fair compensation and right of return of the people it moves. It is off in a clean slate, and in growth it moves only the grown city\u2019s thinnest cells.',
+    beginner: 'Decide which parts of a thin or shrinking city to keep, rebuild or empty. The emptiest, most spread-out blocks lose their residents first, and the land they free becomes green space or something else useful. This is a what-if: real programs like this have hurt the people they moved, so look at who moves and where they go.',
+    source: 'Detroit Future City (2012); Hollander and N\u00e9meth, Housing Policy Debate (2011)',
+  },
+  'rightsize.threshold': {
+    text: 'The share of the city\u2019s built cells designated transform: the most distressed ones. The next band, up to as many again, is reinvent, and the rest is stabilize. Higher values empty more of the city.',
+  },
+  'rightsize.reuse': {
+    text: 'What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it; with the water overlay on, a mix goes wholly to stormwater land. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space.',
+  },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
     source: TACHIEVA,

@@ -97,10 +97,13 @@ export function planFitNote(r: SimResult): string | null {
 }
 
 /** The two moves of existing residents, told apart: "N move out of hazard zones, M move from outlying areas" (null when no one moves). */
+export const sliderConsolidated = (r: SimResult): number =>
+  (r.consolidatedResidents ?? 0) - (r.rightsize?.mode === 'consolidate' ? r.rightsize.moved : 0);
+
 export function movesNote(r: SimResult): string | null {
   if (r.plan !== 'repair') return null;
   const hazard = r.retreatedResidents >= 0.5 ? `${fmt.int(r.retreatedResidents)} move out of hazard zones` : '';
-  const outlying = (r.consolidatedResidents ?? 0) >= 0.5 ? `${fmt.int(r.consolidatedResidents)} move from outlying areas` : '';
+  const outlying = sliderConsolidated(r) >= 0.5 ? `${fmt.int(sliderConsolidated(r))} move from outlying areas` : '';
   const both = [hazard, outlying].filter(Boolean).join(', ');
   return both ? `${both.replace(/^./, (c) => c.toUpperCase())}, into the centers.` : null;
 }
@@ -110,7 +113,7 @@ export function declineWhere(r: SimResult): string {
   let cells = 0;
   const pop = r.declinedPop;
   if (pop) for (let i = 0; i < pop.length; i++) if (pop[i] >= 0.5) cells++;
-  return `${fmt.area(cells)} vacated, exposed and least central land first`;
+  return `${fmt.area(cells)} vacated, ${r.rightsize?.mode === 'decline' ? 'most distressed land first (right-sizing)' : 'exposed and least central land first'}`;
 }
 
 /** "flood, wildfire and nuisance zones", naming the hazards that took anyone (and how many each). */
@@ -150,11 +153,32 @@ export function retreatSummary(r: SimResult): string {
 /** Metrics panel line: residents retreated, with the total for each hazard that moved anyone. */
 export function retreatedLine(r: SimResult): string {
   if (r.plan !== 'repair') return 'Retreated: not applicable. This plan builds on land that avoids the hazards.';
-  const consolidated = ((r.consolidatedResidents ?? 0) >= 0.5 ? ` Consolidated: ${fmt.int(r.consolidatedResidents)} residents from outlying areas.` : '')
+  const consolidated = (sliderConsolidated(r) >= 0.5 ? ` Consolidated: ${fmt.int(sliderConsolidated(r))} residents from outlying areas.` : '')
     + (provocationNote(r) ? ` ${provocationNote(r)}` : '');
   if (!(r.retreatedResidents > 0)) return `Retreated: no one. Turn on a hazard in Step 6 to move residents out of harm\u2019s way.${consolidated}`;
   const parts = ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance & noise']] as const)
     .filter(([k]) => r.retreat[k] >= 0.5)
     .map(([k, name]) => `${name} ${fmt.int(r.retreat[k])}`);
   return `Retreated: ${fmt.int(r.retreatedResidents)} residents (${parts.join(', ')}).${consolidated}`;
+}
+
+/**
+ * What the right-sizing overlay did (issue #128), in a sentence or two; null when it is off. Who moved and where
+ * they went, the land freed and its use, and the streets and services that could be decommissioned.
+ */
+export function rightsizeNote(r: SimResult): string | null {
+  const x = r.rightsize;
+  if (!x) return null;
+  const tiers = `${fmt.area(x.cells.transform)} transform, ${fmt.area(x.cells.reinvent)} reinvent, ${fmt.area(x.cells.stabilize)} stabilize`;
+  const who = x.mode === 'decline'
+    ? `${fmt.int(x.removed)} residents leave, most distressed land first.`
+    : x.moved >= 0.5
+    ? `${fmt.int(x.moved)} residents move from the transform tier into ${fmt.int(x.destCells)} stabilize-tier cells.`
+    : 'No one has to move.';
+  const uses = ([['green', 'green space'], ['water', 'stormwater'], ['productive', 'productive landscape']] as const)
+    .filter(([k]) => x.freedHa[k] >= 0.05)
+    .map(([k, name]) => `${fmt.area(x.freedHa[k])} ${name}`);
+  const freed = x.freedHa.total >= 0.05 ? ` ${fmt.area(x.freedHa.total)} freed (${uses.join(', ')}).` : '';
+  const streets = x.emptiedCells > 0 ? ` ${fmt.dist(x.streetKm)} of street and ${fmt.area(x.serviceHa)} of service area could be decommissioned.` : '';
+  return `Right-sizing (${tiers}): ${who}${freed}${streets}`;
 }

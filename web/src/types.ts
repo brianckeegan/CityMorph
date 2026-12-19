@@ -290,6 +290,10 @@ export interface Params {
   /** Step 5, parking reform (issue #130): 0-1, how much of today's surface parking the plan may redevelop and how far
    *  parking minimums are relaxed (Shoup 2005; Gabbe et al. 2020). 0 = off. Sprawl repair only. */
   parkingReform: number;
+  /** Overlay (issue #128): right-sizing, Step 5b. Ranks cells by distress, designates stabilize, reinvent and transform
+   *  tiers, empties the transform tier (or the most distressed cells first when the target is negative) and puts the
+   *  freed land to `reuse`. `threshold` is the share of the city designated transform. Off by default. */
+  rightsize: RightsizeParams;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -512,6 +516,40 @@ export interface StreetStats {
   carDetour?: number;
 }
 
+/** What freed land becomes under the right-sizing overlay. `mixed` splits it by what the land is. */
+export const RIGHTSIZE_REUSES = ['green', 'water', 'productive', 'mixed'] as const;
+export type RightsizeReuse = (typeof RIGHTSIZE_REUSES)[number];
+export interface RightsizeParams { on: boolean; threshold: number; reuse: RightsizeReuse }
+
+/** Right-sizing tiers (Detroit Future City's logic), per cell: 0 not ranked, then stabilize, reinvent, transform. */
+export const RS_TIER = { none: 0, stabilize: 1, reinvent: 2, transform: 3 } as const;
+/** Land use of freed land, per cell: 0 none, then green space, stormwater land, productive landscape. */
+export const RS_USE = { none: 0, green: 1, water: 2, productive: 3 } as const;
+
+/** What the right-sizing overlay did (sim/overlays/rightsize.ts). */
+export interface RightsizeResult {
+  /** Tier and distress score (0-1, higher is more distressed) per cell; and the use of the land each cell frees. */
+  tier: Uint8Array;
+  score: Float32Array;
+  reuse: Uint8Array;
+  /** Cells in each tier. */
+  cells: { stabilize: number; reinvent: number; transform: number };
+  /** `decline`: the ranking chose who leaves a shrinking city; `consolidate`: the transform tier moved into the stabilize tier; `grown`: the same, on a grown city. */
+  mode: 'decline' | 'consolidate' | 'grown';
+  /** Residents who left the region (decline), and who moved from transform cells (to the stabilize tier). */
+  removed: number;
+  moved: number;
+  /** Of those who moved, how many were housed in stabilize-tier cells, and in how many cells. */
+  placedInStabilize: number;
+  destCells: number;
+  /** Land freed (ha) by what it becomes. */
+  freedHa: { green: number; water: number; productive: number; total: number };
+  /** Cells emptied, the street length (km) and the service area (ha) that could be decommissioned with them. */
+  emptiedCells: number;
+  streetKm: number;
+  serviceHa: number;
+}
+
 export interface SimResult {
   plan: PlanMode;
   /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
@@ -580,6 +618,8 @@ export interface SimResult {
   parkingRecoveredHa?: number;
   parkingToBuildHa?: number;
   parkingToGreenHa?: number;
+  /** Right-sizing overlay (issue #128), when on. */
+  rightsize?: RightsizeResult;
   intoHazard?: { flood: number; fire: number; nuisance: number; total: number };
   /** Sprawl repair only: about how many more new residents would fit without the height limit,
    *  without the Step 2 protections (on land still zoned for building), without view caps, or at the

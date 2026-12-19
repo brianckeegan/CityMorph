@@ -80,6 +80,8 @@ export const CONTROL_LEVELS = {
   streetPattern: 'advanced',
   parkingReform: 'intermediate', // surface parking redeveloped and minimums relaxed (#130)
   concentration: 'intermediate', // zoomed-in drawing only: spread new buildings over every block, or concentrate them on the fewest (#119)
+  // ---- overlays on the seven steps (a switch for each at Beginner, its controls from Intermediate) ----
+  overlays: 'beginner', 'overlay.rightsize': 'beginner', 'overlay.rightsize.more': 'intermediate',
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
   'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // the shares of residents who move
@@ -102,6 +104,7 @@ export const CONTROL_LEVELS = {
   'metrics.streets': 'advanced',
   'metrics.risks': 'intermediate',
   'metrics.retreated': 'intermediate',
+  'metrics.rightsize': 'intermediate', // the right-sizing overlay's numbers (#128)
   'metrics.compare': 'advanced',
   'metrics.footnote': 'beginner',
   // ---- toolbar, legend, view cluster ----

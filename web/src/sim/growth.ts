@@ -59,6 +59,7 @@ import {
 } from './cleanSlate';
 import { ACRE, HOUSING, ZONE_STANDARDS } from './model';
 import { terrainScore } from './siting';
+import { rightSizeGrown } from './overlays/rightsize';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
 export const SEED_SPACING = 2400;
@@ -702,6 +703,10 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     allocate(bst);
     if (placed >= target - 0.5 && jobs >= jobsTarget - 0.5) break;
   }
+  // Overlay (issue #128), Step 5b: right-sizing moves the grown city's thinnest cells into its denser ones.
+  const rightsize = p.rightsize?.on
+    ? rightSizeGrown(d, p, domain, { residents, newFloor, form, zone, perResident, resShare: (z) => RES_SHARE[z] })
+    : undefined;
 
   // ---- zoning, massing, centers -----------------------------------------------------------
   for (let i = 0; i < n; i++) {
@@ -762,6 +767,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       displaced: Math.max(0, baselinePop - placed), todayResidents: baselinePop,
       clusters, largestShare: sites ? largest / sites : 0,
     },
+    ...(rightsize ? { rightsize } : {}),
     ms: performance.now() - t0,
   };
 }

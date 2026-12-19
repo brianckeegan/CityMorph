@@ -78,12 +78,12 @@ body.failed .spinner { display: none; }
 select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
 .intro { margin: 2px 0 6px; color: var(--ink-2); font-size: 12px; }
 
-.step { border-bottom: 1px solid var(--line); padding: 0 16px; }
-.step > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 0; font-weight: 600; }
-.step > summary::-webkit-details-marker { display: none; }
-.step > summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(-45deg); transition: transform 0.15s; }
-.step[open] > summary::after { transform: rotate(45deg); }
-.step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; flex: none; }
+.step, .overlays-section { border-bottom: 1px solid var(--line); padding: 0 16px; }
+.step > summary, .overlays-section > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 0; font-weight: 600; }
+.step > summary::-webkit-details-marker, .overlays-section > summary::-webkit-details-marker { display: none; }
+.step > summary::after, .overlays-section > summary::after { content: ''; margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--ink-3); border-bottom: 1.5px solid var(--ink-3); transform: rotate(-45deg); transition: transform 0.15s; }
+.step[open] > summary::after, .overlays-section[open] > summary::after { transform: rotate(45deg); }
+.step-num, .overlays-section .step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; flex: none; }
 .step-body { display: grid; gap: 4px; padding-bottom: 12px; }
 .step-summary { font-size: 12px; color: var(--ink); background: #f5f3ee; border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; }
 .step-summary:empty { display: none; }

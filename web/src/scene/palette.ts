@@ -151,6 +151,17 @@ export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
 /** Surface parking recovered by parking reform (#130), on the change map. */
 export const PARKING_RGB: [number, number, number] = [64, 150, 160];
 
+/** Right-sizing tiers on the change map (issue #128), by RS_TIER: stabilize, reinvent, transform. Blue, orange and a
+ *  dark reddish purple (the Okabe-Ito set), so the three stay apart under color blindness; transform cells that empty
+ *  are also striped. */
+export const TIER_RGB: Record<number, [number, number, number]> = { 1: [0, 114, 178], 2: [230, 159, 0], 3: [128, 36, 112] };
+export const TIER_LABELS: Record<number, string> = { 1: 'Stabilize', 2: 'Reinvent', 3: 'Transform' };
+export const TIER_HELP: Record<number, string> = {
+  1: 'Right-sizing: the least distressed cells, which keep their services and take in residents who move.',
+  2: 'Right-sizing: cells with some distress, kept and rebuilt in place.',
+  3: 'Right-sizing: the most distressed cells (few residents, little floor area, vacant land or parking, long streets per resident). Residents leave first and the land takes a new use. Striped when the cell empties.',
+};
+
 /** Loss color for a cell that loses `share` (0-1) of its residents. */
 export function lossColor(share: number): [number, number, number] {
   return ramp(Math.sqrt(Math.min(Math.max(share, 0), 1)), LOSS_RAMP);

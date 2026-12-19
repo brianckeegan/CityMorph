@@ -98,6 +98,8 @@ export class MetricsPanel {
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
+  private rsHead = el('div', { class: 'section-label' }, 'Right-sizing');
+  private rs = el('table', { class: 'risks right-sizing' });
   private compare = el('div', { class: 'compare-block' });
   private lastCompare: FloodComparison | null = null;
   private network = el('div', { class: 'network' });
@@ -131,6 +133,8 @@ export class MetricsPanel {
       lv('metrics.risks', el('div', { class: 'section-label' }, 'Hazard & landscape exposure')),
       lv('metrics.risks', this.risks),
       lv('metrics.retreated', this.retreated),
+      lv('metrics.rightsize', this.rsHead),
+      lv('metrics.rightsize', this.rs),
       lv('metrics.compare', this.compare),
       lv('metrics.footnote', this.footnote),
       lv('metrics.footnote', this.status),
@@ -212,6 +216,7 @@ export class MetricsPanel {
       })),
     );
     this.paintStreets(r);
+    this.paintRightsize(r);
     // The retreat versus mitigation table comes from extra runs that follow this result.
     const comparing = mitigating(p);
     this.compare.hidden = !comparing;
@@ -266,6 +271,26 @@ export class MetricsPanel {
         ? `Flood retreat is off in Step 6, so retreat is shown at ${fmt.pct(c.share)} of residents on exposed land.`
         : 'Each column changes only flood retreat and the measure; wildfire and nuisance retreat are left out.'),
     );
+  }
+
+  /** The right-sizing overlay (issue #128): who moved, the land freed and its use, and what could be decommissioned. */
+  private paintRightsize(r: SimResult): void {
+    const x = r.rightsize;
+    this.rsHead.hidden = this.rs.hidden = !x;
+    if (!x) return;
+    const rows: [string, string][] = [
+      ['Cells to transform, reinvent, stabilize', `${fmt.int(x.cells.transform)}, ${fmt.int(x.cells.reinvent)}, ${fmt.int(x.cells.stabilize)}`],
+      [x.mode === 'decline' ? 'Residents who leave' : 'Residents moved', fmt.int(x.mode === 'decline' ? x.removed : x.moved)],
+    ];
+    if (x.mode !== 'decline') rows.push(['Housed in the stabilize tier', `${fmt.int(x.placedInStabilize)} in ${fmt.int(x.destCells)} cells`]);
+    rows.push(
+      ['Land freed', fmt.area(x.freedHa.total)],
+      ['As green space, stormwater, production', `${fmt.area(x.freedHa.green)}, ${fmt.area(x.freedHa.water)}, ${fmt.area(x.freedHa.productive)}`],
+      ['Street that could be decommissioned', fmt.dist(x.streetKm)],
+      ['Service area that could be decommissioned', fmt.area(x.serviceHa)],
+    );
+    this.rs.replaceChildren(el('tbody', {}, ...rows.map(([label, value]) =>
+      el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, value)))));
   }
 
   /** Clean slate and growth: how the street pattern performs. */

@@ -14,6 +14,7 @@ transit
 hazards
 population
 accessibility
+right-sizing
 alternatives
 ```
 

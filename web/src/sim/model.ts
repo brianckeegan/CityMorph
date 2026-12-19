@@ -16,7 +16,7 @@
 import {
   type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
   Domain, FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED,
-  FLAG_VIEW_PARK, Sector, Zone,
+  FLAG_VIEW_PARK, RS_TIER, RS_USE, Sector, Zone,
 } from '../types';
 import {
   RETREAT_MIN_EXPOSURE, civicMetrics, counted, exposureMaps, floodExposure, isSchoolGround, quasiExposure, reservedShare,
@@ -30,6 +30,7 @@ import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
+import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
 
 export const UNREACHABLE = 65535;
 
@@ -322,7 +323,11 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) taken[i] = retreat.retreatPop[i] + consol.pop[i];
   const disp = disperse(d, p, domain, centers, taken, flags);
   for (let i = 0; i < n; i++) taken[i] += disp.pop[i];
-  const dec = decline(d, p, domain, access, taken, flags);
+  // Overlay (issue #128), Step 5b: right-sizing ranks cells by distress. Its ranking replaces the decline rule above,
+  // and with a target of zero or more the transform tier consolidates into the stabilize tier.
+  const rsz = p.rightsize?.on ? rightSize(d, p, domain, taken, flags, FLAG_RETREAT) : null;
+  const dec = rsz ? rsz.decline : decline(d, p, domain, access, taken, flags);
+  const rsMove = rsz?.consolidate;
 
   // Step 5b: capacity and suitability.
   const capacity = new Float32Array(n);
@@ -383,9 +388,17 @@ export function runSimulation(d: CellData, p: Params): SimResult {
       disp.moved = room;
     }
   }
+  // Right-sizing moves only as many residents as the stabilize tier has room for, so no one is lost.
+  let rsRoom = 0;
+  if (rsz && rsMove && rsMove.moved > 0) {
+    for (let i = 0; i < n; i++)
+      if (rsz.tier[i] === RS_TIER.stabilize && capacity[i] > 50 && suitability[i] > 0.05) rsRoom += (capacity[i] * ZONE_STANDARDS[zone[i]].resShare) / perResident;
+    fitMove(rsMove, rsRoom);
+  }
+  const rsMoved = rsMove?.moved ?? 0;
   // What leaves each cell, and the share of its land that becomes open space, by any of the moves.
   let retreatPop = retreat.retreatPop, retreatLand = retreat.retreatLand;
-  for (const part of [consol, disp, dec]) {
+  for (const part of [consol, disp, dec, ...(rsMove ? [rsMove] : [])]) {
     if (!(part.moved > 0)) continue;
     const pop = retreatPop, land = retreatLand;
     retreatPop = pop.map((v, i) => v + part.pop[i]);
@@ -400,7 +413,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   order.sort((a, b) => suitability[b] - suitability[a]);
   const buildout = p.growthMode === 'buildout';
   // A negative target only removes residents (dec); nothing is added beyond those who moved.
-  const target = buildout ? Infinity : Math.max(0, p.targetResidents) + moved + disp.moved;
+  const target = buildout ? Infinity : Math.max(0, p.targetResidents) + moved + disp.moved + rsMoved;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean, ranked: number[] = order) => {
@@ -422,6 +435,13 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     const before = placed;
     fill(placed + disp.moved, () => true, edge);
     dispersedPlaced = placed - before;
+  }
+  // Right-sizing: the transform tier's residents are rehoused in the stabilize tier.
+  let rsPlaced = 0;
+  if (rsMoved > 0) {
+    const before = placed;
+    fill(placed + rsMoved, (i) => rsz!.tier[i] === RS_TIER.stabilize);
+    rsPlaced = placed - before;
   }
   fill(target, () => true);
 
@@ -460,7 +480,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d, p);
   const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
-  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen };
+  // Right-sizing: the result record, and the use of each freed lot for the metrics.
+  const rightsize = rsz ? summarizeRightsize(d, p, rsz, domain, p.growthMode !== 'buildout' && (p.targetResidents ?? 0) < 0 ? 'decline' : 'consolidate', [dec, ...(rsMove ? [rsMove] : [])], {
+    removed: dec.moved, moved: rsMoved, placedInStabilize: rsPlaced,
+    destCells: newFloor.reduce((a, v, i) => a + (v > 0 && rsz.tier[i] === RS_TIER.stabilize && rsMoved > 0 ? 1 : 0), 0),
+  }) : undefined;
+  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen, reuse: rightsize?.reuse };
   const proposed = metrics(d, p, centers, domain, prop);
   const residents = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) residents[i] = residentsAt(d, i, prop);
@@ -475,15 +500,17 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - moved - disp.moved, shortfall: buildout ? 0 : Math.max(0, target - placed),
+    baseline, proposed, placedResidents: placed - moved - disp.moved - rsMoved, shortfall: buildout ? 0 : Math.max(0, target - placed),
     retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
-    consolidatedResidents: consol.moved, consolidatedPop: consol.pop, consolidatedOpenHa: consol.openHa,
+    consolidatedResidents: consol.moved + rsMoved, consolidatedPop: rsMove && rsMoved > 0 ? consol.pop.map((v, i) => v + rsMove.pop[i]) : consol.pop,
+    consolidatedOpenHa: consol.openHa + (rsMove ? rsMove.land.reduce((a, v, i) => a + (v * cellArea * f.city[i]) / 10_000, 0) : 0),
     declinedResidents: dec.moved, declinedPop: dec.pop, dispersedResidents: disp.moved, dispersedPop: disp.pop, dispersedPlaced,
     ...(parkGreen ? {
       parkingReform: reform, parkingRecovered: parkRec, parkingRecoveredHa: parkBuiltHa + parkGreenHa,
       parkingToBuildHa: parkBuiltHa, parkingToGreenHa: parkGreenHa,
     } : {}),
+    ...(rightsize ? { rightsize } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ms: performance.now() - t0,
   };
@@ -788,6 +815,8 @@ interface Proposal {
   flags: Uint8Array;
   retreatPop: Float32Array;
   retreatLand?: Float32Array;
+  /** Right-sizing: the use of the land each cell frees (RS_USE), for the metrics. */
+  reuse?: Uint8Array;
   height?: Float32Array;
   viewStories?: Float32Array;
   /** Parking reform: the share of each cell's area that was parking and becomes green land. */
@@ -885,6 +914,10 @@ export function metrics(
         // Retreated flood and fire land becomes open space; its buildings come out.
         g += opened * a;
         imp -= opened * f.bldg_cov[i] * a;
+        // Right-sizing: stormwater land also lifts the parking on it; productive landscape counts as half green space.
+        const use = prop.reuse?.[i] ?? 0;
+        if (use === RS_USE.water) imp -= opened * f.parking[i] * a;
+        else if (use === RS_USE.productive) g -= opened * a * (1 - PRODUCTIVE_GREEN);
       }
       const pg = prop.parkGreen?.[i] ?? 0;
       if (pg > 0) { g += pg * a; imp -= pg * a; }

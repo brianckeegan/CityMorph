@@ -1,4 +1,4 @@
-import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars } from '../types';
+import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -126,6 +126,9 @@ export function snapNoise(db: number): number {
   return NOISE_BANDS.find((b) => b >= db) ?? NOISE_BANDS[NOISE_BANDS.length - 1];
 }
 
+/** The right-sizing overlay's defaults (issue #128): off; a fifth of the city designated transform; freed land to green space. */
+export const RIGHTSIZE_DEFAULTS: RightsizeParams = { on: false, threshold: 0.2, reuse: 'green' };
+
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /**
@@ -141,6 +144,10 @@ export function clampParams(p: Params): Params {
   p.hazardInto = clampTo(p.hazardInto ?? 0, 0, 1);
   p.concentration = clampTo(p.concentration ?? 0, 0, 1);
   p.parkingReform = clampTo(p.parkingReform ?? 0, 0, 1);
+  const rs = p.rightsize ?? (p.rightsize = { ...RIGHTSIZE_DEFAULTS });
+  rs.on = rs.on === true;
+  rs.threshold = clampTo(Number.isFinite(rs.threshold) ? rs.threshold : RIGHTSIZE_DEFAULTS.threshold, 0, 1);
+  if (!RIGHTSIZE_REUSES.includes(rs.reuse)) rs.reuse = RIGHTSIZE_DEFAULTS.reuse;
   return p;
 }
 
@@ -218,6 +225,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     hazardInto: 0,
     concentration: 0,
     parkingReform: 0,
+    rightsize: { ...RIGHTSIZE_DEFAULTS },
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

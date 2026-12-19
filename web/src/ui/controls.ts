@@ -2,10 +2,10 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type Nuisance, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type Nuisance, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
-import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, retreatSummary } from './fit';
+import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
@@ -305,8 +305,8 @@ export class ControlPanel {
         ? `Population falls by ${fmt.int(r!.declinedResidents!)}: ${declineWhere(r!)}.` : '';
       consolidationNote.textContent = fresh && (r!.dispersedResidents ?? 0) >= 0.5
         ? `${fmt.int(r!.dispersedResidents!)} residents move out of the centers to new low-density development at the edge${(r!.dispersedPlaced ?? 0) < r!.dispersedResidents! - 0.5 ? ` (room for ${fmt.int(r!.dispersedPlaced ?? 0)})` : ''}.`
-        : fresh && r!.consolidatedResidents >= 0.5
-        ? `${fmt.int(r!.consolidatedResidents)} residents move from outlying areas toward centers.` : '';
+        : fresh && sliderConsolidated(r!) >= 0.5
+        ? `${fmt.int(sliderConsolidated(r!))} residents move from outlying areas toward centers.` : '';
       const parts = fresh ? ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance']] as const).filter(([k]) => r!.retreat[k] >= 0.5) : [];
       hazardNote.textContent = fresh && (r!.intoHazard?.total ?? 0) >= 0.5
         ? `${fmt.int(r!.intoHazard!.total)} residents move into ${intoHazardZones(r!.intoHazard!)}.`
@@ -591,7 +591,64 @@ export class ControlPanel {
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
+    this.buildOverlays();
     this.paintPlan(); // hide the controls that do nothing in the current plan
+  }
+
+  // --------------------------------------------------------------------------- overlays
+  /** The Overlays section: stackable frameworks that sit on the seven steps (issues #126 to #129). Made on first use. */
+  private overlaysBody?: HTMLElement;
+  private overlays(): HTMLElement {
+    if (this.overlaysBody) return this.overlaysBody;
+    const body = el('div', { class: 'step-body overlays-body' });
+    const det = el('details', { class: 'overlays-section' },
+      el('summary', {}, el('span', { class: 'step-num' }, '+'), el('span', { class: 'step-title' }, 'Overlays')),
+      el('p', { class: 'intro' }, 'Frameworks that sit on top of the seven steps. Each can be switched on alone or together with the others, and each leaves the results unchanged while it is off.'),
+      body);
+    lv('overlays', det);
+    this.root.append(det);
+    this.overlaysBody = body;
+    return body;
+  }
+
+  private paintRightsize?: () => void;
+  private rightsizeNoteEl = el('p', { class: 'hint rightsize-note', role: 'status' });
+
+  /** Right-sizing (issue #128): the switch, the share of the city transformed, and what the freed land becomes. */
+  private buildOverlays(): void {
+    const rs = this.params.rightsize;
+    const card = el('div', { class: 'feature overlay-card', 'data-overlay': 'rightsize' }, el('div', { class: 'feature-name' }, 'Right-sizing'));
+    const sw = toggle('Right-size the city', rs.on, (on) => { rs.on = on; paint(); this.change(); }, HELP['overlay.rightsize']);
+    this.toggles['rightsize.on'] = sw;
+    const share = slider({ label: 'Share transformed', min: 0.05, max: 0.6, step: 0.05, value: Math.max(rs.threshold, 0.05), format: fmt.pct,
+      help: HELP['rightsize.threshold'], onInput: (v) => { rs.threshold = v; this.change(); } });
+    this.sliders['rightsize.threshold'] = share;
+    const names: Record<RightsizeReuse, string> = { green: 'Green space', water: 'Stormwater', productive: 'Productive', mixed: 'A mix' };
+    const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Freed land becomes' });
+    const buttons = RIGHTSIZE_REUSES.map((value) => {
+      const b = el('button', { type: 'button', role: 'radio' }, names[value]);
+      b.addEventListener('click', () => { rs.reuse = value; paint(); this.change(); });
+      return { b, value };
+    });
+    seg.append(...buttons.map((x) => x.b));
+    const reuse = el('div', { class: 'lvg' }, fieldHead('Freed land becomes', HELP['rightsize.reuse']), seg);
+    const fair = el('p', { class: 'hint' }, 'A what-if, not a plan: planned shrinkage has a contested history. Check who moves and where they go.');
+    const more = lv('overlay.rightsize.more', el('div', { class: 'overlay-more' }, share.root, reuse, fair, this.rightsizeNoteEl));
+    const paint = () => {
+      sw.set(rs.on);
+      share.set(Math.max(rs.threshold, 0.05));
+      for (const x of buttons) {
+        x.b.classList.toggle('on', x.value === rs.reuse);
+        x.b.setAttribute('aria-checked', String(x.value === rs.reuse));
+      }
+      more.classList.toggle('disabled', !rs.on);
+      for (const input of more.querySelectorAll('input, button')) (input as HTMLInputElement | HTMLButtonElement).disabled = !rs.on;
+    };
+    this.paintRightsize = paint;
+    paint();
+    card.append(lv('overlay.rightsize', sw.root), more);
+    // Nothing to shrink in a clean slate: the card is hidden there.
+    this.overlays().append(onlyIn(card, 'repair', 'growth'));
   }
 
   /** Clean slate and growth: the street pattern, and the settings that apply to it. */
@@ -1034,6 +1091,7 @@ export class ControlPanel {
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
     this.paintRetreat();
+    this.paintRightsize?.();
     this.paintStreetPattern();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
@@ -1094,6 +1152,7 @@ export class ControlPanel {
       this.summaries['3'].textContent = `Civic core, ${t.town} town centers, ${t.neighborhood} neighborhoods built`;
     } else if (this.summaries['3'].textContent) this.summaries['3'].textContent = '';
     this.summaries['6'].textContent = retreatSummary(r);
+    this.rightsizeNoteEl.textContent = rightsizeNote(r) ?? '';
     const sectorHa = new Map<number, number>();
     for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
     this.summaries['7'].textContent = `G-4 centers ${fmt.area(sectorHa.get(6) ?? 0)} \u00b7 G-5 repair ${fmt.area(sectorHa.get(7) ?? 0)}`;

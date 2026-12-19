@@ -97,6 +97,7 @@ export const SETTINGS: Record<string, Spec> = {
   hazardInto: num(0, 1),
   concentration: num(0, 1),
   parkingReform: num(0, 1),
+  'rightsize.on': bool, 'rightsize.threshold': num(0, 1), 'rightsize.reuse': en('green', 'water', 'productive', 'mixed'),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),
