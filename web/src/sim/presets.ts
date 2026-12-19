@@ -210,4 +210,21 @@ export function applyProfile(p: Params, key: string, baselinePopulation = 120_00
   };
 }
 
+/**
+ * Copy `src` into `target` in place: nested settings objects are updated field by field, never
+ * replaced, so controls that hold on to `params.network`, `params.penalties.flood` and the like
+ * keep writing to the settings the model reads (issue #50). Arrays and typed arrays are replaced.
+ */
+export function assignInPlace<T extends object>(target: T, src: T): T {
+  const t = target as Record<string, unknown>;
+  for (const [k, v] of Object.entries(src)) {
+    const cur = t[k];
+    const plain = (x: unknown): x is Record<string, unknown> =>
+      typeof x === 'object' && x !== null && !Array.isArray(x) && !ArrayBuffer.isView(x);
+    if (plain(v) && plain(cur)) assignInPlace(cur, v);
+    else t[k] = v;
+  }
+  return target;
+}
+
 const DEFAULT_RETREAT: Params['retreat'] = { flood: 0.25, fire: 0, nuisance: 0 };

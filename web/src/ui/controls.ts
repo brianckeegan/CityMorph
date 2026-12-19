@@ -1,6 +1,6 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
-import { PROFILES, PROFILE_GROUPS, applyProfile, targetRange } from '../sim/presets';
+import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type CenterSiting, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
@@ -114,7 +114,7 @@ export class ControlPanel {
     const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
+      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
       this.profileBlurb.textContent = describe(this.profileSelect.value);
       this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
       this.sync();
