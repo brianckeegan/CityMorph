@@ -230,6 +230,8 @@ body.block-scale .center-label { opacity: 0.85; }
 .plan-switch { margin-bottom: 6px; }
 .controls.plan-clean .repair-only { display: none; }
 .controls:not(.plan-clean) .clean-only { display: none; }
+/* Build out the zoning has no target to set. */
+.controls.mode-buildout .target-field { display: none; }
 .controls.plan-growth .clean-note { display: none; }
 .controls:not(.plan-growth) .growth-only { display: none; }
 .controls.plan-growth .not-growth, .controls.plan-growth .clean-slate-only { display: none; }

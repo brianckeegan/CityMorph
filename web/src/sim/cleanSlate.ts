@@ -212,11 +212,13 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   const greenShare = 0.06 * p.profile.green;
   const baselinePop = sumPop(d);
-  const target = baselinePop + p.targetResidents;
+  const buildout = p.growthMode === 'buildout';
+  const target = buildout ? Infinity : baselinePop + p.targetResidents;
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
   const transitReach = 220 * p.profile.transit;
   // Today's jobs, or the target jobs per home on the planned homes (the homes each fit residents).
-  const jobsTarget = p.clean.jobsPerHome == null ? sumJobs(d) : (p.clean.jobsPerHome * target) / HOUSING.householdSize;
+  // Build-out has no home target yet: it asks for today's jobs, then the ratio is applied to the homes built.
+  let jobsTarget = p.clean.jobsPerHome == null || buildout ? sumJobs(d) : (p.clean.jobsPerHome * target) / HOUSING.householdSize;
 
   /** Steps 5-6 for the current sites at one intensity: zones, parks, capacity, homes. */
   const layout = (boost: { hi: number; lo: number }) => {
@@ -324,6 +326,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       for (let i = 0; i < n; i++) if (newFloor[i] > 0) jobs += (newFloor[i] - residents[i] * perResident) / HOUSING.m2PerJob;
     };
     placeHomes(1);
+    if (buildout && p.clean.jobsPerHome != null) jobsTarget = (p.clean.jobsPerHome * placed) / HOUSING.householdSize;
     // A jobs-per-home target below what the mixed-use blocks hold anyway: thin out their workplaces.
     if (p.clean.jobsPerHome != null && jobs > jobsTarget) {
       let lo = 0, hi = 1;
@@ -370,7 +373,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   // Plan, and if today's residents, the growth and today's jobs do not all fit: claim
   // leftover land, then intensify.
-  const short = (x: { placed: number; jobs: number }) => x.placed < target - 0.5 || x.jobs < jobsTarget - 0.5;
+  const short = (x: { placed: number; jobs: number }) => !buildout && (x.placed < target - 0.5 || x.jobs < jobsTarget - 0.5);
   let boost = BOOSTS[0];
   let L = layout(boost);
   let infillCenters = 0;
@@ -490,7 +493,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     plan: 'clean', streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
-    placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
+    placedResidents: placed - baselinePop, shortfall: buildout ? 0 : Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     cleanFit: {
       infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),

@@ -20,6 +20,9 @@ export const HELP = {
     text: 'Three ways to house the same people on the same land. Sprawl repair retrofits today\u2019s city, a clean slate lays out a new one by the manual\u2019s principles, and growth lets one grow with no plan at all, for comparison.',
     source: TACHIEVA,
   },
+  growthMode: {
+    text: 'How much the city grows. \u201cBuild to a target\u201d places the number of new residents you choose on the best land first. \u201cBuild out the zoning\u201d ignores any target and fills every site that has room, up to the height and density its zone allows, still keeping homes off hazard land, protected views and retreat areas. The population is then whatever that adds up to. The Growth plan always builds to a target.',
+  },
   profile: {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },

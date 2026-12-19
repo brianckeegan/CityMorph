@@ -138,6 +138,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
   const prof = PROFILES.optimistic_courtyard_city;
   return {
     plan: 'repair',
+    growthMode: 'target',
     targetResidents: defaultTarget(baselinePopulation),
     calibrateCensus: false,
     profile: { ...prof.scalars },
@@ -185,7 +186,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
 
 /**
  * Applies a profile over the default settings, so switching from any profile to any other leaves
- * exactly the second profile's settings. Kept as the user set them: the plan, the growth target,
+ * exactly the second profile's settings. Kept as the user set them: the plan, the growth mode, the growth target,
  * the growth model, and how centers are sited and which are dropped.
  */
 export function applyProfile(p: Params, key: string, baselinePopulation = 120_000): Params {

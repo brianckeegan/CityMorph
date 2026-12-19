@@ -333,7 +333,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const order: number[] = [];
   for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
-  const target = p.targetResidents + retreated;
+  const buildout = p.growthMode === 'buildout';
+  const target = buildout ? Infinity : p.targetResidents + retreated;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean) => {
@@ -386,7 +387,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
+    baseline, proposed, placedResidents: placed - retreated, shortfall: buildout ? 0 : Math.max(0, target - placed),
     retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     ms: performance.now() - t0,

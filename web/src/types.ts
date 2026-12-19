@@ -135,8 +135,14 @@ export type GrowthModel = 'dla' | 'dbm' | 'percolation' | 'ballistic' | 'condens
 /** Reaction-diffusion patterns (Gray-Scott feed and kill rates). */
 export type RdPattern = 'spots' | 'stripes' | 'maze';
 
+/** 'target': place the requested new residents on the best land first. 'buildout': fill every
+ *  cell with capacity to its planned intensity and report the resulting population. */
+export type GrowthMode = 'target' | 'buildout';
+
 export interface Params {
   plan: PlanMode;
+  /** How growth is sized (sprawl repair and clean slate; the growth plan is always target-driven). */
+  growthMode: GrowthMode;
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;

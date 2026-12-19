@@ -2,7 +2,7 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type CenterSiting, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
@@ -35,6 +35,7 @@ export class ControlPanel {
   private profileBlurb!: HTMLElement;
   private paintSiting?: () => void;
   private paintPlan: () => void = () => {};
+  private paintMode: () => void = () => {};
   private baselinePop: number | null = null;
   private targetNone = 0;
   private paintNetwork: () => void = () => {};
@@ -126,6 +127,22 @@ export class ControlPanel {
     const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
     const range = targetRange(today);
     const none = range.min - range.step;
+    const modeSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Growth mode' });
+    const modes: [GrowthMode, string][] = [['target', 'Build to a target'], ['buildout', 'Build out the zoning']];
+    const modeButtons = modes.map(([value, label]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, label);
+      b.addEventListener('click', () => { p.growthMode = value; this.paintPlan(); this.change(); });
+      return { b, value };
+    });
+    modeSeg.append(...modeButtons.map((x) => x.b));
+    this.paintMode = () => {
+      for (const x of modeButtons) {
+        x.b.classList.toggle('on', x.value === p.growthMode);
+        x.b.setAttribute('aria-checked', String(x.value === p.growthMode));
+      }
+    };
+    const modeField = el('div', { class: 'not-growth' }, fieldHead('Growth', HELP.growthMode), modeSeg);
+    const modeNote = el('p', { class: 'intro growth-only' }, 'The growth plan always builds to a target.');
     const target = slider({
       label: 'New residents to welcome', min: none, max: range.max, step: range.step,
       value: Math.max(none, p.targetResidents),
@@ -135,6 +152,7 @@ export class ControlPanel {
     });
     this.targetNone = none;
     this.sliders.target = target;
+    target.root.classList.add('target-field');
     const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
       p.calibrateCensus = v;
       // Show the new baseline at once; the next result confirms it.
@@ -172,6 +190,8 @@ export class ControlPanel {
       const plan = this.params.plan;
       this.root.classList.toggle('plan-clean', plan !== 'repair');
       this.root.classList.toggle('plan-growth', plan === 'growth');
+      this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
+      this.paintMode();
       this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
     };
     planSeg.append(...planButtons.map((x) => x.b));
@@ -179,7 +199,7 @@ export class ControlPanel {
       el('div', { class: 'scenario' },
         fieldHead('Plan', HELP.plan), planSeg, planHint, this.growthControls(),
         fieldHead('Profile', HELP.profile, { for: 'profile' }),
-        this.profileSelect, this.profileBlurb, target.root, calibrate.root),
+        this.profileSelect, this.profileBlurb, modeField, modeNote, target.root, calibrate.root),
     );
     this.paintPlan();
 
