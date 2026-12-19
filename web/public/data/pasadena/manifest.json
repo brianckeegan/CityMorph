@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Pasadena",
  "place": "Pasadena, California, USA",
  "slug": "pasadena",
@@ -87,6 +88,10 @@
   "nodes": 36182,
   "arcs": 94666,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 5312,
+  "arcs": 12314
  },
  "streetNames": [
   "Adelaide Dr",
@@ -1356,6 +1361,8 @@
  "msa": "Los Angeles\u2013Long Beach\u2013Anaheim, CA MSA",
  "backdropName": "San Gabriel Mountains",
  "census2020": 138699,
+ "censusShortfall": -0.353,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

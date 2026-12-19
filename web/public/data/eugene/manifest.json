@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Eugene",
  "place": "Eugene, Oregon, USA",
  "slug": "eugene",
@@ -87,6 +88,10 @@
   "nodes": 43322,
   "arcs": 111730,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 4140,
+  "arcs": 9412
  },
  "streetNames": [
   "Abbie Ln",
@@ -2178,6 +2183,8 @@
  "msa": "Eugene, OR MSA",
  "backdropName": "Spencer Butte & South Hills",
  "census2020": 176654,
+ "censusShortfall": -0.284,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Boulder",
  "place": "Boulder, Colorado, USA",
  "slug": "boulder",
@@ -87,6 +88,10 @@
   "nodes": 34856,
   "arcs": 93690,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 3007,
+  "arcs": 7058
  },
  "streetNames": [
   "10th St",
@@ -1432,6 +1437,8 @@
  "msa": "Boulder, CO MSA",
  "backdropName": "Flatirons",
  "census2020": 108250,
+ "censusShortfall": -0.05,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

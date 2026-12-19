@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Fort Collins",
  "place": "Fort Collins, Colorado, USA",
  "slug": "fort-collins",
@@ -87,6 +88,10 @@
   "nodes": 56517,
   "arcs": 161926,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 4030,
+  "arcs": 9616
  },
  "streetNames": [
   "10th St",
@@ -2804,6 +2809,8 @@
  "msa": "Fort Collins, CO MSA",
  "backdropName": "Horsetooth foothills",
  "census2020": 169810,
+ "censusShortfall": 0.001,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

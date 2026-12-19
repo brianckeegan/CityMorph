@@ -10,7 +10,7 @@
 | `fetch.py` | Downloads and caches the raw data in `.cache/<slug>/`: the study area, the DEM, FEMA flood zones (in tiles, with retries), OSM layers (moving to the next Overpass mirror when one is busy), the wildfire rasters, aviation noise tiles, gateway sources |
 | `raster.py` | A 10 m fine grid aggregated to the model's 100 m cells (mean, min, max or percentile), plus slope, topographic position and distance transforms |
 | `hydro.py` | The terrain flood estimate (height above the nearest drainage) where FEMA is unmapped |
-| `network.py` | Street layers and names, intersection density and dead ends, candidate activity centers, the walk graph in CSR form, and walking costs from every center to every cell and from every cell to the nearest bus stop (city2graph) |
+| `network.py` | Street layers and names, intersection density and dead ends, candidate activity centers, the walk graph and the vehicle layer (arterials, collectors and motorways from the drive graph, joined to the walk graph) in CSR form, and walking costs from every center to every cell and from every cell to the nearest bus stop (city2graph) |
 | `nuisance.py`, `schools.py` | Nuisance land uses (industry, airports, ports, landfills, wastewater, power), quasi-nuisances (hospitals, fire and police stations, helipads) and school grounds, as distance fields or cell shares |
 | `views.py` | Backdrop targets, per-cell view quality, designated viewpoints in public parks and the sightline height caps (view corridors) |
 | `gateways.py` | Nearby places, airports, universities and stations, projected to the extent edge and weighted by gravity |

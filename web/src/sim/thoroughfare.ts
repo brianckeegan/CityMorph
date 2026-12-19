@@ -1,26 +1,36 @@
 /**
- * Routing on today's thoroughfares (issue #51). A repaired city's transit lines run over the
- * walking network, but a bus or train does not cut through cul-de-sacs or along footpaths: it
- * follows the arterials and collectors, and uses local streets only for the last stretch to a
- * center. The pipeline tags every arc of the walk graph with a class (`WalkGraph.cls`: 0 path,
- * 1 local, 2 collector, 3 arterial); here each class gets a routing cost multiplier. The cost
- * only chooses the path: lengths, travel times and metrics keep the true meters.
+ * Routing on today's thoroughfares (issues #51 and #85). A repaired city's transit lines follow
+ * the arterials and collectors, as a bus does; they do not cut through cul-de-sacs or along
+ * footpaths.
  *
- * Bundles built before the classes existed have no `cls`, and routing keeps plain lengths.
+ * Since bundle format 2 the lines route on the vehicle layer (`CellData.road`): the thoroughfares
+ * (and motorways) of the drive graph, which stays one network where the walk graph, with its
+ * motorways, trunks and `foot=no` ways left out, falls into pieces. Each node of it records the
+ * walk-graph node it meets (`walkNode`); stops sit only there, so no stop lands on a motorway.
+ * Without the layer (older bundles and cities built before it) the lines route on the walk
+ * graph's classed arcs (`WalkGraph.cls`: 0 path, 1 local, 2 collector, 3 arterial), and without
+ * classes on plain lengths. Either way the class gives a routing cost multiplier that only
+ * chooses the path: lengths, travel times and metrics keep the true meters.
  */
 
 import type { WalkGraph } from '../types';
 import { Heap } from './network';
 
-/** Cost per meter by class [path, local, collector, arterial]; paths are closed to vehicle lines. */
-export const CLASS_COST: readonly number[] = [Infinity, 4, 1.2, 1];
+/** A network lines can be routed on: the vehicle layer, or the walk graph (with or without classes). */
+export type Routable = Pick<WalkGraph, 'xy' | 'offsets' | 'targets' | 'lengths'> & { cls?: Uint8Array; walkNode?: Int32Array };
+
+/** Cost per meter by class [path, local, collector, arterial, motorway]; paths are closed to vehicle lines. */
+export const CLASS_COST: readonly number[] = [Infinity, 4, 1.2, 1, 1];
+
+/** Motorway class code in the vehicle layer. */
+export const MOTORWAY = 4;
 
 /** Thoroughfares: collectors and arterials. */
 export const isThoroughfare = (cls: number) => cls >= 2;
 
-const costCache = new WeakMap<WalkGraph, Float32Array>();
+const costCache = new WeakMap<Routable, Float32Array>();
 /** Routing cost of every arc: its length times the multiplier of its class (infinite for paths). */
-export function routingCosts(w: WalkGraph): Float32Array {
+export function routingCosts(w: Routable): Float32Array {
   const hit = costCache.get(w);
   if (hit) return hit;
   const cls = w.cls!;
@@ -31,7 +41,7 @@ export function routingCosts(w: WalkGraph): Float32Array {
 }
 
 /** The arc costs to route a repaired city's lines on, or the true lengths without classes. */
-export function arcCosts(w: WalkGraph): Float32Array {
+export function arcCosts(w: Routable): Float32Array {
   return w.cls ? routingCosts(w) : w.lengths;
 }
 
@@ -42,16 +52,18 @@ interface NodeIndex {
   best: Uint8Array;
 }
 
-const indexCache = new WeakMap<WalkGraph, NodeIndex>();
+const indexCache = new WeakMap<Routable, NodeIndex>();
 const CELL = 250;
 const bucketKey = (cx: number, cy: number) => cx * 100_000 + cy;
 
-function nodeIndex(w: WalkGraph): NodeIndex {
+function nodeIndex(w: Routable): NodeIndex {
   const hit = indexCache.get(w);
   if (hit) return hit;
   const n = w.offsets.length - 1;
   const best = new Uint8Array(n);
-  for (let v = 0; v < n; v++) for (let k = w.offsets[v]; k < w.offsets[v + 1]; k++) best[v] = Math.max(best[v], w.cls![k]);
+  // A node only motorways reach counts as having no street (no stop, nowhere to start a line).
+  for (let v = 0; v < n; v++)
+    for (let k = w.offsets[v]; k < w.offsets[v + 1]; k++) if (w.cls![k] !== MOTORWAY) best[v] = Math.max(best[v], w.cls![k]);
   const buckets = new Map<number, number[]>();
   for (let v = 0; v < n; v++) {
     if (best[v] === 0) continue; // a node of paths only is no place for a vehicle line
@@ -70,7 +82,7 @@ function nodeIndex(w: WalkGraph): NodeIndex {
  * streets only for the last stretch, where no thoroughfare reaches). -1 when no street node is
  * that close.
  */
-export function snapToThoroughfare(w: WalkGraph, x: number, y: number, reach = 400): number {
+export function snapToThoroughfare(w: Routable, x: number, y: number, reach = 400): number {
   const ix = nodeIndex(w);
   const r = Math.ceil(reach / ix.cell);
   const cx = Math.floor(x / ix.cell), cy = Math.floor(y / ix.cell);
@@ -95,7 +107,7 @@ export class Router {
   private run = 0;
   private readonly cost: Float32Array;
 
-  constructor(private w: WalkGraph) {
+  constructor(private w: Routable) {
     const n = w.offsets.length - 1;
     this.dist = new Float64Array(n);
     this.pred = new Int32Array(n);
@@ -130,13 +142,34 @@ export class Router {
 }
 
 /**
+ * Stop policy (issue #85): a stop sits only on a node that meets the walk graph (`walkNode`), so
+ * riders arrive on foot along streets that exist for pedestrians. Motorway-only nodes never meet
+ * it, so motorways carry lines (express runs) but get no stops except at an interchange, where a
+ * ramp meets a thoroughfare. This lists, as flat [x, y, ...], the given nodes of a vehicle layer
+ * that cannot host a stop. A network without `walkNode` (the walk graph) bars none.
+ */
+export function noStopPoints(w: Routable, nodes: Iterable<number>): number[] {
+  const out: number[] = [];
+  if (!w.walkNode) return out;
+  for (const v of nodes) if (w.walkNode[v] < 0) out.push(w.xy[2 * v], w.xy[2 * v + 1]);
+  return out;
+}
+
+/** How often a routing fell back to something that is not a street: straight links out of `of` segments. */
+export interface Fallbacks {
+  links: number;
+  of: number;
+}
+
+/**
  * Lays a coarse set of line segments (from the regional grid) onto the thoroughfares: each
  * segment's ends snap to a thoroughfare node and the segment becomes the cheapest street path
  * between them. Streets used by several segments appear once, at the load of the busiest.
  * Segments that cannot be matched (no street nearby, or no route) stay straight, joined to the
- * snapped ends of their neighbors.
+ * snapped ends of their neighbors; `fallbacks` counts them. `noStop` lists the nodes used that
+ * cannot host a stop (see `noStopPoints`).
  */
-export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]): { segs: number[]; load: number[] } {
+export function followThoroughfares(w: Routable, segs: number[], load: number[]): { segs: number[]; load: number[]; noStop: number[]; fallbacks: Fallbacks } {
   const router = new Router(w);
   const snapped = new Map<string, number>();
   const snap = (x: number, y: number) => {
@@ -148,6 +181,7 @@ export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]
   const n = w.offsets.length - 1;
   const used = new Map<number, number>();
   const outSegs: number[] = [], outLoad: number[] = [];
+  let straightLinks = 0;
   for (let e = 0; e < load.length; e++) {
     const [ax, ay, bx, by] = [segs[4 * e], segs[4 * e + 1], segs[4 * e + 2], segs[4 * e + 3]];
     const a = snap(ax, ay), b = snap(bx, by);
@@ -159,6 +193,7 @@ export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]
       // ends 300 m short of the next would split the network).
       outSegs.push(a >= 0 ? w.xy[2 * a] : ax, a >= 0 ? w.xy[2 * a + 1] : ay, b >= 0 ? w.xy[2 * b] : bx, b >= 0 ? w.xy[2 * b + 1] : by);
       outLoad.push(load[e]);
+      straightLinks++;
       continue;
     }
     for (let k = 1; k < path.length; k++) {
@@ -167,10 +202,13 @@ export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]
       used.set(key, Math.max(used.get(key) ?? 0, load[e]));
     }
   }
+  const nodes = new Set<number>();
   for (const [key, l] of used) {
     const u = Math.floor(key / n), v = key % n;
+    nodes.add(u);
+    nodes.add(v);
     outSegs.push(w.xy[2 * u], w.xy[2 * u + 1], w.xy[2 * v], w.xy[2 * v + 1]);
     outLoad.push(l);
   }
-  return { segs: outSegs, load: outLoad };
+  return { segs: outSegs, load: outLoad, noStop: noStopPoints(w, nodes), fallbacks: { links: straightLinks, of: load.length } };
 }

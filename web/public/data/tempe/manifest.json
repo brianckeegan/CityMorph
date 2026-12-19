@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Tempe",
  "place": "Tempe, Arizona, USA",
  "slug": "tempe",
@@ -87,6 +88,10 @@
   "nodes": 89863,
   "arcs": 270030,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 4985,
+  "arcs": 11804
  },
  "streetNames": [
   "Alameda Dr",
@@ -1414,6 +1419,8 @@
  "msa": "Phoenix\u2013Mesa\u2013Chandler, AZ MSA",
  "backdropName": null,
  "census2020": 180587,
+ "censusShortfall": -0.21,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

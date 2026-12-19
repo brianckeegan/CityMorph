@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Cambridge",
  "place": "Cambridge, Massachusetts, USA",
  "slug": "cambridge",
@@ -87,6 +88,10 @@
   "nodes": 56131,
   "arcs": 154298,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 6535,
+  "arcs": 15564
  },
  "streetNames": [
   "Aberdeen Ave",
@@ -1180,6 +1185,8 @@
  "msa": "Boston\u2013Cambridge\u2013Newton, MA\u2013NH MSA",
  "backdropName": null,
  "census2020": 118403,
+ "censusShortfall": -0.04,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

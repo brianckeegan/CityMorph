@@ -56,6 +56,8 @@ ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_h
 # A city whose building-based estimate falls more than this share short of the 2020 Census count
 # opens in the app with Census calibration on (manifest ``calibrateByDefault``).
 CALIBRATE_SHORTFALL = 0.30
+# Bundle format: 1 = walkgraph.bin only; 2 adds the vehicle layer (roadgraph.bin, manifest.roadGraph).
+FORMAT_VERSION = 2
 
 
 def census_shortfall(population: float, census: float | None) -> float | None:
@@ -301,6 +303,9 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     wg = network.walk_graph_csr(G_walk, (xmin, ymin))
     Xc, Yc = g.cell_centers()
     cell_node, snap = network.snap_cells(wg["xy"], Xc, Yc, active, (xmin, ymin))
+    rg = network.road_graph_csr(G_drive, G_walk, (xmin, ymin))
+    print(f"[build] vehicle layer: {len(rg['offsets']) - 1} nodes, {len(rg['targets']) // 2} roads, "
+          f"{int((rg['walk_node'] >= 0).sum())} joined to the walk graph")
     fields["snap"] = snap
     street_names, street_ids = network.nearest_street(G_drive, cell_pts)
     road_names = network.road_names(roads, origin=(xmin, ymin))
@@ -356,6 +361,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     with open(out / "walkgraph.bin", "wb") as fh:
         for arr, dt in ((wg["xy"], "<f4"), (wg["offsets"], "<u4"), (wg["targets"], "<u4"),
                         (wg["lengths"], "<f4"), (cell_node, "<i4"), (wg["cls"], "u1")):
+            fh.write(np.ascontiguousarray(arr, dtype=dt).tobytes())
+    with open(out / "roadgraph.bin", "wb") as fh:
+        for arr, dt in ((rg["xy"], "<f4"), (rg["offsets"], "<u4"), (rg["targets"], "<u4"),
+                        (rg["walk_node"], "<i4"), (rg["cls"], "u1")):
             fh.write(np.ascontiguousarray(arr, dtype=dt).tobytes())
 
     # ---- terrain products -----------------------------------------------------------------
@@ -441,10 +450,12 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     population = round(float(fields["pop0"][fields["city"] > 0.5].sum()))
     shortfall = census_shortfall(population, (meta or {}).get("census2020"))
     manifest = {
+        "formatVersion": FORMAT_VERSION,
         "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
         "extent": list(area.extent), "cellSize": cell, "nx": g.nx, "ny": g.ny,
         "fields": names,
         "walkGraph": {"nodes": int(len(wg["offsets"]) - 1), "arcs": int(len(wg["targets"])), "cls": True},
+        "roadGraph": {"nodes": int(len(rg["offsets"]) - 1), "arcs": int(len(rg["targets"]))},
         "streetNames": street_names,
         "gateways": gw,
         "heightmap": {"w": int(hm.shape[1]), "h": int(hm.shape[0]), "res": hm_res, "min": hmin,

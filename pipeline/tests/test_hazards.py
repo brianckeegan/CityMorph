@@ -250,3 +250,54 @@ def test_flood_estimate_flags_low_ground_near_a_stream_only_where_unmapped():
     # open water is not floodplain
     _, est3 = hydro.flood_estimate(dem, stream, res, unmapped, water=stream)
     assert not est3[stream].any()
+
+
+def test_vehicle_layer_keeps_thoroughfares_the_walk_graph_drops():
+    import networkx as nx
+
+    from citymorph_pipeline import network
+
+    assert [network.vehicle_class(h) for h in ("motorway", "trunk_link", "primary", "secondary", "tertiary",
+                                              "residential", "footway", None)] == [4, 3, 3, 2, 2, 0, 0, 0]
+
+    def graph(edges, nodes):
+        G = nx.MultiDiGraph(crs="EPSG:3857")
+        for k, (x, y) in nodes.items():
+            G.add_node(k, x=float(x), y=float(y))
+        for u, v, hw, extra in edges:
+            for a, b in ((u, v), (v, u)):
+                G.add_edge(a, b, highway=hw, length=100.0, osmid=u * 100 + v, **extra)
+        return G
+
+    # Nodes 1 - 2 on a residential street, 2 - 3 a secondary road (foot=no, so absent from the walk
+    # graph), 3 - 4 a residential street; 5 - 6 a motorway whose end 6 meets the secondary at 3 by
+    # a ramp, 7 a motorway-only node.
+    nodes = {1: (0, 0), 2: (500, 0), 3: (1500, 0), 4: (2000, 0), 5: (2000, 400), 6: (1500, 100), 7: (1000, 400)}
+    drive = graph([(1, 2, "residential", {}), (2, 3, "secondary", {}), (3, 4, "residential", {}),
+                   (7, 6, "motorway", {}), (6, 5, "motorway", {}), (6, 3, "primary_link", {})], nodes)
+    walk = graph([(1, 2, "residential", {}), (3, 4, "residential", {})], {k: nodes[k] for k in (1, 2, 3, 4)})
+    wg = network.walk_graph_csr(walk, (0.0, 0.0))
+    # Walking cannot get from 2 to 3: the walk graph's road subgraph is in pieces.
+    assert wg["offsets"][-1] == 4
+    rg = network.road_graph_csr(drive, walk, (0.0, 0.0))
+    n = len(rg["offsets"]) - 1
+    assert len(rg["targets"]) == len(rg["cls"]) == rg["offsets"][-1] and len(rg["walk_node"]) == n
+    xy = rg["xy"].reshape(-1, 2)
+    at = {tuple(map(float, p)): k for k, p in enumerate(xy)}
+    arcs = {(a, int(b)): int(c) for a in range(n)
+            for b, c in zip(rg["targets"][rg["offsets"][a]:rg["offsets"][a + 1]],
+                            rg["cls"][rg["offsets"][a]:rg["offsets"][a + 1]], strict=True)}
+    n2, n3 = at[(500.0, 0.0)], at[(1500.0, 0.0)]
+    assert arcs[(n2, n3)] == 2 and arcs[(n3, n2)] == 2  # the foot=no collector is a road for vehicles
+    n6, n7 = at[(1500.0, 100.0)], at[(1000.0, 400.0)]
+    assert arcs[(n6, at[(2000.0, 400.0)])] == 4
+    assert arcs[(n6, n3)] == 3
+    # Walk joins: the ends of the collector meet walk nodes (by OSM id); motorway-only nodes never
+    # join; the interchange node 6 may (a primary link reaches it) but no walk node is within 15 m.
+    import osmnx as ox
+
+    walk_ids = list(ox.convert.to_undirected(walk).nodes)
+    assert walk_ids[rg["walk_node"][n2]] == 2 and walk_ids[rg["walk_node"][n3]] == 3
+    assert rg["walk_node"][n7] == -1
+    assert rg["walk_node"][at[(2000.0, 400.0)]] == -1
+    assert rg["walk_node"][n6] == -1  # 100 m from the nearest walk node: not within the join distance

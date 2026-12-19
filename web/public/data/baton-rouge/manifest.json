@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Baton Rouge",
  "place": "Baton Rouge, Louisiana, USA",
  "slug": "baton-rouge",
@@ -87,6 +88,10 @@
   "nodes": 65523,
   "arcs": 173456,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 8021,
+  "arcs": 19070
  },
  "streetNames": [
   "3rd St",

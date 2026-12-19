@@ -11,6 +11,8 @@ export interface StoredCity {
   centerDist: ArrayBuffer;
   heightmap: ArrayBuffer;
   walk: ArrayBuffer;
+  /** The vehicle layer (`roadgraph.bin`); absent in cities cached before bundle format 2. */
+  road?: ArrayBuffer;
   layers: Layers;
   buildings: Buildings;
   blocks: number[][];
@@ -39,7 +41,7 @@ export function packCells(built: Built): ArrayBuffer {
 export function toStored(built: Built, basemap: Blob): StoredCity {
   return {
     slug: built.manifest.slug, manifest: built.manifest, cells: packCells(built), centerDist: built.centerDist.buffer as ArrayBuffer,
-    heightmap: built.heightmap.buffer as ArrayBuffer, walk: built.walk, layers: built.layers, buildings: built.buildings,
+    heightmap: built.heightmap.buffer as ArrayBuffer, walk: built.walk, road: built.road, layers: built.layers, buildings: built.buildings,
     blocks: built.blocks, basemap,
   };
 }
@@ -48,7 +50,7 @@ export function metaOf(c: StoredCity): CityMeta {
   return {
     slug: c.slug, name: c.manifest.name, state: c.manifest.state ?? '', population: c.manifest.baseline.population,
     jobs: c.manifest.baseline.jobs, built: c.manifest.built,
-    bytes: c.cells.byteLength + c.centerDist.byteLength + c.heightmap.byteLength + c.walk.byteLength + c.basemap.size
+    bytes: c.cells.byteLength + c.centerDist.byteLength + c.heightmap.byteLength + c.walk.byteLength + (c.road?.byteLength ?? 0) + c.basemap.size
       + 8 * (c.buildings.coords.length + c.layers.busStops.length) + 8 * c.blocks.reduce((s, b) => s + b.length, 0),
   };
 }

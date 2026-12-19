@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "New Haven",
  "place": "New Haven, Connecticut, USA",
  "slug": "new-haven",
@@ -87,6 +88,10 @@
   "nodes": 46320,
   "arcs": 130154,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 3198,
+  "arcs": 7242
  },
  "streetNames": [
   "1st Ave",

@@ -26,6 +26,8 @@ absence as "no data".
 | `hazards` | Metadata for the hazard layers: `floodEstimate` (method, thresholds), `fireZones` and `fireNote`, `noiseBands` and `noiseNote`, `nuisanceReach` (3,000 m cap on distances), `nuisances` and `quasiNuisances` (label, count, up to 20 names per kind) |
 | `schools` | `{count, names}` of school grounds found |
 | `walkGraph` | `{nodes, arcs, cls}`: the size of `walkgraph.bin`, and whether it carries street classes |
+| `roadGraph` | `{nodes, arcs}`: the size of `roadgraph.bin`, the vehicle layer transit routes on (*newer*; absent in format 1 bundles) |
+| `formatVersion` | The bundle format: absent or 1 without the vehicle layer, 2 with it (*newer*) |
 | `streetNames` | The street names that `street` field ids index into |
 | `gateways` | Regional destinations beyond the extent (see below) |
 | `live` | Only on browser-built cities: `{unavailable: [...], note}` |

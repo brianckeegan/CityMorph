@@ -1,6 +1,6 @@
 import { isLiveSlug, loadLive } from '../live/store';
 import type { RoadName } from '../scene/streetLabels';
-import type { CellData, FieldName, Manifest, Nuisance, WalkGraph } from '../types';
+import type { CellData, FieldName, Manifest, Nuisance, RoadGraph, WalkGraph } from '../types';
 
 export interface Layers {
   boundary: number[][][];
@@ -65,15 +65,16 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   onProgress('Reading manifest');
   const manifest = await json<Manifest>(`${base}manifest.json`);
   onProgress('Loading terrain, grid and network costs');
-  const [cellsBuf, distBuf, hmBuf, layers, basemap, walkBuf] = await Promise.all([
+  const [cellsBuf, distBuf, hmBuf, layers, basemap, walkBuf, roadBuf] = await Promise.all([
     bin(`${base}cells.bin`),
     bin(`${base}center_dist.bin`),
     bin(`${base}heightmap.bin`),
     json<Layers>(`${base}layers.json`),
     image(`${base}basemap.jpg`),
     manifest.walkGraph ? bin(`${base}walkgraph.bin`) : Promise.resolve(null),
+    manifest.roadGraph ? bin(`${base}roadgraph.bin`) : Promise.resolve(null),
   ]);
-  return assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, layers, basemap },
+  return assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, roadBuf, layers, basemap },
     json<Buildings>(`${base}buildings.json`), json<number[][]>(`${base}blocks.json`));
 }
 
@@ -86,20 +87,21 @@ async function loadLiveCity(slug: string, onProgress: (msg: string) => void): Pr
   const basemap = await image(url);
   URL.revokeObjectURL(url);
   return assemble(`live:${slug}/`, rec.manifest, {
-    cellsBuf: rec.cells, distBuf: rec.centerDist, hmBuf: rec.heightmap, walkBuf: rec.walk, layers: rec.layers, basemap,
+    cellsBuf: rec.cells, distBuf: rec.centerDist, hmBuf: rec.heightmap, walkBuf: rec.walk, roadBuf: rec.road ?? null, layers: rec.layers, basemap,
   }, Promise.resolve(rec.buildings), Promise.resolve(rec.blocks));
 }
 
-interface Parts {
+export interface Parts {
   cellsBuf: ArrayBuffer;
   distBuf: ArrayBuffer;
   hmBuf: ArrayBuffer;
   walkBuf: ArrayBuffer | null;
+  roadBuf: ArrayBuffer | null;
   layers: Layers;
   basemap: HTMLImageElement;
 }
 
-function assemble(base: string, manifest: Manifest, p: Parts, buildings: Promise<Buildings>, blocks: Promise<number[][]>): CityBundle {
+export function assemble(base: string, manifest: Manifest, p: Parts, buildings: Promise<Buildings>, blocks: Promise<number[][]>): CityBundle {
   const n = manifest.nx * manifest.ny;
   const fields = {} as Record<FieldName, Float32Array>;
   manifest.fields.forEach((name, k) => {
@@ -118,13 +120,28 @@ function assemble(base: string, manifest: Manifest, p: Parts, buildings: Promise
   return {
     base,
     manifest,
-    cells: { manifest, n, fields, centerDist: new Uint16Array(p.distBuf), walk: p.walkBuf ? parseWalk(p.walkBuf, manifest, n) : undefined },
+    cells: { manifest, n, fields, centerDist: new Uint16Array(p.distBuf), walk: p.walkBuf ? parseWalk(p.walkBuf, manifest, n) : undefined,
+      road: p.roadBuf && manifest.roadGraph ? parseRoad(p.roadBuf, manifest.roadGraph) : undefined },
     heights,
     layers: p.layers,
     basemap: p.basemap,
     buildings,
     blocks,
   };
+}
+
+/** `roadgraph.bin`: xy, offsets, targets, walkNode (four-byte arrays) then cls, back to back; arc lengths come from the coordinates. */
+export function parseRoad(buf: ArrayBuffer, size: { nodes: number; arcs: number }): RoadGraph {
+  const { nodes, arcs } = size;
+  const xy = new Float32Array(buf, 0, nodes * 2);
+  const offsets = new Uint32Array(buf, nodes * 8, nodes + 1);
+  const targets = new Uint32Array(buf, nodes * 8 + (nodes + 1) * 4, arcs);
+  const walkNode = new Int32Array(buf, nodes * 8 + (nodes + 1) * 4 + arcs * 4, nodes);
+  const cls = new Uint8Array(buf, nodes * 8 + (nodes + 1) * 4 + arcs * 4 + nodes * 4, arcs);
+  const lengths = new Float32Array(arcs);
+  for (let v = 0; v < nodes; v++)
+    for (let k = offsets[v]; k < offsets[v + 1]; k++) lengths[k] = Math.hypot(xy[2 * v] - xy[2 * targets[k]], xy[2 * v + 1] - xy[2 * targets[k] + 1]);
+  return { xy, offsets, targets, lengths, cls, walkNode };
 }
 
 function parseWalk(buf: ArrayBuffer, m: Manifest, n: number): WalkGraph {

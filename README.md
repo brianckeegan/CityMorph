@@ -309,7 +309,7 @@ only the network, not the plan.
 | Method | How it works | Settings |
 |---|---|---|
 | **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model (`T_ij ∝ R_i J_j d_ij^-γ`) and are assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent, so the network stays continuous. | Distance decay γ; line budget (km) |
-| **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city every generator routes on a cost that prefers today's thoroughfares (arterials at their length, collectors ×1.2, local streets ×4, footpaths closed), with attractors joined at a nearby arterial or collector; lengths and travel times stay true meters. Bundles without street classes keep plain shortest streets. A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
+| **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city every generator routes on the bundle's vehicle layer (today's arterials, collectors and motorways from the drive graph, which stays one network; collectors cost ×1.2), with attractors joined at a nearby thoroughfare and stops only where the layer meets the walk graph (none on a motorway); lengths and travel times stay true meters. Bundles without the layer route on the walk graph's roads, and without street classes on plain shortest streets. A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a routing grid (the city and its band) whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
 All three also share a **topology** setting (issue #29), from **via the core** (hub and
@@ -419,6 +419,8 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
   walk graph   the pedestrian network itself (~1.3 MB, CSR, with a street class per arc:
                path, local, collector, arterial) so the browser can route
                from any terrain-sited center with Dijkstra in the worker
+  road graph   the vehicle layer (~0.1-0.2 MB): arterials, collectors and motorways from the
+               drive graph, joined to the walk graph, which transit lines route on
   momepy       street-enclosed blocks for block-scale massing
   USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
                Flatirons view sightlines and per-cell view quality

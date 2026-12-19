@@ -44,7 +44,7 @@ import type { CellData, ChosenCenter, Params, SimResult } from '../types';
 import { HOUSING, ZONE_STANDARDS, greenDistance } from './model';
 import { isCityCell } from './calibrate';
 import { Heap } from './network';
-import { arcCosts, followThoroughfares, snapToThoroughfare } from './thoroughfare';
+import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
@@ -117,6 +117,8 @@ export interface TransitNetwork {
   /** What the generator was built from, for the map. */
   inputs: { x: number; y: number; kind: InputKind; weight: number }[];
   metrics: TransitMetrics;
+  /** How often routing fell back to a straight link where no street route existed (repaired cities only; issue #85). */
+  fallbacks?: Fallbacks;
   ms: number;
 }
 
@@ -376,6 +378,9 @@ interface Lines {
   inputs: TransitNetwork['inputs'];
   pathLength?: number;
   iterations?: number;
+  /** Line nodes that cannot host a stop (motorways, nodes off the walk graph; flat [x, y, ...]). */
+  noStop?: number[];
+  fallbacks?: Fallbacks;
 }
 
 /** Zones of the regional grid for the gravity model: square blocks of nodes, each
@@ -585,10 +590,15 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
   // that favors arterials and collectors, and each attractor joins the street network at a
   // thoroughfare node. Without street classes (older bundles) it runs on plain lengths.
   let snapPoint: ((a: { x: number; y: number }) => number) | null = null;
-  if (s.plan === 'repair' && d.walk) {
-    const w = d.walk;
+  // Since bundle format 2 the lines run on the vehicle layer (issue #85), which stays one network
+  // where the walk graph's roads break; older bundles route on the walk graph.
+  const road: Routable | undefined = s.plan === 'repair' ? d.road ?? d.walk : undefined;
+  let onRoad = false;
+  if (road) {
+    const w = road;
+    onRoad = w === d.road;
     csr = { n: w.offsets.length - 1, offsets: w.offsets, targets: w.targets, lengths: arcCosts(w) };
-    if (w.cls) snapPoint = (a) => snapToThoroughfare(w, a.x, a.y);
+    if (w.cls) snapPoint = onRoad ? (a) => { const v = snapToThoroughfare(w, a.x, a.y); return v >= 0 ? v : snapToThoroughfare(w, a.x, a.y, 1000); } : (a) => snapToThoroughfare(w, a.x, a.y);
     X = new Float32Array(csr.n);
     Y = new Float32Array(csr.n);
     for (let i = 0; i < csr.n; i++) { X[i] = w.xy[2 * i]; Y[i] = w.xy[2 * i + 1]; }
@@ -599,7 +609,7 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     for (let v = 0; v < csr.n; v++)
       for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) if (!open[v] || !open[csr.targets[k]]) lengths[k] = Infinity;
     csr = { ...csr, lengths };
-    nodeOf = (cell) => w.cellNode[cell];
+    nodeOf = onRoad ? () => -1 : (cell) => d.walk!.cellNode[cell];
   } else {
     ({ csr, x: X, y: Y } = cellMesh(d));
     nodeOf = (cell) => cell;
@@ -690,7 +700,12 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
   let low = 1;
   for (const l of load) low = Math.min(low, l);
   for (let j = 0; j < gaps.length; j += 4) { segs.push(gaps[j], gaps[j + 1], gaps[j + 2], gaps[j + 3]); load.push(low); }
-  return { segs, load, inputs };
+  const usedNodes = new Set<number>();
+  for (const ek of use.keys()) { usedNodes.add(Math.floor(ek / csr.n)); usedNodes.add(ek % csr.n); }
+  return {
+    segs, load, inputs, fallbacks: { links: gaps.length / 4, of: load.length },
+    ...(onRoad ? { noStop: noStopPoints(road!, usedNodes) } : {}),
+  };
 }
 
 // ------------------------------------------------------------------- 3. optimal transport (Leite & De Bacco)
@@ -923,7 +938,7 @@ function lineGraph(segs: number[]): { g: EdgeGraph; csr: Csr; degree: Uint16Arra
   const key = new Map<string, number>();
   const xs: number[] = [], ys: number[] = [];
   const node = (x: number, y: number) => {
-    const k = `${Math.round(x)},${Math.round(y)}`;
+    const k = nodeKey(x, y);
     let v = key.get(k);
     if (v === undefined) { v = xs.length; key.set(k, v); xs.push(x); ys.push(y); }
     return v;
@@ -941,9 +956,11 @@ function lineGraph(segs: number[]): { g: EdgeGraph; csr: Csr; degree: Uint16Arra
   return { g, csr: toCsr(g), degree };
 }
 
+const nodeKey = (x: number, y: number) => `${Math.round(x)},${Math.round(y)}`;
+
 /** Stops: every end and branch point, then the busiest line nodes at least STOP_SPACING apart. */
-function placeStops(g: EdgeGraph, degree: Uint16Array, nodeLoad: Float64Array): number[] {
-  const order = [...Array(g.n).keys()].filter((v) => degree[v] > 0).sort((a, b) =>
+function placeStops(g: EdgeGraph, degree: Uint16Array, nodeLoad: Float64Array, noStop: ReadonlySet<string> = new Set()): number[] {
+  const order = [...Array(g.n).keys()].filter((v) => degree[v] > 0 && !noStop.has(nodeKey(g.x[v], g.y[v]))).sort((a, b) =>
     Number(degree[b] !== 2) - Number(degree[a] !== 2) || nodeLoad[b] - nodeLoad[a]);
   const cell = STOP_SPACING;
   const buckets = new Map<string, number[]>();
@@ -1118,7 +1135,9 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
     nodeLoad[lg.g.ea[e]] = Math.max(nodeLoad[lg.g.ea[e]], lines.load[e]);
     nodeLoad[lg.g.eb[e]] = Math.max(nodeLoad[lg.g.eb[e]], lines.load[e]);
   }
-  const stops = placeStops(lg.g, lg.degree, nodeLoad);
+  const noStop = new Set<string>();
+  for (let j = 0; j < (lines.noStop?.length ?? 0); j += 2) noStop.add(nodeKey(lines.noStop![j], lines.noStop![j + 1]));
+  const stops = placeStops(lg.g, lg.degree, nodeLoad, noStop);
   let km = 0;
   for (let e = 0; e < lg.g.len.length; e++) km += lg.g.len[e] / 1000;
   let branch = 0, nodes = 0;
@@ -1135,6 +1154,7 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
       crosstownMin: tv.crosstownMin, throughCore: tv.throughCore, coreVulnerability: tv.coreVulnerability,
       pathLength: lines.pathLength, iterations: lines.iterations,
     },
+    fallbacks: lines.fallbacks,
     ms: performance.now() - t0,
   };
 }
@@ -1160,7 +1180,8 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
     } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
     // A repaired city's lines follow its existing arterials and collectors (issue #51): the
     // grid's corridors are laid onto the street network. Lengths stay the streets' own.
-    if (s.plan === 'repair' && d.walk?.cls) lines = { ...lines, ...followThoroughfares(d.walk, lines.segs, lines.load) };
+    const road = d.road ?? (d.walk?.cls ? d.walk : undefined);
+    if (s.plan === 'repair' && road) lines = { ...lines, ...followThoroughfares(road, lines.segs, lines.load) };
   }
   return { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n) };
 }
