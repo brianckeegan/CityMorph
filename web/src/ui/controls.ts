@@ -8,7 +8,7 @@ import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help'
 import { planFitNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
-import { BEGINNER_SCENARIOS } from './scenarios';
+import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
 import { applyPlan, onlyIn } from './plans';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
@@ -36,6 +36,7 @@ export class ControlPanel {
   private centerList!: HTMLElement;
   private summaries: Record<string, HTMLElement> = {};
   private profileSelect!: HTMLSelectElement;
+  private profileCards: { b: HTMLButtonElement; id: string }[] = [];
   private profileBlurb!: HTMLElement;
   private paintSiting?: () => void;
   private paintPlan: () => void = () => {};
@@ -99,6 +100,16 @@ export class ControlPanel {
     for (const c of this.cards) {
       // A card describes a repair of today's city, so none is picked while another plan runs.
       const on = this.params.plan === 'repair' && c.id === this.profileSelect?.value;
+      c.b.classList.toggle('on', on);
+      c.b.setAttribute('aria-checked', String(on));
+    }
+    this.paintProfileCards();
+  }
+
+  /** Intermediate: mark the card of the profile the list holds. */
+  private paintProfileCards(): void {
+    for (const c of this.profileCards) {
+      const on = c.id === this.profileSelect?.value;
       c.b.classList.toggle('on', on);
       c.b.setAttribute('aria-checked', String(on));
     }
@@ -184,6 +195,7 @@ export class ControlPanel {
       assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
       this.profileBlurb.textContent = describe(this.profileSelect.value);
       this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
+      this.paintProfileCards();
       this.sync();
       this.change();
     });
@@ -275,7 +287,7 @@ export class ControlPanel {
         this.scenarioCards(),
         lv('plan', group(fieldHead('Plan', HELP.plan), tour('plan', planSeg), planHint)),
         this.growthControls(),
-        lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileSelect, this.profileBlurb))),
+        lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileCardGrid(), this.profileSelect, this.profileBlurb))),
         lv('growthMode', group(modeField, modeNote)),
         tour('target', target.root), intensity.root, calibrate.root),
     );
@@ -793,6 +805,35 @@ export class ControlPanel {
       el('p', { class: 'intro' }, 'Each one repairs today\u2019s city in a different way. Pick one, then choose how many new neighbors to welcome.'),
       group);
     return tour('scenarios', lv('scenarios', root));
+  }
+
+  /**
+   * Intermediate: all ten profiles as compact cards under their group headings (issue #111). The list stays in
+   * the panel, hidden at this level, as the one place the profile is held and applied: a card sets it and fires
+   * the same change event, so a card does exactly what choosing from the list did. Advanced keeps the list
+   * because its panel is already the tallest and a ten-card grid would push the plan settings off screen.
+   */
+  private profileCardGrid(): HTMLElement {
+    const root = el('div', { class: 'profile-cards intermediate-only', role: 'radiogroup', 'aria-label': 'Profile' });
+    this.profileSelect.classList.add('profile-list');
+    for (const group of PROFILE_GROUPS) {
+      const grid = el('div', { class: 'profile-grid' });
+      for (const [key, prof] of Object.entries(PROFILES)) {
+        if (prof.group !== group) continue;
+        const card = PROFILE_CARDS[key];
+        const b = el('button', { type: 'button', role: 'radio', class: 'profile-card', 'data-profile': key, 'aria-checked': 'false', 'aria-label': prof.label, title: card.text },
+          el('span', { class: 'card-art', 'aria-hidden': 'true', html: card.art }),
+          el('span', { class: 'card-title' }, prof.label));
+        b.addEventListener('click', () => {
+          this.profileSelect.value = key;
+          this.profileSelect.dispatchEvent(new Event('change'));
+        });
+        grid.append(b);
+        this.profileCards.push({ b, id: key });
+      }
+      root.append(el('p', { class: 'profile-group' }, group), grid);
+    }
+    return root;
   }
 
   /** Step 4's network designer: the generator, and its two settings. */

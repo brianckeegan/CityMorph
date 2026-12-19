@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PROFILES, defaultParams } from '../src/sim/presets';
+import { PROFILES, PROFILE_GROUPS, applyProfile, defaultParams } from '../src/sim/presets';
 import type { Manifest } from '../src/types';
 import { ControlPanel } from '../src/ui/controls';
 import { CONTROL_LEVELS, LEVELS, type Level, TOUR_TARGETS, rank, setLevel, getLevel, hasLevelTag } from '../src/ui/levels';
 import { HELP } from '../src/ui/help';
 import { MetricsPanel } from '../src/ui/metrics';
-import { BEGINNER_SCENARIOS } from '../src/ui/scenarios';
+import { BEGINNER_SCENARIOS, PROFILE_CARDS } from '../src/ui/scenarios';
 import { startTour, stopTour, targetsOf } from '../src/ui/tour';
 import { TOURS } from '../src/ui/tours';
 
@@ -27,6 +27,8 @@ function shownAt(e: Element, level: Level): boolean {
     const need = (n as HTMLElement).dataset?.level as Level | undefined;
     if (need && rank(need) > rank(level)) return false;
     if (level !== 'beginner' && n.classList.contains('beginner-only')) return false;
+    if (level !== 'intermediate' && n.classList.contains('intermediate-only')) return false;
+    if (level === 'intermediate' && n.classList.contains('profile-list')) return false;
   }
   return true;
 }
@@ -84,7 +86,10 @@ describe('what each level shows', () => {
 
   it('Intermediate: all ten profiles, the main step panels, no plan switch or growth', () => {
     expect(shown(controls.root, '.scenario-card', 'intermediate')).toHaveLength(0);
-    expect(shown(controls.root, '#profile', 'intermediate')).toHaveLength(1);
+    expect(shown(controls.root, '.profile-card', 'intermediate')).toHaveLength(10);
+    expect(shown(controls.root, '#profile', 'intermediate')).toHaveLength(0); // the list is Advanced only
+    expect(shown(controls.root, '#profile', 'advanced')).toHaveLength(1);
+    expect(shown(controls.root, '.profile-card', 'advanced')).toHaveLength(0);
     expect(controls.root.querySelectorAll('#profile option')).toHaveLength(10);
     expect(shown(controls.root, 'details.step', 'intermediate')).toHaveLength(4); // steps 2, 4, 5 and 6: centers (step 3) moved to Advanced with #103 and the level table of #107
     expect(shown(controls.root, '.plan-switch', 'intermediate')).toHaveLength(0);
@@ -94,7 +99,7 @@ describe('what each level shows', () => {
   });
 
   it('Advanced: every control', () => {
-    const all = [...controls.root.querySelectorAll('input, select, button')].filter((e) => !e.closest('.beginner-only'));
+    const all = [...controls.root.querySelectorAll('input, select, button')].filter((e) => !e.closest('.beginner-only, .intermediate-only'));
     expect(shown(controls.root, 'details.step', 'advanced')).toHaveLength(7);
     expect(all.filter((e) => !shownAt(e, 'advanced'))).toEqual([]);
     expect(shown(controls.root, '.plan-switch', 'advanced')).toHaveLength(1);
@@ -129,6 +134,60 @@ describe('switching levels', () => {
     card.click();
     expect(params.retreat.flood).toBe(1);
     expect(card.getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('profile cards (#111)', () => {
+  it('every profile has a card and every card is a profile', () => {
+    expect(Object.keys(PROFILE_CARDS).sort()).toEqual(Object.keys(PROFILES).sort());
+    for (const [id, c] of Object.entries(PROFILE_CARDS)) {
+      expect(c.id).toBe(id);
+      expect(c.text.length).toBeGreaterThan(20);
+    }
+    expect(BEGINNER_SCENARIOS.map((c) => c.id)).toHaveLength(3);
+  });
+
+  it('each art string is a decorative SVG in the shared frame', () => {
+    for (const c of Object.values(PROFILE_CARDS)) {
+      const doc = new DOMParser().parseFromString(c.art, 'image/svg+xml');
+      expect(doc.querySelector('parsererror')).toBeNull();
+      const svg = doc.documentElement;
+      expect(svg.tagName).toBe('svg');
+      expect(svg.getAttribute('viewBox')).toBe('0 0 96 56');
+      expect(svg.getAttribute('role')).toBe('presentation');
+      expect(svg.querySelector('rect[fill="#efeadf"]')).not.toBeNull();
+    }
+  });
+
+  it('Intermediate groups the ten cards under the four headings', () => {
+    setLevel('intermediate');
+    const heads = [...controls.root.querySelectorAll('.profile-group')].map((e) => e.textContent);
+    expect(heads).toEqual(PROFILE_GROUPS);
+    expect(controls.root.querySelectorAll('.profile-card')).toHaveLength(10);
+    for (const b of controls.root.querySelectorAll('.profile-card')) expect(b.getAttribute('aria-label')).toBeTruthy();
+  });
+
+  it('picking a card applies the profile exactly as the list did', () => {
+    setLevel('intermediate');
+    const viaList = defaultParams(1800, 100_000);
+    const viaCard = params;
+    for (const key of Object.keys(PROFILES)) {
+      const listPanel = new ControlPanel(viaList, manifest, () => {}, () => {});
+      const sel = listPanel.root.querySelector<HTMLSelectElement>('#profile')!;
+      sel.value = key;
+      sel.dispatchEvent(new Event('change'));
+      controls.root.querySelector<HTMLButtonElement>(`.profile-card[data-profile="${key}"]`)!.click();
+      expect(JSON.parse(JSON.stringify(viaCard))).toEqual(JSON.parse(JSON.stringify(viaList)));
+      expect(controls.profileKey).toBe(key);
+      expect(controls.root.querySelector(`.profile-card[data-profile="${key}"]`)!.getAttribute('aria-checked')).toBe('true');
+      expect(controls.root.querySelectorAll('.profile-card[aria-checked="true"]')).toHaveLength(1);
+    }
+    expect(applyProfile).toBeTypeOf('function');
+  });
+
+  it('a profile chosen elsewhere (a shared link) marks its card', () => {
+    controls.showProfile('park_city');
+    expect(controls.root.querySelector('.profile-card[data-profile="park_city"]')!.getAttribute('aria-checked')).toBe('true');
   });
 });
 

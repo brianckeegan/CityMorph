@@ -9,6 +9,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Card art for all ten profiles, shown as cards at Intermediate (#111). Bike supergrid, Transit first,
+  15-minute city, Green weave, Park city, Missing middle and Compact & low-carbon join the three Beginner cards'
+  pictures and plain-language lines, all in one `PROFILE_CARDS` table. Intermediate replaces the Profile list with
+  a two-column grid of compact cards under the four group headings (keyboard and touch work like the Beginner
+  cards; hover shows the one-line description, and the chosen profile's aim is written underneath). Picking a card
+  applies the profile exactly as the list did, so shared links keep working. Advanced keeps the compact list.
 - Share a view by link, and export results (#92). **Copy link** in the header copies the city plus everything
   that differs from the defaults (the plan and settings, profile, transit generator, map colors, Today or
   Repaired, experience level and camera) as a short, versioned `#v1=...` hash; opening it restores that view
