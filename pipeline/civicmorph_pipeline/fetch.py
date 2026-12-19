@@ -1,4 +1,5 @@
-"""Raw data acquisition: OSM (via OSMnx), USGS 3DEP elevation, FEMA NFHL flood zones.
+"""Raw data acquisition: OSM (via OSMnx), USGS 3DEP elevation, FEMA NFHL flood zones,
+USFS Wildfire Risk to Communities rasters and the DOT aviation noise map.
 
 Everything fetched here is cached under ``<cache_dir>`` so rebuilds are cheap and
 reproducible. All outputs are returned in the study CRS (a projected UTM zone).
@@ -30,6 +31,26 @@ TDEP_EXPORT = (
     "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage"
 )
 NFHL_FLOOD_ZONES = "https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/28/query"
+# USFS Wildfire Risk to Communities (2024), served at 30 m. The image service rescales values
+# for display ("relative values and spatial patterns largely preserved"), so burn probability
+# and risk to potential structures are treated as relative indices, not probabilities.
+WRC_EXPORT = ("https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/"
+              "USFS_EDW_RMRS_WRC_{}/ImageServer/exportImage")
+WRC_LAYERS = {"bp": "BurnProbability", "rps": "RiskToPotentialStructures",
+              "zone": "CommunityWildfireRiskReductionZones4"}
+# Codes of the four-zone Community Wildfire Risk Reduction Zones raster, as served
+# (checked against the service legend and known places in Boulder).
+FIRE_ZONES = {0: "Minimal exposure", 1: "Indirect exposure", 2: "Direct exposure",
+              3: "Wildfire transmission zone", 4: "Not applicable (water)"}
+FIRE_DIRECT, FIRE_TRANSMISSION = 2, 3
+# DOT/BTS National Transportation Noise Map, 2020 aviation layer (24-hour LAeq). The service
+# only serves rendered tiles, down to zoom 12 (about 30 m), in exact legend colors.
+NOISE_TILES = ("https://geo.dot.gov/server/rest/services/Hosted/NTAD_Noise_2020_CONUS_Aviation/"
+               "MapServer/tile/{z}/{y}/{x}")
+NOISE_ZOOM = 12
+NOISE_BANDS = {(255, 193, 7): 45, (255, 128, 0): 50, (255, 0, 0): 55, (255, 51, 153): 60,
+               (163, 0, 204): 70, (82, 0, 204): 80, (0, 0, 255): 90}
+WEB_MERCATOR_HALF = 20037508.342787
 
 
 @dataclass
@@ -122,6 +143,9 @@ _KEEP_COLS = {
     "building", "building:levels", "height", "amenity", "shop", "office", "leisure", "landuse",
     "natural", "waterway", "water", "boundary", "protect_class", "name", "highway", "tourism",
     "public_transport", "bus", "access", "parking", "intermittent", "addr:street",
+    # nuisances
+    "aeroway", "aerodrome:type", "iata", "icao", "industrial", "man_made", "power",
+    "plant:source", "plant:method", "location",
 }
 
 
@@ -161,6 +185,17 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
         "bus_stops": (
             {"highway": "bus_stop", "public_transport": "platform"},
             ("Point",),
+        ),
+        # Land uses that are bad neighbors for homes (see nuisance.py for the filters).
+        "nuisances": (
+            {
+                "aeroway": ["aerodrome", "runway"],
+                "landuse": ["port", "landfill"],
+                "industrial": ["port"],
+                "man_made": ["wastewater_plant", "works"],
+                "power": ["plant"],
+            },
+            ("Polygon", "MultiPolygon", "LineString", "MultiLineString"),
         ),
     }
     for name, (tags, types) in specs.items():
@@ -209,34 +244,65 @@ def fetch_graph(area: StudyArea, cache: Path, network_type: str):
     return G
 
 
+def _get_image(url: str, params: dict, magic: tuple[bytes, ...], what: str) -> bytes | None:
+    """GET an image, retrying on network errors and on ArcGIS JSON error bodies (sent with 200).
+    Returns None on 404 (no tile there)."""
+    for attempt in range(5):
+        try:
+            r = requests.get(url, params=params, timeout=300)
+            if r.status_code == 404:
+                return None
+            r.raise_for_status()
+            if r.content.startswith(magic):
+                return r.content
+            err = r.content[:120]
+        except requests.RequestException as e:
+            err = type(e).__name__
+        if attempt == 4:
+            raise RuntimeError(f"{what}: no image after 5 tries ({err!r})")
+        print(f"[fetch] {what} failed ({err!r}); retrying")
+        time.sleep(5 * (attempt + 1))
+    return None
+
+
+TIFF_MAGIC = (b"II*\x00", b"MM\x00*")
+PNG_MAGIC = (b"\x89PNG",)
+
+
+def _export_image(url: str, area: StudyArea, res: float, dtype, fill, what: str, **params) -> np.ndarray:
+    """Read an ArcGIS ImageServer exportImage over the extent at ``res`` m in the study CRS,
+    in tiles of 2000 px. Row 0 is the northern edge."""
+    from rasterio.io import MemoryFile
+
+    xmin, ymin, xmax, ymax = area.extent
+    w, h = int(round((xmax - xmin) / res)), int(round((ymax - ymin) / res))
+    epsg = area.boundary.crs.to_epsg()
+    tile = 2000
+    out = np.full((h, w), fill, dtype=dtype)
+    for r0 in range(0, h, tile):
+        for c0 in range(0, w, tile):
+            th, tw = min(tile, h - r0), min(tile, w - c0)
+            bb = (xmin + c0 * res, ymax - (r0 + th) * res, xmin + (c0 + tw) * res, ymax - r0 * res)
+            q = {"bbox": ",".join(f"{v:.2f}" for v in bb), "bboxSR": epsg, "imageSR": epsg,
+                 "size": f"{tw},{th}", "format": "tiff", "f": "image", **params}
+            content = _get_image(url, q, TIFF_MAGIC, what)
+            if content is None:
+                continue
+            with MemoryFile(content) as mem, mem.open() as ds:
+                out[r0:r0 + th, c0:c0 + tw] = ds.read(1)[:th, :tw]
+    return out
+
+
 def fetch_dem(area: StudyArea, cache: Path, res: float) -> tuple[np.ndarray, tuple]:
     """Fetch a float32 DEM (meters) from USGS 3DEP at ``res`` meters in the study CRS.
 
     Returns ``(array, (xmin, ymin, xmax, ymax))``; row 0 is the northern edge.
     """
     path = cache / f"dem_{int(res)}m.npy"
-    xmin, ymin, xmax, ymax = area.extent
-    w, h = int(round((xmax - xmin) / res)), int(round((ymax - ymin) / res))
     if path.exists():
         return np.load(path), area.extent
-    from rasterio.io import MemoryFile
-
-    epsg = area.boundary.crs.to_epsg()
-    tile = 2000
-    out = np.full((h, w), np.nan, dtype=np.float32)
-    for r0 in range(0, h, tile):
-        for c0 in range(0, w, tile):
-            th, tw = min(tile, h - r0), min(tile, w - c0)
-            bb = (xmin + c0 * res, ymax - (r0 + th) * res, xmin + (c0 + tw) * res, ymax - r0 * res)
-            params = {
-                "bbox": ",".join(f"{v:.2f}" for v in bb), "bboxSR": epsg, "imageSR": epsg,
-                "size": f"{tw},{th}", "format": "tiff", "pixelType": "F32",
-                "interpolation": "RSP_BilinearInterpolation", "f": "image",
-            }
-            r = requests.get(TDEP_EXPORT, params=params, timeout=300)
-            r.raise_for_status()
-            with MemoryFile(r.content) as mem, mem.open() as ds:
-                out[r0:r0 + th, c0:c0 + tw] = ds.read(1)[:th, :tw]
+    out = _export_image(TDEP_EXPORT, area, res, np.float32, np.nan, "3DEP DEM",
+                        pixelType="F32", interpolation="RSP_BilinearInterpolation")
     out[out < -1000] = np.nan
     if np.isnan(out).any():
         from scipy.ndimage import distance_transform_edt  # fill rare voids with nearest value
@@ -244,8 +310,84 @@ def fetch_dem(area: StudyArea, cache: Path, res: float) -> tuple[np.ndarray, tup
         idx = distance_transform_edt(np.isnan(out), return_distances=False, return_indices=True)
         out = out[tuple(idx)]
     np.save(path, out)
-    print(f"[fetch] DEM {w}x{h} @ {res}m: {np.nanmin(out):.0f}-{np.nanmax(out):.0f} m")
+    print(f"[fetch] DEM {out.shape[1]}x{out.shape[0]} @ {res}m: {np.nanmin(out):.0f}-{np.nanmax(out):.0f} m")
     return out, area.extent
+
+
+def fetch_wildfire(area: StudyArea, cache: Path, res: float) -> dict[str, np.ndarray]:
+    """USFS Wildfire Risk to Communities rasters on the fine grid (nearest neighbor from 30 m).
+
+    Returns uint16 arrays: ``bp`` (burn probability index), ``rps`` (risk to potential
+    structures index) and ``zone`` (``FIRE_ZONES`` codes).
+    """
+    path = cache / f"wildfire_{int(res)}m.npz"
+    if path.exists():
+        with np.load(path) as z:
+            return {k: z[k] for k in z.files}
+    out = {}
+    for key, name in WRC_LAYERS.items():
+        out[key] = _export_image(WRC_EXPORT.format(name), area, res, np.uint16, 0, f"wildfire {name}",
+                                 interpolation="RSP_NearestNeighbor")
+    np.savez_compressed(path, **out)
+    zone = out["zone"]
+    print(f"[fetch] wildfire: burn index p50/p99 {np.percentile(out['bp'], 50):.0f}/"
+          f"{np.percentile(out['bp'], 99):.0f}; direct exposure {np.mean(zone == FIRE_DIRECT):.0%}, "
+          f"transmission zone {np.mean(zone == FIRE_TRANSMISSION):.0%}")
+    return out
+
+
+def decode_noise(rgba: np.ndarray) -> tuple[np.ndarray, int]:
+    """Map a rendered noise tile to the lower bound of each pixel's band in dB (0 = below 45 dB
+    or no data). Returns the bands and the number of opaque pixels in no legend color."""
+    out = np.zeros(rgba.shape[:2], np.uint8)
+    opaque = rgba[..., 3] > 0
+    known = np.zeros_like(opaque)
+    for (r, g, b), db in NOISE_BANDS.items():
+        m = opaque & (rgba[..., 0] == r) & (rgba[..., 1] == g) & (rgba[..., 2] == b)
+        out[m] = db
+        known |= m
+    return out, int((opaque & ~known).sum())
+
+
+def fetch_aviation_noise(area: StudyArea, cache: Path, res: float) -> np.ndarray:
+    """DOT aviation noise (24-hour LAeq, 2020) as band lower bounds in dB on the fine grid."""
+    path = cache / f"noise_aviation_{int(res)}m.npy"
+    if path.exists():
+        return np.load(path)
+    import io
+
+    from PIL import Image
+    from rasterio.transform import from_origin
+    from rasterio.warp import Resampling, reproject
+
+    x0, y0, x1, y1 = area.extent_gdf.to_crs(4326).total_bounds
+    n = 2 ** NOISE_ZOOM
+    tx = lambda lon: int((lon + 180) / 360 * n)  # noqa: E731
+    ty = lambda lat: int((1 - np.arcsinh(np.tan(np.radians(lat))) / np.pi) / 2 * n)  # noqa: E731
+    c0, c1, r0, r1 = tx(x0), tx(x1), ty(y1), ty(y0)
+    mosaic = np.zeros(((r1 - r0 + 1) * 256, (c1 - c0 + 1) * 256), np.uint8)
+    unknown = 0
+    for r in range(r0, r1 + 1):
+        for c in range(c0, c1 + 1):
+            content = _get_image(NOISE_TILES.format(z=NOISE_ZOOM, y=r, x=c), {}, PNG_MAGIC, "noise tile")
+            if content is None:
+                continue
+            bands, bad = decode_noise(np.asarray(Image.open(io.BytesIO(content)).convert("RGBA")))
+            unknown += bad
+            mosaic[(r - r0) * 256:(r - r0 + 1) * 256, (c - c0) * 256:(c - c0 + 1) * 256] = bands
+    if unknown:
+        print(f"[fetch] WARNING: {unknown} noise pixels in colors outside the legend (treated as quiet)")
+    px = 2 * WEB_MERCATOR_HALF / (256 * n)
+    src_transform = from_origin(-WEB_MERCATOR_HALF + c0 * 256 * px, WEB_MERCATOR_HALF - r0 * 256 * px, px, px)
+    xmin, ymin, xmax, ymax = area.extent
+    out = np.zeros((int(round((ymax - ymin) / res)), int(round((xmax - xmin) / res))), np.uint8)
+    reproject(mosaic, out, src_transform=src_transform, src_crs="EPSG:3857",
+              dst_transform=from_origin(xmin, ymax, res, res), dst_crs=area.crs,
+              resampling=Resampling.nearest)
+    np.save(path, out)
+    print(f"[fetch] aviation noise: {(r1 - r0 + 1) * (c1 - c0 + 1)} tiles; "
+          f"{np.mean(out >= 60):.1%} of the extent at 60 dB or more")
+    return out
 
 
 def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
