@@ -42,6 +42,14 @@ $1-\prod_h(1-s_h e_h)$ of its residents, split among the hazards in proportion.
 - Defaults: floodway retreat 25%; wildfire and nuisance retreat off.
 - Aviation-noise retreat is counted together with nuisance retreat.
 
+Retreat is the only step that removes existing buildings (new massings steer around the ones that stay). On the
+Repaired view, an existing building is flagged by the share of its cell's residents who leave: **removed** at 90%
+or more, **partly vacated** below that, **kept** at zero. As the camera closes from about 1.9 mi to 1 mi (the flags
+fade in smoothly between), removed buildings reappear as translucent striped red ghosts at their old height, partly
+vacated ones turn light red, and new massings turn green, the same red and green as the change map. The stripes
+keep the removed buildings readable without color. Today never shows the flags, and the legend lists them while
+they show. Hovering a cell reports how many buildings it removes.
+
 On a clean slate or growth plan, the retreat sliders only decide whether a hazard's extent is left unbuilt.
 
 ## Flood mitigation

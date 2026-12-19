@@ -1,11 +1,47 @@
 import * as THREE from 'three';
 import type { Buildings, CityBundle } from '../data/load';
 import type { CellData, SimResult } from '../types';
-import { lossShare } from '../sim/loss';
-import { ZONE_COLORS, lossColor } from './palette';
+import { ZONE_COLORS, CHANGE_RAMP, LOSS_RAMP, lossColor } from './palette';
+import { FLAG_PARTLY, FLAG_REMOVED, buildingShares, classifyBuildings } from './buildingFlags';
 import type { Terrain } from './terrain';
 import type { World } from './world';
 import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, rectFrame, RoadIndex, type BlockInput } from './placement';
+
+const srgb = (c: [number, number, number]) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
+
+/**
+ * Adds the zoom-in change flags to a standard material, driven by one uniform (`uBlend`, 0-1)
+ * so zooming never rebuilds geometry. `flagged`: a per-vertex `flag` attribute marks partly
+ * vacated buildings (a solid red tint; the removed ghost carries the stripes); otherwise the whole mesh tints toward `tint`.
+ */
+function patchFlags(mat: THREE.MeshStandardMaterial, key: string, uBlend: { value: number }, opts: { flagged: boolean; tint: THREE.Color; amount: number; stripes?: boolean; ghost?: boolean }): void {
+  mat.customProgramCacheKey = () => key;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uBlend = uBlend;
+    sh.uniforms.uTint = { value: opts.tint };
+    sh.uniforms.uDeep = { value: srgb(LOSS_RAMP[3]) };
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        ${opts.flagged ? 'attribute float flag; varying float vFlag;' : ''}
+        varying vec3 vFlagPos;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${opts.flagged ? 'vFlag = flag;' : ''}
+        vFlagPos = (modelMatrix * ${opts.flagged || opts.ghost ? 'vec4(position, 1.0)' : 'instanceMatrix * vec4(position, 1.0)'}).xyz;`);
+    // Diagonal stripes in world space: a pattern cue that does not rest on hue.
+    const stripe = 'float band = step(0.5, fract((vFlagPos.x + vFlagPos.z) / 9.0));';
+    let body: string;
+    if (opts.ghost) body = `${stripe} diffuseColor.rgb = mix(uTint, uDeep, band * 0.7); diffuseColor.a *= uBlend * mix(0.6, 0.38, band);`;
+    else if (opts.flagged) body = `${stripe} float on = step(0.5, vFlag) * uBlend; diffuseColor.rgb = mix(diffuseColor.rgb, uTint, on * ${opts.amount.toFixed(2)});`;
+    else body = `diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uBlend * ${opts.amount.toFixed(2)});`;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uBlend; uniform vec3 uTint; uniform vec3 uDeep;
+        ${opts.flagged ? 'varying float vFlag;' : ''}
+        varying vec3 vFlagPos;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${body}`);
+  };
+}
 
 /** Existing OSM building footprints, extruded and merged into one mesh. */
 export class ExistingBuildings {
@@ -20,6 +56,14 @@ export class ExistingBuildings {
   private bCount = new Int32Array(0);
   private basePos = new Float32Array(0);
   private baseCol = new Float32Array(0);
+  /** Zoom blend of the change flags (0 city scale, 1 zoomed in); shared by the body and ghost materials. */
+  private readonly blend = { value: 0 };
+  /** Translucent red copies of the removed buildings at their old height; rebuilt only when the plan changes. */
+  private ghost: THREE.Mesh | null = null;
+  /** Flag per building (kept, partly vacated, removed), and how many of each. */
+  private flags: Uint8Array = new Uint8Array(0);
+  private counts = { partly: 0, removed: 0 };
+  private cellCount = new Map<number, number>();
   private loss: { r: SimResult; fields: CellData['fields']; nx: number; cellSize: number } | null = null;
 
   constructor(private world: World, private terrain: Terrain, private data: Buildings) {
@@ -125,7 +169,9 @@ export class ExistingBuildings {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.computeVertexNormals();
+    geo.setAttribute('flag', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3), 1));
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide });
+    patchFlags(mat, 'existing-flags', this.blend, { flagged: true, tint: srgb(LOSS_RAMP[1]), amount: 0.6 });
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
@@ -145,47 +191,98 @@ export class ExistingBuildings {
     if (this.loss || had) this.applyLoss();
   }
 
+  /** How many existing buildings the shown plan clears or partly vacates (0 when retreat is off or Today shows). */
+  get flagCounts(): { partly: number; removed: number } {
+    return this.counts;
+  }
+
+  /** Buildings the plan removes in grid cell `i` (for the inspector). */
+  removedInCell(i: number): number {
+    return this.cellCount.get(i) ?? 0;
+  }
+
+  /** Zoom blend of the removal flags, 0 (city scale) to 1 (zoomed in). */
+  setFlagBlend(v: number): void {
+    if (v === this.blend.value) return;
+    this.blend.value = v;
+    if (this.ghost) this.ghost.visible = v > 0.01 && (this.mesh?.visible ?? false);
+    this.world.invalidate();
+  }
+
   private applyLoss(): void {
     const geo = this.mesh?.geometry;
     if (!geo || this.basePos.length === 0) return;
     const pos = geo.getAttribute('position') as THREE.BufferAttribute;
     const col = geo.getAttribute('color') as THREE.BufferAttribute;
+    const flag = geo.getAttribute('flag') as THREE.BufferAttribute;
     pos.array.set(this.basePos);
     col.array.set(this.baseCol);
+    (flag.array as Float32Array).fill(0);
+    this.counts = { partly: 0, removed: 0 };
+    this.cellCount.clear();
     const L = this.loss;
+    const ghostPos: number[] = [];
     if (L) {
       const t = lossColor(0.6);
       const tint = new THREE.Color().setRGB(t[0] / 255, t[1] / 255, t[2] / 255, THREE.SRGBColorSpace);
+      const ny = Math.floor(L.fields.floor_res.length / L.nx);
+      const shares = buildingShares(this.bCx, this.bCy, L.fields, L.r, L.nx, ny, L.cellSize);
+      this.flags = classifyBuildings(shares);
       for (let b = 0; b < this.bFrom.length; b++) {
         const cnt = this.bCount[b];
-        if (cnt === 0) continue;
-        const i = Math.floor(this.bCy[b] / L.cellSize) * L.nx + Math.floor(this.bCx[b] / L.cellSize);
-        const share = lossShare(L.fields, L.r, i);
-        if (share <= 0) continue;
+        if (cnt === 0 || this.flags[b] === 0) continue;
+        const share = shares[b];
         const from = this.bFrom[b];
-        if (share >= 0.9) {
-          // Vacated: flatten the building into the ground.
+        if (this.flags[b] === FLAG_REMOVED) {
+          // Vacated: flatten the building into the ground, and keep a ghost of it at its old height.
+          this.counts.removed++;
+          const cell = Math.floor(this.bCy[b] / L.cellSize) * L.nx + Math.floor(this.bCx[b] / L.cellSize);
+          this.cellCount.set(cell, (this.cellCount.get(cell) ?? 0) + 1);
+          for (let v = from; v < from + cnt; v++) ghostPos.push(this.basePos[v * 3], this.basePos[v * 3 + 1], this.basePos[v * 3 + 2]);
           let low = Infinity;
           for (let v = from; v < from + cnt; v++) low = Math.min(low, this.basePos[v * 3 + 1]);
           for (let v = from; v < from + cnt; v++) (pos.array as Float32Array)[v * 3 + 1] = low;
         } else {
+          if (this.flags[b] === FLAG_PARTLY) this.counts.partly++;
           const k = Math.min(0.75, share * 0.9);
           for (let v = from; v < from + cnt; v++) {
             const a = col.array as Float32Array;
             a[v * 3] += (tint.r - a[v * 3]) * k;
             a[v * 3 + 1] += (tint.g - a[v * 3 + 1]) * k;
             a[v * 3 + 2] += (tint.b - a[v * 3 + 2]) * k;
+            (flag.array as Float32Array)[v] = 1;
           }
         }
       }
-    }
+    } else this.flags = new Uint8Array(0);
     pos.needsUpdate = true;
     col.needsUpdate = true;
+    flag.needsUpdate = true;
+    this.buildGhost(ghostPos);
     this.world.invalidate(true);
+  }
+
+  private buildGhost(p: number[]): void {
+    if (this.ghost) {
+      this.world.scene.remove(this.ghost);
+      this.ghost.geometry.dispose();
+      this.ghost = null;
+    }
+    if (p.length === 0) return;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    patchFlags(mat, 'ghost-flags', this.blend, { flagged: false, tint: srgb(LOSS_RAMP[2]), amount: 1, ghost: true });
+    this.ghost = new THREE.Mesh(geo, mat);
+    this.ghost.renderOrder = 2;
+    this.ghost.visible = this.blend.value > 0.01 && (this.mesh?.visible ?? false);
+    this.world.scene.add(this.ghost);
   }
 
   set visible(v: boolean) {
     if (this.mesh) this.mesh.visible = v;
+    if (this.ghost) this.ghost.visible = v && this.blend.value > 0.01;
     this.world.invalidate(true);
   }
 }
@@ -201,6 +298,8 @@ export class Massings {
   private color = new THREE.Color();
   private roadIndex: RoadIndex;
   private insets: (Float32Array | undefined)[] = [];
+  /** Zoom blend of the green "new building" tint, 0 (city scale) to 1 (zoomed in). */
+  private readonly blend = { value: 0 };
 
   constructor(
     private world: World, private terrain: Terrain, private city: CityBundle,
@@ -210,6 +309,7 @@ export class Massings {
     const geo = new THREE.BoxGeometry(1, 1, 1);
     geo.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
+    patchFlags(mat, 'massing-flags', this.blend, { flagged: false, tint: srgb(CHANGE_RAMP[2]), amount: 0.85 });
     this.mesh = new THREE.InstancedMesh(geo, mat, 120_000);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
@@ -283,6 +383,12 @@ export class Massings {
     let e = this.insets[bi];
     if (!e) e = this.insets[bi] = edgeInsets(this.blocks[bi], this.roadIndex);
     return e;
+  }
+
+  setFlagBlend(v: number): void {
+    if (v === this.blend.value) return;
+    this.blend.value = v;
+    this.world.invalidate();
   }
 
   set visible(v: boolean) {

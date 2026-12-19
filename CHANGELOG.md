@@ -22,6 +22,11 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   the metrics are means with a range. The first run is shown at once and the rest refine it in the worker; one run
   is today's single run. The map and the transit network use the median run, the run closest to the consensus
   footprint. Single-seed growth is dominated by noise: averaged over 8 seeds, every growth setting is detectable.
+- Zoomed in on a repaired city, the buildings a plan removes are flagged instead of vanishing. Existing
+  buildings in a managed-retreat cell that loses 90% or more of its residents show as translucent striped
+  red ghosts at their old height, partly vacated ones turn light red, and new massings turn green, in the same
+  red and green as the change map. The flags fade in as the camera closes from about 1.9 to 1 mile, and are off
+  at city scale and on Today. The legend lists them, and the cell inspector counts the buildings removed (#109).
 
 ### Fixed
 - Growth with almost no room (#100). Boulder with wildfire exposure set to "exposed" collapsed to about 100

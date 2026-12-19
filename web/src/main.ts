@@ -28,7 +28,8 @@ import { ControlPanel } from './ui/controls';
 import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
-import { renderLegend } from './ui/legend';
+import { renderLegend, type BuildingKey } from './ui/legend';
+import { flagBlend } from './scene/buildingFlags';
 import { liveHref, openLiveDialog } from './ui/liveCity';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
@@ -373,6 +374,24 @@ class App {
     for (const b of this.epochButtons) if (b.dataset.epoch === 'proposed') b.textContent = proposed;
   }
 
+  /** Legend rows for the zoomed-in building flags (#109): null at city scale, on Today, or off Repaired. */
+  private buildingKey: BuildingKey | null = null;
+
+  /** Fade the removed / partly vacated / new building flags in as the camera comes close. */
+  private updateFlags(): void {
+    if (!this.existing || !this.massings) return;
+    const on = this.blockScale && this.epoch === 'proposed' && this.result?.plan === 'repair';
+    const b = on ? flagBlend(this.world.camera.position.distanceTo(this.world.controls.target)) : 0;
+    this.existing.setFlagBlend(b);
+    this.massings.setFlagBlend(b);
+    const { partly, removed } = this.existing.flagCounts;
+    const key = b > 0.5 ? { removed: removed > 0, partly: partly > 0 } : null;
+    if (key?.removed !== this.buildingKey?.removed || key?.partly !== this.buildingKey?.partly || !key !== !this.buildingKey) {
+      this.buildingKey = key;
+      this.renderLegend();
+    }
+  }
+
   private syncBuildings(): void {
     if (this.existing) {
       this.existing.visible = this.blockScale && !this.blank;
@@ -381,12 +400,13 @@ class App {
       this.existing.setLoss(this.epoch === 'proposed' && this.result?.plan === 'repair' ? this.result : null, this.city.cells.fields, nx, cellSize);
     }
     if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';
+    this.updateFlags();
     this.world.invalidate(true);
   }
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting', 'hazards'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork);
+    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork, this.buildingKey);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
@@ -606,12 +626,14 @@ class App {
     this.existing = new ExistingBuildings(this.world, this.terrain, buildings);
     this.existing.build();
     this.existing.visible = false;
+    this.inspector.removedBuildings = (i) => this.existing?.removedInCell(i) ?? 0;
     this.massings = new Massings(this.world, this.terrain, this.city, blocks, this.existing);
     this.massings.visible = false;
     this.checkScale(true);
   }
 
   private checkScale(force = false): void {
+    this.updateFlags();
     const d = this.world.camera.position.distanceTo(this.world.controls.target);
     const want = this.blockScale ? d < BLOCK_SCALE_DISTANCE * 1.15 : d < BLOCK_SCALE_DISTANCE;
     if (want === this.blockScale && !force) return;

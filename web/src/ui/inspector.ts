@@ -35,6 +35,9 @@ function retreatWhy(flags: number, lines: ExposureLine[]): string {
 export class Inspector {
   readonly root = el('div', { class: 'inspector', role: 'status' });
 
+  /** Existing buildings the shown plan removes in cell i; set by the app once buildings load. */
+  removedBuildings?: (i: number) => number;
+
   private last?: { i: number; r: SimResult; sx: number; sy: number; params: Params; popScale: number };
 
   constructor(private city: CityBundle) {
@@ -61,6 +64,8 @@ export class Inspector {
       const share = lossShare(f, r, i);
       rows.push(['Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
+    const gone = moved >= 0.5 ? this.removedBuildings?.(i) ?? 0 : 0;
+    if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const mc = mitigatedCells(this.city.cells, params);
     const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);
