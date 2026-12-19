@@ -9,6 +9,8 @@ import { fmt } from './dom';
 export interface Help {
   /** One sentence on what it is, one on what moving it changes. */
   text: string;
+  /** The same thing in plainer words, for the Beginner level (no thresholds, units or jargon). */
+  beginner?: string;
   source?: string;
 }
 
@@ -364,10 +366,22 @@ export const HELP = {
   },
 
   // ---- metrics -----------------------------------------------------------------------------
-  population: { text: 'Residents after the plan, and the change from today\u2019s estimate.' },
-  homes: { text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.' },
-  jobs: { text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job.' },
-  greenHa: { text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks.' },
+  population: {
+    text: 'Residents after the plan, and the change from today\u2019s estimate.',
+    beginner: 'How many people live in the city after the plan, and how that compares with today.',
+  },
+  homes: {
+    text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.',
+    beginner: 'How many homes the city has after the plan, compared with today.',
+  },
+  jobs: {
+    text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job.',
+    beginner: 'How many jobs the city has after the plan, estimated from the size of its shops and offices.',
+  },
+  greenHa: {
+    text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks.',
+    beginner: 'The land kept as parks and open space, including land cleared of buildings in flood and fire zones.',
+  },
   greenPerResident: { text: 'Green and open space per resident. It falls as population grows even when green space is added.' },
   densityDuAc: { text: 'Homes per acre, gross, over land that can be built on. About 15 supports frequent bus service.', source: TACHIEVA },
   imperviousShare: { text: 'Share of land under roofs and pavement. Less impervious cover means less runoff and heat.' },
@@ -378,8 +392,14 @@ export const HELP = {
     text: 'About 1.5 is a balanced community. Far above it means many people commute in; far below, a bedroom suburb.',
   },
   walkShedShare: { text: 'Residents within a 5-minute ({len:400}) walk of a chosen center, on the street network.' },
-  transitShare: { text: 'Residents within {len:400} of a bus stop.' },
-  nearGreenShare: { text: 'Residents within {len:400} of a park or open space.' },
+  transitShare: {
+    text: 'Residents within {len:400} of a bus stop.',
+    beginner: 'The share of people who live a short walk from a bus stop. Higher means more people can get around without a car.',
+  },
+  nearGreenShare: {
+    text: 'Residents within {len:400} of a park or open space.',
+    beginner: 'The share of people who live a short walk from a park or open space. Higher means more people have green space nearby.',
+  },
   transitSupportive: {
     text: 'Centers whose quarter-mile walk shed reaches 15 homes per acre, enough to support frequent bus service.',
     source: TACHIEVA,

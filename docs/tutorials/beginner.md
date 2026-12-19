@@ -6,6 +6,12 @@ Beginner shows the smallest useful app: three ways to repair today's city, one s
 welcome, and the results in plain words. You will repair Boulder, compare the three scenarios and learn to read
 the numbers.
 
+```{note}
+The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
+numbers may read in feet and miles; press the **Metric** or **Imperial** button in the header to change them
+(see [Switch units](../howto/units.md)).
+```
+
 ## 1. Open the app and choose Beginner
 
 Open [www.brianckeegan.com/CityMorph](https://www.brianckeegan.com/CityMorph/). On a first visit a welcome asks

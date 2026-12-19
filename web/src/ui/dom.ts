@@ -1,5 +1,6 @@
 /** Tiny DOM helpers: no framework, just typed element builders, plus one tooltip. */
 import type { Help } from './help';
+import { getLevel } from './levels';
 import * as u from './units';
 import { bindText, exactly, getUnits, nearestStop, onUnits, sliderStops, tpl, type SliderKind } from './units';
 
@@ -131,6 +132,13 @@ function explain(h: Help | undefined): (Node | string)[] {
   if (!h) return [];
   const text = el('span', {});
   bindText(text, () => tpl(h.text));
+  // A plainer version for Beginner: both are in the page, and the stylesheet shows the one for the level.
+  if (h.beginner) {
+    const plain = el('span', { class: 'h-beginner' });
+    bindText(plain, () => tpl(h.beginner!));
+    text.className = 'h-full';
+    return [text, plain, ...(h.source ? [' ', el('span', { class: 'source' }, h.source)] : [])];
+  }
   return [text, ...(h.source ? [' ', el('span', { class: 'source' }, h.source)] : [])];
 }
 
@@ -165,7 +173,7 @@ function tipNode(): HTMLElement {
 /** Show the one shared tooltip next to `anchor`, kept on screen. */
 export function showTip(anchor: HTMLElement, help: Help): void {
   const t = tipNode();
-  t.replaceChildren(el('div', {}, tpl(help.text)), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
+  t.replaceChildren(el('div', {}, tpl(getLevel() === 'beginner' && help.beginner ? help.beginner : help.text)), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
   if (owner && owner !== anchor) owner.removeAttribute('aria-describedby');
   owner = anchor;
   anchor.setAttribute('aria-describedby', t.id);

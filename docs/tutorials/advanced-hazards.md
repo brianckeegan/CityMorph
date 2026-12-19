@@ -9,6 +9,12 @@ remains a residual risk. You can use either alone or both together and compare t
 
 Boulder has 12,689 residents in the 100-year floodplain today. (The numbers below are for Courtyard city, +30,000.)
 
+```{note}
+The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
+numbers may read in feet and miles; press the **Metric** or **Imperial** button in the header to change them
+(see [Switch units](../howto/units.md)).
+```
+
 ## 1. Retreat from the floodplain
 
 Open **Managed retreat and transfer of development rights** (Step 6). Each hazard has its own block: a switch, the

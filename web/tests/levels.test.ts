@@ -4,6 +4,7 @@ import { PROFILES, defaultParams } from '../src/sim/presets';
 import type { Manifest } from '../src/types';
 import { ControlPanel } from '../src/ui/controls';
 import { CONTROL_LEVELS, LEVELS, type Level, TOUR_TARGETS, rank, setLevel, getLevel, hasLevelTag } from '../src/ui/levels';
+import { HELP } from '../src/ui/help';
 import { MetricsPanel } from '../src/ui/metrics';
 import { BEGINNER_SCENARIOS } from '../src/ui/scenarios';
 import { startTour, stopTour, targetsOf } from '../src/ui/tour';
@@ -128,6 +129,43 @@ describe('switching levels', () => {
     card.click();
     expect(params.retreat.flood).toBe(1);
     expect(card.getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('Beginner scenario cards and the plan (#88)', () => {
+  it('picking a card from a clean slate or growth plan returns to the sprawl repair plan', () => {
+    for (const plan of ['clean', 'growth'] as const) {
+      params.plan = plan;
+      controls.sync();
+      expect(controls.root.querySelector('.level-note')!.textContent).toBe('');
+      setLevel('intermediate');
+      setLevel('beginner');
+      const note = controls.root.querySelector('.level-note')!.textContent!;
+      expect(note).toMatch(/Pick a scenario/);
+      const card = controls.root.querySelector<HTMLButtonElement>('.scenario-card[data-profile="transit_corridor_city"]')!;
+      expect(card.getAttribute('aria-checked')).toBe('false');
+      card.click();
+      expect(params.plan).toBe('repair');
+      expect(controls.root.classList.contains('plan-clean')).toBe(false);
+      expect(card.getAttribute('aria-checked')).toBe('true');
+      expect(controls.root.querySelector('.level-note')!.textContent).toBe('');
+    }
+  });
+});
+
+describe('plain Beginner wording (#88)', () => {
+  it('the access, green space and headline tooltips have Beginner versions without thresholds or units', () => {
+    for (const k of ['transitShare', 'nearGreenShare', 'population', 'homes', 'jobs', 'greenHa'] as const) {
+      const h = HELP[k] as { beginner?: string };
+      expect(h.beginner, k).toBeTruthy();
+      expect(h.beginner!, k).not.toMatch(/\{|\d|retreat|footprint/);
+    }
+  });
+
+  it('Beginner shows two access meters, Intermediate three', () => {
+    const meters = ['metrics.walkShedShare', 'metrics.transitShare', 'metrics.nearGreenShare'] as const;
+    expect(meters.filter((m) => CONTROL_LEVELS[m] === 'beginner')).toHaveLength(2);
+    expect(meters.filter((m) => rank(CONTROL_LEVELS[m]) <= rank('intermediate'))).toHaveLength(3);
   });
 });
 
