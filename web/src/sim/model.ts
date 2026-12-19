@@ -26,6 +26,7 @@ import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
+import { distinctNames, eligibleClusters } from './centerNames';
 
 export const UNREACHABLE = 65535;
 
@@ -134,21 +135,22 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
   const mode = d.walk ? p.centerSiting : 'activity';
 
   if (mode === 'activity') {
+    const eligible = eligibleClusters(d);
     const ranked = centers
       .map((c, k) => {
         const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
         const pen = penalty[row * nx + col] ?? 0;
         return { c, k, score: c.activity * (1 - 0.8 * pen) };
       })
-      .filter((r) => !excluded.has(`a${r.k}`))
+      .filter((r) => eligible.has(r.k) && !excluded.has(`a${r.k}`))
       .sort((a, b) => b.score - a.score)
       .slice(0, tiers.length);
     const dist = new Uint16Array(ranked.length * n);
     ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), slot * n));
     return {
-      centers: ranked.map((r, slot) => ({
+      centers: distinctNames(ranked.map((r, slot) => ({
         id: `a${r.k}`, index: slot, name: r.c.name, tier: tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
-      })),
+      })), d),
       dist,
       siting: new Float32Array(n),
     };
@@ -172,7 +174,7 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
       duPerAcre: 0, duPerAcreBefore: 0,
     });
   }
-  return { centers: chosen, dist, siting };
+  return { centers: distinctNames(chosen, d), dist, siting };
 }
 
 // --------------------------------------------------------------------------- step 5a
