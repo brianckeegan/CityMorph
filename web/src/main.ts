@@ -14,10 +14,16 @@ import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
 import { calibratesByDefault, calibrationScale } from './sim/calibrate';
-import { defaultParams } from './sim/presets';
+import { defaultParams, targetRange } from './sim/presets';
+import { buildCsv, buildExport, exportName } from './export';
+import {
+  DEFAULT_PROFILE, LAYERS, type ShareCamera, type ShareContext, type ShareLayer, type ShareState, applyParams, buildLink, cameraMoved,
+  decodeState, diffParams, recipeOfSlug,
+} from './share';
+import { MAX_TILT, bearingFromUp, offsetForView, tiltFromOffset } from './scene/viewmath';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Manifest, Params, SimResult } from './types';
-import { listLive } from './live/store';
+import { isLiveSlug, listLive, loadLive } from './live/store';
 import { ControlPanel } from './ui/controls';
 import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
@@ -31,6 +37,8 @@ import { LEVELS, LEVEL_INFO, type Level, getLevel, levelChosen, lv, onLevel, set
 import { type TourHost, startTour } from './ui/tour';
 import { openWelcome } from './ui/welcome';
 import { ViewCluster } from './ui/viewcluster';
+import { downloadText, shareBar } from './ui/shareBar';
+import { offerLiveBuild } from './ui/sharedLive';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
 const BLOCK_SCALE_DISTANCE = 4200;
@@ -62,6 +70,12 @@ class App {
   private streetNames = true;
   private seedEditor!: SeedEditor;
   private epoch: Epoch = 'proposed';
+  /** The settings as they were before a shared link or the visitor changed any: what a link is a difference from (#92). */
+  private defaults!: Params;
+  /** The camera the city opens with, so a link carries one only when the view was moved. */
+  private homeCamera!: ShareCamera;
+  /** The state a shared link carried, applied on top of the defaults; null when the page was opened without one. */
+  private shared: ShareState | null = null;
   private blockScale = false;
   private overlay: OverlayState = {
     mode: 'zones', flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
@@ -99,9 +113,14 @@ class App {
     const calibrate = calibratesByDefault(manifest);
     this.params = defaultParams(manifest.blueLine, calibrate ? (manifest.census2020 as number) : manifest.baseline.population);
     this.params.calibrateCensus = calibrate;
+    this.defaults = structuredClone(this.params);
+    // A shared link (#92) is applied here, in memory only: nothing it carries is written to this browser's settings.
+    this.shared = decodeState(location.hash, this.shareContext());
+    if (this.shared) applyParams(this.params, this.shared.params);
     this.metrics = new MetricsPanel(this.baselineNote());
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.controls.onNetworkChange = () => this.redesignNetwork();
+    if (this.shared?.profile) this.controls.showProfile(this.shared.profile);
     this.seedEditor = new SeedEditor(this.world, this.terrain, this.city.cells, () => this.params,
       () => { this.controls.sync(); this.run(); }, (msg) => this.controls.setSeedNote(msg));
     this.controls.onSeedEditing = (on) => this.editSeeds(on);
@@ -150,6 +169,100 @@ class App {
     this.bindPicking();
     this.loadBlockScale();
     this.view.restore();
+    this.homeCamera = this.captureCamera();
+    if (this.shared) this.applyShared(this.shared);
+  }
+
+  // ----------------------------------------------------------------- share and export (#92)
+  private shareContext(): ShareContext {
+    const { manifest } = this.city;
+    return {
+      targetMax: targetRange(manifest.baseline.population).max,
+      width: manifest.nx * manifest.cellSize, height: manifest.ny * manifest.cellSize,
+    };
+  }
+
+  /** Where the camera is, in the terms a link keeps: the point looked at, bearing, tilt and distance. */
+  private captureCamera(): ShareCamera {
+    const { camera, controls } = this.world;
+    const at = this.world.toLocal(controls.target);
+    const offset = camera.position.clone().sub(controls.target);
+    camera.updateMatrixWorld();
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+    return { x: at.x, y: at.y, bearing: bearingFromUp(up), tilt: Math.min(MAX_TILT, tiltFromOffset(offset)), distance: offset.length() };
+  }
+
+  private applyCamera(c: ShareCamera): void {
+    const { camera, controls } = this.world;
+    controls.target.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y)));
+    const o = offsetForView({ bearing: c.bearing, tilt: c.tilt, distance: c.distance });
+    camera.position.set(controls.target.x + o.x, controls.target.y + o.y, controls.target.z + o.z);
+    camera.lookAt(controls.target);
+    camera.updateMatrixWorld();
+    controls.update();
+    this.world.invalidate();
+  }
+
+  /**
+   * Apply what a shared link carries besides the settings (which were applied before the controls were built).
+   * Nothing here is stored: the level is used for this visit only, and the camera is not saved as the view this
+   * browser remembers until the visitor moves the map. Either way, the first-visit welcome does not open over the view.
+   */
+  private applyShared(s: ShareState): void {
+    setLevel(s.level ?? getLevel(), false);
+    if (s.layer) {
+      this.overlay.mode = s.layer;
+      this.modeSelect.value = s.layer;
+    }
+    if (s.today) {
+      this.epoch = 'today';
+      for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === 'today');
+      this.centerLabels.visible = false;
+    }
+    if (s.camera) {
+      this.view.holdSaves();
+      this.applyCamera(s.camera);
+    }
+  }
+
+  /** What differs from the defaults, as a link carries it. */
+  shareState(): ShareState {
+    const s: ShareState = { params: diffParams(this.params, this.defaults) };
+    if (this.controls.profileKey !== DEFAULT_PROFILE) s.profile = this.controls.profileKey;
+    if ((LAYERS as readonly string[]).includes(this.overlay.mode) && this.overlay.mode !== 'zones') s.layer = this.overlay.mode as ShareLayer;
+    if (this.epoch === 'today') s.today = true;
+    if (getLevel() !== 'beginner') s.level = getLevel();
+    const cam = this.captureCamera();
+    if (cameraMoved(cam, this.homeCamera)) s.camera = cam;
+    const { manifest } = this.city;
+    if (manifest.live) s.live = recipeOfSlug(manifest.slug, manifest.name) ?? undefined;
+    return s;
+  }
+
+  shareLink(): string {
+    return buildLink(location.href, this.city.manifest.slug, this.shareState());
+  }
+
+  private shareNote(): string | null {
+    const { manifest } = this.city;
+    if (!manifest.live) return null;
+    return recipeOfSlug(manifest.slug)
+      ? `${manifest.name} was built in this browser. The link names the place, so another browser is offered a build (a minute or two); it cannot open until then.`
+      : `${manifest.name} was built in this browser; this link only works here.`;
+  }
+
+  /** Download the plan as JSON or CSV. False when no result has arrived yet. */
+  private download(kind: 'json' | 'csv'): boolean {
+    if (!this.result) return false;
+    const { manifest } = this.city;
+    const file = buildExport({
+      city: { slug: manifest.slug, name: manifest.name, state: manifest.state, live: !!manifest.live },
+      link: this.shareLink(), params: this.params, defaults: this.defaults, profile: this.controls.profileKey,
+      result: this.result, networks: this.networks, stale: this.stale,
+    });
+    if (kind === 'json') downloadText(exportName(file, 'json'), 'application/json', `${JSON.stringify(file, null, 2)}\n`);
+    else downloadText(exportName(file, 'csv'), 'text/csv', buildCsv(file));
+    return true;
   }
 
   /** The footnote under the metrics: where today's population comes from, and which one is in use. */
@@ -435,9 +548,10 @@ class App {
     const welcomeLink = el('button', { type: 'button', class: 'link' }, 'Welcome');
     welcomeLink.addEventListener('click', () => this.welcome(false));
     const docsLink = el('a', { class: 'link', href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'Docs');
+    const share = shareBar({ link: () => this.shareLink(), note: () => this.shareNote(), download: (k) => this.download(k) });
     return tour('levels', el('div', { class: 'level-bar' },
       el('div', { class: 'level-row' }, seg, infoButton(HELP.level, 'Experience level')),
-      el('div', { class: 'level-links' }, tourLink, welcomeLink, docsLink, units)));
+      el('div', { class: 'level-links' }, tourLink, welcomeLink, docsLink, units), share));
   }
 
   /** The welcome: pick a level. On the first visit it opens by itself, and the chosen level's tour follows. */
@@ -661,8 +775,19 @@ const LIVE_OPTION = '__live__';
 const DOCS_URL = 'https://www.brianckeegan.com/CityMorph/docs/';
 
 async function boot(): Promise<void> {
+  // Pasting another shared link into this tab changes only the hash: load it as a fresh page (#92).
+  window.addEventListener('hashchange', () => location.reload());
   const status = document.getElementById('loading-status')!;
   const slug = new URLSearchParams(location.search).get('city') ?? 'boulder';
+  // A shared link to a city built in someone else's browser: offer to build it here (#92).
+  if (isLiveSlug(slug) && !(await loadLive(slug).catch(() => undefined))) {
+    const ask = decodeState(location.hash, { targetMax: 1e9, width: 1e9, height: 1e9 })?.live ?? recipeOfSlug(slug);
+    if (ask) {
+      status.textContent = 'This city is not in this browser';
+      offerLiveBuild(ask, () => location.reload(), () => location.assign(`${location.pathname}?city=boulder`));
+      return;
+    }
+  }
   try {
     const city = await loadCity(slug, (m) => (status.textContent = m));
     status.textContent = 'Building the scene';

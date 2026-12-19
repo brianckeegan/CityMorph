@@ -199,7 +199,7 @@ export class ViewCluster {
     this.root.dataset.tilt = tilt.toFixed(1);
     this.tiltSlider.set(Math.round(tilt));
     window.clearTimeout(this.saveTimer);
-    this.saveTimer = window.setTimeout(() => this.save(), 300);
+    if (!this.held) this.saveTimer = window.setTimeout(() => this.save(), 300);
   }
 
   private save(): void {
@@ -221,6 +221,21 @@ export class ViewCluster {
       // Corrupt entry: ignore it.
     }
     return null;
+  }
+
+  private held = false;
+
+  /**
+   * Stop saving the view until the person next uses the map or the keyboard. A shared link sets the camera
+   * and must not overwrite the view this browser remembers (issue #92); the first thing they do releases it.
+   */
+  holdSaves(): void {
+    this.held = true;
+    const release = () => {
+      this.held = false;
+      for (const t of ['pointerdown', 'wheel', 'keydown'] as const) window.removeEventListener(t, release, true);
+    };
+    for (const t of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(t, release, true);
   }
 
   // ------------------------------------------------------------------ terrain relief
