@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 65523,
@@ -3132,5 +3134,106 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 228,
+    "names": [
+     "acs montessori preschool",
+     "airline christian academy",
+     "alsen elementary school",
+     "arlington preparatory academy school",
+     "baker alternative school",
+     "baker high school",
+     "baker middle school",
+     "bakerfield elementary school",
+     "basis baton rouge materra",
+     "basis baton rouge primary mid city",
+     "baton rouge center for visual and performing arts",
+     "baton rouge community college",
+     "baton rouge community college acadian",
+     "baton rouge international school",
+     "baton rouge magnet high school",
+     "baton rouge marine institute alternative school",
+     "baton rouge ochsner discovery health sciences academy",
+     "beechwood elementary school",
+     "belaire high school",
+     "belfair montessori magnet school"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 68,
+    "names": [
+     "b.r.a.s.s. surgery center",
+     "baton rouge clinic",
+     "baton rouge clinic urgent care",
+     "baton rouge general",
+     "baton rouge general - bluebonnet",
+     "baton rouge general - mid city",
+     "baton rouge radiology center",
+     "baton rouge rehabilitation hospital",
+     "baton rouge south va clinic",
+     "cardiovascular institute",
+     "coco beauty bar & medical spa",
+     "davita dialysis",
+     "department of veteran affairs",
+     "dermatology clinic",
+     "foot pain clinic",
+     "gulf coast occupational medicine",
+     "hanger clinic",
+     "healthrem\u00e8de",
+     "lake imaging center",
+     "lake surgery center"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 178,
+    "names": [
+     "19th judicial district courthouse",
+     "1st circuit court of appeals",
+     "addis fire department",
+     "addis police department",
+     "addis post office",
+     "alsen / saint irma lee volunteer fire department station 25",
+     "antioch recreational center",
+     "audubon post office",
+     "baker fire department station 21",
+     "baton rouge fire department station 10",
+     "baton rouge fire department station 13",
+     "baton rouge fire department station 14",
+     "baton rouge fire department station 16",
+     "baton rouge fire department station 17",
+     "baton rouge fire department station 18",
+     "baton rouge fire department station 19",
+     "baton rouge fire department station 2",
+     "baton rouge fire department station 3",
+     "baton rouge fire department station 4",
+     "baton rouge fire department station 5"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 15,
+    "names": [
+     "louisiana army national guard",
+     "louisiana national guard heliport",
+     "pentagon barracks building a",
+     "pentagon barracks building b",
+     "pentagon barracks building c",
+     "pentagon barracks building d",
+     "survey vessel pier",
+     "u.s. army corps of engineers",
+     "u.s. army rotc",
+     "u.s. coast guard",
+     "u.s. coast guard - marine safety unit baton rouge"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

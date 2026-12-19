@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 25520,
@@ -1075,5 +1077,94 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 182,
+    "names": [
+     "acupuncture and integrative medicine college - berkeley",
+     "albany children's center",
+     "albany high school",
+     "albany middle school",
+     "albany middle school annex",
+     "albany preschool",
+     "alvarado adult school",
+     "american baptist seminary of the west",
+     "american international montessori",
+     "andrew university",
+     "anthony chabot elementary school",
+     "aps/pixar child development center",
+     "aquatic park center pre school",
+     "archway school",
+     "argosy university - san francisco bay area",
+     "balboa school",
+     "bay area kinder stube",
+     "bentley school",
+     "berkeley adult school",
+     "berkeley arts magnet school"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 37,
+    "names": [
+     "3701 broadway",
+     "acupuncture oakland - jennifer crissman, m.s., l.ac.",
+     "alta bates summit medical center - alta bates campus",
+     "alta bates summit medical center - herrick campus",
+     "alta bates summit medical center - summit campus",
+     "alta bates summit medical center: imaging and mammography center",
+     "alta bates summit medical center: outpatient rehab center",
+     "berkeley adult health center",
+     "berkeley outpatient center",
+     "berkeley public health clinic",
+     "carbon health",
+     "children's hospital & research center oakland",
+     "city health",
+     "concentra urgent care",
+     "davita dialysis",
+     "east bay eye associates",
+     "east bay nephrology medical",
+     "emeryville occupational medical center",
+     "fabiola building",
+     "hana holistic medical center"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 241,
+    "names": [
+     "a place for sustainable living",
+     "a station",
+     "ala costa center",
+     "alameda county wic services north oakland",
+     "albany city hall",
+     "albany fire station",
+     "albany post office",
+     "albany senior center",
+     "albany unified school district student enrollment center",
+     "ashby village",
+     "bancroft library",
+     "belmont village senior living",
+     "berkeley art center",
+     "berkeley courthouse",
+     "berkeley fire department james austin fire station number 6",
+     "berkeley fire department station 3",
+     "berkeley fire dept station no 1",
+     "berkeley fire station number 5",
+     "berkeley food pantry",
+     "berkeley herbal center"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 0,
+    "names": []
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

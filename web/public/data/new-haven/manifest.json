@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 46320,
@@ -1318,5 +1320,106 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 123,
+    "names": [
+     "aces schools",
+     "achievement first amistad high school",
+     "albertus magnus college",
+     "all saints catholic academy",
+     "alma e. pagels elementary school",
+     "amistad academy middle school",
+     "amity middle school-orange",
+     "amity regional high school",
+     "augusta lewis troup school",
+     "b'nail jacob school",
+     "baldwin school",
+     "barack h. obama magnet university school",
+     "barnard environmental studies magnet school",
+     "beecher road school",
+     "benjamin jepson magnet school",
+     "beth chana-hannah academy",
+     "bethesda nursery school",
+     "betsy ross arts magnet school",
+     "bishop woods architecture and design magnet school",
+     "booker t washington academy"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 24,
+    "names": [
+     "center podiatry",
+     "connecticut mental health center",
+     "cornell scott hill health center",
+     "cornell scott-hill health center",
+     "grand medical",
+     "grimes center",
+     "lasikplus",
+     "medi weightloss clinic",
+     "medical center of west haven",
+     "new england spine & disc",
+     "new haven medical",
+     "orange heath & rehabilitation center",
+     "passport health new haven travel clinic",
+     "planned parenthood of connecticut",
+     "priority urgent care",
+     "smilow cancer hospital",
+     "urgent care center",
+     "veterans administration medical center",
+     "yale health center",
+     "yale new haven hospital"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 115,
+    "names": [
+     "advanced nursing & rehabilitation center",
+     "allington public library",
+     "allingtown fire department headquarters",
+     "allingtown post office",
+     "atwater senior center",
+     "bass library",
+     "baybrook station post office",
+     "beinecke rare book and manuscript library",
+     "blessed michael mcgivney pilgrimage center",
+     "boys & girls club",
+     "brundage community branch library",
+     "chapel haven schleifer center, inc.",
+     "clifford beers clinic",
+     "connecticut agricultural experiment station",
+     "connecticut state police",
+     "connecticut superior court building",
+     "department of motor vehicles",
+     "dixwell community house (q house)",
+     "donald mitchell library",
+     "east haven fire department"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 12,
+    "names": [
+     "army reserve",
+     "captain of the port",
+     "coast guard station new haven",
+     "connecticut army-national guard",
+     "new haven barracks",
+     "olin powder farm",
+     "orange air national guard station",
+     "small harbor tug pier",
+     "u.s. army reserve center",
+     "u.s. coast guard sector long island sound",
+     "u.s. coast guard station"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

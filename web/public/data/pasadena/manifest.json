@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 36182,
@@ -1398,5 +1400,96 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 153,
+    "names": [
+     "allendale elementary school",
+     "altadena elementary school",
+     "annandale elementary school",
+     "arcadia christian school",
+     "arroyo seco school",
+     "arroyo vista elementary school",
+     "art center college of design",
+     "artcenter college of design south campus (buildings 870, 950, and 1111)",
+     "aveson global leadership academy",
+     "baldwin stocker elementary school",
+     "blair high school",
+     "buchanan street elementary school",
+     "building 1111",
+     "building 870",
+     "building 950",
+     "bushnell way elementary school",
+     "california institute of technology",
+     "california school of culinary arts",
+     "camp hi-hill",
+     "camp skyhook at clear creek"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 42,
+    "names": [
+     "advanced urgent care",
+     "adventist health",
+     "bei run pu",
+     "bodyspec",
+     "chapcare fair oaks",
+     "comprehensive community health centers",
+     "congress medical center",
+     "cvs minuteclinic",
+     "davita arcadia oaks dialysis",
+     "davita rose city dialysis",
+     "dermatology specialists of pasadena",
+     "emmons wellness center",
+     "exer urgent care",
+     "global lasik & cataract institute",
+     "hanger clinic",
+     "hathaway-sycamores",
+     "hsin yi grace huang, m.d.",
+     "huntington dialysis center",
+     "huntington hills imaging center",
+     "huntington hospital"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 156,
+    "names": [
+     "allendale branch pasadena public library",
+     "altadena area chp",
+     "altadena community center",
+     "altadena girls",
+     "altadena post office",
+     "altadena public library",
+     "altadena s.d.a. church - food bank",
+     "altadena sheriffs station",
+     "angeles crest station",
+     "ararat convalescent hospital",
+     "arboretum library",
+     "arcadia chamber of commerce",
+     "arcadia community center",
+     "arcadia fire department station 106",
+     "arcadia health care center",
+     "arcadia living",
+     "arcadian retirement center",
+     "arroyo seco regional branch los angeles public library",
+     "arroyo seco tiny home village",
+     "blecksmith hall"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 1,
+    "names": [
+     "glendale police firing range"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

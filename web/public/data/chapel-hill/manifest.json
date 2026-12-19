@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 23524,
@@ -1476,5 +1478,89 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 34,
+    "names": [
+     "carrboro elementary school",
+     "carrboro high school",
+     "cely's house",
+     "chapel hill high school",
+     "children's campus of chapel hill",
+     "community school for people under 6",
+     "creekside elementary school",
+     "east chapel hill high school",
+     "emerson waldorf school",
+     "ephesus elementary school",
+     "estes hills elementary school",
+     "forest view elementary school",
+     "frank porter graham elementary school",
+     "glenwood elementary school",
+     "grey culbreth middle school",
+     "montessori community school",
+     "murphey hall",
+     "northside school",
+     "pace academy",
+     "phillips middle school"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 17,
+    "names": [
+     "ambulatory care center",
+     "carolina dialysis-carrboro",
+     "carolina institute for developmental disabilities",
+     "carrboro community health center",
+     "dubose health center",
+     "emerge pediatric therapy",
+     "family practice clinic",
+     "medfirst",
+     "planned parenthood - chapel hill health center",
+     "taylor student health center",
+     "teacch autism program",
+     "unc eastowne medical office building",
+     "unc health care",
+     "unc hospitals imaging & spine center",
+     "unc medical center"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 77,
+    "names": [
+     "a post",
+     "arcadia community house",
+     "brookdale chapel hill",
+     "carlisle at carrboro assisted living",
+     "carolina springs",
+     "carrboro branch of orange county public library",
+     "carrboro cybrary",
+     "carrboro elementary little free library",
+     "carrboro fire-rescue department station 1",
+     "carrboro fire-rescue department station 2",
+     "carrboro post office",
+     "carrboro town hall",
+     "central business district sub station",
+     "chapel hill country club",
+     "chapel hill courthouse",
+     "chapel hill fire department station 1",
+     "chapel hill fire department station 3",
+     "chapel hill fire department station 4",
+     "chapel hill fire department station 5",
+     "chapel hill police station"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 0,
+    "names": []
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }
