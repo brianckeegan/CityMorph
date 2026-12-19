@@ -1,7 +1,7 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { PROFILES, applyProfile } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import type { CenterSiting, Manifest, NetworkParams, Params, PlanMode, SimResult } from '../types';
+import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
 import { planFitNote, retreatSummary } from './fit';
 
@@ -24,6 +24,7 @@ export class ControlPanel {
   private targetHint: Element | null = null;
   private baselinePop: number | null = null;
   private paintNetwork: () => void = () => {};
+  private paintGrowth: () => void = () => {};
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
 
@@ -82,7 +83,7 @@ export class ControlPanel {
     const plans: [PlanMode, string, string][] = [
       ['repair', 'Sprawl repair', 'Retrofit today\u2019s city as mapped in OpenStreetMap: keep what works, intensify centers, protect the landscape.'],
       ['clean', 'Clean slate', 'Ignore every building, street, and land use. Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
-      ['growth', 'Growth', 'Ignore every building, street, and land use, and let a city for the same people grow on the same land with no plan: newcomers wander in and settle where they first meet the city (diffusion-limited aggregation).'],
+      ['growth', 'Growth', 'Ignore every building, street, and land use, and let a city for the same people grow on the same land with no plan, by a simple growth model from physics.'],
     ];
     const planButtons = plans.map(([value, label, text]) => {
       const b = el('button', { type: 'button', role: 'radio' }, label);
@@ -285,18 +286,48 @@ export class ControlPanel {
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
   private growthControls(): HTMLElement {
     const g = this.params.growth;
-    const stick = slider({
-      label: 'Sticking probability', min: 0.05, max: 1, step: 0.05, value: g.stick, format: (v) => v.toFixed(2),
-      hint: 'Low: newcomers wander into the gaps between branches before settling, and the city fills in compactly. High: they settle on first contact, and it grows thin, branching fingers.',
-      onInput: (v) => { g.stick = v; this.change(); },
+    const num = (key: 'stick' | 'eta' | 'alpha' | 'lambda' | 'seeds', label: string, min: number, max: number, step: number,
+      format: (v: number) => string, hint: string) => {
+      const s = slider({ label, min, max, step, value: g[key], format, hint, onInput: (v) => { g[key] = v; this.change(); } });
+      this.sliders[`growth.${key}`] = s;
+      return s.root;
+    };
+    const models: [GrowthModel, string, string][] = [
+      ['dla', 'Aggregation', 'Diffusion-limited aggregation (Witten & Sander): newcomers wander in from beyond the city and settle where they first touch it.'],
+      ['dbm', 'Breakdown', 'Dielectric breakdown (Niemeyer, Pietronero & Wiesmann; Batty): the city grows like a spark, fastest where it reaches farthest out. One exponent spans compact to branching growth.'],
+      ['percolation', 'Percolation', 'Correlated percolation (Makse, Havlin & Stanley): random, patchy suitability over a density that falls off from the seeds. Builds a dense core, satellite towns and a ragged edge; its pieces need not touch.'],
+    ];
+    const groups: Record<GrowthModel, HTMLElement> = {
+      dla: el('div', { class: 'gen-settings' },
+        num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2),
+          'Low: newcomers wander into the gaps between branches before settling, and the city fills in compactly. High: they settle on first contact, and it grows thin, branching fingers.')),
+      dbm: el('div', { class: 'gen-settings' },
+        num('eta', 'Exponent (\u03b7)', 0, 4, 0.25, (v) => v.toFixed(2),
+          '0: every edge site is equally likely to grow, and the city grows as a compact blob (Eden growth). 1: like aggregation. Higher: growth races ahead at the tips, in long straight fingers.')),
+      percolation: el('div', { class: 'gen-settings' },
+        num('alpha', 'Correlation (\u03b1)', 0.1, 1.9, 0.1, (v) => v.toFixed(1),
+          'How patchy the land\u2019s appeal is. Low: large, smooth patches, so the city comes in big pieces and satellite towns. Toward 2: fine-grained noise, a speckled edge.'),
+        num('lambda', 'Density gradient (\u03bb)', 0.5, 8, 0.5, (v) => `${v} km`,
+          'How fast density falls off from the seeds. Short: a compact, dense city. Long: growth scattered far out.')),
+    };
+    const blurb = el('p', { class: 'hint' });
+    const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Growth model' });
+    const buttons = models.map(([value, label]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, label);
+      b.addEventListener('click', () => { g.model = value; this.paintGrowth(); this.change(); });
+      return { b, value };
     });
-    const seeds = slider({
-      label: 'Seeds', min: 1, max: 8, step: 1, value: g.seeds, format: (v) => String(v),
-      hint: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart.',
-      onInput: (v) => { g.seeds = v; this.change(); },
-    });
-    this.sliders['growth.stick'] = stick;
-    this.sliders['growth.seeds'] = seeds;
+    seg.append(...buttons.map((x) => x.b));
+    this.paintGrowth = () => {
+      for (const x of buttons) {
+        const on = x.value === g.model;
+        x.b.classList.toggle('on', on);
+        x.b.setAttribute('aria-checked', String(on));
+      }
+      blurb.textContent = models.find((m) => m[0] === g.model)![2];
+      for (const k of Object.keys(groups) as GrowthModel[]) groups[k].hidden = k !== g.model;
+    };
+    this.paintGrowth();
     const label = el('span', {}, `Run ${g.seed}`);
     const reseed = el('button', { type: 'button', class: 'link' }, 'Grow again');
     reseed.title = 'A different random run with the same settings. Each run is repeatable.';
@@ -305,7 +336,11 @@ export class ControlPanel {
       label.textContent = `Run ${g.seed}`;
       this.change();
     });
-    return el('div', { class: 'growth-only feature' }, stick.root, seeds.root, el('div', { class: 'growth-seed' }, label, reseed));
+    return el('div', { class: 'growth-only feature' },
+      el('div', { class: 'field-label' }, 'Growth model'), seg, blurb, ...Object.values(groups),
+      num('seeds', 'Seeds', 1, 8, 1, (v) => String(v),
+        'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart.'),
+      el('div', { class: 'growth-seed' }, label, reseed));
   }
 
   /** Step 4's network designer: the generator, and its two settings. */
@@ -403,8 +438,8 @@ export class ControlPanel {
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
     for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
-    set('growth.stick', p.growth.stick);
-    set('growth.seeds', p.growth.seeds);
+    for (const k of ['stick', 'eta', 'alpha', 'lambda', 'seeds'] as const) set(`growth.${k}`, p.growth[k]);
+    this.paintGrowth();
     this.paintSiting?.();
     this.paintPlan();
     this.paintNetwork();

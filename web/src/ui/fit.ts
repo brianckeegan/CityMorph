@@ -30,7 +30,9 @@ export function cleanFitNote(r: SimResult): string | null {
 export function growthFitNote(r: SimResult): string | null {
   const g = r.growth;
   if (r.plan !== 'growth' || !g) return null;
-  const parts = [`Grew from ${r.centers.length} seed${r.centers.length > 1 ? 's' : ''} across ${fmt.int(g.cells)} ha, counting the greenways and gaps it spans (fractal dimension ${g.fractalDim.toFixed(2)})`];
+  const how = { dla: 'by aggregation', dbm: 'by dielectric breakdown', percolation: 'by correlated percolation' }[g.model];
+  const span = g.model === 'percolation' ? '' : ', counting the greenways and gaps it spans';
+  const parts = [`Grew from ${r.centers.length} seed${r.centers.length > 1 ? 's' : ''} ${how} across ${fmt.int(g.cells)} ha${span} (fractal dimension ${g.fractalDim.toFixed(2)})`];
   if (g.infillCells > 0) parts.push(`${fmt.pct(g.infillCells / g.cells)} as infill once the city reached its limits`);
   const { hi, lo } = g.intensity;
   if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);
