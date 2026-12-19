@@ -198,6 +198,12 @@ export const HELP = {
   'retreat.nuisance': {
     text: 'Share of residents near airports, ports, landfills, wastewater plants and power plants who move. The land keeps its jobs but takes no new homes.',
   },
+  keepInfrastructure: {
+    text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
+  },
+  cleanJobs: {
+    text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
+  },
 
   // ---- toolbar -----------------------------------------------------------------------------
   epoch: { text: 'Switch the map between today\u2019s city and the plan.' },

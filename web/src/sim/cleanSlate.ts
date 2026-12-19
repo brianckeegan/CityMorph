@@ -6,6 +6,10 @@
  *
  *  - Preserve water, floodplains, creek and lake setbacks, steep slopes, prominences,
  *    and land above the Blue Line (natural sector O-1).
+ *  - Keep homes off exposed land wherever Step 6 retreat is on (retreat share above 0):
+ *    flood and wildfire land stays unbuilt (greenway, fuel break), nuisance buffers take
+ *    jobs only. Airports and seaports are kept by default: unbuilt footprints, no homes
+ *    inside their buffers.
  *  - Found a civic core on the best central ground and lay neighborhoods on a half-mile
  *    lattice around it, so quarter-mile (5-minute) pedestrian sheds just touch. Every
  *    third lattice point in each direction becomes a town center.
@@ -19,13 +23,13 @@
 
 import {
   type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
-  Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
+  Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import {
   ACRE, FLOOR_H, HOUSING, RINGS, UNREACHABLE, ZONE_STANDARDS, chooseCenters, classifyDomains, greenDistance,
   metrics, penalties,
 } from './model';
-import { counted, exposureMaps } from './hazards';
+import { cleanExclusions, counted, exposureMaps } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
@@ -75,10 +79,26 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const cellArea = cellSize * cellSize;
 
   // ---- 1-2. Land: what nature reserves, what can be built --------------------------
-  const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, p);
+  // Without kept infrastructure, airports, seaports and aviation noise are ordinary land: they carry no Step 2 penalty.
+  const cleared = p.clean.keepInfrastructure ? p
+    : { ...p, exposure: { ...p.exposure, noise: 0, nuisance: { ...p.exposure.nuisance, airport: 0, port: 0 } } };
+  const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, cleared);
+  // Exposed land (same extents as Step 6 retreat) and kept infrastructure.
+  const excl = cleanExclusions(d, p, p.clean.keepInfrastructure);
+  let withheldHa = 0, bufferHa = 0;
+  for (let i = 0; i < n; i++) {
+    if (f.city[i] < 0.5) continue;
+    if (excl.noBuild[i]) {
+      if (domain[i] !== Domain.Preserve) withheldHa += (cellArea * f.city[i]) / 10_000;
+      domain[i] = Domain.Preserve;
+      land[i] = 0;
+    } else if (excl.noHomes[i]) bufferHa += (cellArea * land[i]) / 10_000;
+  }
+  const noHomes = excl.noHomes;
 
   // ---- 3. Civic core and the neighborhood lattice -----------------------------------
   const terrain = terrainScore(d, p, true);
+  for (let i = 0; i < n; i++) if (noHomes[i]) terrain[i] = 0; // centers, and so homes, stay out of nuisance buffers
   let sx = 0, sy = 0, sw = 0;
   for (let i = 0; i < n; i++)
     if (land[i] > 0) {
@@ -149,7 +169,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const target = baselinePop + p.targetResidents;
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
   const transitReach = 220 * p.profile.transit;
-  const jobsTarget = sumJobs(d);
+  // Today's jobs, or the target jobs per home on the planned homes (the homes each fit residents).
+  const jobsTarget = p.clean.jobsPerHome == null ? sumJobs(d) : (p.clean.jobsPerHome * target) / HOUSING.householdSize;
 
   /** Steps 5-6 for the current sites at one intensity: zones, parks, capacity, homes. */
   const layout = (boost: { hi: number; lo: number }) => {
@@ -234,24 +255,42 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const newFloor = new Float32Array(n);
     const residents = new Float32Array(n);
     let placed = 0;
-    for (const slot of sequence) {
-      if (placed >= target) break;
-      const cells = members[slot].sort((a, b) => suitability[b] - suitability[a]);
-      for (const i of cells) {
+    let jobs = 0;
+    /** Homes in whole neighborhoods, nearest the core first. `mix` (0-1) scales the non-residential
+     *  share of mixed-use floor area: 1 is the planned mix, less builds fewer jobs into homes' blocks. */
+    const placeHomes = (mix: number) => {
+      newFloor.fill(0);
+      residents.fill(0);
+      placed = 0;
+      jobs = 0;
+      for (const slot of sequence) {
         if (placed >= target) break;
-        const resShare = RES_SHARE[zone[i]];
-        const take = Math.min((planned[i] * resShare) / perResident, target - placed);
-        newFloor[i] = (take * perResident) / resShare;
-        residents[i] = take;
-        placed += take;
+        const cells = members[slot].filter((i) => !noHomes[i]).sort((a, b) => suitability[b] - suitability[a]);
+        for (const i of cells) {
+          if (placed >= target) break;
+          const resShare = 1 - (1 - RES_SHARE[zone[i]]) * mix;
+          const take = Math.min((planned[i] * resShare) / perResident, target - placed);
+          newFloor[i] = (take * perResident) / resShare;
+          residents[i] = take;
+          placed += take;
+        }
       }
+      for (let i = 0; i < n; i++) if (newFloor[i] > 0) jobs += (newFloor[i] - residents[i] * perResident) / HOUSING.m2PerJob;
+    };
+    placeHomes(1);
+    // A jobs-per-home target below what the mixed-use blocks hold anyway: thin out their workplaces.
+    if (p.clean.jobsPerHome != null && jobs > jobsTarget) {
+      let lo = 0, hi = 1;
+      for (let it = 0; it < 14; it++) {
+        const mid = (lo + hi) / 2;
+        placeHomes(mid);
+        if (jobs > jobsTarget) hi = mid; else lo = mid;
+      }
+      placeHomes(lo);
     }
     // Workplaces for today's jobs. Mixed-use buildings already hold some; the rest go into
     // the spare floor area of the busiest zones first (downtown offices over shops), and
     // only then into whole new neighborhoods further out, as employment districts.
-    const nonRes = (i: number) => newFloor[i] - residents[i] * perResident;
-    let jobs = 0;
-    for (let i = 0; i < n; i++) if (newFloor[i] > 0) jobs += nonRes(i) / HOUSING.m2PerJob;
     const addJobs = (i: number) => {
       const add = Math.min(planned[i] - newFloor[i], (jobsTarget - jobs) * HOUSING.m2PerJob);
       if (add <= 0) return;
@@ -261,6 +300,14 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const builtNow: number[] = [];
     for (let i = 0; i < n; i++) if (newFloor[i] > 0) builtNow.push(i);
     builtNow.sort((a, b) => zone[b] - zone[a] || suitability[b] - suitability[a]);
+    // Nuisance buffers beside built neighborhoods take employment first: jobs, never homes.
+    const builtSlots = new Set(builtNow.map((i) => owner[i]));
+    for (const slot of sequence)
+      if (builtSlots.has(slot))
+        for (const i of members[slot]) {
+          if (jobs >= jobsTarget) break;
+          if (noHomes[i]) addJobs(i);
+        }
     for (const i of builtNow) {
       if (jobs >= jobsTarget) break;
       addJobs(i);
@@ -304,7 +351,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     // infill center sits on such land, so it is never closer than that to another center.
     const free = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      if (land[i] <= 0.02 || !passable[i]) continue;
+      if (land[i] <= 0.02 || !passable[i] || noHomes[i]) continue;
       let near = UNREACHABLE;
       for (const row of siteDist) near = Math.min(near, row[i]);
       if (near > LATTICE) free[i] = land[i];
@@ -343,6 +390,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // Unbuilt land becomes greenbelt; zone it T2 (rural reserve).
   const built = (i: number) => newFloor[i] > 0;
   for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && !built(i)) zone[i] = Zone.T2;
+  // Mark the hazard land that stays unbuilt (greenway, fuel break) and the buffers that take no homes.
+  for (let i = 0; i < n; i++) if (excl.why[i]) flags[i] |= excl.why[i] | FLAG_NO_HOMES;
 
   const { height, streets } = massing(d, zone, land, newFloor, stories);
 
@@ -371,6 +420,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     if (domain[i] === Domain.Outside) continue;
     if (zone[i] === Zone.T1) sector[i] = Sector.O1;
     else if (!built(i)) sector[i] = Sector.O2;
+    else if (noHomes[i]) sector[i] = Sector.SD; // jobs only
     else {
       const nearHub = sites.some((s, slot) => s.tier !== 'neighborhood' && dist[slot * n + i] <= RINGS[s.tier].t5);
       sector[i] = nearHub ? Sector.G4 : zone[i] >= Zone.T4 ? Sector.G3 : Sector.G2;
@@ -390,7 +440,10 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0,
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
-    cleanFit: { infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs) },
+    cleanFit: {
+      infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),
+      jobsTarget, jobsPerHomeTarget: p.clean.jobsPerHome, withheldHa, bufferHa, keptInfrastructure: p.clean.keepInfrastructure,
+    },
     ms: performance.now() - t0,
   };
 }

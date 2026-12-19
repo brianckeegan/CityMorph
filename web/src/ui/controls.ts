@@ -7,7 +7,7 @@ import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, togg
 import { HELP, type Help, type HelpKey, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 
-type Section = { body: HTMLElement; summary: HTMLElement };
+type Section = { body: HTMLElement; summary: HTMLElement; root: HTMLElement };
 
 /**
  * Left-hand panel: the manual's seven regional steps, each with its controls.
@@ -57,7 +57,7 @@ export class ControlPanel {
     );
     this.root.append(det);
     this.summaries[step] = summary;
-    return { body, summary };
+    return { body, summary, root: det };
   }
 
   private build(): void {
@@ -269,8 +269,8 @@ export class ControlPanel {
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Managed retreat & transfer of development rights',
       'A share of the homes on hazard land moves to the core and town centers. Floodway and wildland become open space; land near airports, landfills and similar nuisances keeps its jobs but takes no new homes.',
-      undefined, 'Clean slate: nothing to transfer. The floodway and any land more than 60% penalized are never built; they become greenways and natural land.');
-    s6.body.classList.add('repair-only');
+      undefined, 'Clean slate: nothing to transfer. A retreat slider above 0 keeps new homes off that hazard\u2019s land. Floodplain and wildfire land becomes greenway or fuel break; nuisance buffers take jobs but no homes. Land more than 60% penalized is never built.');
+    s6.root.classList.add('not-growth');
     const retreatSlider = (key: keyof Params['retreat'], label: string) => {
       const s = slider({ label, min: 0, max: 1, step: 0.05, value: p.retreat[key], format: fmt.pct, help: HELP[`retreat.${key}`],
         onInput: (v) => { p.retreat[key] = v; this.change(); } });
@@ -280,6 +280,22 @@ export class ControlPanel {
     retreatSlider('flood', 'Floodway retreat');
     retreatSlider('fire', 'Wildfire retreat');
     retreatSlider('nuisance', 'Nuisance retreat');
+    const keep = toggle('Keep airports and seaports', p.clean.keepInfrastructure,
+      (v) => { p.clean.keepInfrastructure = v; this.change(); }, HELP.keepInfrastructure);
+    keep.root.classList.add('clean-only', 'clean-slate-only');
+    this.toggles.keepInfrastructure = keep;
+    s6.body.append(keep.root);
+    // Jobs for the clean slate (Step 6 sets what land is left): today's jobs, or a jobs-per-home target.
+    const jobsNone = 0.7;
+    const jobsSlider = slider({
+      label: 'Jobs to plan', min: jobsNone, max: 2, step: 0.1, value: p.clean.jobsPerHome ?? jobsNone,
+      format: (v) => (v < 0.75 ? 'Today\u2019s jobs' : `${v.toFixed(1)} per home`),
+      help: HELP.cleanJobs,
+      onInput: (v) => { p.clean.jobsPerHome = v < 0.75 ? null : Math.round(v * 10) / 10; this.change(); },
+    });
+    jobsSlider.root.classList.add('clean-only', 'clean-slate-only');
+    this.sliders.cleanJobs = jobsSlider;
+    s6.body.append(jobsSlider.root);
 
     // --- 7 sector map --------------------------------------------------------------------------
     this.section('7', 'Sector map',
@@ -458,6 +474,8 @@ export class ControlPanel {
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
     for (const k of ['flood', 'fire', 'nuisance'] as const) set(`retreat.${k}`, p.retreat[k]);
+    set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
+    this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);

@@ -124,6 +124,25 @@ It keeps only the landform and its hazards, and it uses the same Step 2 sliders:
   whole at the zone's planned intensity, in order outward from the core, until everyone is
   housed. Centers are mixed use. Workplaces for today's jobs go into spare floor area in the
   busiest zones first. Everything not built stays greenbelt.
+- **Exposed land (Step 6).** A retreat slider above 0 turns that hazard "on" for the clean
+  slate, and no homes are built on its extent: the floodway, 100-year or 500-year floodplain
+  (per the Step 2 exposure setting), wildfire land, or land inside the nuisance buffers.
+  Floodplain and wildfire land stays unbuilt as greenway or fuel break. Nuisance buffers may
+  still hold jobs (they become a special district). Sprawl repair's retreat share does not
+  matter here, only whether it is above 0.
+- **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and
+  seaports"), because a new city would still need them. Their footprints stay unbuilt and
+  their Step 2 buffers keep homes out, even with nuisance retreat at 0. Turn the toggle off
+  and they are treated as ordinary land. The fit loop (infill, then intensity) runs on what
+  is left, so the plan still houses everyone if the land allows, and says how much land it
+  kept clear.
+- **Jobs to plan.** "Today's jobs" (the default) plans workplaces for the city's current
+  jobs. Or set a target of 0.8 to 2.0 jobs per home (about 1.5 is a balanced community).
+  Below what mixed-use blocks hold anyway, their workplace share is thinned; above it, the
+  extra jobs go into spare floor area and then whole employment neighborhoods. The metrics
+  panel shows the resulting jobs, jobs per home and developed land. For Boulder, 1.5 jobs
+  per home plans about 103,000 jobs on about 2,180 ha, against 125,000 jobs and 2,380 ha
+  for today's jobs.
 
 If the first plan cannot house everyone, the clean slate adapts before it gives up. It adds
 infill neighborhoods on pockets of buildable land the lattice skipped. Then it raises

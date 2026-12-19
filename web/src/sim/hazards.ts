@@ -84,3 +84,55 @@ export function exposureMaps(d: CellData, p: Params): ExposureMaps {
   cache.set(f, { key, maps });
   return maps;
 }
+
+/** Fixed regional infrastructure a new city would still need: airports and seaports. */
+export const KEPT_INFRASTRUCTURE = ['airport', 'port'] as const;
+
+export interface CleanExclusions {
+  /** Cells that stay unbuilt: floodplain or wildfire land whose retreat is on, and the footprints of kept airports and seaports. */
+  noBuild: Uint8Array;
+  /** Cells that take jobs but no homes: nuisance buffers whose retreat is on, and the buffers of kept infrastructure. */
+  noHomes: Uint8Array;
+  /** Which hazard covers each cell (FLAG_FLOOD, FLAG_FIRE, FLAG_NUISANCE bits), for the map and inspector. */
+  why: Uint8Array;
+}
+
+/**
+ * Where a clean slate keeps homes out, matching what Step 6 retreats from. A hazard is "enabled"
+ * when its retreat share is above 0, and then its whole extent (cells at least RETREAT_MIN_EXPOSURE
+ * exposed, as Step 6 counts them) is closed to homes. Flood and wildfire land stays unbuilt as greenway
+ * or fuel break; nuisance buffers keep jobs. When airports and seaports are kept, their footprints stay
+ * unbuilt and their buffers (Params.exposure.nuisance) keep homes out even with the nuisance retreat off.
+ * When they are not kept, they and the aviation noise they cause are no longer nuisances.
+ */
+export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: boolean): CleanExclusions {
+  const f = d.fields;
+  const n = d.n;
+  const out: CleanExclusions = { noBuild: new Uint8Array(n), noHomes: new Uint8Array(n), why: new Uint8Array(n) };
+  const R = p.retreat;
+  const ex = exposureMaps(d, p);
+  for (let i = 0; i < n; i++) {
+    if (f.city[i] < 0.5) continue;
+    if (R.flood > 0 && floodExposure(f, i, p) >= RETREAT_MIN_EXPOSURE) { out.noBuild[i] = 1; out.why[i] |= 16; }
+    if (R.fire > 0 && ex.fire[i] >= RETREAT_MIN_EXPOSURE) { out.noBuild[i] = 1; out.why[i] |= 32; }
+  }
+  for (const k of NUISANCES) {
+    const kept = keepInfrastructure && (KEPT_INFRASTRUCTURE as readonly string[]).includes(k);
+    const buffer = p.exposure.nuisance[k];
+    const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
+    if (!dmin || !dmax) continue;
+    const retreating = R.nuisance > 0 && buffer > 0 && (keepInfrastructure || !(KEPT_INFRASTRUCTURE as readonly string[]).includes(k));
+    if (!retreating && !kept) continue;
+    for (let i = 0; i < n; i++) {
+      if (f.city[i] < 0.5) continue;
+      if (kept && dmin[i] <= 0) { out.noBuild[i] = 1; out.why[i] |= 64; continue; }
+      if (buffer > 0 && withinShare(buffer, dmin[i], dmax[i]) >= RETREAT_MIN_EXPOSURE) { out.noHomes[i] = 1; out.why[i] |= 64; }
+    }
+  }
+  // Aviation noise belongs to the airport: it counts only while airports are kept and nuisance retreat is on.
+  const noise = f.noise_av, db = p.exposure.noise;
+  if (noise && db > 0 && R.nuisance > 0 && keepInfrastructure)
+    for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && noise[i] >= db) { out.noHomes[i] = 1; out.why[i] |= 64; }
+  for (let i = 0; i < n; i++) if (out.noBuild[i]) out.noHomes[i] = 0;
+  return out;
+}

@@ -214,6 +214,7 @@ body.block-scale .center-label { opacity: 0.85; }
 .controls:not(.plan-clean) .clean-only { display: none; }
 .controls.plan-growth .clean-note { display: none; }
 .controls:not(.plan-growth) .growth-only { display: none; }
+.controls.plan-growth .not-growth, .controls.plan-growth .clean-slate-only { display: none; }
 .growth-seed { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-2); margin-top: 4px; }
 .clean-note { border-left: 3px solid #2fa08a; padding-left: 8px; color: #33524b; }
 .sw.line { height: 3px; border-radius: 2px; box-shadow: none; }

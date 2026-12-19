@@ -16,14 +16,22 @@ export function cleanFitNote(r: SimResult): string | null {
   if (lo > 1) steps.push(`built the suburban edge at ${lo.toFixed(2).replace(/\.?0+$/, '')}\u00d7`);
   const missing: string[] = [];
   if (r.shortfall > 1) missing.push(`${fmt.int(r.shortfall)} residents`);
-  if (fit.jobsShortfall > 1) missing.push(`${fmt.int(fit.jobsShortfall)} of today\u2019s jobs`);
+  if (fit.jobsShortfall > 1) missing.push(`${fmt.int(fit.jobsShortfall)} of the planned jobs`);
   if (missing.length) {
     return `Even at the most the zone standards and the height limit allow, ${missing.join(' and ')} do not fit` +
       (steps.length ? ` (after the plan ${steps.join(', ')})` : '') +
       '. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.';
   }
-  if (!steps.length) return null;
-  return `To fit everyone and today\u2019s jobs, the plan ${steps.join(' and ')}.`;
+  const extras: string[] = [];
+  if (fit.withheldHa >= 0.5 || fit.bufferHa >= 0.5) {
+    const parts: string[] = [];
+    if (fit.withheldHa >= 0.5) parts.push(`${fmt.int(fit.withheldHa)} ha of floodplain, wildfire land and kept airports and seaports unbuilt`);
+    if (fit.bufferHa >= 0.5) parts.push(`${fmt.int(fit.bufferHa)} ha of nuisance buffer for jobs only`);
+    extras.push(`Homes stay off exposed land: the plan leaves ${parts.join(' and ')}.`);
+  }
+  if (fit.jobsPerHomeTarget != null) extras.push(`Jobs are planned for ${fmt.int(fit.jobsTarget)} (${fit.jobsPerHomeTarget.toFixed(1)} per home) instead of today\u2019s.`);
+  const fitted = steps.length ? `To fit everyone and today\u2019s jobs, the plan ${steps.join(' and ')}.` : '';
+  return [fitted, ...extras].filter(Boolean).join(' ') || null;
 }
 
 /** Growth: how the city grew, and what it took to fit everyone. */
