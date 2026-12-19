@@ -2,7 +2,7 @@ import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
 import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
-import { onUnits } from './units';
+import { onUnits, perLand } from './units';
 import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
 
@@ -87,6 +87,8 @@ export class MetricsPanel {
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
   private network = el('div', { class: 'network' });
+  private streetHead = el('div', { class: 'section-label' }, 'Street network');
+  private streets = el('table', { class: 'risks street-stats' });
   /** Choose a generator from the comparison table. */
   onPickGenerator: (g: Generator) => void = () => {};
   private status = el('div', { class: 'run-status' });
@@ -110,6 +112,8 @@ export class MetricsPanel {
       this.transit,
       el('div', { class: 'section-label' }, 'Transit network'),
       this.network,
+      this.streetHead,
+      this.streets,
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
       this.retreated,
@@ -182,10 +186,33 @@ export class MetricsPanel {
         return row;
       })),
     );
+    this.paintStreets(r);
     this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
     const fit = planFitNote(r);
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);
+  }
+
+  /** Clean slate and growth: how the street pattern performs. */
+  private paintStreets(r: SimResult): void {
+    const st = r.streetStats;
+    this.streetHead.hidden = this.streets.hidden = !st || r.plan === 'repair';
+    if (!st) return;
+    const rows: [HelpKey, string, string][] = [
+      ['street.intersections', `Intersections ${perLand(st.intersectionsPerKm2).unit}`, fmt.int(perLand(st.intersectionsPerKm2).value)],
+      ['street.threeWay', 'Three-way intersections', fmt.pct(st.threeWay)],
+      ['street.fourWay', 'Four-way intersections', fmt.pct(st.fourWay)],
+      ['street.detour', 'Route directness (detour)', st.detour.toFixed(2)],
+      ['street.blockHa', 'Mean block size', fmt.area(st.blockHa)],
+      ['street.share', 'Street share of land', fmt.pct(st.streetShare)],
+    ];
+    this.streets.replaceChildren(el('tbody', {}, ...rows.map(([key, label, value]) => {
+      const info = infoButton(HELP[key], label);
+      const tr = el('tr', {}, el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, label, info), explainBlock(HELP[key])),
+        el('td', {}, value));
+      attachTip(tr, HELP[key], info);
+      return tr;
+    })));
   }
 
   /** The three generators side by side; the active one is drawn on the map. */

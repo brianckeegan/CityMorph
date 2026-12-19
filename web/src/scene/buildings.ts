@@ -5,7 +5,7 @@ import { lossShare } from '../sim/loss';
 import { ZONE_COLORS, lossColor } from './palette';
 import type { Terrain } from './terrain';
 import type { World } from './world';
-import { edgeInsets, gridBlockRings, placeMassings, rectFrame, RoadIndex, type BlockInput } from './placement';
+import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, rectFrame, RoadIndex, type BlockInput } from './placement';
 
 /** Existing OSM building footprints, extruded and merged into one mesh. */
 export class ExistingBuildings {
@@ -239,7 +239,16 @@ export class Massings {
     };
     if (clean) {
       // The grid already sits half a street back, so its edges are the curb.
-      for (const g of gridBlockRings(r.newFloor, r.streets, nx, cellSize)) consider(g.ring, zeros, g.index);
+      if (r.network) {
+        // Blocks are faces of the street graph, so their edges are street centerlines.
+        const insets = new Map<number, Float32Array>();
+        r.network.blocks.forEach((b, bi) => {
+          const m = b.ring.length / 2 - 1;
+          let ins = insets.get(m);
+          if (!ins) { ins = new Float32Array(m).fill(HALF_ROW.local); insets.set(m, ins); }
+          consider(b.ring, ins, bi);
+        });
+      } else for (const g of gridBlockRings(r.newFloor, r.streets, nx, cellSize)) consider(g.ring, zeros, g.index);
     } else {
       this.blocks.forEach((ring, bi) => consider(ring, this.insetOf(bi), bi));
     }

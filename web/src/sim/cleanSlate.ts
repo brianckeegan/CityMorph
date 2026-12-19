@@ -22,7 +22,7 @@
  */
 
 import {
-  type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
+  type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult, type StreetNetwork, type StreetPattern, type StreetStats,
   Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import {
@@ -33,6 +33,7 @@ import { mitigationMetrics, withoutMitigation } from './mitigate';
 import { cleanExclusions, counted, exposureMaps } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
+import { buildNetwork, patternProfile, prevailingBearing, squareStats } from './streets';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -43,6 +44,49 @@ const REACH = 2400;
 export const STOP_SPACING = 600;
 /** Street right-of-way as a share of each hectare, by zone (grid of 100 m or 200 m blocks). */
 export const STREET_SHARE: Record<number, number> = { [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 };
+
+/** A street pattern resolved for one run: its street shares by zone and walking detour. */
+export interface StreetLayout {
+  pattern: StreetPattern;
+  /** Rotation in radians. */
+  bearing: number;
+  irregularity: number;
+  /** Street right-of-way share of each hectare, by zone. */
+  shares: Record<number, number>;
+  /** Walking detour factor for the cell grid (1.15 for the square pattern). */
+  detour: number;
+}
+
+const bearingCache = new WeakMap<object, number>();
+
+/** The city's prevailing street bearing (radians), from its walking network; 0 when it has none. */
+export function cityBearing(d: CellData): number {
+  if (!d.walk) return 0;
+  let b = bearingCache.get(d.walk);
+  if (b === undefined) {
+    b = prevailingBearing(d.walk.xy, d.walk.offsets, d.walk.targets);
+    bearingCache.set(d.walk, b);
+  }
+  return b;
+}
+
+/**
+ * Resolve the street pattern: street shares scale with the pattern's measured street length
+ * per hectare (the square grid's own tables are used as they are), and walking detour with its
+ * measured directness relative to the square grid's.
+ */
+export function streetLayout(d: CellData, p: Params): StreetLayout {
+  const { pattern, bearing, irregularity } = p.clean;
+  if (pattern === 'square') return { pattern, bearing: 0, irregularity, shares: STREET_SHARE, detour: DETOUR };
+  const rad = bearing == null ? cityBearing(d) : (bearing * Math.PI) / 180;
+  const prof = patternProfile(pattern, irregularity);
+  const square = patternProfile('square');
+  const shares: Record<number, number> = {};
+  for (const z of [Zone.T3, Zone.T4, Zone.T5, Zone.T6])
+    shares[z] = Math.min(0.45, STREET_SHARE[z] * (prof.density / (z === Zone.T3 ? 0.015 : 0.02)));
+  return { pattern, bearing: rad, irregularity, shares, detour: (DETOUR * prof.detour) / square.detour };
+}
+
 /**
  * Planned gross FAR per transect zone for new neighborhoods: typical, not maximum,
  * intensity. About 6, 18, 40 and 70 homes per gross acre in T3-T6, so a complete
@@ -78,6 +122,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const n = d.n;
   const { nx, ny, cellSize } = d.manifest;
   const cellArea = cellSize * cellSize;
+  const sl = streetLayout(d, p);
 
   // ---- 1-2. Land: what nature reserves, what can be built --------------------------
   // Without kept infrastructure, airports, seaports and aviation noise are ordinary land: they carry no Step 2 penalty.
@@ -148,7 +193,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const scratch = new Float32Array(n);
   const routeFrom = (cell: number) => {
     const row = new Uint16Array(n);
-    gridDistances(passable, nx, ny, cellSize, cell, row, scratch);
+    gridDistances(passable, nx, ny, cellSize, cell, row, scratch, sl.detour);
     return row;
   };
   const siteDist = sites.map((s) => routeFrom(s.cell));
@@ -163,7 +208,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // ---- 4. Transit: corridors linking core and town centers ---------------------------
   const hubs = sites.map((s, k) => ({ ...s, k })).filter((s) => s.tier !== 'neighborhood');
   const corridors = transitNetwork(hubs.map((h) => xyOf(h.cell, nx, cellSize)));
-  const { stops, dStop } = corridorStops(d, corridors);
+  const { stops, dStop } = corridorStops(d, corridors, sl.detour);
 
   const greenShare = 0.06 * p.profile.green;
   const baselinePop = sumPop(d);
@@ -243,7 +288,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       }
       stories[i] = st;
       const civicLand = civic.has(i) ? CIVIC_GREEN / cellArea : 0;
-      const net = clamp01(1 - STREET_SHARE[z] - greenShare - civicLand);
+      const net = clamp01(1 - sl.shares[z] - greenShare - civicLand);
       const far = Math.min(PLANNED_FAR[z] * p.profile.intensity * (z >= Zone.T4 ? boost.hi : boost.lo), st * std.coverage * net);
       planned[i] = far * land[i] * cellArea;
       suitability[i] = 0.5 * access[i] + 0.2 * terrain[i] + 0.15 * clamp01(1 - dStop[i] / 800) - 0.5 * penalty[i];
@@ -394,7 +439,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // Mark the hazard land that stays unbuilt (greenway, fuel break) and the buffers that take no homes.
   for (let i = 0; i < n; i++) if (excl.why[i]) flags[i] |= excl.why[i] | FLAG_NO_HOMES;
 
-  const { height, streets } = massing(d, zone, land, newFloor, stories);
+  const { height, streets, network, streetStats } = massing(d, zone, land, newFloor, stories, sl);
 
   // Keep only centers whose shed actually got built.
   const centers: ChosenCenter[] = [];
@@ -434,15 +479,15 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const local = p.clean.localBus
     ? localRoutes(sites.map((s) => ({ ...s, xy: xyOf(s.cell, nx, cellSize) })), p.clean.localStopSpacing)
     : { routes: [] as number[], stops: [] as number[] };
-  const dBus = local.stops.length ? stopDistances(d, local.stops, dStop) : dStop;
+  const dBus = local.stops.length ? stopDistances(d, local.stops, dStop, sl.detour) : dStop;
   const proposed = cleanMetrics(d, p, {
-    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop: dBus, greenShare,
+    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop: dBus, greenShare, shares: sl.shares,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   const baseline = todayMetrics(d, p, penalty);
 
   return {
-    plan: 'clean', streets, corridors, stops, localRoutes: local.routes, localStops: local.stops,
+    plan: 'clean', streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
@@ -487,7 +532,7 @@ export function landform(d: CellData, p: Params) {
 }
 
 /** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */
-export function corridorStops(d: CellData, corridors: number[]): { stops: number[]; dStop: Float32Array } {
+export function corridorStops(d: CellData, corridors: number[], detour = DETOUR): { stops: number[]; dStop: Float32Array } {
   const stops: number[] = [];
   for (let s = 0; s < corridors.length; s += 4) {
     const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
@@ -495,17 +540,17 @@ export function corridorStops(d: CellData, corridors: number[]): { stops: number
     const m = Math.max(1, Math.round(L / STOP_SPACING));
     for (let t = 0; t <= m; t++) stops.push(x1 + ((x2 - x1) * t) / m, y1 + ((y2 - y1) * t) / m);
   }
-  return { stops, dStop: stopDistances(d, stops) };
+  return { stops, dStop: stopDistances(d, stops, undefined, detour) };
 }
 
 /** Each city cell's walk to the nearest of `stops` (flat x, y), never more than `base` where given. */
-export function stopDistances(d: CellData, stops: number[], base?: Float32Array): Float32Array {
+export function stopDistances(d: CellData, stops: number[], base?: Float32Array, detour = DETOUR): Float32Array {
   const { nx, cellSize } = d.manifest;
   const dStop = base ? Float32Array.from(base) : new Float32Array(d.n).fill(1e9);
   for (let i = 0; i < d.n; i++) {
     if (!d.fields.city[i]) continue;
     const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
-    for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * DETOUR);
+    for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * detour);
   }
   return dStop;
 }
@@ -546,19 +591,24 @@ export function localRoutes(
 
 /** Heights from floor area and a connected street grid over the built cells (100 m blocks
  *  in T4-T6, 200 x 100 m in T3). `stories` holds each cell's cap and is updated. */
-export function massing(d: CellData, zone: Uint8Array, land: Float32Array, newFloor: Float32Array, stories: Uint8Array) {
+export function massing(
+  d: CellData, zone: Uint8Array, land: Float32Array, newFloor: Float32Array, stories: Uint8Array,
+  layout: StreetLayout = { pattern: 'square', bearing: 0, irregularity: 0, shares: STREET_SHARE, detour: DETOUR },
+): { height: Float32Array; streets: Uint8Array; network?: StreetNetwork; streetStats: StreetStats } {
   const { nx, ny, cellSize } = d.manifest;
   const cellArea = cellSize * cellSize;
   const built = (i: number) => newFloor[i] > 0;
+  const square = layout.pattern === 'square';
   const height = new Float32Array(d.n);
   const streets = new Uint8Array(d.n);
   for (let i = 0; i < d.n; i++) {
     if (!built(i)) continue;
     const z = zone[i];
     const std = ZONE_STANDARDS[z];
-    const footprint = std.coverage * cellArea * land[i] * (1 - STREET_SHARE[z]);
+    const footprint = std.coverage * cellArea * land[i] * (1 - layout.shares[z]);
     stories[i] = Math.max(1, Math.min(stories[i], Math.ceil(newFloor[i] / Math.max(footprint, 1))));
     height[i] = stories[i] * FLOOR_H;
+    if (!square) continue; // the network's own geometry replaces the cell-edge bits
     const col = i % nx, row = (i / nx) | 0;
     let e = 1; // south edge
     if (z >= Zone.T4 || col % 2 === 0) e |= 2; // west edge
@@ -566,7 +616,10 @@ export function massing(d: CellData, zone: Uint8Array, land: Float32Array, newFl
     if (row + 1 >= ny || !built(i + nx)) e |= 8; // and the north edge
     streets[i] = e;
   }
-  return { height, streets };
+  if (square) return { height, streets, streetStats: { ...squareStats(streets, nx, ny, cellSize, built), streetShare: STREET_SHARE[Zone.T4] } };
+  const { network, stats } = buildNetwork(layout.pattern, layout.bearing, layout.irregularity, nx, ny, cellSize, built);
+  stats.streetShare = layout.shares[Zone.T4];
+  return { height, streets, network, streetStats: stats };
 }
 
 /** Today's city, measured against today's activity centers, for comparison. */
@@ -612,7 +665,7 @@ function shedLand(land: Float32Array, nx: number, ny: number, cell: number, r: n
 
 /** Walking meters over passable cells (8-neighbor grid with a street-grid detour factor). */
 export function gridDistances(
-  passable: Uint8Array, nx: number, ny: number, size: number, src: number, row: Uint16Array, dist: Float32Array,
+  passable: Uint8Array, nx: number, ny: number, size: number, src: number, row: Uint16Array, dist: Float32Array, detour = DETOUR,
 ): void {
   dist.fill(Infinity);
   row.fill(UNREACHABLE);
@@ -632,7 +685,7 @@ export function gridDistances(
       if (!passable[v]) continue;
       // Work in float32, like `dist`: a float64 key that rounds on storage would look
       // stale when popped (du > dist[u]) and the cell would never be settled.
-      const dv = Math.fround(du + w * size * DETOUR);
+      const dv = Math.fround(du + w * size * detour);
       if (dv < dist[v] && dv <= REACH) {
         dist[v] = dv;
         heap.push(v, dv);
@@ -684,6 +737,8 @@ export interface CleanPlan {
   centers: ChosenCenter[];
   dStop: Float32Array;
   greenShare: number;
+  /** Street share by zone (the pattern's); STREET_SHARE when omitted. */
+  shares?: Record<number, number>;
 }
 
 export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
@@ -712,7 +767,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
       if (civicGreen) green[i] = 1;
       developed += a;
       const fp = c.newFloor[i] / Math.max(c.stories[i], 1);
-      impervious += Math.min(a, STREET_SHARE[z] * a + fp);
+      impervious += Math.min(a, (c.shares ?? STREET_SHARE)[z] * a + fp);
       jobs += Math.max(0, c.newFloor[i] - r * (HOUSING.unitSize / HOUSING.householdSize)) / HOUSING.m2PerJob;
       const near = withinShare(p.penalties.stream.buffer, f.d_stream_min[i], f.d_stream_max[i]) +
         withinShare(p.penalties.lake.buffer, f.d_lake_min[i], f.d_lake_max[i]);
