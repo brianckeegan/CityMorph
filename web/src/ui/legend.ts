@@ -1,8 +1,9 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, SITING_RAMP, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, SITING_RAMP, ZONE_COLORS,
   ZONE_LABELS,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
+import type { TransitNetwork } from '../sim/transport';
 import { el } from './dom';
 
 const rgb = (c: [number, number, number]) => `rgb(${c.map(Math.round).join(',')})`;
@@ -19,7 +20,14 @@ function gradient(stops: [number, number, number][], lo: string, hi: string): HT
   ];
 }
 
-export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false): void {
+/** What a generator's input markers stand for. */
+function inputLabel(net: TransitNetwork): string | null {
+  if (net.generator === 'fourstep') return 'Travel zone (sized by homes + jobs)';
+  if (net.generator === 'slime') return 'Attractor (a center, or a density peak)';
+  return net.inputs.length > 200 ? 'Homes (trip origins)' : 'Trip origin (sized by residents served)';
+}
+
+export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'New floor area',
@@ -51,7 +59,22 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
   if (clean && mode !== 'none') {
     body.push(el('div', { class: 'lg-sep' }));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:#f6f3ec;border:1px solid #ccc' }), 'New street grid'));
-    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#343042' }), 'Transit corridor & stops'));
+    if (!network) body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#343042' }), 'Transit corridor & stops'));
+  }
+  if (network) {
+    const c = GENERATOR_COLORS[network.generator];
+    body.push(el('div', { class: 'lg-sep' }));
+    body.push(el('div', { class: 'lg-sub' }, `Transit: ${GENERATOR_LABELS[network.generator]}`));
+    body.push(el('div', { class: 'lg-row' },
+      el('span', { class: 'lg-load' },
+        el('span', { style: `background:${c};height:2px` }), el('span', { style: `background:${c};height:4px` }),
+        el('span', { style: `background:${c};height:7px` })),
+      'Line, wider where it carries more'));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw stop', style: `border-color:${c}` }), 'Stop'));
+    const label = inputLabel(network);
+    if (label) body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${c};border:1.5px solid #fff;outline:1px solid #ccc` }), label));
+    if (network.inputs.some((p) => p.kind === 'destination'))
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Destination (the main center)'));
   }
   const blockScale = document.body.classList.contains('block-scale');
   const note = blockScale

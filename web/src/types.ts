@@ -143,9 +143,27 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
+  /** Transportation layer (sim/transport.ts): the generator and its settings. */
+  network: NetworkParams;
   /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
    *  prominences above the hilltop threshold. No new growth there; existing homes stay. */
   natural: { floodway: boolean; prominence: boolean };
+}
+
+/**
+ * Transit network generators (issue #24), each with two settings:
+ * - fourstep: gravity-model distance `decay` (gamma) and a line-length budget (`budgetKm`);
+ * - slime (Kay et al. 2022): `proximity` p and the `attractors`;
+ * - ot (Leite & De Bacco 2024): economy of scale `beta` and the origins and destinations (`od`).
+ */
+export interface NetworkParams {
+  generator: 'fourstep' | 'slime' | 'ot';
+  decay: number;
+  budgetKm: number;
+  proximity: number;
+  attractors: 'centers' | 'density';
+  beta: number;
+  od: 'centers' | 'distributed';
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */

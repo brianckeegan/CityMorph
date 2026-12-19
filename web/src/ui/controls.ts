@@ -1,5 +1,7 @@
+import { GENERATOR_LABELS } from '../scene/palette';
 import { PROFILES, applyProfile } from '../sim/presets';
-import type { CenterSiting, Manifest, Params, PlanMode, SimResult } from '../types';
+import type { Generator, TransitNetwork } from '../sim/transport';
+import type { CenterSiting, Manifest, NetworkParams, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
 import { cleanFitNote, retreatSummary } from './fit';
 
@@ -21,6 +23,9 @@ export class ControlPanel {
   private paintPlan: () => void = () => {};
   private targetHint: Element | null = null;
   private baselinePop: number | null = null;
+  private paintNetwork: () => void = () => {};
+  /** Called when only the transit network settings change (no model rerun needed). */
+  onNetworkChange: () => void = () => {};
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
@@ -218,13 +223,13 @@ export class ControlPanel {
 
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
-      'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus.',
-      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every 600 m, on a connected street grid (100 m blocks in T4\u2013T6, 200 \u00d7 100 m in T3).');
+      'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus. A transit network is then designed for the plan, by one of three methods.',
+      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every 600 m, on a connected street grid (100 m blocks in T4\u2013T6, 200 \u00d7 100 m in T3). The designed network below replaces them on the map.');
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
     s4.body.append(tr.root);
-
+    this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
       'Capacity comes from transect zone standards, limited by penalties, view caps, and your height limit.', 'suitability');
@@ -272,6 +277,77 @@ export class ControlPanel {
       'sectors');
   }
 
+  /** Step 4's network designer: the generator, and its two settings. */
+  private buildNetwork(body: HTMLElement): void {
+    const n = this.params.network;
+    const netChange = () => this.onNetworkChange();
+    const blurbs: Record<Generator, string> = {
+      fourstep: 'The conventional travel-demand model. Trips between zones follow a gravity model (more between big, close places), are assigned to shortest paths, and lines go on the busiest links until the budget is spent.',
+      slime: 'Kay et al. (2022), after the slime mould Physarum: each attractor is joined to its nearest neighbors along the street mesh (today\u2019s streets, or a clean slate\u2019s grid). Links many pairs share carry the most.',
+      ot: 'Leite & De Bacco (2024): optimal transport dynamics on a terrain-aware grid. Trips flow to the main center; links that carry flow grow, the rest wither. Economy of scale consolidates traffic into fewer, busier trunks.',
+    };
+    const segmented = <T extends string>(label: string, options: [T, string][], get: () => T, set: (v: T) => void) => {
+      const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': label });
+      const buttons = options.map(([value, text]) => {
+        const b = el('button', { type: 'button', role: 'radio' }, text);
+        b.addEventListener('click', () => { set(value); paint(); netChange(); });
+        return { b, value };
+      });
+      const paint = () => {
+        for (const x of buttons) {
+          const on = x.value === get();
+          x.b.classList.toggle('on', on);
+          x.b.setAttribute('aria-checked', String(on));
+        }
+      };
+      paint();
+      seg.append(...buttons.map((x) => x.b));
+      return { root: el('div', {}, el('div', { class: 'field-label' }, label), seg), paint };
+    };
+    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta'), label: string, min: number, max: number, step: number,
+      format: (v: number) => string, hint: string) => {
+      const s = slider({ label, min, max, step, value: n[key], format, hint, onInput: (v) => { n[key] = v; netChange(); } });
+      this.sliders[`network.${key}`] = s;
+      return s.root;
+    };
+    const blurb = el('p', { class: 'hint' });
+    const groups: Record<Generator, HTMLElement> = {
+      fourstep: el('div', { class: 'gen-settings' },
+        num('decay', 'Distance decay (\u03b3)', 0.5, 3, 0.1, (v) => v.toFixed(1),
+          'How sharply trips fall off with distance. Higher keeps trips local; lower sends more across the region.'),
+        num('budgetKm', 'Line budget', 10, 300, 5, (v) => `${v} km`, 'Total length of line to build.')),
+      slime: el('div', { class: 'gen-settings' },
+        num('proximity', 'Neighbors joined (p)', 1, 5, 1, (v) => String(v),
+          'Each attractor links to this many nearest attractors. 1 gives a lean tree; more adds loops, which cost length but survive a broken link.'),
+        segmented('Attractors', [['centers', 'Centers'], ['density', 'Population peaks']], () => n.attractors,
+          (v) => { n.attractors = v; }).root),
+      ot: el('div', { class: 'gen-settings' },
+        num('beta', 'Economy of scale (\u03b2)', 1, 1.95, 0.05, (v) => v.toFixed(2),
+          'At 1, each trip takes a direct line. Toward 2, traffic consolidates onto shared, branching trunks: less line, more transfers.'),
+        segmented('Trips from', [['centers', 'Centers'], ['distributed', 'Every home']], () => n.od,
+          (v) => { n.od = v; }).root),
+    };
+    const gen = segmented<Generator>('Network design',
+      (['fourstep', 'slime', 'ot'] as Generator[]).map((g) => [g, GENERATOR_LABELS[g].replace(' model', '')]),
+      () => n.generator, (v) => { n.generator = v; this.paintNetwork(); });
+    this.paintNetwork = () => {
+      gen.paint();
+      blurb.textContent = blurbs[n.generator];
+      for (const g of Object.keys(groups) as Generator[]) groups[g].hidden = g !== n.generator;
+    };
+    this.paintNetwork();
+    this.summaries.network = el('div', { class: 'step-summary' });
+    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), this.summaries.network));
+  }
+
+  /** The active network's headline numbers, under the generator. */
+  showNetwork(net: TransitNetwork | undefined): void {
+    const m = net?.metrics;
+    this.summaries.network.textContent = m
+      ? `${fmt.int(m.km)} km of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within 400 m`
+      : 'Designing the network\u2026';
+  }
+
   /** Push params into widgets (after a profile switch). */
   sync(): void {
     const p = this.params;
@@ -295,8 +371,10 @@ export class ControlPanel {
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
+    for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
     this.paintSiting?.();
     this.paintPlan();
+    this.paintNetwork();
   }
 
   /** Reflect the latest model result in step summaries and the center list. */

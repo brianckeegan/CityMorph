@@ -102,3 +102,17 @@ export const SITING_RAMP: [number, number, number][] = [
 export const CHANGE_RAMP: [number, number, number][] = [
   [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
 ];
+
+/** Transit network generators (sim/transport.ts): one color each, drawn over a white halo so
+ *  any of them reads on any map mode. Named in the legend and the comparison table. */
+export const GENERATOR_COLORS: Record<'fourstep' | 'slime' | 'ot', string> = {
+  fourstep: '#1d4f91',
+  slime: '#0b6e69',
+  ot: '#2b2238',
+};
+
+export const GENERATOR_LABELS: Record<'fourstep' | 'slime' | 'ot', string> = {
+  fourstep: 'Four-step model',
+  slime: 'Slime mould',
+  ot: 'Optimal transport',
+};

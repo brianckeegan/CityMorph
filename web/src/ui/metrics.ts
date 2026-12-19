@@ -1,3 +1,5 @@
+import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
+import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { el, fmt } from './dom';
 import { cleanFitNote } from './fit';
@@ -49,6 +51,21 @@ const RISKS: { key: keyof Metrics; label: string; format: (v: number) => string;
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
 ];
 
+/** Rows of the transit comparison: how each generator's network does on the same plan. */
+const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) => string; better: Better; hint: string }[] = [
+  { key: 'km', label: 'Line length', format: (v) => `${fmt.int(v)} km`, better: 'down', hint: 'Total length of line: the cost to build and run.' },
+  { key: 'stops', label: 'Stops', format: fmt.int, better: 'neutral', hint: 'At every end and junction, then about every 500 m.' },
+  { key: 'coverage', label: 'Residents near a stop', format: fmt.pct, better: 'up', hint: 'Share of residents within 400 m of a stop.' },
+  { key: 'travelMin', label: 'Center to center', format: (v) => `${v.toFixed(0)} min`, better: 'down',
+    hint: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).' },
+  { key: 'vulnerability', label: 'Slowdown if a link fails', format: (v) => `+${(v * 100).toFixed(0)}%`, better: 'down',
+    hint: 'Kay et al.: the mean rise in center-to-center time when one link of the network is cut, over links from busiest to quietest.' },
+  { key: 'gini', label: 'Traffic concentration', format: (v) => v.toFixed(2), better: 'neutral',
+    hint: 'Gini coefficient of line loads: 0 spreads traffic evenly, 1 puts it all on one link (Leite & De Bacco).' },
+  { key: 'branching', label: 'Branch points', format: fmt.pct, better: 'neutral',
+    hint: 'Share of network nodes where three or more links meet (Leite & De Bacco\u2019s D_BP): high for trees and grids, low for simple lines.' },
+];
+
 /** Right-hand metrics panel: hero population, stat tiles, access meters, risk table. */
 export class MetricsPanel {
   readonly root: HTMLElement;
@@ -58,6 +75,9 @@ export class MetricsPanel {
   private meters = el('div', { class: 'meters' });
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
+  private network = el('div', { class: 'network' });
+  /** Choose a generator from the comparison table. */
+  onPickGenerator: (g: Generator) => void = () => {};
   private status = el('div', { class: 'run-status' });
   private title = el('div', { class: 'panel-title' }, 'Proposed vs. today');
 
@@ -69,6 +89,8 @@ export class MetricsPanel {
       el('div', { class: 'section-label' }, 'Access'),
       this.meters,
       this.transit,
+      el('div', { class: 'section-label' }, 'Transit network'),
+      this.network,
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
       el('p', { class: 'footnote' }, this.baselineNote),
@@ -120,6 +142,38 @@ export class MetricsPanel {
       ? `Capacity ran out: ${fmt.int(r.shortfall)} residents unplaced \u00b7 ${r.ms.toFixed(0)} ms`
       : fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);
+  }
+
+  /** The three generators side by side; the active one is drawn on the map. */
+  showNetworks(networks: Partial<Record<Generator, TransitNetwork>>, active: Generator, stale: Set<Generator>): void {
+    const head = el('tr', {}, el('th', {}, ''), ...GENERATORS.map((g) => {
+      const b = el('button', { type: 'button', title: `Show the ${GENERATOR_LABELS[g].toLowerCase()} network on the map`, 'aria-pressed': String(g === active) },
+        el('span', { class: 'chip', style: `background:${GENERATOR_COLORS[g]}` }), GENERATOR_LABELS[g].replace(' model', ''));
+      b.addEventListener('click', () => this.onPickGenerator(g));
+      return el('th', { scope: 'col', class: g === active ? 'on' : '' }, b);
+    }));
+    const rows = NET_ROWS.map((row) => {
+      const vals = GENERATORS.map((g) => (networks[g] && !stale.has(g) ? networks[g]!.metrics[row.key] as number : null));
+      const known = vals.filter((v): v is number => v !== null);
+      const best = row.better === 'neutral' || known.length < 2 ? null
+        : row.better === 'up' ? Math.max(...known) : Math.min(...known);
+      return el('tr', { title: row.hint },
+        el('th', { scope: 'row' }, row.label),
+        ...GENERATORS.map((g, i) => {
+          const v = vals[i];
+          const cls = [g === active ? 'on' : '', v !== null && best !== null && row.format(v) === row.format(best) ? 'best' : ''].join(' ').trim();
+          return el('td', { class: cls }, v === null ? '\u2026' : row.format(v));
+        }));
+    });
+    const net = networks[active];
+    const ot = networks.ot && !stale.has('ot') ? networks.ot.metrics : null;
+    this.network.replaceChildren(
+      el('table', { class: 'net-table' }, el('thead', {}, head), el('tbody', {}, ...rows)),
+      el('p', { class: 'net-note' },
+        'Designed for this plan; bold marks the best of the three. ',
+        ot?.pathLength !== undefined ? `Optimal transport: ${ot.iterations} steps, path length ${ot.pathLength.toFixed(1)} km per trip. ` : '',
+        net ? `${GENERATOR_LABELS[active]} built in ${net.ms.toFixed(0)} ms.` : ''),
+    );
   }
 }
 

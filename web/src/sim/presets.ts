@@ -37,6 +37,11 @@ export function defaultTarget(baselinePopulation: number): number {
   return Math.max(5000, Math.round((0.25 * baselinePopulation) / 5000) * 5000);
 }
 
+/** Default four-step line budget: about 1 km per 2,000 residents, in steps of 5 km. */
+export function defaultBudget(baselinePopulation: number): number {
+  return Math.min(250, Math.max(20, Math.round(baselinePopulation / 2000 / 5) * 5));
+}
+
 export function defaultParams(blueLine: number | null, baselinePopulation = 120_000): Params {
   const prof = PROFILES.optimistic_courtyard_city;
   return {
@@ -70,6 +75,10 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     retreat: { ...DEFAULT_RETREAT },
+    network: {
+      generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),
+      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers',
+    },
     natural: { floodway: true, prominence: true },
   };
 }
