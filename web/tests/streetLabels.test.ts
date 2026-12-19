@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  streetNamesShown, allAnchors, anchorsFor, bandFor, derivePieces, joinPieces, obbOverlap, resample, selectLabels, uprightAngle,
+  streetNamesShown, allAnchors, anchorsFor, bandFor, derivePieces, piecesFromRoadNames, roadLabel, joinPieces, obbOverlap, resample, selectLabels, uprightAngle,
   type Projected, type RoadPiece, type SelectOptions,
 } from '../src/scene/streetLabels';
 
@@ -156,5 +156,27 @@ describe('streetNamesShown', () => {
     expect(streetNamesShown(true, 'clean', 'today')).toBe(true);
     expect(streetNamesShown(true, 'clean', 'proposed')).toBe(false);
     expect(streetNamesShown(true, 'growth', 'proposed')).toBe(false);
+  });
+});
+
+describe('roadNames layer', () => {
+  it('labels a road by name, by route number, or by both', () => {
+    expect(roadLabel('Foothills Pkwy', 'CO 157')).toBe('Foothills Pkwy (CO 157)');
+    expect(roadLabel('Broadway', null)).toBe('Broadway');
+    expect(roadLabel(null, 'US 36')).toBe('US 36');
+    expect(roadLabel('US 36 Bypass', 'US 36')).toBe('US 36 Bypass');
+    expect(roadLabel(null, null)).toBe('');
+  });
+
+  it('turns merged polylines into pieces, drops short runs and unlabeled roads, longest first', () => {
+    const pieces = piecesFromRoadNames([
+      { name: 'Short St', ref: null, cls: 'collector', xy: [0, 0, 200, 0] },
+      { name: null, ref: 'US 36', cls: 'arterial', xy: [0, 0, 1000, 0, 2000, 500] },
+      { name: 'Main St', ref: null, cls: 'arterial', xy: [0, 0, 600, 0] },
+      { name: null, ref: null, cls: 'arterial', xy: [0, 0, 900, 0] },
+    ]);
+    expect(pieces.map((p) => p.name)).toEqual(['US 36', 'Main St']);
+    expect(pieces[0].length).toBeCloseTo(1000 + Math.hypot(1000, 500), 6);
+    expect(allAnchors(pieces).length).toBeGreaterThan(0);
   });
 });

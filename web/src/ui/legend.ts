@@ -46,6 +46,7 @@ function hazardKey(): HTMLElement[] {
   const out: HTMLElement[] = [el('div', { class: 'lg-sub' }, 'Flood')];
   for (const k of ['floodway', 'flood100', 'flood500'] as const)
     out.push(row(rgb(HAZARD_FLOOD[k]), HAZARD_FLOOD_LABELS[k], HAZARD_HELP[k]));
+  out.push(row(rgb(HAZARD_FLOOD.floodEst), HAZARD_FLOOD_LABELS.floodEst, HAZARD_HELP.floodEst, stripes(HAZARD_FLOOD.floodEst)));
   out.push(row(rgb(HAZARD_FLOOD.mitigated), HAZARD_FLOOD_LABELS.mitigated, HAZARD_HELP.mitigated, stripes(HAZARD_FLOOD.mitigated)));
   out.push(el('div', { class: 'lg-sub' }, 'Wildfire'), ...gradient(HAZARD_FIRE_RAMP, 'less exposed', 'more exposed'));
   out.push(el('div', { class: 'lg-sub' }, 'Nuisances'));
@@ -88,6 +89,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(25,80,170,0.6)' }), 'Floodway'));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(60,125,200,0.5)' }), '100-year floodplain'));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(120,170,220,0.35)' }), '500-year floodplain'));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(60,125,200,0.28)' }), 'Estimated floodplain (terrain; FEMA unmapped)'));
   }
   if (clean && mode !== 'none') {
     body.push(el('div', { class: 'lg-sep' }));

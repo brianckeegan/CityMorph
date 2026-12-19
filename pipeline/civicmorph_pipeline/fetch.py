@@ -125,9 +125,9 @@ def _cached_gdf(path: Path, builder) -> gpd.GeoDataFrame:
     return gdf
 
 
-def _features(area: StudyArea, tags: dict, geom_types: tuple[str, ...]) -> gpd.GeoDataFrame:
+def _features(area: StudyArea, tags: dict, geom_types: tuple[str, ...], polygon=None) -> gpd.GeoDataFrame:
     try:
-        gdf = ox.features_from_polygon(area.extent_wgs84, tags)
+        gdf = ox.features_from_polygon(polygon if polygon is not None else area.extent_wgs84, tags)
     except ox._errors.InsufficientResponseError:
         return gpd.GeoDataFrame(geometry=[], crs=area.crs)
     gdf = gdf[gdf.geometry.geom_type.isin(geom_types)].to_crs(area.crs)
@@ -148,6 +148,8 @@ _KEEP_COLS = {
     "plant:source", "plant:method", "location",
     # emergency services and schools
     "healthcare", "isced:level", "emergency",
+    # regional gateways (see gateways.py)
+    "place", "population", "park_ride", "railway", "station",
 }
 
 
@@ -222,6 +224,24 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
         is_bus |= bs.get("bus", pd.Series(index=bs.index, dtype="string")).eq("yes")
         layers["bus_stops"] = bs[is_bus.fillna(False)].reset_index(drop=True)
     return layers
+
+
+def fetch_gateway_sources(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
+    """Nearby places, airports, universities, rail stations and park-and-rides within about 40 km of
+    the extent, classified (see ``gateways.classify_sources``) and projected to the study CRS."""
+    from . import gateways
+
+    def build() -> gpd.GeoDataFrame:
+        raw = _with_overpass(lambda: _features(area, gateways.TAGS, ("Point", "Polygon", "MultiPolygon"),
+                                               polygon=gateways.search_polygon(area.extent, area.crs)),
+                             "regional gateways")
+        return gateways.classify_sources(raw) if len(raw) else gpd.GeoDataFrame(
+            {"kind": [], "name": [], "population": [], "attraction": []}, geometry=[], crs=area.crs)
+
+    path = cache / "osm_gateways.parquet"
+    gdf = _cached_gdf(path, build)
+    print(f"[fetch] gateway sources: {gdf['kind'].value_counts().to_dict()}")
+    return gdf
 
 
 def _with_overpass(job, what: str, rounds: int = 4):
@@ -403,37 +423,56 @@ def fetch_aviation_noise(area: StudyArea, cache: Path, res: float) -> np.ndarray
     return out
 
 
-def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
-    """FEMA National Flood Hazard Layer zones intersecting the extent.
+# Hazard zones to fetch: the SFHA, the shaded Zone X flavors (0.2%-annual-chance, levee-reduced risk,
+# shallow 1% flooding) and the regulatory floodway. Plain "minimal hazard" Zone X is fetched
+# separately, only to know where FEMA has mapped at all (see ``fetch_flood``).
+NFHL_HAZARD_WHERE = ("SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%' "
+                     "OR ZONE_SUBTY LIKE '%REDUCED FLOOD RISK%' OR ZONE_SUBTY LIKE '1 PCT%'")
+NFHL_MINIMAL_WHERE = "FLD_ZONE <> 'D' AND ZONE_SUBTY = 'AREA OF MINIMAL FLOOD HAZARD'"
 
-    Adds ``flood_class``: 3 = regulatory floodway, 2 = 1%-annual-chance (100-yr) SFHA,
-    1 = 0.2%-annual-chance (500-yr), 0 = minimal.
+
+def classify_flood(zone_subty, sfha_tf) -> np.ndarray:
+    """``flood_class`` of NFHL polygons: 3 = regulatory floodway, 2 = 1%-annual-chance (the SFHA, or
+    shallow 1% flooding in Zone X), 1 = 0.2%-annual-chance or levee-reduced risk, 0 = minimal hazard.
+    (Zone D, "possible but undetermined", is not fetched: it counts as unmapped.)"""
+    sub = pd.Series(zone_subty).fillna("").str.upper().to_numpy()
+    sfha = pd.Series(sfha_tf).fillna("F").eq("T").to_numpy()
+    has = lambda text: np.array([text in v for v in sub])  # noqa: E731
+    shallow = np.array([v.startswith("1 PCT") for v in sub])
+    return np.select([has("FLOODWAY"), sfha | shallow, has("0.2 PCT") | has("REDUCED FLOOD RISK")],
+                     [3, 2, 1], 0)
+
+
+def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
+    """FEMA National Flood Hazard Layer polygons intersecting the extent.
+
+    ``flood_class``: 3 = regulatory floodway, 2 = 1%-annual-chance (100-yr) SFHA, 1 = 0.2%-annual-chance
+    (500-yr), 0 = minimal hazard (mapped, no hazard). Where no polygon exists FEMA has not mapped the
+    ground (Zone D or nothing), which is where the terrain-derived estimate takes over.
     """
-    path = cache / "fema_nfhl.parquet"
+    path = cache / "fema_nfhl_v2.parquet"
     if path.exists():
         return gpd.read_parquet(path)
     x0, y0, x1, y1 = area.extent_gdf.to_crs(4326).total_bounds
-    # Ask only for hazard zones (the "minimal hazard" X polygons are huge and add nothing),
-    # simplified to ~3 m, in tiles of about 4 km: big coastal requests make the server 500.
-    where = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'"
+    # Hazard zones are simplified to ~3 m, the minimal-hazard coverage to ~30 m, in tiles of about
+    # 4 km: big coastal requests make the server 500. A polygon crossing tiles is returned once per
+    # tile, so it is de-duplicated on its id.
     tiles = lonlat_tiles((x0, y0, x1, y1))
-    feats: list[dict] = []
-    for env in tiles:
-        feats += _nfhl_tile(env, where)
-    print(f"[fetch] FEMA NFHL: {len(feats)} features from {len(tiles)} tiles")
+    feats: dict[str, dict] = {}
+    for where, offset in ((NFHL_HAZARD_WHERE, 0.00003), (NFHL_MINIMAL_WHERE, 0.0003)):
+        for env in tiles:
+            for f in _nfhl_tile(env, where, offset):
+                feats.setdefault(str(f["properties"].get("FLD_AR_ID") or id(f)), f)
+    print(f"[fetch] FEMA NFHL: {len(feats)} polygons from {len(tiles)} tiles")
     if not feats:
-        gdf = gpd.GeoDataFrame({"flood_class": []}, geometry=[], crs=area.crs)
+        gdf = gpd.GeoDataFrame({"flood_class": np.array([], int)}, geometry=[], crs=area.crs)
     else:
-        gdf = gpd.GeoDataFrame.from_features(feats, crs=4326).to_crs(area.crs)
-        sub = gdf["ZONE_SUBTY"].fillna("").str.upper()
-        sfha = gdf["SFHA_TF"].fillna("F").eq("T")
-        gdf["flood_class"] = np.select(
-            [sub.str.contains("FLOODWAY"), sfha, sub.str.contains("0.2 PCT")], [3, 2, 1], 0
-        )
-        gdf = gdf[gdf["flood_class"] > 0][["flood_class", "geometry"]].reset_index(drop=True)
+        gdf = gpd.GeoDataFrame.from_features(list(feats.values()), crs=4326).to_crs(area.crs)
+        gdf["flood_class"] = classify_flood(gdf["ZONE_SUBTY"], gdf["SFHA_TF"])
+        gdf = gdf[["flood_class", "geometry"]].reset_index(drop=True)
         gdf["geometry"] = gdf.geometry.make_valid()
     gdf.to_parquet(path)
-    print(f"[fetch] FEMA NFHL: {len(gdf)} hazard polygons")
+    print("[fetch] FEMA NFHL classes: " + ", ".join(f"{c}: {(gdf['flood_class'] == c).sum()}" for c in range(4)))
     return gdf
 
 
@@ -446,15 +485,15 @@ def lonlat_tiles(bounds: tuple, dx: float = 0.05, dy: float = 0.04) -> list[tupl
             for tx in range(nt_x) for ty in range(nt_y)]
 
 
-def _nfhl_tile(env: tuple, where: str) -> list[dict]:
-    """All NFHL hazard features in one lon/lat envelope, paging and backing off on errors."""
+def _nfhl_tile(env: tuple, where: str, simplify: float = 0.00003) -> list[dict]:
+    """All NFHL features in one lon/lat envelope, paging and backing off on errors."""
     feats, offset, page_size = [], 0, 500
     for _ in range(200):
         params = {
             "where": where, "geometry": ",".join(map(str, env)),
             "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,
-            "spatialRel": "esriSpatialRelIntersects", "maxAllowableOffset": 0.00003,
-            "outFields": "FLD_ZONE,ZONE_SUBTY,SFHA_TF", "returnGeometry": "true",
+            "spatialRel": "esriSpatialRelIntersects", "maxAllowableOffset": simplify,
+            "outFields": "FLD_AR_ID,FLD_ZONE,ZONE_SUBTY,SFHA_TF", "returnGeometry": "true",
             "f": "geojson", "resultOffset": offset, "resultRecordCount": page_size,
         }
         for attempt in range(5):

@@ -52,6 +52,21 @@ describe('hazard exposure reports', () => {
     expect(hazardCell(d.fields, at(5, 0), p, 0)?.retreat).toBe(false);
   });
 
+  it('labels terrain-estimated floodplain apart from FEMA zones (the loader adds it to flood_100)', () => {
+    const p = params((q) => { q.exposure.flood = '100yr'; });
+    const n = d.n;
+    const est = new Float32Array(n);
+    est[at(4, 12)] = 1; // the whole 100-year cell is an estimate (FEMA unmapped there)
+    const f = { ...d.fields, flood_est: est };
+    const lines = exposureLines(f, at(4, 12), p).filter((l) => l.hazard === 'flood');
+    expect(lines.map((l) => l.label)).toEqual(['Estimated floodplain (from terrain; FEMA has not mapped this land)']);
+    expect(lines[0]).toMatchObject({ share: 1, counts: true });
+    expect(hazardCell(f, at(4, 12), p, 0)?.cls).toBe('floodEst');
+    // Where FEMA maps the 100-year zone, no estimate: unchanged.
+    expect(exposureLines(f, at(6, 12), p).map((l) => l.label)).toContain('100-year floodplain');
+    expect(hazardCell(f, at(6, 12), p, 0)?.cls).toBe('flood100');
+  });
+
   it('flood extent widens what retreat acts on', () => {
     const run = (extent: '100yr' | 'floodway') =>
       runSimulation(d, params((q) => { q.retreat.flood = 0.5; q.exposure.flood = extent; })).retreat.flood;

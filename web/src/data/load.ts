@@ -1,8 +1,11 @@
+import type { RoadName } from '../scene/streetLabels';
 import type { CellData, FieldName, Manifest, Nuisance, WalkGraph } from '../types';
 
 export interface Layers {
   boundary: number[][][];
   roads: Record<'arterial' | 'collector' | 'local' | 'path', number[][]>;
+  /** Merged named road polylines (absent in bundles built before they were added). */
+  roadNames?: RoadName[];
   streams: number[][];
   ditches: number[][];
   lakes: number[][][];
@@ -73,6 +76,13 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   manifest.fields.forEach((name, k) => {
     fields[name as FieldName] = new Float32Array(cellsBuf, k * n * 4, n);
   });
+  // Terrain-estimated floodplain (where FEMA is unmapped) acts as 100-year land in the model; `flood_est`
+  // stays as its own field so the inspector and legend can say it is an estimate.
+  if (fields.flood_est) {
+    const merged = new Float32Array(n);
+    for (let i = 0; i < n; i++) merged[i] = Math.min(1, fields.flood_100[i] + fields.flood_est[i]);
+    fields.flood_100 = merged;
+  }
   const raw = new Uint16Array(hmBuf);
   const heights = new Float32Array(raw.length);
   for (let i = 0; i < raw.length; i++) heights[i] = manifest.heightmap.min + raw[i] * manifest.heightmap.scale;
