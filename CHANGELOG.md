@@ -9,6 +9,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Terrain-following and superblock street patterns, a block-size setting, blocks clipped
+  at the built edge, and street measures taken on each city's own grid (#49).
 - Sprawl-repair transit lines follow today's arterials and collectors; the walk graph
   carries street classes (#51).
 - Hospitals, fire and police stations as quasi-nuisances: a weight-only penalty nearby,
