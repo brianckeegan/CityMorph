@@ -1,6 +1,9 @@
 # CivicMorph
 
+[![CI](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml/badge.svg)](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml)
+
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
+**Try it: [www.brianckeegan.com/CivicMorph](https://www.brianckeegan.com/CivicMorph/)**
 
 CivicMorph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
@@ -71,6 +74,9 @@ target is about a quarter of each city's estimated population.
   *terrain only* (flat, even ground well clear of creeks, lakes, floodplains and knolls,
   using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
   centers 800 m), or a *blend* of the two. Click a center to drop it.
+- **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
+  or clean slate, by one of three methods, and redraws it whenever the plan changes. The
+  metrics panel compares all three side by side (see [Transit network](#transit-network)).
 - **Compare profiles.** The four original CivicMorph profiles (courtyard city, transit
   corridors, bike supergrid, green weave) are slider presets.
 - **Read the results.** Population, homes, jobs, green space (total, per resident, within
@@ -113,6 +119,47 @@ For Boulder at +30,000 residents, this houses about 144,000 people and today's
 residents are within 400 m of green space, 73% are within a 5-minute walk of a center, and
 34 of 38 centers reach the manual's 15 homes/acre transit threshold.
 
+## Transit network
+
+Each time the model runs, the worker designs a transit network for the new plan: where
+people live and work once growth, retreat and the clean slate's new neighborhoods are in
+place. The map draws the active network: lines in the method's color, wider where they carry
+more; stops; and what the method was built from. The other two are built in the background
+for the comparison table. Each method has two settings in Step 4. Changing one rebuilds
+only the network, not the plan.
+
+| Method | How it works | Settings |
+|---|---|---|
+| **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model (`T_ij ∝ R_i J_j d_ij^-γ`) and are assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent, so the network stays continuous. | Distance decay γ; line budget (km) |
+| **Slime mould** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
+| **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
+
+All three share stops (at every end and junction, then about every 500 m) and metrics:
+
+- line length;
+- stops;
+- residents within 400 m of a stop;
+- mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
+- Kay et al.'s vulnerability: the mean rise in that time when one link is cut;
+- the Gini coefficient of line loads;
+- the share of branch points.
+
+Building one network takes about 50–700 ms in the worker. A newer slider move cancels the
+rest.
+
+Boulder repaired at the defaults (+30,000 residents):
+
+| | Four-step | Slime mould | Optimal transport |
+|---|---|---|---|
+| Line length | 55 km | 43 km | 35 km |
+| Residents near a stop | 60% | 46% | 45% |
+| Center to center | 39 min | 19 min | 32 min |
+| Slowdown if a link fails | +2% | +11% | +38% |
+
+The four-step network spreads a fixed budget over the busiest corridors. The slime mould
+links centers directly, so it is quickest between them. Optimal transport builds the
+least line, on a few trunks to the core, and is the most fragile.
+
 ## The model: seven regional steps
 
 | Step (manual ch. 3) | In CivicMorph |
@@ -120,7 +167,7 @@ residents are within 400 m of green space, 73% are within a 5-minute walk of a c
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
 | 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, wildfire exposure, nuisance buffers and the Blue Line; view corridors cap height. Floodways and prominences are T1 natural by default. |
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
-| 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. |
+| 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. A transit network is then designed for the plan by one of three methods (see above). |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
 | 6. Transfer development rights | Managed retreat: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
 | 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4, the G-5 sprawl-repair sector, and SD special districts around nuisances. |
@@ -164,6 +211,11 @@ npm run dev
 
 Then open the printed URL. `npm test` runs the model tests, and `npm run build` makes a
 static site in `web/dist` that you can host anywhere (for example, GitHub Pages).
+
+GitHub Actions runs the checks on every pull request (`.github/workflows/ci.yml`):
+TypeScript, the model tests and a production build for the app, and `ruff` and `pytest`
+for the pipeline. Every push to `main` publishes the app, with the ten prebuilt cities,
+to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Build another city
 
@@ -221,6 +273,11 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.
+- The transit networks are sketches for comparing methods, not service plans. Trips are
+  estimated from where people live and work, not from survey data. There are no
+  frequencies, transfers or capacity limits. The regional grid is 1,600 nodes at most
+  (about 300–600 m apart). The access, density and corridor effects of Step 4 on the plan
+  still come from today's bus stops (repair) or the clean slate's own corridors.
 - The clean slate's walking distances follow its own idealized grid (straight-line
   distance plus a 15% detour, around water and steep ground), not today's street network.
 
@@ -230,4 +287,8 @@ OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Floo
 Hazard Layer, USDA Forest Service Wildfire Risk to Communities (Scott, Dillon, Jaffe et
 al.), U.S. DOT National Transportation Noise Map, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
 [momepy](https://docs.momepy.org), [three.js](https://threejs.org). Method after
-G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010).
+G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Transit network methods after
+R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
+template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
+Bacco, "Similarity and economy of scale in urban transportation networks and optimal
+transport-based infrastructures", *Nature Communications* 15:7981 (2024).

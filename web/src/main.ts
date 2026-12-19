@@ -6,9 +6,11 @@ import { ExistingBuildings, Massings } from './scene/buildings';
 import { CellPrisms, type Epoch } from './scene/cells';
 import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlays';
 import { Terrain } from './scene/terrain';
+import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
 import { defaultParams } from './sim/presets';
+import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Params, SimResult } from './types';
 import { ControlPanel } from './ui/controls';
 import { el, toggle } from './ui/dom';
@@ -24,11 +26,16 @@ class App {
   private terrain!: Terrain;
   private painter!: OverlayPainter;
   private prisms!: CellPrisms;
+  private transitLayer!: TransitLayer;
   private existing: ExistingBuildings | null = null;
   private massings: Massings | null = null;
   private sim!: SimClient;
   private params!: Params;
   private result: SimResult | null = null;
+  /** Transit networks by generator, and the plan (model result) each was built for. */
+  private networks: Partial<Record<Generator, TransitNetwork>> = {};
+  private networkPlan = new Map<Generator, number>();
+  private planSeq = 0;
   private controls!: ControlPanel;
   private metrics!: MetricsPanel;
   private inspector!: Inspector;
@@ -38,6 +45,7 @@ class App {
   private blockScale = false;
   private overlay: OverlayState = {
     mode: 'zones', flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
+    transit: true,
   };
 
   constructor(private city: CityBundle) {}
@@ -64,6 +72,7 @@ class App {
     this.world.sun.target.position.copy(target);
     this.painter = new OverlayPainter(this.terrain, this.city);
     this.prisms = new CellPrisms(this.world, this.terrain, this.city);
+    this.transitLayer = new TransitLayer(this.world, this.terrain);
     this.world.scene.add(this.centerLabels);
 
     this.params = defaultParams(manifest.blueLine, manifest.baseline.population);
@@ -72,6 +81,12 @@ class App {
       : '';
     this.metrics = new MetricsPanel(manifest.assumptions.baselineNote + census);
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
+    this.controls.onNetworkChange = () => this.redesignNetwork();
+    this.metrics.onPickGenerator = (g) => {
+      this.params.network.generator = g;
+      this.controls.sync();
+      this.redesignNetwork();
+    };
     this.inspector = new Inspector(this.city);
 
     const shell = document.getElementById('app')!;
@@ -79,7 +94,7 @@ class App {
     document.getElementById('city-name')!.textContent = manifest.name;
     void cityPicker(manifest.slug);
 
-    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r));
+    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net));
     this.run();
     this.world.onFrame(() => this.checkScale());
     this.bindPicking();
@@ -90,8 +105,55 @@ class App {
     this.sim.run(this.params);
   }
 
+  /** Network settings changed: rebuild the networks only, not the plan. */
+  private redesignNetwork(): void {
+    this.sim.transport(this.params);
+    this.showNetworks();
+  }
+
+  private onNetwork(g: Generator, net: TransitNetwork): void {
+    // A network for settings already changed again stays out; its replacement is coming.
+    if (net.settings !== settingsKey(g, this.params.network)) return;
+    this.networks[g] = net;
+    this.networkPlan.set(g, this.planSeq);
+    this.showNetworks(g === this.params.network.generator);
+  }
+
+  /** The active network, while it is still the one for this plan and these settings (or the
+   *  last one, kept on the map until its replacement arrives). */
+  private get network(): TransitNetwork | null {
+    return this.networks[this.params.network.generator] ?? null;
+  }
+
+  /** Networks built for an earlier plan or other settings, being rebuilt. */
+  private get stale(): Set<Generator> {
+    return new Set(GENERATORS.filter((g) => {
+      const net = this.networks[g];
+      return !net || net.settings !== settingsKey(g, this.params.network) || this.networkPlan.get(g) !== this.planSeq;
+    }));
+  }
+
+  /** The network drawn on the map: the active one, on the proposed plan, with the layer on. */
+  private get shownNetwork(): TransitNetwork | null {
+    return this.overlay.transit && this.epoch === 'proposed' ? this.network : null;
+  }
+
+  private showNetworks(redraw = true): void {
+    const active = this.params.network.generator;
+    const stale = this.stale;
+    this.metrics.showNetworks(this.networks, active, stale);
+    this.controls.showNetwork(stale.has(active) ? undefined : this.networks[active]);
+    if (redraw && this.result) {
+      this.transitLayer.show(this.shownNetwork);
+      this.renderLegend();
+    }
+  }
+
   private onResult(r: SimResult): void {
     this.result = r;
+    // The new plan's networks follow from the worker; until then the last ones stay drawn.
+    this.planSeq++;
+    this.showNetworks(false);
     this.metrics.update(r);
     this.controls.showResult(r);
     this.repaint();
@@ -109,6 +171,7 @@ class App {
     this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'siting', 'none'].includes(this.overlay.mode)
       ? { ...this.overlay, mode: 'none', walksheds: false }
       : this.overlay, this.result, this.params, this.blank);
+    this.transitLayer.show(this.shownNetwork);
     this.renderLegend();
     this.syncBuildings();
     this.epochButtons[1].textContent = this.result?.plan === 'clean' ? 'Clean slate' : 'Repaired';
@@ -122,7 +185,7 @@ class App {
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legend, mode, this.overlay.flood, this.blank);
+    renderLegend(this.legend, mode, this.overlay.flood, this.blank, this.shownNetwork);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
@@ -181,6 +244,7 @@ class App {
       el('div', { class: 'layers-menu' },
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
         layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
+        layer('transit', 'Transit network'),
         el('div', { class: 'slider compact' },
           el('label', {}, 'Terrain relief'),
           (() => {
@@ -200,6 +264,7 @@ class App {
       if (this.blockScale) this.massings?.update(this.result);
     }
     this.existing?.build();
+    this.transitLayer.show(this.shownNetwork, true);
     this.syncBuildings();
   }
 

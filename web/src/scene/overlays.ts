@@ -17,6 +17,8 @@ export interface OverlayState {
   roads: boolean;
   walksheds: boolean;
   viewCorridors: boolean;
+  /** The designed transit network (sim/transport.ts). */
+  transit: boolean;
 }
 
 const hex = (c: string): [number, number, number] => [
@@ -46,7 +48,8 @@ export class OverlayPainter {
       this.paintBase(state.openSpace);
     }
     const { stream, lake, flood, views } = params.penalties;
-    const transit = blank && result ? { corridors: result.corridors, stops: result.stops } : null;
+    // The designed network (scene/transit.ts) replaces the clean slate's own corridors when shown.
+    const transit = blank && result && !state.transit ? { corridors: result.corridors, stops: result.stops } : null;
     const overlayKey = JSON.stringify([
       transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
