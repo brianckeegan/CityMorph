@@ -481,3 +481,18 @@ body[data-level='beginner'] .h-full, body:not([data-level='beginner']) .h-beginn
 .share-status:empty { display: none; }
 .share-status.warn { color: #8a3b0c; }
 .share-url { width: 100%; font-size: 11px; margin-top: 2px; box-sizing: border-box; }
+
+/* Intermediate: the ten profiles as compact cards (issue #111). Advanced keeps the list. */
+body:not([data-level='intermediate']) .intermediate-only { display: none !important; }
+body[data-level='intermediate'] .profile-list { display: none; }
+.profile-group { margin: 8px 0 4px; font-size: 11px; font-weight: 700; color: var(--ink-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.profile-group:first-child { margin-top: 0; }
+.profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.profile-card {
+  display: grid; gap: 4px; align-content: start; text-align: left; padding: 5px;
+  border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: inherit;
+}
+.profile-card:hover { border-color: var(--accent); }
+.profile-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), inset 0 0 0 1px var(--accent); }
+.profile-card .card-art svg { width: 100%; height: auto; }
+.profile-card .card-title { font-size: 12px; }

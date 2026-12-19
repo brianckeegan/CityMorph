@@ -11,7 +11,7 @@ It points at the scenario list, the steps, a flood weight to try, the layers and
 the map and the view panel. *Take the tour* in the header repeats it.
 
 ```{image} ../_static/shots/intermediate-profile.jpg
-:alt: The Intermediate level: the scenario list, the growth slider and the Step 2 landscape settings
+:alt: The Intermediate level: the ten scenario cards, grouped by what each aims for
 :class: screenshot
 ```
 
@@ -23,8 +23,10 @@ numbers may read in feet and miles; press the **Metric** or **Imperial** button 
 
 ## 1. Compare two scenarios
 
-The **Profile** menu lists the ten scenarios in four groups (Balanced, Landscape and safety, Getting around,
-Housing and land), each with its aim underneath. Each scenario sets many details at once, then you can fine-tune.
+The **Profile** section shows the ten scenarios as picture cards in four groups (Balanced, Landscape and safety,
+Getting around, Housing and land). Hover a card for a one-line description; the aim of the chosen one is written
+underneath the cards. Each scenario sets many details at once, then you can fine-tune. (Advanced keeps the same
+choice as a compact list.)
 The full list, with every setting each one changes, is in the [settings reference](../reference/settings.md#scenarios).
 
 Pick **Green weave** (landscape first: wide creek setbacks, 10 view parks that the scenario sets, 50% floodway retreat):
