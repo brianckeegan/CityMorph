@@ -1,0 +1,56 @@
+name: Data release
+
+# Run by hand from the Actions tab ("Run workflow"). It packs the city bundles in
+# web/public/data at the chosen ref with pipeline/citymorph_pipeline/release.py and publishes
+# them as the GitHub Release data-YYYY-MM-DD: one <slug>.tar.gz per city, cities.json,
+# data.json and SHA256SUMS. It rebuilds nothing; build the cities first with citymorph-build
+# and commit them, or publish from your own machine with `citymorph-release --publish`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Release date, YYYY-MM-DD (the tag is data-<date>; empty means today, UTC)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: The tag is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATE: ${{ inputs.date }}
+        run: |
+          tag="data-${DATE:-$(date -u +%F)}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "Release $tag already exists. Pick another date, or delete it first."
+            exit 1
+          fi
+
+      - name: Pack and publish
+        working-directory: pipeline
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATE: ${{ inputs.date }}
+        run: |
+          args=(--out ../release-data --repo "$GITHUB_REPOSITORY" --publish)
+          if [ -n "$DATE" ]; then args+=(--date "$DATE"); fi
+          python -m citymorph_pipeline.release "${args[@]}"
+
+      - name: Check the published checksums
+        working-directory: release-data
+        run: sha256sum -c SHA256SUMS

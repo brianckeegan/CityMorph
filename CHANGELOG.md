@@ -8,6 +8,11 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Added
+- A **Data release** workflow (`.github/workflows/data-release.yml`, #21), run by hand from the Actions tab. It packs
+  the city bundles committed on the chosen branch with `citymorph-release` and publishes `data-YYYY-MM-DD`, so a data
+  release no longer needs a local checkout with `gh` signed in.
+
 ### Changed
 - Cities built in the browser now fetch and count the six everyday amenity kinds (`am_*`) too (#146), so their
   15-minute city overlay reads real grocery stores, pharmacies, clinics, libraries, food and culture instead of the

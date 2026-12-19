@@ -30,6 +30,10 @@ It writes to `release-data/`: one `<slug>.tar.gz` per city (reproducible: the sa
 `cities.json`, `data.json` (per city: build date, fields, file sizes, sources) and `SHA256SUMS`. Publishing needs the
 `gh` CLI signed in with access to the repository. See the [CLI reference](../reference/cli.md#citymorph-release).
 
+You can also publish without a local checkout. On GitHub, open **Actions → Data release → Run workflow**, choose the
+branch, and optionally enter a date. The workflow (`.github/workflows/data-release.yml`) packs the bundles committed on
+that branch, publishes `data-<date>`, and stops if that release already exists. It rebuilds no cities.
+
 ### Pinning the data and `npm run fetch-data`
 
 `web/data-version` holds the data release the app uses, for example `data-2026-12-19`, so changing the data is a
