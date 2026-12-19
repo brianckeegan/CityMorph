@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
-import { PROFILES, applyProfile, defaultParams } from '../src/sim/presets';
+import { PROFILES, applyProfile, assignInPlace, defaultParams } from '../src/sim/presets';
 import type { Metrics, PlanMode, Params } from '../src/types';
 import { PROFILE_HELP } from '../src/ui/help';
 import { town } from './fixtures';
@@ -78,5 +78,21 @@ describe('profiles', () => {
   it('runs every profile in every plan', () => {
     for (const k of keys) for (const plan of ['repair', 'clean', 'growth'] as const)
       expect(() => run(k, plan), `${k} ${plan}`).not.toThrow();
+  });
+});
+
+describe('assignInPlace (issue #50)', () => {
+  it('applies a profile without replacing nested settings that controls hold on to', () => {
+    const p = defaultParams(null, 100_000);
+    const net = p.network, pen = p.penalties, flood = p.penalties[Object.keys(p.penalties)[0] as keyof typeof p.penalties];
+    const next = applyProfile(p, 'green_weave_first', 100_000);
+    assignInPlace(p, next);
+    expect(p).toEqual(next);
+    expect(p.network).toBe(net);
+    expect(p.penalties).toBe(pen);
+    expect(p.penalties[Object.keys(p.penalties)[0] as keyof typeof p.penalties]).toBe(flood);
+    // A control writing through its held reference reaches the settings the model reads.
+    net.generator = 'slime';
+    expect(p.network.generator).toBe('slime');
   });
 });

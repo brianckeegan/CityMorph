@@ -169,7 +169,8 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     retreat: { ...DEFAULT_RETREAT },
-    clean: { keepInfrastructure: true, jobsPerHome: null },
+    mitigation: { measure: 'channel', reduction: 0 },
+    clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400 },
     growth: {
       model: 'dla', stick: 0.35, eta: 1, alpha: 0.6, lambda: 3, seeds: 3, seed: 1,
       aim: 0.3, mobility: 0.5, merge: 1, pattern: 'spots', spacing: 3, coupling: 1, temperature: 0.3,
@@ -208,6 +209,23 @@ export function applyProfile(p: Params, key: string, baselinePopulation = 120_00
     network: { ...d.network, ...t.network, budgetKm: Math.round(d.network.budgetKm * (t.budget ?? 1)) },
     blueLine: { ...p.blueLine },
   };
+}
+
+/**
+ * Copy `src` into `target` in place: nested settings objects are updated field by field, never
+ * replaced, so controls that hold on to `params.network`, `params.penalties.flood` and the like
+ * keep writing to the settings the model reads (issue #50). Arrays and typed arrays are replaced.
+ */
+export function assignInPlace<T extends object>(target: T, src: T): T {
+  const t = target as Record<string, unknown>;
+  for (const [k, v] of Object.entries(src)) {
+    const cur = t[k];
+    const plain = (x: unknown): x is Record<string, unknown> =>
+      typeof x === 'object' && x !== null && !Array.isArray(x) && !ArrayBuffer.isView(x);
+    if (plain(v) && plain(cur)) assignInPlace(cur, v);
+    else t[k] = v;
+  }
+  return target;
 }
 
 const DEFAULT_RETREAT: Params['retreat'] = { flood: 0.25, fire: 0, nuisance: 0 };

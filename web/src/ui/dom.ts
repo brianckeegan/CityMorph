@@ -1,5 +1,7 @@
 /** Tiny DOM helpers: no framework, just typed element builders, plus one tooltip. */
 import type { Help } from './help';
+import * as u from './units';
+import { bindText, onUnits, tpl } from './units';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, attrs: Record<string, string> = {}, ...children: (Node | string | null)[]
@@ -37,6 +39,7 @@ let uid = 0;
 
 export function slider(o: SliderOpts): Slider {
   const id = `s${uid++}`;
+  let cur = o.value;
   const out = el('output', { for: id, class: 'val' }, o.format(o.value));
   const input = el('input', {
     type: 'range', id, min: String(o.min), max: String(o.max), step: String(o.step), value: String(o.value),
@@ -47,11 +50,14 @@ export function slider(o: SliderOpts): Slider {
   };
   input.addEventListener('input', () => {
     const v = Number(input.value);
+    cur = v;
     out.textContent = o.format(v);
     paint();
     o.onInput(v);
   });
   paint();
+  // Labels follow the units setting; the value itself never changes.
+  onUnits(() => { out.textContent = o.format(cur); });
   let help = o.help;
   const explainer = el('div', { class: 'explain' });
   const fillExplain = () => explainer.replaceChildren(...explain(help));
@@ -65,6 +71,7 @@ export function slider(o: SliderOpts): Slider {
   return {
     root,
     set(v: number) {
+      cur = v;
       input.value = String(v);
       out.textContent = o.format(v);
       paint();
@@ -80,7 +87,9 @@ export function toggle(label: string, checked: boolean, onChange: (v: boolean) =
   const input = el('input', { type: 'checkbox' });
   input.checked = checked;
   input.addEventListener('change', () => onChange(input.checked));
-  const box = el('label', { class: 'toggle' }, input, el('span', {}, label));
+  const text = el('span', {});
+  bindText(text, () => tpl(label));
+  const box = el('label', { class: 'toggle' }, input, text);
   const root = help
     ? el('div', { class: 'toggle-row' }, el('div', { class: 'label-with-info' }, box, infoButton(help, label)), explainBlock(help))
     : box;
@@ -100,7 +109,9 @@ export function fieldHead(text: string, help?: Help, attrs: Record<string, strin
 /** The explanation's text and source, for a popover or an inline block. */
 function explain(h: Help | undefined): (Node | string)[] {
   if (!h) return [];
-  return [h.text, ...(h.source ? [' ', el('span', { class: 'source' }, h.source)] : [])];
+  const text = el('span', {});
+  bindText(text, () => tpl(h.text));
+  return [text, ...(h.source ? [' ', el('span', { class: 'source' }, h.source)] : [])];
 }
 
 /** An inline explanation, shown only while "Explain everything" is on. */
@@ -134,7 +145,7 @@ function tipNode(): HTMLElement {
 /** Show the one shared tooltip next to `anchor`, kept on screen. */
 export function showTip(anchor: HTMLElement, help: Help): void {
   const t = tipNode();
-  t.replaceChildren(el('div', {}, help.text), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
+  t.replaceChildren(el('div', {}, tpl(help.text)), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
   if (owner && owner !== anchor) owner.removeAttribute('aria-describedby');
   owner = anchor;
   anchor.setAttribute('aria-describedby', t.id);
@@ -187,7 +198,12 @@ export const fmt = {
   int: (v: number) => Math.round(v).toLocaleString('en-US'),
   signed: (v: number) => `${v >= 0 ? '+' : '\u2212'}${Math.abs(Math.round(v)).toLocaleString('en-US')}`,
   pct: (v: number) => `${Math.round(v * 100)}%`,
-  m: (v: number) => `${Math.round(v)} m`,
+  len: u.len,
+  dist: u.dist,
+  area: u.area,
+  floor: u.floor,
+  speed: u.speed,
+  elev: u.elev,
   deg: (v: number) => `${v}\u00b0`,
   x: (v: number) => `\u00d7${v.toFixed(2)}`,
   weight: (v: number) => (v === 0 ? 'off' : v >= 1 ? 'prohibit' : `${Math.round(v * 100)}%`),

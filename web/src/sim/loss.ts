@@ -1,0 +1,12 @@
+import type { SimResult } from '../types';
+
+/**
+ * Share (0-1) of a cell's today-residents who relocate by retreat, derived from the floor area
+ * that comes out with them (the model removes floor in proportion to residents). 0 when nobody
+ * leaves; cells with residents but no recorded residential floor read as half lost.
+ */
+export function lossShare(f: Record<'floor_res', Float32Array>, r: Pick<SimResult, 'lostResidents' | 'lostFloor'>, i: number): number {
+  if (!(r.lostResidents[i] > 0)) return 0;
+  const fl = f.floor_res[i];
+  return fl > 0 ? Math.min(1, r.lostFloor[i] / fl) : 0.5;
+}

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { Buildings, CityBundle } from '../data/load';
-import type { SimResult } from '../types';
-import { ZONE_COLORS } from './palette';
+import type { CellData, SimResult } from '../types';
+import { lossShare } from '../sim/loss';
+import { ZONE_COLORS, lossColor } from './palette';
 import type { Terrain } from './terrain';
 import type { World } from './world';
 import { edgeInsets, gridBlockRings, placeMassings, rectFrame, RoadIndex, type BlockInput } from './placement';
@@ -12,6 +13,14 @@ export class ExistingBuildings {
   /** Bounding boxes on a 50 m hash, so new massings can avoid existing structures. */
   readonly hash = new Map<number, number[]>();
   private boxes: Float32Array = new Float32Array(0);
+  /** Per building: its cell, and its vertex range in the merged mesh (for retreat fading). */
+  private bCx = new Float32Array(0);
+  private bCy = new Float32Array(0);
+  private bFrom = new Int32Array(0);
+  private bCount = new Int32Array(0);
+  private basePos = new Float32Array(0);
+  private baseCol = new Float32Array(0);
+  private loss: { r: SimResult; fields: CellData['fields']; nx: number; cellSize: number } | null = null;
 
   constructor(private world: World, private terrain: Terrain, private data: Buildings) {
     this.indexBoxes();
@@ -72,6 +81,7 @@ export class ExistingBuildings {
     const pos: number[] = [];
     const col: number[] = [];
     const nb = starts.length;
+    const bCx = new Float32Array(nb), bCy = new Float32Array(nb), bFrom = new Int32Array(nb), bCount = new Int32Array(nb);
     const wall = new THREE.Color('#e9e4d8');
     const roof = new THREE.Color('#bdb6a7');
     for (let b = 0; b < nb; b++) {
@@ -86,6 +96,8 @@ export class ExistingBuildings {
       if (pts.length < 3) continue;
       cx /= pts.length;
       cy /= pts.length;
+      bFrom[b] = pos.length / 3;
+      bCx[b] = cx; bCy[b] = cy;
       const g = this.terrain.groundY(cx, cy);
       const top = g + heights[b];
       const bottom = g - 3;
@@ -104,7 +116,11 @@ export class ExistingBuildings {
           pos.push(p.x, top, p.z);
           col.push(roof.r, roof.g, roof.b);
         }
+      bCount[b] = pos.length / 3 - bFrom[b];
     }
+    this.bCx = bCx; this.bCy = bCy; this.bFrom = bFrom; this.bCount = bCount;
+    this.basePos = new Float32Array(pos);
+    this.baseCol = new Float32Array(col);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -114,6 +130,57 @@ export class ExistingBuildings {
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.world.scene.add(this.mesh);
+    this.applyLoss();
+    this.world.invalidate(true);
+  }
+
+  /**
+   * Retreat at block scale: buildings in a cell that loses residents fade toward the loss color
+   * in proportion to the share lost, and drop out where nearly everyone leaves. Pass null (or a
+   * result with no retreat) to show every building as built.
+   */
+  setLoss(r: SimResult | null, fields: CellData['fields'], nx: number, cellSize: number): void {
+    const had = this.loss !== null;
+    this.loss = r && r.retreatedResidents > 0 ? { r, fields, nx, cellSize } : null;
+    if (this.loss || had) this.applyLoss();
+  }
+
+  private applyLoss(): void {
+    const geo = this.mesh?.geometry;
+    if (!geo || this.basePos.length === 0) return;
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+    const col = geo.getAttribute('color') as THREE.BufferAttribute;
+    pos.array.set(this.basePos);
+    col.array.set(this.baseCol);
+    const L = this.loss;
+    if (L) {
+      const t = lossColor(0.6);
+      const tint = new THREE.Color().setRGB(t[0] / 255, t[1] / 255, t[2] / 255, THREE.SRGBColorSpace);
+      for (let b = 0; b < this.bFrom.length; b++) {
+        const cnt = this.bCount[b];
+        if (cnt === 0) continue;
+        const i = Math.floor(this.bCy[b] / L.cellSize) * L.nx + Math.floor(this.bCx[b] / L.cellSize);
+        const share = lossShare(L.fields, L.r, i);
+        if (share <= 0) continue;
+        const from = this.bFrom[b];
+        if (share >= 0.9) {
+          // Vacated: flatten the building into the ground.
+          let low = Infinity;
+          for (let v = from; v < from + cnt; v++) low = Math.min(low, this.basePos[v * 3 + 1]);
+          for (let v = from; v < from + cnt; v++) (pos.array as Float32Array)[v * 3 + 1] = low;
+        } else {
+          const k = Math.min(0.75, share * 0.9);
+          for (let v = from; v < from + cnt; v++) {
+            const a = col.array as Float32Array;
+            a[v * 3] += (tint.r - a[v * 3]) * k;
+            a[v * 3 + 1] += (tint.g - a[v * 3 + 1]) * k;
+            a[v * 3 + 2] += (tint.b - a[v * 3 + 2]) * k;
+          }
+        }
+      }
+    }
+    pos.needsUpdate = true;
+    col.needsUpdate = true;
     this.world.invalidate(true);
   }
 

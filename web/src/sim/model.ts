@@ -26,6 +26,7 @@ import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
+import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
 
 export const UNREACHABLE = 65535;
@@ -238,7 +239,7 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
-  d = calibratedCells(d, p);
+  d = mitigatedCells(calibratedCells(d, p), p);
   if (p.plan === 'clean') return runCleanSlate(d, p);
   if (p.plan === 'growth') return runGrowth(d, p);
   const t0 = performance.now();
@@ -352,10 +353,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   // Heights for rendering.
   const totalFloor = new Float32Array(n);
+  const lostFloor = new Float32Array(n);
   const height = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const existing = f.floor_res[i] + f.floor_nonres[i];
     const removed = retreatPop[i] > 0 ? (retreatPop[i] / Math.max(f.pop0[i], 1e-6)) * f.floor_res[i] : 0;
+    lostFloor[i] = removed;
     totalFloor[i] = existing - removed + newFloor[i];
     if (newFloor[i] > 0) {
       const std = ZONE_STANDARDS[zone[i]];
@@ -367,7 +370,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   }
 
   const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d);
-  const baseline = metrics(d, p, centers, domain, null);
+  const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
   const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories };
   const proposed = metrics(d, p, centers, domain, prop);
   const residents = new Float32Array(n);
@@ -384,7 +387,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
-    retreatedResidents: retreated, limits,
+    retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     ms: performance.now() - t0,
   };
@@ -621,6 +624,7 @@ export function metrics(
     if (domain[i] !== Domain.Preserve) devLand += a * (1 - f.open[i] - f.water[i]);
     if (isDeveloped(f, i) || newF > 0) developed += a;
   }
+  const mit = mitigationMetrics(d, (i) => residentsAt(d, i, prop), (i) => domain[i] !== Domain.Outside);
   // Residents within a 400 m (5-minute) reach of green space.
   const gd = greenDistance(d, green);
   let nearGreen = 0;
@@ -635,6 +639,9 @@ export function metrics(
     walkShedShare: pop > 0 ? inShed / pop : 0,
     transitShare: pop > 0 ? nearTransit / pop : 0,
     floodResidents: flood,
+    floodResidentsBefore: mit.floodBefore,
+    mitigatedResidents: mit.residents,
+    mitigatedHa: mit.ha,
     fireResidents: fireRes,
     fireBufferedResidents: fireBufRes,
     nuisanceResidents: nuisanceRes,

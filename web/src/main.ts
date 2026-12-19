@@ -5,6 +5,8 @@ import { type CityBundle, loadCity } from './data/load';
 import { ExistingBuildings, Massings } from './scene/buildings';
 import { CellPrisms, type Epoch } from './scene/cells';
 import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlays';
+import { StreetLabelLayer } from './scene/streetLabelLayer';
+import { streetNamesShown } from './scene/streetLabels';
 import { Terrain } from './scene/terrain';
 import { SeedEditor } from './scene/seeds';
 import { TransitLayer } from './scene/transit';
@@ -21,6 +23,7 @@ import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
+import { type UnitSystem, getUnits, onUnits, setUnits } from './ui/units';
 import { ViewCluster } from './ui/viewcluster';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
@@ -49,6 +52,8 @@ class App {
   private dock!: PanelDock;
   private view!: ViewCluster;
   private centerLabels = new THREE.Group();
+  private streetLabels!: StreetLabelLayer;
+  private streetNames = true;
   private seedEditor!: SeedEditor;
   private epoch: Epoch = 'proposed';
   private blockScale = false;
@@ -83,6 +88,7 @@ class App {
     this.prisms = new CellPrisms(this.world, this.terrain, this.city);
     this.transitLayer = new TransitLayer(this.world, this.terrain);
     this.world.scene.add(this.centerLabels);
+    this.streetLabels = new StreetLabelLayer(this.world, this.terrain, this.city, stage);
 
     this.params = defaultParams(manifest.blueLine, manifest.baseline.population);
     this.metrics = new MetricsPanel(this.baselineNote());
@@ -120,6 +126,11 @@ class App {
     this.run();
     this.refocus();
     this.world.onFrame(() => this.checkScale());
+    this.world.onFrame(() => {
+      this.streetLabels.setEnabled(streetNamesShown(this.streetNames, this.result?.plan, this.epoch));
+      this.streetLabels.setCentersVisible(this.centerLabels.visible);
+      this.streetLabels.update();
+    });
     this.bindPicking();
     this.loadBlockScale();
     this.view.restore();
@@ -230,7 +241,12 @@ class App {
   }
 
   private syncBuildings(): void {
-    if (this.existing) this.existing.visible = this.blockScale && !this.blank;
+    if (this.existing) {
+      this.existing.visible = this.blockScale && !this.blank;
+      // Retreat takes today's buildings out of the proposed plan; the "today" view keeps them all.
+      const { nx, cellSize } = this.city.manifest;
+      this.existing.setLoss(this.epoch === 'proposed' && this.result?.plan === 'repair' ? this.result : null, this.city.cells.fields, nx, cellSize);
+    }
     if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';
     this.world.invalidate(true);
   }
@@ -293,10 +309,11 @@ class App {
 
     const layer = (key: keyof Omit<OverlayState, 'mode'>, label: string) =>
       toggle(label, this.overlay[key], (v) => { this.overlay[key] = v; this.repaint(); }, HELP[`layer.${key}`]).root;
+    const streetNamesToggle = toggle('Street names', this.streetNames, (v) => { this.streetNames = v; this.world.invalidate(); }, HELP['layer.streetNames']).root;
     const layers = el('details', { class: 'layers' }, el('summary', {}, 'Layers'),
       el('div', { class: 'layers-menu' },
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
-        layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
+        layer('roads', 'Streets'), streetNamesToggle, layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
         layer('transit', 'Transit network'),
       ));
     // The Layers menu closes on a click outside it and on Escape.
@@ -332,12 +349,23 @@ class App {
       paint();
     });
     hide.addEventListener('click', () => this.dock.toggleAll());
+    // Units: display only; the model keeps meters.
+    const units = el('button', { type: 'button', class: 'brand-btn wide units-btn' });
+    const paintUnits = () => {
+      const now = getUnits(), next: UnitSystem = now === 'metric' ? 'imperial' : 'metric';
+      units.textContent = now === 'metric' ? 'Metric' : 'Imperial';
+      units.setAttribute('aria-label', `Units: ${now}. Switch to ${next}`);
+    };
+    units.addEventListener('click', () => setUnits(getUnits() === 'metric' ? 'imperial' : 'metric'));
+    onUnits(paintUnits);
+    paintUnits();
+    attachTip(units, { text: 'Units: switch between metric and imperial units for every length, area and speed. Display only; the plan never changes.' });
     attachTip(explain, { text: 'Explain everything: show every setting\u2019s and metric\u2019s explanation inline. Or use the \u201ci\u201d buttons one at a time.' });
     attachTip(hide, { text: 'Hide every panel to explore the map, or show them again. Shortcut: H.' });
     const prev = this.dock.onChange;
     this.dock.onChange = () => { prev(); paint(); };
     paint();
-    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, explain, hide));
+    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, units, explain, hide));
   }
 
   /** Center the city in the map area the open side panels leave. */
@@ -354,6 +382,7 @@ class App {
     const at = this.world.toLocal(controls.target);
     const before = this.terrain.groundY(at.x, at.y);
     this.terrain.setExaggeration(v);
+    this.streetLabels.heightsChanged();
     const dy = this.terrain.groundY(at.x, at.y) - before;
     controls.target.y += dy;
     camera.position.y += dy;
@@ -386,6 +415,7 @@ class App {
     if (!this.existing || !this.massings) return;
     this.blockScale = want;
     this.prisms.mesh.visible = !want;
+    this.prisms.ghost.visible = !want;
     this.syncBuildings();
     if (want && this.result) this.massings.update(this.result);
     document.body.classList.toggle('block-scale', want);
@@ -416,6 +446,9 @@ class App {
       obj.position.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y) + 40));
       this.centerLabels.add(obj);
     }
+    this.streetLabels.setCenters(
+      r.centers.map((c) => ({ x: c.x, y: c.y, name: clean && c.tier === 'neighborhood' ? '' : c.name, withTier: !clean })),
+      this.centerLabels.visible);
     this.world.invalidate();
   }
 

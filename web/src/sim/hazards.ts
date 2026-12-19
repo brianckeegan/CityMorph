@@ -4,7 +4,7 @@
  * per Params.exposure. Bundles built before these layers existed simply report no exposure.
  */
 
-import { type CellData, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params } from '../types';
+import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params } from '../types';
 
 type Fields = CellData['fields'];
 
@@ -220,7 +220,7 @@ const NUISANCE_NAMES: Record<Nuisance, string> = {
  * nuisance buffer it falls in, and aviation noise. `counts` says whether the exposure is large
  * enough (RETREAT_MIN_EXPOSURE) for retreat and the exposed-residents metrics to act on it.
  */
-export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Float32Array): ExposureLine[] {
+export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Float32Array, mitigated?: Mitigation): ExposureLine[] {
   const out: ExposureLine[] = [];
   const add = (hazard: ExposureLine['hazard'], label: string, share: number, inExtent = true) => {
     if (share > 0.01) out.push({ hazard, label, share: clamp01(share), inExtent, counts: inExtent && share >= RETREAT_MIN_EXPOSURE });
@@ -229,19 +229,23 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
   add('flood', 'Regulatory floodway', f.flood_fw[i]);
   add('flood', '100-year floodplain', f.flood_100[i], fl !== 'floodway');
   add('flood', '500-year floodplain', f.flood_500[i], fl === '500yr');
+  if (mitigated && mitigated.residual[i] > 0.01) {
+    const what = mitigated.measure === 'levee' ? 'behind a levee or floodwall' : 'channel improvements';
+    out.push({ hazard: 'flood', label: `Mitigated: residual risk (${what})`, share: clamp01(mitigated.residual[i]), inExtent: true, counts: true });
+  }
   const wild = f.fire_wild?.[i] ?? 0, direct = f.fire_direct?.[i] ?? 0;
   add('fire', 'Wildfire: transmission zone', wild);
   add('fire', 'Wildfire: directly exposed', direct, p.exposure.fire === 'exposed');
   const widened = fireBuffered ? fireBuffered[i] : 0;
   const coreNow = fireExposure(f, i, p);
   if (widened > coreNow + 0.01) {
-    out.push({ hazard: 'fire', label: `Wildfire: within ${Math.round(p.exposure.fireBuffer)} m of exposed land`, share: clamp01(widened), inExtent: true, counts: widened >= RETREAT_MIN_EXPOSURE });
+    out.push({ hazard: 'fire', label: `Wildfire: within {len:${Math.round(p.exposure.fireBuffer)}} of exposed land`, share: clamp01(widened), inExtent: true, counts: widened >= RETREAT_MIN_EXPOSURE });
   }
   for (const k of NUISANCES) {
     const buffer = p.exposure.nuisance[k];
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
     if (!(buffer > 0) || !dmin || !dmax) continue;
-    add('nuisance', `Within ${Math.round(buffer)} m of ${NUISANCE_NAMES[k]}`, withinShare(buffer, dmin[i], dmax[i]));
+    add('nuisance', `Within {len:${Math.round(buffer)}} of ${NUISANCE_NAMES[k]}`, withinShare(buffer, dmin[i], dmax[i]));
   }
   const db = f.noise_av?.[i] ?? 0;
   if (db > 0) out.push({ hazard: 'noise', label: `Aviation noise ${Math.round(db)}+ dB`, share: 1, inExtent: p.exposure.noise > 0 && db >= p.exposure.noise, counts: p.exposure.noise > 0 && db >= p.exposure.noise });
@@ -249,7 +253,7 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
 }
 
 /** The hazard that drives a cell on the "Hazards & nuisances" map. */
-export type HazardClass = 'floodway' | 'flood100' | 'flood500' | 'fire' | 'buffer' | 'noise';
+export type HazardClass = 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'fire' | 'buffer' | 'noise';
 
 export interface HazardCell {
   cls: HazardClass;
@@ -266,13 +270,15 @@ export interface HazardCell {
  * ramp separates the two even when the exposed extent is off. Land only within the fire buffer
  * (`fireBuffered`, from exposureMaps) shows at the light end of the ramp.
  */
-export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireBuffered?: Float32Array): HazardCell | null {
+export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireBuffered?: Float32Array, mitigated?: Float32Array): HazardCell | null {
   const fw = f.flood_fw[i], f100 = fw + f.flood_100[i], f500 = f100 + f.flood_500[i];
   const min = RETREAT_MIN_EXPOSURE;
   let flood: HazardCell | null = null;
   if (fw >= min) flood = { cls: 'floodway', strength: clamp01(fw), retreat: false };
   else if (f100 >= min) flood = { cls: 'flood100', strength: clamp01(f100), retreat: false };
   else if (f500 >= min) flood = { cls: 'flood500', strength: clamp01(f500), retreat: false };
+  // Land the flood measures took out of the mapped floodplain stays a residual risk.
+  else if (mitigated && mitigated[i] >= min) flood = { cls: 'mitigated', strength: clamp01(mitigated[i]), retreat: false };
   const intensity = clamp01((f.fire_wild?.[i] ?? 0) + 0.4 * (f.fire_direct?.[i] ?? 0));
   // The buffered extent reads lighter than the core zones: at most 0.3 on the ramp.
   const wide = fireBuffered ? 0.3 * fireBuffered[i] : 0;

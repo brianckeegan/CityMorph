@@ -48,7 +48,7 @@ describe('wildfire fire buffer (flat offset)', () => {
   it('shows the buffer in the inspector and on the hazard map, lighter than the core', () => {
     const p = withBuffer(400), m = exposureMaps(d, p);
     const lines = exposureLines(d.fields, at(22, 5), p, m.fireBuffered);
-    expect(lines.some((l) => l.hazard === 'fire' && l.label.includes('400 m'))).toBe(true);
+    expect(lines.some((l) => l.hazard === 'fire' && l.label.includes('{len:400}'))).toBe(true);
     expect(exposureLines(d.fields, at(22, 5), withBuffer(0), exposureMaps(d, withBuffer(0)).fireBuffered)).toHaveLength(0);
     const near = hazardCell(d.fields, at(22, 5), p, 0, m.fireBuffered);
     const core = hazardCell(d.fields, at(27, 5), p, 0, m.fireBuffered);
