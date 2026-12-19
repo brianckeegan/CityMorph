@@ -23,6 +23,7 @@ import type {
   SimResult, WalkGraph,
 } from '../../types';
 import { isCityCell } from '../calibrate';
+import { CIVIC_EDUCATION, CIVIC_HEALTH, civicCellKind } from '../civic';
 import { Heap, UNREACHABLE, cellDistancesFrom } from '../network';
 
 export const ACCESS_CATEGORIES: readonly AccessCategory[] = ['living', 'working', 'commerce', 'health', 'education', 'recreation'];
@@ -83,10 +84,13 @@ export const ACCESS_PROXIES: Record<AccessCategory, { proxy: string; osm: string
     osm: 'cells with a grocery store, supermarket, convenience store or marketplace',
   },
   health: {
-    proxy: 'hospital grounds (the bundles hold no clinics, so this is the thinnest proxy)',
-    osm: 'cells with a pharmacy, clinic or doctor, and hospital grounds',
+    proxy: 'hospital grounds, and civic cells of hospitals and clinics (the bundles hold no clinics, so this is the thinnest proxy)',
+    osm: 'cells with a pharmacy, clinic or doctor, hospital grounds, and civic cells of hospitals and clinics',
   },
-  education: { proxy: 'school grounds', osm: 'school grounds, and cells with a library' },
+  education: {
+    proxy: 'school grounds, and civic cells of schools and universities',
+    osm: 'school grounds, civic cells of schools and universities, and cells with a library',
+  },
   recreation: {
     proxy: 'parks (a quarter of the cell) and open space that is not farmland (half of the cell)',
     osm: 'the same, and cells with a cafe, restaurant, bar, pub, cinema, theater or community center',
@@ -107,8 +111,11 @@ export function categorySources(d: CellData): Record<AccessCategory, Uint8Array>
     if ((f.floor_res?.[i] ?? 0) >= 100 || (f.pop0?.[i] ?? 0) >= 2) out.living[i] = 1;
     if ((f.jobs0?.[i] ?? 0) >= 10) out.working[i] = 1;
     if (hasAm ? am('am_grocery', i) : (f.lu_com?.[i] ?? 0) >= 0.25 || (f.poi?.[i] ?? 0) >= 2) out.commerce[i] = 1;
-    if ((f.d_hospital_min?.[i] ?? Infinity) < half || (hasAm && (am('am_pharmacy', i) || am('am_clinic', i)))) out.health[i] = 1;
-    if ((f.school?.[i] ?? 0) >= 0.05 || (hasAm && am('am_library', i))) out.education[i] = 1;
+    // A civic cell of education or health kind is a destination too. Each category is one yes/no per cell, so a cell
+    // the am_* counts already include stays one source.
+    const kind = civicCellKind(f, i);
+    if ((f.d_hospital_min?.[i] ?? Infinity) < half || (hasAm && (am('am_pharmacy', i) || am('am_clinic', i))) || kind === CIVIC_HEALTH) out.health[i] = 1;
+    if ((f.school?.[i] ?? 0) >= 0.05 || (hasAm && am('am_library', i)) || kind === CIVIC_EDUCATION) out.education[i] = 1;
     const green = (f.park?.[i] ?? 0) >= 0.25 || ((f.open?.[i] ?? 0) >= 0.5 && (f.farm?.[i] ?? 0) < 0.5);
     if (green || (hasAm && (am('am_food', i) || am('am_culture', i)))) out.recreation[i] = 1;
   }

@@ -251,6 +251,24 @@ def fetch_civic(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     return gdf
 
 
+def fetch_amenities(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
+    """Everyday amenities over the extent (see ``amenities.TAGS``): points and polygons, projected to the study CRS.
+    One query, cached as ``osm_amenities.parquet``."""
+    from . import amenities
+
+    def download() -> gpd.GeoDataFrame:
+        gdf = _features(area, amenities.TAGS, ("Point", "Polygon", "MultiPolygon"))
+        # A mirror whose database is down answers with an error page that reads as "no features"; every
+        # study area has restaurants, so an empty result is a bad answer: try the next mirror, and cache nothing.
+        if not len(gdf):
+            raise RuntimeError("no amenities: the mirror's answer was empty")
+        return gdf
+
+    gdf = _cached_gdf(cache / "osm_amenities.parquet", lambda: _with_overpass(download, "everyday amenities"))
+    print(f"[fetch] everyday amenities: {len(gdf)}")
+    return gdf
+
+
 def fetch_gateway_sources(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     """Nearby places, airports, universities, rail stations and park-and-rides within about 40 km of
     the extent, classified (see ``gateways.classify_sources``) and projected to the study CRS."""

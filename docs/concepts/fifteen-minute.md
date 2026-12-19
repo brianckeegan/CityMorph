@@ -37,23 +37,28 @@ milliseconds.
 
 ## Where each function comes from
 
-Every city bundle has the data for a first version, so the overlay works in all twelve cities today. Each function is a
-*proxy* from fields the bundles already carry:
+Every city bundle has the data for a first version, so the overlay works in all twelve cities. Each function is a
+*proxy* from fields the bundles already carry, or, with the OpenStreetMap amenity counts, from real amenities. Both count
+civic cells (at least half civic land, see [Sectors](seven-steps.md#civic-and-institutional-land-ci)) of schools and
+universities as education, and of hospitals and clinics as health care:
 
 | Function | Proxy (every bundle) | With OpenStreetMap amenity counts (`am_*` fields) |
 |---|---|---|
 | Living | Cells with homes: a house's worth of residential floor area, or two residents | Same |
 | Working | Cells with at least 10 jobs (`jobs0`, estimated from building floor area and type) | Same |
 | Commerce | Cells at least a quarter commercial land use (`lu_com`), or with two or more mapped shops, offices and services (`poi`) | Cells with a supermarket, convenience store, greengrocer, bakery or marketplace (`am_grocery`) |
-| Health care | Hospital grounds (`d_hospital_min`, inside the cell). The bundles hold no clinics, so this is the thinnest proxy: few residents live within 15 minutes of a hospital | Cells with a pharmacy (`am_pharmacy`) or a clinic, doctor or dentist (`am_clinic`), and hospital grounds |
-| Education | School grounds (`school`) | School grounds, and cells with a library (`am_library`) |
+| Health care | Hospital grounds (`d_hospital_min`, inside the cell), and civic cells of hospitals and clinics. The bundles hold no clinics, so this is the thinnest proxy: few residents live within 15 minutes of a hospital | Cells with a pharmacy (`am_pharmacy`) or a clinic, doctor or dentist (`am_clinic`), hospital grounds, and civic cells of hospitals and clinics |
+| Education | School grounds (`school`), and civic cells of schools and universities (`civic`, `civic_kind`) | School grounds, civic cells of schools and universities, and cells with a library (`am_library`) |
 | Recreation | Parks (a quarter of the cell) and open space that is not farmland (half of the cell) | Same, and cells with a cafe, restaurant, bar, pub (`am_food`), cinema, theater, arts or community center (`am_culture`) |
 
-The pipeline module `pipeline/citymorph_pipeline/amenities.py` writes the six `am_*` count fields from the
-OpenStreetMap features it already downloads for the `poi` score (so no new download, and `poi`, the activity centers and
-every other field are unchanged). The app uses them whenever a bundle has them and falls back to the proxies when it
-does not. The data release has not been rebuilt with these fields yet (the Overpass mirrors have been unreliable,
-issue #66), so every shipped city uses the proxies.
+The pipeline module `pipeline/citymorph_pipeline/amenities.py` writes the six `am_*` count fields from a targeted
+OpenStreetMap query (shops, pharmacies, clinics and doctors, libraries, food and drink, culture), and `poi`, the activity
+centers and every other field are unchanged. The app uses them whenever a bundle has them and falls back to the proxies
+when it does not. All twelve shipped bundles carry them; to add them to bundles you already have, without a rebuild, run
+`python -m citymorph_pipeline.amenities --all` (see the [command-line reference](../reference/cli.md)).
+
+Each function is one yes or no per cell, so a cell that several sources describe (a school with a library, a hospital
+with a pharmacy) is still one destination. A bundle without the civic layer or the `am_*` fields behaves as before.
 
 ## What a plan's centers supply
 

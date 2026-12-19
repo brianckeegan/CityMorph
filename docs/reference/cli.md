@@ -45,6 +45,19 @@ python -m citymorph_pipeline.civic --city boulder         # one preset
 
 `--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
 
+## `python -m citymorph_pipeline.amenities`
+
+Adds the everyday-amenity counts (`am_grocery`, `am_pharmacy`, `am_clinic`, `am_library`, `am_food`, `am_culture`) behind
+the [15-minute city overlay](../concepts/fifteen-minute.md) to existing bundles without a rebuild. A full
+`citymorph-build` writes the same fields.
+
+```bash
+python -m citymorph_pipeline.amenities --all              # every preset
+python -m citymorph_pipeline.amenities --city boulder     # one preset
+```
+
+`--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
+
 ## `citymorph-release`
 
 Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](../architecture/releases.md#data-releases).

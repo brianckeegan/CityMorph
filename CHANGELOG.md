@@ -26,6 +26,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   zones, as before. A test fails on any red-family hue in these palettes. New page: *Color rules*.
 
 ### Added
+- Real amenities and civic schools and hospitals in the 15-minute city overlay (#142): all twelve bundles now carry
+  the `am_*` amenity counts (grocery, pharmacy, clinic, library, food, culture) from OpenStreetMap, added by the new
+  targeted `python -m citymorph_pipeline.amenities --all` (no other layer is rebuilt), so the overlay no longer falls back
+  to its proxies. A civic cell (at least half civic land) of schools and universities now counts as an education
+  destination, and one of hospitals and clinics as a health care destination, with or without the `am_*` fields; a cell
+  is still one destination per function. Defaults with the overlay off are unchanged.
 - Civic and institutional land (#135): a new sector, **CI**, for schools, universities, hospitals and civic or
   municipal buildings (city hall, courthouse, library, fire and police stations, post office, community centers,
   government offices, military land), kept as they are in every plan. The pipeline reads them from OpenStreetMap

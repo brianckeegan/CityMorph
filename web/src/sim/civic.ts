@@ -19,6 +19,15 @@ export const CI_THRESHOLD = 0.5;
 /** Names of the `civic_kind` codes, for the inspector. */
 export const CIVIC_KINDS: Record<number, string> = { 1: 'education', 2: 'health care', 3: 'civic and municipal', 4: 'military' };
 
+/** The `civic_kind` codes of education and health care land (the 15-minute city overlay counts them as destinations). */
+export const CIVIC_EDUCATION = 1;
+export const CIVIC_HEALTH = 2;
+
+/** The `civic_kind` of cell i when it is a civic cell (at least `CI_THRESHOLD` civic land), else 0. */
+export function civicCellKind(f: Partial<Fields>, i: number): number {
+  return f.civic_kind && civicShare(f as Fields, i) >= CI_THRESHOLD ? f.civic_kind[i] : 0;
+}
+
 /** Share (0-1) of cell i that is civic or institutional land. */
 export function civicShare(f: Fields, i: number): number {
   const v = f.civic ? f.civic[i] : 0;

@@ -832,7 +832,8 @@ describe('a whole city from synthetic sources', () => {
     const raw = import.meta.glob('../public/data/boulder/manifest.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const boulder = JSON.parse(Object.values(raw)[0]) as { fields: string[] };
     const have = new Set(built.fieldNames);
-    for (const f of boulder.fields) expect(have.has(f as FieldName), f).toBe(true);
+    // A browser build does not fetch the pipeline's amenity counts (am_*), so the 15-minute city overlay uses its proxies there.
+    for (const f of boulder.fields.filter((name) => !name.startsWith('am_'))) expect(have.has(f as FieldName), f).toBe(true);
     const n = built.manifest.nx * built.manifest.ny;
     for (const f of built.fieldNames) expect(built.fields[f]).toHaveLength(n);
     expect(built.centerDist).toHaveLength(built.manifest.centers.length * n);
