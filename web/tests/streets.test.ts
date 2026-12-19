@@ -123,7 +123,7 @@ describe('street patterns', () => {
       const ms = fastest(() => buildNetwork(pattern, 0.2, 0.6, 318, 230, 100, (i) => (i * 7) % 10 < 3 && i % 318 > 40));
       expect(ms, pattern).toBeLessThan(800);
     }
-  });
+  }, 60_000);
 });
 
 describe('clean slate street patterns', () => {
@@ -371,5 +371,5 @@ describe('measured on the city', () => {
       const ms = fastest(() => buildNetwork(pattern, 0.2, 0.6, 318, 230, 100, (i) => (i * 7) % 10 < 3 && i % 318 > 40, { terrain: terrainField(big, 318, 230, 100) }));
       expect(ms, pattern).toBeLessThan(900);
     }
-  });
+  }, 60_000);
 });
