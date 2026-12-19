@@ -84,7 +84,13 @@
   "view_score",
   "view_cap",
   "civic",
-  "civic_kind"
+  "civic_kind",
+  "am_grocery",
+  "am_pharmacy",
+  "am_clinic",
+  "am_library",
+  "am_food",
+  "am_culture"
  ],
  "walkGraph": {
   "nodes": 47735,
@@ -1929,5 +1935,13 @@
    }
   },
   "note": "Places of worship are not civic land. Military land is."
+ },
+ "amenities": {
+  "grocery": 131,
+  "pharmacy": 20,
+  "clinic": 151,
+  "library": 18,
+  "food": 549,
+  "culture": 41
  }
 }
