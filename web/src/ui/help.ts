@@ -215,6 +215,11 @@ export const HELP = {
   'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
 
+  calibrateCensus: {
+    text: 'Scales today\u2019s residents in every hectare by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
+    source: 'U.S. Census Bureau, 2020 Census',
+  },
+
   // ---- metrics -----------------------------------------------------------------------------
   population: { text: 'Residents after the plan, and the change from today\u2019s estimate.' },
   homes: { text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.' },

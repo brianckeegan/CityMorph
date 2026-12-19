@@ -123,6 +123,8 @@ export interface Params {
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;
+  /** Opt-in: scale today's residents so the city total matches the 2020 Census (when the city has one). */
+  calibrateCensus: boolean;
   profile: ProfileScalars;
   regionalCores: number;
   townCenters: number;

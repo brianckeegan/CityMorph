@@ -19,12 +19,12 @@ export class Inspector {
     this.root.style.display = 'none';
   }
 
-  show(i: number, r: SimResult, sx: number, sy: number): void {
+  show(i: number, r: SimResult, sx: number, sy: number, popScale = 1): void {
     const f = this.city.cells.fields;
     if (i < 0 || f.city[i] < 0.5) return this.hide();
     const rows: [string, string][] = [];
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
-    rows.push(['Residents', `${fmt.int(f.pop0[i])} \u2192 ${fmt.int(r.residents[i])}`]);
+    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}`]);
     rows.push(['Elevation', `${fmt.int(f.elev[i])} m \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const flood = f.flood_fw[i] > 0.05 ? 'floodway' : f.flood_100[i] > 0.05 ? '100-yr' : f.flood_500[i] > 0.05 ? '500-yr' : null;
     if (flood) rows.push(['Flood zone', flood]);

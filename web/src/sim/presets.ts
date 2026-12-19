@@ -62,6 +62,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
   return {
     plan: 'repair',
     targetResidents: defaultTarget(baselinePopulation),
+    calibrateCensus: false,
     profile: { ...prof.scalars },
     regionalCores: 1,
     townCenters: 3,

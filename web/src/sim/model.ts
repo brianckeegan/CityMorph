@@ -25,6 +25,7 @@ import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
+import { calibratedCells, isCityCell } from './calibrate';
 
 export const UNREACHABLE = 65535;
 
@@ -60,7 +61,7 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
   const f = d.fields;
   const out = new Uint8Array(d.n);
   for (let i = 0; i < d.n; i++) {
-    if (f.city[i] < 0.5) continue;
+    if (!isCityCell(f.city[i])) continue;
     const blue = p.blueLine.enabled && f.elev[i] > p.blueLine.elevation;
     const floor = f.floor_res[i] + f.floor_nonres[i];
     if (f.open[i] + f.water[i] > 0.6 || (blue && floor < 500)) out[i] = Domain.Preserve;
@@ -235,6 +236,7 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
+  d = calibratedCells(d, p);
   if (p.plan === 'clean') return runCleanSlate(d, p);
   if (p.plan === 'growth') return runGrowth(d, p);
   const t0 = performance.now();
@@ -512,7 +514,7 @@ function shedDensity(d: CellData, c: ChosenCenter, prop: Proposal | null): numbe
   let homes = 0, area = 0;
   const cellArea = d.manifest.cellSize ** 2;
   for (let i = 0; i < d.n; i++) {
-    if (d.fields.city[i] < 0.5) continue;
+    if (!isCityCell(d.fields.city[i])) continue;
     if (d.centerDist[c.index * d.n + i] > 400) continue;
     homes += homesAt(d, i, prop);
     area += cellArea * d.fields.city[i] * (1 - d.fields.open[i] - d.fields.water[i]);

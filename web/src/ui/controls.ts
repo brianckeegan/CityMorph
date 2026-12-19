@@ -1,4 +1,5 @@
 import { GENERATOR_LABELS } from '../scene/palette';
+import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { PROFILES, applyProfile, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, RdPattern, SimResult } from '../types';
@@ -73,17 +74,28 @@ export class ControlPanel {
     });
     // 20% to 200% of today's residents, with a "none" stop one step below the minimum.
     const today = this.manifest.baseline.population;
+    const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
     const range = targetRange(today);
     const none = range.min - range.step;
     const target = slider({
       label: 'New residents to welcome', min: none, max: range.max, step: range.step,
       value: Math.max(none, p.targetResidents),
-      format: (v) => (v <= none ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / today)}%)`),
+      format: (v) => (v <= none ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / todayNow())}%)`),
       help: targetHelp(p.plan, today),
       onInput: (v) => { p.targetResidents = v <= none ? 0 : v; this.change(); },
     });
     this.targetNone = none;
     this.sliders.target = target;
+    const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
+      p.calibrateCensus = v;
+      // Show the new baseline at once; the next result confirms it.
+      this.baselinePop = todayPopulation(this.manifest, p);
+      this.paintPlan();
+      this.sliders.target.set(Math.max(none, p.targetResidents));
+      this.change();
+    }, HELP.calibrateCensus);
+    this.toggles.calibrate = calibrate;
+    calibrate.root.hidden = !hasCensus(this.manifest);
     const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
     const planHint = el('p', { class: 'intro' });
     const plans: [PlanMode, string, string][] = [
@@ -110,14 +122,14 @@ export class ControlPanel {
       const plan = this.params.plan;
       this.root.classList.toggle('plan-clean', plan !== 'repair');
       this.root.classList.toggle('plan-growth', plan === 'growth');
-      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? this.manifest.baseline.population));
+      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
     };
     planSeg.append(...planButtons.map((x) => x.b));
     this.root.append(
       el('div', { class: 'scenario' },
         fieldHead('Plan', HELP.plan), planSeg, planHint, this.growthControls(),
         fieldHead('Profile', HELP.profile, { for: 'profile' }),
-        this.profileSelect, this.profileBlurb, target.root),
+        this.profileSelect, this.profileBlurb, target.root, calibrate.root),
     );
     this.paintPlan();
 
@@ -430,6 +442,7 @@ export class ControlPanel {
     const p = this.params;
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
+    this.toggles.calibrate?.set(p.calibrateCensus);
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
@@ -479,6 +492,7 @@ export class ControlPanel {
     if (this.baselinePop !== r.baseline.population) {
       this.baselinePop = r.baseline.population;
       this.paintPlan();
+      this.sliders.target?.set(Math.max(this.targetNone, this.params.targetResidents));
     }
     if (r.plan === 'growth') {
       this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;

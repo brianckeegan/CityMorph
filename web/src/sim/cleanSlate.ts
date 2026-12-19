@@ -28,6 +28,7 @@ import {
 import { counted, exposureMaps } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
+import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
 export const LATTICE = 800;
@@ -413,7 +414,7 @@ export function landform(d: CellData, p: Params) {
   const land = new Float32Array(n); // buildable share of each cell
   const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
   for (let i = 0; i < n; i++) {
-    if (f.city[i] < 0.5) continue;
+    if (!isCityCell(f.city[i])) continue;
     const wet = clamp01(f.water[i]);
     if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
     else {
@@ -480,17 +481,8 @@ export function xyOf(cell: number, nx: number, size: number): [number, number] {
   return [((cell % nx) + 0.5) * size, (Math.floor(cell / nx) + 0.5) * size];
 }
 
-export function sumJobs(d: CellData): number {
-  let s = 0;
-  for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.jobs0[i];
-  return s;
-}
-
-export function sumPop(d: CellData): number {
-  let s = 0;
-  for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.pop0[i];
-  return s;
-}
+export const sumJobs = sumTodayJobs;
+export const sumPop = sumTodayPop;
 
 /** Best-scoring cell within r cells of (col, row), or -1. */
 function snapToBest(score: Float32Array, nx: number, ny: number, col: number, row: number, r: number): number {

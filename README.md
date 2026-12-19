@@ -34,8 +34,12 @@ chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 | Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
 | Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 |
 
-The model's baseline is always the OSM estimate, which uses Boulder-calibrated floor
-area per resident. Census counts are shown in the app for reference. Six cities fall
+The model's baseline is the OSM estimate by default, which uses Boulder-calibrated floor
+area per resident. "Today's population" means one thing everywhere in the app (the
+metrics panel, the growth slider, and the manifest): the residents in cells whose city
+share is above one half. Turning on **Calibrate to Census** (next to "New residents to
+welcome") scales every cell's residents by one factor so that total matches the 2020
+Census count; the header note, the metrics and the slider percentages then use it. Six cities fall
 within 10% of the Census count. Berkeley is 25% low, and Pasadena, Eugene and Tempe are
 21-35% high, where homes are larger per resident than in Boulder. The default growth
 target is about a quarter of each city's estimated population.

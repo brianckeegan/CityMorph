@@ -78,7 +78,9 @@ export class MetricsPanel {
   /** The title row, where the minimize button goes. */
   readonly head = el('div', { class: 'panel-head' }, this.title);
 
-  constructor(private baselineNote: string) {
+  private footnote = el('p', { class: 'footnote' });
+
+  constructor(baselineNote: string) {
     this.root = el('aside', { class: 'panel metrics', 'aria-live': 'polite' },
       this.head,
       el('div', { class: 'hero' },
@@ -92,9 +94,14 @@ export class MetricsPanel {
       this.network,
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
-      el('p', { class: 'footnote' }, this.baselineNote),
+      this.footnote,
       this.status,
     );
+    this.setNote(baselineNote);
+  }
+
+  setNote(text: string): void {
+    this.footnote.textContent = text;
   }
 
   update(r: SimResult): void {

@@ -84,6 +84,10 @@ export function town(size = 30): CellData {
     xy, offsets, targets: Uint32Array.from(targets), lengths: Float32Array.from(lengths),
     cellNode: Int32Array.from({ length: n }, (_, i) => i),
   };
+  // Today's population and jobs as the pipeline writes them: pop0 and jobs0 over cells with city > 0.5.
+  let pop = 0, jobs = 0;
+  for (let i = 0; i < n; i++) if (fields.city[i] > 0.5) { pop += fields.pop0[i]; jobs += fields.jobs0[i]; }
+  manifest.baseline = { population: Math.round(pop), jobs: Math.round(jobs), buildings: 0 };
   manifest.walkGraph = { nodes: n, arcs: targets.length };
   return { manifest, n, fields, centerDist, walk };
 }
