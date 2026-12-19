@@ -1019,6 +1019,13 @@
  ],
  "blueLine": 1752.6,
  "backdropElevation": 2050.0,
+ "viewDirection": "W",
+ "viewTargets": 51,
+ "state": "Colorado",
+ "placeFips": "0807850",
+ "msa": "Boulder, CO MSA",
+ "backdropName": "Flatirons",
+ "census2020": 108250,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,
@@ -1042,7 +1049,7 @@
   "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
  },
  "baseline": {
-  "population": 113953,
+  "population": 113684,
   "jobs": 124382,
   "buildings": 37638
  },
@@ -1052,5 +1059,5 @@
   "FEMA National Flood Hazard Layer",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-18"
+ "built": "2026-12-19"
 }
