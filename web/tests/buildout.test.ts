@@ -69,3 +69,13 @@ describe('growth mode: build out the zoning', () => {
     expect(targetHelp('repair', 100_000).text).toBeTruthy();
   });
 });
+
+describe('clean-slate build-out keeps the jobs goal', () => {
+  it('makes room for today\u2019s jobs in mixed-use blocks instead of filling them all with homes', () => {
+    const d = town();
+    const out = runCleanSlate(d, params((p) => { p.plan = 'clean'; p.growthMode = 'buildout'; }));
+    const today = out.baseline.jobs;
+    expect(out.proposed.jobs).toBeGreaterThanOrEqual(today * 0.99);
+    expect(out.proposed.homes).toBeGreaterThan(0);
+  });
+});

@@ -316,7 +316,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
         const cells = members[slot].filter((i) => !noHomes[i]).sort((a, b) => suitability[b] - suitability[a]);
         for (const i of cells) {
           if (placed >= target) break;
-          const resShare = 1 - (1 - RES_SHARE[zone[i]]) * mix;
+          const resShare = Math.max(0.2, 1 - (1 - RES_SHARE[zone[i]]) * mix);
           const take = Math.min((planned[i] * resShare) / perResident, target - placed);
           newFloor[i] = (take * perResident) / resShare;
           residents[i] = take;
@@ -336,6 +336,19 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
         if (jobs > jobsTarget) hi = mid; else lo = mid;
       }
       placeHomes(lo);
+    }
+    // Build-out fills every planned block, leaving no spare floor area for workplaces: make room for
+    // the jobs goal by giving more of each mixed-use block to jobs (at least a fifth stays homes).
+    if (buildout && jobs < jobsTarget - 0.5) {
+      const goal = () => (p.clean.jobsPerHome != null ? (p.clean.jobsPerHome * placed) / HOUSING.householdSize : jobsTarget);
+      let lo = 1, hi = 16;
+      for (let it = 0; it < 16; it++) {
+        const mid = (lo + hi) / 2;
+        placeHomes(mid);
+        if (jobs < goal()) lo = mid; else hi = mid;
+      }
+      placeHomes(hi);
+      jobsTarget = goal();
     }
     // Workplaces for today's jobs. Mixed-use buildings already hold some; the rest go into
     // the spare floor area of the busiest zones first (downtown offices over shops), and

@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Street patterns for the clean slate and growth plans: square, rotated, hexagonal,
+  triangular and organic (Voronoi) grids, with street-network measures (#49).
+- A growth-mode switch: build to a target, or build out the zoning (#4).
 - Versioned releases: this changelog, `scripts/bump-version.py`, a workflow that publishes a
   GitHub Release when a `v*` tag is pushed, a packer for data releases, and
   `npm run fetch-data` to download a pinned data release (#21).
