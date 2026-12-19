@@ -151,7 +151,7 @@ export class Massings {
    */
   update(r: SimResult): void {
     const { nx, ny, cellSize } = this.city.manifest;
-    const clean = r.plan === 'clean';
+    const clean = r.plan !== 'repair'; // a clean slate or a grown city: blocks from the new grid
     const blocks = clean ? gridBlocks(r, nx, cellSize) : this.blocks;
     let k = 0;
     const cap = this.mesh.instanceMatrix.count;

@@ -2,7 +2,7 @@ import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
 import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { el, fmt } from './dom';
-import { cleanFitNote } from './fit';
+import { planFitNote } from './fit';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -100,7 +100,7 @@ export class MetricsPanel {
 
   update(r: SimResult): void {
     const b = r.baseline, p = r.proposed;
-    this.title.textContent = r.plan === 'clean' ? 'Clean slate vs. today' : 'Repaired vs. today';
+    this.title.textContent = r.plan === 'clean' ? 'Clean slate vs. today' : r.plan === 'growth' ? 'Grown city vs. today' : 'Repaired vs. today';
     this.hero.textContent = fmt.int(p.population);
     this.heroDelta.replaceChildren(
       delta(p.population - b.population, 'up', fmt.signed),
@@ -137,7 +137,7 @@ export class MetricsPanel {
         el('td', {}, k.format(p[k.key]), ' ', deltaIcon(p[k.key] - b[k.key], k.better)),
       ))),
     );
-    const fit = cleanFitNote(r);
+    const fit = planFitNote(r);
     this.status.textContent = r.shortfall > 1
       ? `Capacity ran out: ${fmt.int(r.shortfall)} residents unplaced \u00b7 ${r.ms.toFixed(0)} ms`
       : fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;

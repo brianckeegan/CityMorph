@@ -3,7 +3,7 @@ import { PROFILES, applyProfile } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import type { CenterSiting, Manifest, NetworkParams, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
-import { cleanFitNote, retreatSummary } from './fit';
+import { planFitNote, retreatSummary } from './fit';
 
 type Section = { body: HTMLElement; summary: HTMLElement };
 
@@ -82,6 +82,7 @@ export class ControlPanel {
     const plans: [PlanMode, string, string][] = [
       ['repair', 'Sprawl repair', 'Retrofit today\u2019s city as mapped in OpenStreetMap: keep what works, intensify centers, protect the landscape.'],
       ['clean', 'Clean slate', 'Ignore every building, street, and land use. Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
+      ['growth', 'Growth', 'Ignore every building, street, and land use, and let a city for the same people grow on the same land with no plan: newcomers wander in and settle where they first meet the city (diffusion-limited aggregation).'],
     ];
     const planButtons = plans.map(([value, label, text]) => {
       const b = el('button', { type: 'button', role: 'radio' }, label);
@@ -99,18 +100,22 @@ export class ControlPanel {
         x.b.setAttribute('aria-checked', String(on));
         if (on) planHint.textContent = x.text;
       }
-      const clean = this.params.plan === 'clean';
-      this.root.classList.toggle('plan-clean', clean);
+      const plan = this.params.plan;
+      this.root.classList.toggle('plan-clean', plan !== 'repair');
+      this.root.classList.toggle('plan-growth', plan === 'growth');
       if (this.targetHint) {
-        this.targetHint.textContent = clean
-          ? `A clean slate houses today\u2019s ${fmt.int(this.baselinePop ?? this.manifest.baseline.population)} residents and makes room for today\u2019s jobs, plus this many new residents.`
-          : 'Target-driven growth: the model places this many people on the most suitable land first.';
+        const today = fmt.int(this.baselinePop ?? this.manifest.baseline.population);
+        this.targetHint.textContent = plan === 'clean'
+          ? `A clean slate houses today\u2019s ${today} residents and makes room for today\u2019s jobs, plus this many new residents.`
+          : plan === 'growth'
+            ? `The city grows until it houses today\u2019s ${today} residents and today\u2019s jobs, plus this many new residents.`
+            : 'Target-driven growth: the model places this many people on the most suitable land first.';
       }
     };
     planSeg.append(...planButtons.map((x) => x.b));
     this.root.append(
       el('div', { class: 'scenario' },
-        el('div', { class: 'field-label' }, 'Plan'), planSeg, planHint,
+        el('div', { class: 'field-label' }, 'Plan'), planSeg, planHint, this.growthControls(),
         el('label', { class: 'field-label', for: 'profile' }, 'Profile'),
         this.profileSelect, this.profileBlurb, target.root),
     );
@@ -277,6 +282,32 @@ export class ControlPanel {
       'sectors');
   }
 
+  /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
+  private growthControls(): HTMLElement {
+    const g = this.params.growth;
+    const stick = slider({
+      label: 'Sticking probability', min: 0.05, max: 1, step: 0.05, value: g.stick, format: (v) => v.toFixed(2),
+      hint: 'Low: newcomers wander into the gaps between branches before settling, and the city fills in compactly. High: they settle on first contact, and it grows thin, branching fingers.',
+      onInput: (v) => { g.stick = v; this.change(); },
+    });
+    const seeds = slider({
+      label: 'Seeds', min: 1, max: 8, step: 1, value: g.seeds, format: (v) => String(v),
+      hint: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart.',
+      onInput: (v) => { g.seeds = v; this.change(); },
+    });
+    this.sliders['growth.stick'] = stick;
+    this.sliders['growth.seeds'] = seeds;
+    const label = el('span', {}, `Run ${g.seed}`);
+    const reseed = el('button', { type: 'button', class: 'link' }, 'Grow again');
+    reseed.title = 'A different random run with the same settings. Each run is repeatable.';
+    reseed.addEventListener('click', () => {
+      g.seed += 1;
+      label.textContent = `Run ${g.seed}`;
+      this.change();
+    });
+    return el('div', { class: 'growth-only feature' }, stick.root, seeds.root, el('div', { class: 'growth-seed' }, label, reseed));
+  }
+
   /** Step 4's network designer: the generator, and its two settings. */
   private buildNetwork(body: HTMLElement): void {
     const n = this.params.network;
@@ -372,6 +403,8 @@ export class ControlPanel {
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
     for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
+    set('growth.stick', p.growth.stick);
+    set('growth.seeds', p.growth.seeds);
     this.paintSiting?.();
     this.paintPlan();
     this.paintNetwork();
@@ -390,7 +423,7 @@ export class ControlPanel {
     }
     this.summaries['2'].textContent = `${fmt.int(protectedHa)} ha preserved \u00b7 ${fmt.int(reserved)} ha reserved`;
     const placed = r.placedResidents;
-    this.summaries['5'].textContent = cleanFitNote(r) ?? (r.shortfall > 1
+    this.summaries['5'].textContent = planFitNote(r) ?? (r.shortfall > 1
       ? `Placed ${fmt.int(placed)}; capacity ran out ${fmt.int(r.shortfall)} short. Loosen limits or add centers.`
       : `All ${fmt.int(placed)} new residents placed.`);
     this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
@@ -398,7 +431,9 @@ export class ControlPanel {
       this.baselinePop = r.baseline.population;
       this.paintPlan();
     }
-    if (r.plan === 'clean') {
+    if (r.plan === 'growth') {
+      this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;
+    } else if (r.plan === 'clean') {
       const t = { core: 0, town: 0, neighborhood: 0 };
       for (const c of r.centers) t[c.tier]++;
       this.summaries['3'].textContent = `Civic core, ${t.town} town centers, ${t.neighborhood} neighborhoods built`;

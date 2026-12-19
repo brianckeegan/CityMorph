@@ -164,7 +164,7 @@ class App {
 
   /** A clean-slate plan shown as proposed: nothing of today's built city is drawn. */
   private get blank(): boolean {
-    return this.result?.plan === 'clean' && this.epoch === 'proposed';
+    return this.result?.plan !== 'repair' && this.result !== null && this.epoch === 'proposed';
   }
 
   private repaint(): void {
@@ -174,7 +174,7 @@ class App {
     this.transitLayer.show(this.shownNetwork);
     this.renderLegend();
     this.syncBuildings();
-    this.epochButtons[1].textContent = this.result?.plan === 'clean' ? 'Clean slate' : 'Repaired';
+    this.epochButtons[1].textContent = { repair: 'Repaired', clean: 'Clean slate', growth: 'Grown' }[this.result?.plan ?? 'repair'];
   }
 
   private syncBuildings(): void {
@@ -299,7 +299,7 @@ class App {
       this.centerLabels.remove(o);
       (o as CSS2DObject).element.remove();
     }
-    const clean = r.plan === 'clean';
+    const clean = r.plan !== 'repair'; // planned or grown from scratch: no centers to drop
     for (const c of r.centers) {
       const tier = c.tier === 'core' ? (clean ? 'Civic core' : 'Regional core') : c.tier === 'town' ? 'Town center' : 'Neighborhood center';
       // A clean slate has dozens of lattice neighborhoods: mark them with a dot only.

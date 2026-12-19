@@ -32,30 +32,30 @@ import { terrainScore } from './siting';
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
 export const LATTICE = 800;
 /** Walking detour over straight-line distance on a connected grid. */
-const DETOUR = 1.15;
+export const DETOUR = 1.15;
 const REACH = 2400;
-const STOP_SPACING = 600;
+export const STOP_SPACING = 600;
 /** Street right-of-way as a share of each hectare, by zone (grid of 100 m or 200 m blocks). */
-const STREET_SHARE: Record<number, number> = { [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 };
+export const STREET_SHARE: Record<number, number> = { [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 };
 /**
  * Planned gross FAR per transect zone for new neighborhoods: typical, not maximum,
  * intensity. About 6, 18, 40 and 70 homes per gross acre in T3-T6, so a complete
  * neighborhood averages roughly 10-15 homes per acre.
  */
-const PLANNED_FAR: Record<number, number> = { [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 };
+export const PLANNED_FAR: Record<number, number> = { [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 };
 /** Residential share of floor area by zone: complete, mixed-use centers (jobs near homes). */
-const RES_SHARE: Record<number, number> = { [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 };
+export const RES_SHARE: Record<number, number> = { [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 };
 /** Civic green at each neighborhood center (m2). */
-const CIVIC_GREEN = 3000;
+export const CIVIC_GREEN = 3000;
 
-const RESERVE_PENALTY = 0.6;
+export const RESERVE_PENALTY = 0.6;
 
 /**
  * When the planned city cannot house everyone, intensity is raised in steps: first at
  * centers and along transit (T4-T6), then at the suburban edge (T3). Every step stays
  * within each zone's built form (stories x coverage) and the height limit.
  */
-const BOOSTS: { hi: number; lo: number }[] = [
+export const BOOSTS: { hi: number; lo: number }[] = [
   { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 },
   { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 },
 ];
@@ -74,27 +74,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const cellArea = cellSize * cellSize;
 
   // ---- 1-2. Land: what nature reserves, what can be built --------------------------
-  const penalty = new Float32Array(n);
-  const viewStories = new Float32Array(n);
-  penalties(d, p, penalty, viewStories);
-  const domain = new Uint8Array(n);
-  const naturalLand = (i: number) => (p.natural.floodway && f.flood_fw[i] > 0.1) ||
-    (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
-  const land = new Float32Array(n); // buildable share of each cell
-  const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
-  for (let i = 0; i < n; i++) {
-    if (f.city[i] < 0.5) continue;
-    const wet = clamp01(f.water[i]);
-    // A new city has no reason to build on marginal land: anything more than 60%
-    // penalized becomes greenway or natural land, and so (by default) does any cell
-    // touching the floodway and every prominence.
-    if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
-    else {
-      domain[i] = Domain.Vacant;
-      land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]);
-    }
-    passable[i] = wet < 0.5 && f.slope[i] < 22 ? 1 : 0;
-  }
+  const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, p);
 
   // ---- 3. Civic core and the neighborhood lattice -----------------------------------
   const terrain = terrainScore(d, p, true);
@@ -161,19 +141,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // ---- 4. Transit: corridors linking core and town centers ---------------------------
   const hubs = sites.map((s, k) => ({ ...s, k })).filter((s) => s.tier !== 'neighborhood');
   const corridors = transitNetwork(hubs.map((h) => xyOf(h.cell, nx, cellSize)));
-  const stops: number[] = [];
-  for (let s = 0; s < corridors.length; s += 4) {
-    const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
-    const L = Math.hypot(x2 - x1, y2 - y1);
-    const m = Math.max(1, Math.round(L / STOP_SPACING));
-    for (let t = 0; t <= m; t++) stops.push(x1 + ((x2 - x1) * t) / m, y1 + ((y2 - y1) * t) / m);
-  }
-  const dStop = new Float32Array(n).fill(1e9);
-  for (let i = 0; i < n; i++) {
-    if (!f.city[i]) continue;
-    const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
-    for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * DETOUR);
-  }
+  const { stops, dStop } = corridorStops(d, corridors);
 
   const greenShare = 0.06 * p.profile.green;
   const baselinePop = sumPop(d);
@@ -375,23 +343,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const built = (i: number) => newFloor[i] > 0;
   for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && !built(i)) zone[i] = Zone.T2;
 
-  // Heights and street grid.
-  const height = new Float32Array(n);
-  const streets = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
-    if (!built(i)) continue;
-    const z = zone[i];
-    const std = ZONE_STANDARDS[z];
-    const footprint = std.coverage * cellArea * land[i] * (1 - STREET_SHARE[z]);
-    stories[i] = Math.max(1, Math.min(stories[i], Math.ceil(newFloor[i] / Math.max(footprint, 1))));
-    height[i] = stories[i] * FLOOR_H;
-    const col = i % nx, row = (i / nx) | 0;
-    let e = 1; // south edge
-    if (z >= Zone.T4 || col % 2 === 0) e |= 2; // west edge
-    if (col + 1 >= nx || !built(i + 1)) e |= 4; // close the east edge of the built area
-    if (row + 1 >= ny || !built(i + nx)) e |= 8; // and the north edge
-    streets[i] = e;
-  }
+  const { height, streets } = massing(d, zone, land, newFloor, stories);
 
   // Keep only centers whose shed actually got built.
   const centers: ChosenCenter[] = [];
@@ -429,10 +381,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop, greenShare,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
-  // Today, measured against today's activity centers, for comparison.
-  const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [] }, penalty);
-  const todayDomain = classifyDomains(d, p);
-  const baseline = metrics({ ...d, centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
+  const baseline = todayMetrics(d, p, penalty);
 
   return {
     plan: 'clean', streets, corridors, stops,
@@ -446,17 +395,98 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 }
 
 // ----------------------------------------------------------------------------- helpers
-function xyOf(cell: number, nx: number, size: number): [number, number] {
+/**
+ * Steps 1-2 for a plan that starts from bare land (clean slate, growth): the penalty, view
+ * caps, what nature keeps (domain Preserve) and each cell's buildable share. A new city has
+ * no reason to build on marginal land: anything more than 60% penalized becomes greenway or
+ * natural land, and so (by default) does any cell touching the floodway and every prominence.
+ */
+export function landform(d: CellData, p: Params) {
+  const f = d.fields;
+  const n = d.n;
+  const penalty = new Float32Array(n);
+  const viewStories = new Float32Array(n);
+  penalties(d, p, penalty, viewStories);
+  const domain = new Uint8Array(n);
+  const naturalLand = (i: number) => (p.natural.floodway && f.flood_fw[i] > 0.1) ||
+    (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
+  const land = new Float32Array(n); // buildable share of each cell
+  const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
+  for (let i = 0; i < n; i++) {
+    if (f.city[i] < 0.5) continue;
+    const wet = clamp01(f.water[i]);
+    if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
+    else {
+      domain[i] = Domain.Vacant;
+      land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]);
+    }
+    passable[i] = wet < 0.5 && f.slope[i] < 22 ? 1 : 0;
+  }
+  return { penalty, viewStories, domain, land, passable, naturalLand };
+}
+
+/** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */
+export function corridorStops(d: CellData, corridors: number[]): { stops: number[]; dStop: Float32Array } {
+  const { nx, cellSize } = d.manifest;
+  const stops: number[] = [];
+  for (let s = 0; s < corridors.length; s += 4) {
+    const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
+    const L = Math.hypot(x2 - x1, y2 - y1);
+    const m = Math.max(1, Math.round(L / STOP_SPACING));
+    for (let t = 0; t <= m; t++) stops.push(x1 + ((x2 - x1) * t) / m, y1 + ((y2 - y1) * t) / m);
+  }
+  const dStop = new Float32Array(d.n).fill(1e9);
+  for (let i = 0; i < d.n; i++) {
+    if (!d.fields.city[i]) continue;
+    const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
+    for (let s = 0; s < stops.length; s += 2) dStop[i] = Math.min(dStop[i], Math.hypot(x - stops[s], y - stops[s + 1]) * DETOUR);
+  }
+  return { stops, dStop };
+}
+
+/** Heights from floor area and a connected street grid over the built cells (100 m blocks
+ *  in T4-T6, 200 x 100 m in T3). `stories` holds each cell's cap and is updated. */
+export function massing(d: CellData, zone: Uint8Array, land: Float32Array, newFloor: Float32Array, stories: Uint8Array) {
+  const { nx, ny, cellSize } = d.manifest;
+  const cellArea = cellSize * cellSize;
+  const built = (i: number) => newFloor[i] > 0;
+  const height = new Float32Array(d.n);
+  const streets = new Uint8Array(d.n);
+  for (let i = 0; i < d.n; i++) {
+    if (!built(i)) continue;
+    const z = zone[i];
+    const std = ZONE_STANDARDS[z];
+    const footprint = std.coverage * cellArea * land[i] * (1 - STREET_SHARE[z]);
+    stories[i] = Math.max(1, Math.min(stories[i], Math.ceil(newFloor[i] / Math.max(footprint, 1))));
+    height[i] = stories[i] * FLOOR_H;
+    const col = i % nx, row = (i / nx) | 0;
+    let e = 1; // south edge
+    if (z >= Zone.T4 || col % 2 === 0) e |= 2; // west edge
+    if (col + 1 >= nx || !built(i + 1)) e |= 4; // close the east edge of the built area
+    if (row + 1 >= ny || !built(i + nx)) e |= 8; // and the north edge
+    streets[i] = e;
+  }
+  return { height, streets };
+}
+
+/** Today's city, measured against today's activity centers, for comparison. */
+export function todayMetrics(d: CellData, p: Params, penalty: Float32Array): Metrics {
+  const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [] }, penalty);
+  const todayDomain = classifyDomains(d, p);
+  return metrics({ ...d, centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
+}
+
+export function xyOf(cell: number, nx: number, size: number): [number, number] {
   return [((cell % nx) + 0.5) * size, (Math.floor(cell / nx) + 0.5) * size];
 }
 
-function sumJobs(d: CellData): number {
+export function sumJobs(d: CellData): number {
   let s = 0;
   for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.jobs0[i];
   return s;
 }
 
-function sumPop(d: CellData): number {
+export function sumPop(d: CellData): number {
   let s = 0;
   for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) s += d.fields.pop0[i];
   return s;
@@ -524,7 +554,7 @@ export function gridDistances(
  * Corridors between hubs: a minimum spanning tree plus, for each hub, a link to its
  * nearest hub not already connected when that is under 3.5 km (so lines form loops).
  */
-function transitNetwork(pts: [number, number][]): number[] {
+export function transitNetwork(pts: [number, number][]): number[] {
   const m = pts.length;
   if (m < 2) return [];
   const dd = (a: number, b: number) => Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1]);
@@ -550,7 +580,7 @@ function transitNetwork(pts: [number, number][]): number[] {
   return out;
 }
 
-interface CleanPlan {
+export interface CleanPlan {
   residents: Float32Array;
   newFloor: Float32Array;
   zone: Uint8Array;
@@ -565,7 +595,7 @@ interface CleanPlan {
   greenShare: number;
 }
 
-function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
+export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   const f = d.fields;
   const n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
