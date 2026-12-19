@@ -360,7 +360,7 @@ export const HELP = {
   relief: {
     text: 'Exaggerates terrain height so landforms read at regional scale, from 1\u00d7 (as built) to 5\u00d7. It changes the view only, not the plan.',
   },
-  'view.compass': { text: 'The direction the map faces. Click to turn the map north-up again.' },
+  'view.compass': { text: 'The direction the map faces. Click to turn the map north-up again. On a touchscreen, twist two fingers to turn the map, pinch to zoom, and drag two fingers up or down together to tilt it.' },
   'view.rotateLeft': { text: 'Turn the map 15\u00b0 counterclockwise (hold Shift for 45\u00b0). Shortcut: Q.' },
   'view.rotateRight': { text: 'Turn the map 15\u00b0 clockwise (hold Shift for 45\u00b0). Shortcut: E.' },
   'view.tilt': {

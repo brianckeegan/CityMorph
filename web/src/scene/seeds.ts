@@ -28,12 +28,13 @@ export class SeedEditor {
     world.scene.add(this.group);
     const canvas = world.renderer.domElement;
     canvas.addEventListener('pointerdown', (e) => {
-      this.down = this.active && e.button === 0 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+      // A second finger turns a tap into a map gesture: no seed.
+      this.down = this.active && e.button === 0 && e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
     });
     canvas.addEventListener('pointerup', (e) => {
       const d = this.down;
       this.down = null;
-      if (!d || !this.active || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_PX || performance.now() - d.t > 600) return;
+      if (!d || this.world.touch.active || !this.active || Math.hypot(e.clientX - d.x, e.clientY - d.y) > CLICK_PX || performance.now() - d.t > 600) return;
       const at = this.pick(e);
       if (at) this.add(at.x, at.y);
     });

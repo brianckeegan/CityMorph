@@ -9,6 +9,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Multitouch on the 3D map: pinch zooms toward the midpoint of the fingers, a two-finger twist turns the
+  heading around that point, and a two-finger vertical drag tilts. Each gesture locks once it starts (a
+  vertical drag never zooms or turns), one finger still pans, a one-finger tap shows the inspector, the browser's
+  own page pinch-zoom is off over the map only, and the compass and tilt readouts follow (#74).
 - Live city builds compute the terrain flood estimate (`flood_est`, `hand`, `fema_cov`)
   where FEMA is unmapped, with the pipeline's method and thresholds: the FEMA fetch reads
   the non-hazard polygons as the coverage mask (Zone D counts as unmapped), and height above

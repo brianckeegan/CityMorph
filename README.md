@@ -138,7 +138,9 @@ opens it with **Calibrate to Census** on and a line in the footnote saying so: N
   impervious cover.
 - **Zoom in.** Far out, each hectare is a prism. Below ~4 km the view switches to the
   real building footprints plus illustrative new liner buildings on actual blocks.
-  Hover any spot for a cell-by-cell explanation.
+  Hover any spot (or tap it on a touchscreen) for a cell-by-cell explanation. On a touchscreen,
+  drag with one finger to pan, pinch to zoom, twist two fingers to turn the map, and drag two
+  fingers up or down together to tilt it.
 
 ## Clean slate
 

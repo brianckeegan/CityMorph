@@ -36,6 +36,7 @@ jobs:
         if: hashFiles('web/data-version') != ''
         run: npm run fetch-data
       - run: npx vitest run
+      - run: npm run test:perf # speed budgets, run alone so nothing competes for the CPU
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

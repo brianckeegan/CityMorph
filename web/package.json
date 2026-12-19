@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "fetch-data": "node scripts/fetch-data.mjs",
-    "bump": "python3 ../scripts/bump-version.py"
+    "bump": "python3 ../scripts/bump-version.py",
+    "test:perf": "vitest run -c vitest.perf.config.ts"
   },
   "dependencies": {
     "three": "^0.187.0"

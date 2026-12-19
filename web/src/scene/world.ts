@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MapControls } from 'three/addons/controls/MapControls.js';
 import { CSS2DRenderer } from 'three/addons/renderers/CSS2DRenderer.js';
+import { TouchControls } from './touchcontrols';
 
 /**
  * Renderer, camera, controls and lighting. Coordinates: local meters (x east, y north)
@@ -12,6 +13,7 @@ export class World {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: MapControls;
+  readonly touch: TouchControls;
   readonly sun: THREE.DirectionalLight;
   private listeners: Array<() => void> = [];
   private needsRender = true;
@@ -49,6 +51,7 @@ export class World {
     this.controls.maxDistance = span * 2.2;
     this.controls.zoomToCursor = true;
     this.controls.addEventListener('change', () => this.invalidate());
+    this.touch = new TouchControls(this, host);
 
     this.scene.add(new THREE.HemisphereLight('#f4f1e8', '#6b6a5d', 1.4));
     this.sun = new THREE.DirectionalLight('#fff6e6', 2.4);

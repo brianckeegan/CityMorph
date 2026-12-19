@@ -29,6 +29,7 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit -p .
       - run: npx vitest run
+      - run: npm run test:perf # speed budgets, run alone so nothing competes for the CPU
       - run: npx vite build
 
   pipeline:
