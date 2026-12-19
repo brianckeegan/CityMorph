@@ -6,6 +6,7 @@ import {
 } from '../scene/viewmath';
 import { attachTip, el, slider } from './dom';
 import { HELP } from './help';
+import { lv, tour } from './levels';
 
 const STORE = 'citymorph.view';
 const ANIM_MS = 250;
@@ -81,7 +82,8 @@ export class ViewCluster {
     this.root = el('div', { class: 'view-cluster panel', role: 'group', 'aria-label': 'Map view controls' },
       el('div', { class: 'view-row' }, left, compass, right),
       el('div', { class: 'view-row' }, plan, reset),
-      this.tiltSlider.root, this.exagSlider.root);
+      lv('view.tilt', this.tiltSlider.root), tour('view-relief', lv('view.relief', this.exagSlider.root)));
+    lv('view', tour('view-panel', this.root));
 
     this.lastExag = exaggeration;
     this.startExaggeration = startExaggeration;

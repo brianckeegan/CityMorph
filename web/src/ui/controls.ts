@@ -7,6 +7,8 @@ import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, togg
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
+import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
+import { BEGINNER_SCENARIOS } from './scenarios';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['annealing'];
@@ -52,18 +54,43 @@ export class ControlPanel {
   private lastResult?: SimResult;
   private lastNet?: TransitNetwork;
   private seedNote = el('p', { class: 'hint seed-note', role: 'status' });
+  /** Says when the plan uses settings the current level hides. */
+  private levelNote = lv('note.level', el('p', { class: 'level-note', role: 'status' }));
+  private cards: { b: HTMLButtonElement; id: string }[] = [];
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
     private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards') => void,
   ) {
-    this.root = el('aside', { class: 'panel controls' });
+    this.root = tour('steps', el('aside', { class: 'panel controls' }));
     this.build();
     // Summaries and the center list are built from the latest result; rebuild them in the new units.
     onUnits(() => {
       if (this.lastResult) this.showResult(this.lastResult);
       if (this.lastNet) this.showNetwork(this.lastNet);
     });
+    onLevel(() => this.paintLevelNote());
+    this.paintLevelNote();
+  }
+
+  /**
+   * A level only hides controls; it never changes the plan. When the plan on the map uses something
+   * the current level hides (another plan, or a scenario that is not one of the three cards), say so.
+   */
+  private paintLevelNote(): void {
+    const level = getLevel();
+    const plan = { clean: 'clean slate', growth: 'growth' } as Record<string, string>;
+    let text = '';
+    if (level !== 'advanced' && this.params.plan !== 'repair')
+      text = `The map shows the ${plan[this.params.plan]} plan, set at the Advanced level. Its settings are hidden here; switch to Advanced to change them.`;
+    else if (level === 'beginner' && this.profileSelect && !BEGINNER_SCENARIOS.some((c) => c.id === this.profileSelect.value))
+      text = `The map shows the \u201c${PROFILES[this.profileSelect.value]?.label}\u201d scenario, chosen at a higher level. Pick a card to switch, or switch levels to see its settings.`;
+    this.levelNote.textContent = text;
+    for (const c of this.cards) {
+      const on = c.id === this.profileSelect?.value;
+      c.b.classList.toggle('on', on);
+      c.b.setAttribute('aria-checked', String(on));
+    }
   }
 
   /** Turn seed editing off (on leaving Growth or a seeded model, on Esc, or after a reset). */
@@ -82,10 +109,11 @@ export class ControlPanel {
   }
 
   private change() {
+    this.paintLevelNote();
     this.onChange();
   }
 
-  private section(step: string, title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string): Section {
+  private section(step: '1' | '2' | '3' | '4' | '5' | '6' | '7', title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string): Section {
     const summary = el('div', { class: 'step-summary' });
     const show = mode ? el('button', { class: 'link', type: 'button' }, 'Show on map') : null;
     show?.addEventListener('click', () => this.onFocusMode(mode!));
@@ -98,6 +126,7 @@ export class ControlPanel {
       show,
       body,
     );
+    lv(`step.${step}`, det);
     this.root.append(det);
     this.summaries[step] = summary;
     return { body, summary, root: det };
@@ -113,6 +142,7 @@ export class ControlPanel {
         if (prof.group === group) og.append(el('option', { value: key }, prof.label));
       this.profileSelect.append(og);
     }
+    this.profileSelect.setAttribute('aria-label', 'Profile');
     const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
@@ -195,13 +225,21 @@ export class ControlPanel {
       this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
     };
     planSeg.append(...planButtons.map((x) => x.b));
+    const group = (...kids: (Node | null)[]) => el('div', { class: 'lvg' }, ...kids);
+    lv('target', target.root);
+    lv('calibrate', calibrate.root);
     this.root.append(
       el('div', { class: 'scenario' },
-        fieldHead('Plan', HELP.plan), planSeg, planHint, this.growthControls(),
-        fieldHead('Profile', HELP.profile, { for: 'profile' }),
-        this.profileSelect, this.profileBlurb, modeField, modeNote, target.root, calibrate.root),
+        this.levelNote,
+        this.scenarioCards(),
+        lv('plan', group(fieldHead('Plan', HELP.plan), tour('plan', planSeg), planHint)),
+        this.growthControls(),
+        lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileSelect, this.profileBlurb))),
+        lv('growthMode', group(modeField, modeNote)),
+        tour('target', target.root), calibrate.root),
     );
     this.paintPlan();
+    this.paintLevelNote();
 
     // --- 1 domains ---------------------------------------------------------------------------
     this.section('1', 'Repair domains',
@@ -217,14 +255,18 @@ export class ControlPanel {
       const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
       const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
         help: bufLabel ? HELP.weight : HELP[key], onInput: (v) => { pen[key].weight = v; this.change(); } });
+      lv(`${key}.w` as ControlId, w.root);
+      if (key === 'flood') tour('flood-weight', w.root);
       box.append(w.root);
       this.sliders[`${key}.w`] = w;
       if (bufLabel) {
         const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, kind, help: HELP[key],
           onInput: (v) => { pen[key].buffer = v; this.change(); } });
+        lv(`${key}.b` as ControlId, b.root);
         box.append(b.root);
         this.sliders[`${key}.b`] = b;
       }
+      lvMin(box, ...(bufLabel ? [`${key}.w`, `${key}.b`] : [`${key}.w`]) as ControlId[]);
       s2.body.append(box);
     };
     pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len, 'length');
@@ -246,17 +288,17 @@ export class ControlPanel {
     const vparks = slider({ label: 'Public view parks', min: 0, max: 20, step: 1, value: p.viewParks, format: (v) => String(v),
       help: HELP.viewParks, onInput: (v) => { p.viewParks = v; this.change(); } });
     this.sliders.viewParks = vparks;
-    if (this.manifest.blueLine) s2.body.append(el('div', { class: 'feature' }, blue.root));
+    if (this.manifest.blueLine) s2.body.append(lv('blueLine', el('div', { class: 'feature' }, blue.root)));
     const natFloodway = toggle('Regulatory floodways', p.natural.floodway,
       (v) => { p.natural.floodway = v; this.change(); });
     const natProminence = toggle('Prominences above the threshold', p.natural.prominence,
       (v) => { p.natural.prominence = v; this.change(); });
     this.toggles.natFloodway = natFloodway;
     this.toggles.natProminence = natProminence;
-    s2.body.append(el('div', { class: 'feature' },
+    s2.body.append(lv('natural', el('div', { class: 'feature' },
       el('div', { class: 'feature-name label-with-info' }, 'Natural by default (T1)', infoButton(HELP.natural, 'Natural by default')),
-      explainBlock(HELP.natural), natFloodway.root, natProminence.root));
-    s2.body.append(el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root));
+      explainBlock(HELP.natural), natFloodway.root, natProminence.root)));
+    s2.body.append(lv('viewParks', el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root)));
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
@@ -294,19 +336,19 @@ export class ControlPanel {
       onUnits(paint);
       paint();
       seg.append(...buttons.map((x) => x.b));
-      s3.body.append(fieldHead('Site centers by', HELP.siting), seg, hint);
+      s3.body.append(lv('siting', el('div', { class: 'lvg' }, fieldHead('Site centers by', HELP.siting), seg, hint)));
     }
     const count = (key: 'regionalCores' | 'townCenters' | 'neighborhoodCenters', label: string, max: number) => {
       const s = slider({ label, min: 0, max, step: 1, value: p[key], format: (v) => String(v), help: HELP[key],
         onInput: (v) => { p[key] = v; this.change(); } });
       this.sliders[key] = s;
-      s3.body.append(s.root);
+      s3.body.append(lv(key, s.root));
     };
     count('regionalCores', 'Regional urban cores', 2);
     count('townCenters', 'Town centers', 6);
     count('neighborhoodCenters', 'Neighborhood centers', 16);
     this.centerList = el('ol', { class: 'center-list' });
-    s3.body.append(fieldHead('Chosen centers (click to drop)', HELP.centers), this.centerList);
+    s3.body.append(lv('centerList', el('div', { class: 'lvg' }, fieldHead('Chosen centers (click to drop)', HELP.centers), this.centerList)));
 
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
@@ -315,22 +357,24 @@ export class ControlPanel {
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x, help: HELP.transit,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
-    s4.body.append(tr.root);
+    s4.body.append(lv('transit', tr.root));
     const bus = toggle('Neighborhood bus routes', p.clean.localBus,
       (v) => { p.clean.localBus = v; this.change(); }, HELP.localBus);
     bus.root.classList.add('clean-only', 'clean-slate-only');
+    lv('localBus', bus.root);
     this.toggles.localBus = bus;
     const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
       format: fmt.len, kind: 'length', help: HELP.localStopSpacing,
       onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
     busSpacing.root.classList.add('clean-only', 'clean-slate-only');
+    lv('localStopSpacing', busSpacing.root);
     this.sliders.localStopSpacing = busSpacing;
     s4.body.append(bus.root, busSpacing.root);
     this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
       'Capacity comes from transect zone standards, limited by penalties, view caps, and your height limit.', 'suitability');
-    const add = (key: string, s: Slider) => { this.sliders[key] = s; s5.body.append(s.root); };
+    const add = (key: ControlId, s: Slider) => { this.sliders[key] = s; s5.body.append(lv(key, s.root)); };
     add('intensity', slider({ label: 'Intensity', min: 0.6, max: 1.6, step: 0.05, value: p.profile.intensity, format: fmt.x, help: HELP.intensity,
       onInput: (v) => { p.profile.intensity = v; this.change(); } }));
     add('maxStories', slider({ label: 'Height limit', min: 2, max: 12, step: 1, value: p.maxStories,
@@ -351,7 +395,7 @@ export class ControlPanel {
     add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
       help: HELP.terrain,
       onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
-    s5.body.append(this.buildStreetPattern());
+    s5.body.append(lv('streetPattern', this.buildStreetPattern()));
 
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Managed retreat & transfer of development rights',
@@ -362,6 +406,7 @@ export class ControlPanel {
     const keep = toggle('Keep airports and seaports', p.clean.keepInfrastructure,
       (v) => { p.clean.keepInfrastructure = v; this.change(); }, HELP.keepInfrastructure);
     keep.root.classList.add('clean-only', 'clean-slate-only');
+    lv('keepInfrastructure', keep.root);
     this.toggles.keepInfrastructure = keep;
     s6.body.append(keep.root);
     // Jobs for the clean slate (Step 6 sets what land is left): today's jobs, or a jobs-per-home target.
@@ -373,6 +418,7 @@ export class ControlPanel {
       onInput: (v) => { p.clean.jobsPerHome = v < 0.75 ? null : Math.round(v * 10) / 10; this.change(); },
     });
     jobsSlider.root.classList.add('clean-only', 'clean-slate-only');
+    lv('cleanJobs', jobsSlider.root);
     this.sliders.cleanJobs = jobsSlider;
     s6.body.append(jobsSlider.root);
 
@@ -454,6 +500,8 @@ export class ControlPanel {
       };
       paints.push(paint);
       share.root.classList.add('repair-only'); // a clean slate keeps homes off the land outright
+      lv(`retreat.${key}.on` as ControlId, sw.root);
+      lv(`retreat.${key}.more` as ControlId, share.root);
       box.append(sw.root, share.root);
       return box;
     };
@@ -477,13 +525,13 @@ export class ControlPanel {
     };
 
     const flood = block('flood', 'Floodplains', 'Retreat from flooding', 'Share who move');
-    flood.append(extent('Flood extent', HELP['extent.flood'],
+    flood.append(lv('retreat.flood.more', extent('Flood extent', HELP['extent.flood'],
       [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
-      () => p.exposure.flood, (v) => { p.exposure.flood = v; }));
+      () => p.exposure.flood, (v) => { p.exposure.flood = v; })));
     // Flood mitigation: an alternative or complement to retreat. A switch, a measure and how much of the
     // 100- and 500-year floodplain it takes out (nearest the channel first; the floodway never shrinks).
     const lastReduction = { v: p.mitigation.reduction > 0 ? p.mitigation.reduction : 0.25 };
-    const mitBox = el('div', { class: 'feature retreat-block' }, el('div', { class: 'feature-name' }, 'Flood mitigation'));
+    const mitBox = tour('mitigation', lv('mitigation', el('div', { class: 'feature retreat-block' }, el('div', { class: 'feature-name' }, 'Flood mitigation'))));
     const mitShare = slider({ label: 'Floodplain reduction', min: 0.05, max: 1, step: 0.05, value: lastReduction.v, format: fmt.pct,
       help: HELP['mitigation.reduction'], onInput: (v) => { lastReduction.v = v; p.mitigation.reduction = v; this.change(); } });
     this.sliders['mitigation.reduction'] = mitShare;
@@ -523,14 +571,14 @@ export class ControlPanel {
         () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
       fillOrder, mitShare.root, mitPenalty.root, leveeFail.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
-    fire.append(extent('Wildfire extent', HELP['extent.fire'],
+    fire.append(lv('retreat.fire.more', extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
-      () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
+      () => p.exposure.fire, (v) => { p.exposure.fire = v; })));
     const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
       format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
-    fire.append(fireBuf.root);
+    fire.append(lv('retreat.fire.more', fireBuf.root));
     const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
     const found = this.manifest.hazards?.nuisances;
     for (const k of NUISANCES) {
@@ -541,13 +589,13 @@ export class ControlPanel {
         format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP[`buffer.${k}`],
         onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
       this.sliders[`buffer.${k}`] = s;
-      nuis.append(s.root);
+      nuis.append(lv('retreat.nuisance.more', s.root));
     }
     const noise = slider({ label: 'Aviation noise at or above', min: 0, max: 80, step: 5, value: p.exposure.noise,
       format: (v) => (v === 0 ? 'off' : `${v} dB`), help: HELP.noise,
       onInput: (v) => { p.exposure.noise = v; this.change(); } });
     this.sliders.noise = noise;
-    nuis.append(noise.root);
+    nuis.append(lv('retreat.nuisance.more', noise.root));
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
@@ -557,7 +605,7 @@ export class ControlPanel {
       for (const paint of paints) paint();
     };
     this.paintRetreat();
-    body.append(flood, mitBox, fire, nuis);
+    body.append(tour('retreat', flood), mitBox, fire, nuis);
     // A city built in the browser has no data for some hazards: say so where they would be set.
     const lacks = this.manifest.live?.unavailable ?? [];
     const lackNote = (text: string) => el('div', { class: 'live-note' }, text);
@@ -566,7 +614,7 @@ export class ControlPanel {
     if (lacks.includes('noise')) nuis.append(lackNote('Aviation noise data is not available for cities built in the browser; the noise setting changes nothing.'));
     const show = el('button', { class: 'link', type: 'button' }, 'Show hazards & nuisances on map');
     show.addEventListener('click', () => this.onFocusMode('hazards'));
-    body.append(el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map')));
+    body.append(lv('showHazards', el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map'))));
   }
 
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
@@ -647,9 +695,31 @@ export class ControlPanel {
       label.textContent = `Run ${g.seed}`;
       this.change();
     });
-    return el('div', { class: 'growth-only feature' },
+    return lv('growth', tour('growth-model', el('div', { class: 'growth-only feature' },
       fieldHead('Growth model', HELP.growthModel, { for: 'growth-model' }), select, blurb, ...Object.values(groups), seeds,
-      el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again'))));
+      el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again'))))));
+  }
+
+  /** Beginner: the three scenarios as cards, each with a picture of the outcome and a one-line description. */
+  private scenarioCards(): HTMLElement {
+    const group = el('div', { class: 'scenario-cards', role: 'radiogroup', 'aria-label': 'Scenario' });
+    this.cards = BEGINNER_SCENARIOS.map((s) => {
+      const prof = PROFILES[s.id];
+      const b = el('button', { type: 'button', role: 'radio', class: 'scenario-card', 'data-profile': s.id, 'aria-checked': 'false' },
+        el('span', { class: 'card-art', 'aria-hidden': 'true', html: s.art }),
+        el('span', { class: 'card-text' }, el('span', { class: 'card-title' }, prof.label), el('span', { class: 'card-desc' }, s.text)));
+      b.addEventListener('click', () => {
+        this.profileSelect.value = s.id;
+        this.profileSelect.dispatchEvent(new Event('change'));
+      });
+      group.append(b);
+      return { b, id: s.id };
+    });
+    const root = el('div', { class: 'lvg beginner-only' },
+      fieldHead('Pick a scenario', HELP.scenarios),
+      el('p', { class: 'intro' }, 'Each one repairs today\u2019s city in a different way. Pick one, then choose how many new neighbors to welcome.'),
+      group);
+    return tour('scenarios', lv('scenarios', root));
   }
 
   /** Step 4's network designer: the generator, and its two settings. */
@@ -712,7 +782,7 @@ export class ControlPanel {
     // Shared by all three generators (issue #29).
     const topology = num('topology', 'Topology', 0, 1, 0.05,
       (v) => (v < 0.025 ? 'Via the core' : v > 0.975 ? 'Hub to hub' : `Blend, ${Math.round(v * 100)}% hub to hub`));
-    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network));
+    body.append(lv('network', tour('transit-network', el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network))));
   }
 
   /** The active network's headline numbers, under the generator. */

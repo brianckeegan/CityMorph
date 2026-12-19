@@ -21,8 +21,22 @@ export function migrateStorage(store: Pick<Storage, 'getItem' | 'setItem' | 'rem
   }
 }
 
+/** Whether any `citymorph.*` setting is stored (a stored `citymorph.level` aside, which is what the caller asks about). */
+export function hasSettings(store: Pick<Storage, 'length' | 'key'>): boolean {
+  for (let i = 0; i < store.length; i++) if (store.key(i)?.startsWith('citymorph.')) return true;
+  return false;
+}
+
+/**
+ * Whether this browser had City Morph settings before this page loaded (a returning visitor).
+ * Read here, after the migration and before anything else writes a setting, so the experience
+ * level (issue #78) can default returning visitors to Advanced and leave nothing they use hidden.
+ */
+export let returningVisitor = false;
+
 try {
   migrateStorage(localStorage);
+  returningVisitor = hasSettings(localStorage);
 } catch {
   /* no storage (private mode, a worker or tests): nothing to migrate */
 }

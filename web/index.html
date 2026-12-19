@@ -10,13 +10,15 @@
   <body>
     <div id="app">
       <header class="brand panel">
-        <div class="brand-mark" aria-hidden="true"></div>
-        <div>
-          <div class="brand-name">City Morph</div>
-          <div class="brand-sub"><span id="plan-name">Sprawl repair</span> · <span id="city-name">Boulder</span></div>
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true"></div>
+          <div class="brand-id">
+            <div class="brand-name">City Morph</div>
+            <div class="brand-sub"><span id="plan-name">Sprawl repair</span> · <span id="city-name">Boulder</span></div>
+          </div>
         </div>
       </header>
-      <main id="stage" aria-label="3D map of the city"></main>
+      <main id="stage" data-tour="map" aria-label="3D map of the city"></main>
       <div id="loading">
         <div class="loading-card">
           <div class="brand-name">City Morph</div>

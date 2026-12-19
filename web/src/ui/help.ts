@@ -26,6 +26,12 @@ export const HELP = {
   profile: {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },
+  scenarios: {
+    text: 'Three ways to repair today\u2019s city, each with a different goal. Picking one sets all the details for you; the map and the numbers update at once.',
+  },
+  level: {
+    text: 'How much of the app to show. Beginner has three scenarios and one slider, Intermediate adds every scenario and the main settings, and Advanced shows everything. Switching never changes your plan.',
+  },
   growthModel: {
     text: 'The rule the city grows by: three growth models, each with two settings: directed aggregation, simulated annealing, and gravity attraction with spring repulsion. Compare how compact or sprawling each city comes out, and how much land it takes.',
     source: 'Batty & Longley, Fractal Cities (1994)',

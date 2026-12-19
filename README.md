@@ -61,6 +61,21 @@ opens it with **Calibrate to Census** on and a line in the footnote saying so: N
 
 ## What you can do
 
+- **Choose how much you see.** A welcome on the first visit asks for an experience level, and a
+  switch in the header changes it any time. *Beginner* shows sprawl repair only: three scenario
+  cards (Courtyard city, Transit corridors, Safe ground), one slider for the new residents to
+  welcome, and the results in plain words. *Intermediate* adds all ten repair profiles and the
+  main settings of each step, with flood, wildfire and nuisance retreat as on and off choices.
+  *Advanced* shows everything: the clean slate and growth plans, every weight and offset, transit
+  design, mitigation and street patterns. Switching only hides or shows controls; the plan on the
+  map never changes, and a note says when the plan uses settings the level hides. The level is
+  remembered (`citymorph.level`); a returning visitor with saved settings starts at Advanced.
+- **Take a guided tour.** Each level has a short tour that dims the page, spotlights one element
+  at a time and says what to try; some steps wait for you to try it. It runs once by itself the
+  first time you use a level, and *Take the tour* in the header runs it again. Next, Back, Skip and
+  Esc work from the keyboard, and on a phone the callout is a sheet at the edge of the screen. The
+  steps are data (`web/src/ui/tours.ts`) and the level of each control is one table
+  (`CONTROL_LEVELS` in `web/src/ui/levels.ts`).
 - **Pick a plan.** *Sprawl repair* (the default) retrofits today's city as mapped in
   OpenStreetMap. *Clean slate* ignores every building, street, land use and bus stop and
   lays out a new city on the same landform, for today's residents and jobs plus the growth
