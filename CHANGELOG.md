@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Flood mitigation follow-ups: land displaced by fill shown and counted, a choice of which
+  land to raise, a retreat-versus-mitigation comparison, stream restoration as a fifth
+  measure, and a "new homes on mitigated land" metric (#57).
 - Load any US city up to about 20 km across live in the browser: OpenStreetMap, terrain
   tiles and FEMA flood zones are processed in a Web Worker and cached in IndexedDB (#7).
 - Terrain-following and superblock street patterns, a block-size setting, blocks clipped
