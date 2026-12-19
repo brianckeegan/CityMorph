@@ -71,9 +71,9 @@ result is unchanged.
 | Measure | What it does |
 |---|---|
 | Channel improvements | Remove a share of both extents, nearest the channel first |
-| Levees and floodwalls | Remove land from the 100-year extent only; the 500-year extent stays as mapped. If the levee fails, the mapped extents return for exposure and the metrics count who is exposed again |
+| Levees and floodwalls | Remove land from the 100-year extent only; the 500-year extent stays as mapped. The model can also treat the levee as failed (the mapped extents return for exposure, and the metrics count who is exposed again), but that setting is no longer in the panel: it showed in one metric only |
 | Detention basins | Lower both extents like channel work but cost land: whole cells of unbuilt, unmapped land within about 2 km of the channel, area 0.3 times the floodplain removed. The reduction scales down if too little land fits. Basin land becomes open space |
-| Fill | Raised ground takes 100-year cells out of the floodplain (the most populated first, or the farthest first); fill displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the 100-year extent. Fill volume is the footprint times 0.6 m |
+| Fill | Raised ground takes 100-year cells out of the floodplain (the most populated first); fill displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the 100-year extent. Fill volume is the footprint times 0.6 m |
 | Stream restoration | Takes half the effect of channel work but gains greenway: unbuilt land within 300 m of the channel becomes open space |
 
 A relative cost index (in points) and a retreat-versus-mitigation comparison table are reported. The shrunken

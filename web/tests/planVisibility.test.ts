@@ -55,12 +55,11 @@ const R = 'repair', C = 'clean', G = 'growth';
 const ACTS: Record<string, PlanMode[]> = {
   'Number of centers': [R], 'Tier mix': [R], 'Site centers by': [R],
   'Transit emphasis': [R, C],
-  'Neighborhood bus routes': [C], 'Local stop spacing': [C], 'Keep airports and seaports': [C], 'Jobs to plan': [C],
+  'Neighborhood bus routes': [C], 'Keep airports and seaports': [C], 'Jobs to plan': [C],
   'Street conversion': [R],
   'Street pattern': [C, G],
   'Growth mode': [R, C],
   'Growth model': [G], 'Seeds': [G], 'Directedness': [G],
-  'Public view parks': [R, C],
   'Retreat from flooding': [R, C], 'Retreat from wildfire': [R, C], 'Retreat from nuisances': [R, C],
   'Floodplains: Share who move': [R], 'Wildfire: Share who move': [R], 'Nuisances & aviation noise: Share who move': [R],
   'Flood extent': [R, C],

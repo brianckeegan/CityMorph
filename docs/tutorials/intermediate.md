@@ -27,7 +27,7 @@ The **Profile** menu lists the ten scenarios in four groups (Balanced, Landscape
 Housing and land), each with its aim underneath. Each scenario sets many details at once, then you can fine-tune.
 The full list, with every setting each one changes, is in the [settings reference](../reference/settings.md#scenarios).
 
-Pick **Green weave** (landscape first: wide creek setbacks, 10 view parks, 50% floodway retreat):
+Pick **Green weave** (landscape first: wide creek setbacks, 10 view parks that the scenario sets, 50% floodway retreat):
 
 ```{image} ../_static/shots/intermediate-green-weave.jpg
 :alt: Boulder repaired with the Green weave scenario

@@ -287,13 +287,14 @@ export class ControlPanel {
       'Each landscape feature gets a weight (how strongly it repels development) and an offset or threshold.', 'penalty');
     const pen = p.penalties;
     const pair = (key: keyof Params['penalties'] & HelpKey, name: string, bufLabel: string, min: number, max: number, step: number,
-      f: (v: number) => string, kind: SliderKind = 'none') => {
+      f: (v: number) => string, kind: SliderKind = 'none', withWeight = true) => {
       const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
       const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
         help: bufLabel ? HELP.weight : HELP[key], onInput: (v) => { pen[key].weight = v; this.change(); } });
       lv(`${key}.w` as ControlId, w.root);
       if (key === 'flood') tour('flood-weight', w.root);
-      box.append(w.root);
+      // The hilltop weight has no control (issue #106): it never moved 2% of cells, so only the scenarios set it.
+      if (withWeight) box.append(w.root);
       this.sliders[`${key}.w`] = w;
       if (bufLabel) {
         const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, kind, help: HELP[key],
@@ -302,14 +303,14 @@ export class ControlPanel {
         box.append(b.root);
         this.sliders[`${key}.b`] = b;
       }
-      lvMin(box, ...(bufLabel ? [`${key}.w`, `${key}.b`] : [`${key}.w`]) as ControlId[]);
+      lvMin(box, ...(bufLabel ? (withWeight ? [`${key}.w`, `${key}.b`] : [`${key}.b`]) : [`${key}.w`]) as ControlId[]);
       s2.body.append(box);
     };
     pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len, 'length');
     pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len, 'length');
     pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len, 'length');
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg);
-    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len, 'length');
+    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len, 'length', false);
     // Older bundles (and cities with none) have no hospitals, stations or schools to treat.
     const quasiCount = Object.entries(this.manifest.hazards?.quasiNuisances ?? {}).filter(([k]) => k !== 'helipad')
       .reduce((a, [, v]) => a + v.count, 0);
@@ -321,9 +322,6 @@ export class ControlPanel {
     const blue = toggle(`Blue Line ({elev:${this.manifest.blueLine ?? 0}}): no development above`,
       p.blueLine.enabled, (v) => { p.blueLine.enabled = v; this.change(); }, HELP.blueLine);
     this.toggles.blue = blue;
-    const vparks = slider({ label: 'Public view parks', min: 0, max: 20, step: 1, value: p.viewParks, format: (v) => String(v),
-      help: HELP.viewParks, onInput: (v) => { p.viewParks = v; this.change(); } });
-    this.sliders.viewParks = vparks;
     if (this.manifest.blueLine) s2.body.append(lv('blueLine', el('div', { class: 'feature' }, blue.root)));
     const natFloodway = toggle('Regulatory floodways', p.natural.floodway,
       (v) => { p.natural.floodway = v; this.change(); });
@@ -334,7 +332,6 @@ export class ControlPanel {
     s2.body.append(lv('natural', el('div', { class: 'feature' },
       el('div', { class: 'feature-name label-with-info' }, 'Natural by default (T1)', infoButton(HELP.natural, 'Natural by default')),
       explainBlock(HELP.natural), natFloodway.root, natProminence.root)));
-    s2.body.append(lv('viewParks', onlyIn(el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root), 'repair', 'clean')));
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
@@ -420,13 +417,7 @@ export class ControlPanel {
     onlyIn(bus.root, 'clean');
     lv('localBus', bus.root);
     this.toggles.localBus = bus;
-    const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
-      format: fmt.len, kind: 'length', help: HELP.localStopSpacing,
-      onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
-    onlyIn(busSpacing.root, 'clean');
-    lv('localStopSpacing', busSpacing.root);
-    this.sliders.localStopSpacing = busSpacing;
-    s4.body.append(bus.root, busSpacing.root);
+    s4.body.append(bus.root);
     this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
@@ -610,16 +601,7 @@ export class ControlPanel {
     const mitPenalty = slider({ label: 'Residual-risk penalty', min: 0, max: 1, step: 0.05, value: p.mitigation.penalty, format: fmt.weight,
       help: HELP['mitigation.penalty'], onInput: (v) => { p.mitigation.penalty = v; this.change(); } });
     this.sliders['mitigation.penalty'] = mitPenalty;
-    const leveeFail = toggle('Levee fails', p.mitigation.leveeFails, (on) => { p.mitigation.leveeFails = on; this.change(); }, HELP['mitigation.leveeFails']);
-    this.toggles['mitigation.leveeFails'] = leveeFail;
-    // Fill only: which 100-year land to raise first. The paint hook keeps the buttons in step after a preset or reset.
-    const fillOrder = extent('Which land to raise', HELP['mitigation.fillOrder'],
-      [['populated', 'Most populated first'], ['farthest', 'Farthest first']],
-      () => p.mitigation.fillOrder, (v) => { p.mitigation.fillOrder = v; });
     const paintLevee = () => {
-      leveeFail.set(p.mitigation.leveeFails);
-      leveeFail.root.style.display = p.mitigation.measure === 'levee' ? '' : 'none';
-      fillOrder.style.display = p.mitigation.measure === 'fill' ? '' : 'none';
       mitPenalty.set(p.mitigation.penalty);
     };
     paints.push(paintLevee);
@@ -627,7 +609,7 @@ export class ControlPanel {
       extent('Measure', HELP['mitigation.measure'],
         [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill'], ['restoration', 'Stream restoration']],
         () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
-      fillOrder, mitShare.root, mitPenalty.root, leveeFail.root);
+      mitShare.root, mitPenalty.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(lv('retreat.fire.more', extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
@@ -833,7 +815,7 @@ export class ControlPanel {
       seg.append(...buttons.map((x) => x.b));
       return { root: el('div', {}, fieldHead(label, help), seg), paint };
     };
-    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology'), label: string, min: number, max: number, step: number,
+    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'beta' | 'topology'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
       const s = slider({ label, min, max, step, value: n[key], format, kind: format === fmt.dist ? 'distance' : 'none', help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
@@ -845,7 +827,6 @@ export class ControlPanel {
         num('decay', 'Distance decay (\u03b3)', 0.5, 3, 0.1, (v) => v.toFixed(1)),
         num('budgetKm', 'Line budget', 10, 300, 5, fmt.dist)),
       slime: el('div', { class: 'gen-settings' },
-        num('proximity', 'Neighbors joined (p)', 1, 5, 1, (v) => String(v)),
         segmented('Attractors', HELP.attractors, [['centers', 'Centers'], ['density', 'Population peaks']], () => n.attractors,
           (v) => { n.attractors = v; }).root),
       ot: el('div', { class: 'gen-settings' },
@@ -890,7 +871,6 @@ export class ControlPanel {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
     }
-    set('viewParks', p.viewParks);
     // A profile brings its own mix; keep the chosen one while the counts still follow from it.
     if (!spread(totalOf(tiersOf(p)), this.mixRatio).every((v, k) => v === tiersOf(p)[k])) this.mixRatio = totalOf(tiersOf(p)) > 0 ? tiersOf(p) : MIXES[1].ratio;
     this.paintMix();
@@ -905,11 +885,10 @@ export class ControlPanel {
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     this.toggles.localBus?.set(p.clean.localBus);
-    set('localStopSpacing', p.clean.localStopSpacing);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
-    for (const k of ['decay', 'budgetKm', 'proximity', 'beta', 'topology'] as const) set(`network.${k}`, p.network[k]);
+    for (const k of ['decay', 'budgetKm', 'beta', 'topology'] as const) set(`network.${k}`, p.network[k]);
     for (const [name, sl] of Object.entries(this.sliders)) {
       if (!name.startsWith('growth.')) continue;
       const key = name.slice(7).split('@')[0] as keyof Params['growth'];

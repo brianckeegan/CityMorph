@@ -62,7 +62,6 @@ const DISPLAY: Record<string, string> = {
   view: 'The view panel: rotate, north, plan view and reset.',
   'view.tilt': 'The Tilt slider in the view panel.',
   'view.relief': 'The Terrain relief slider in the view panel.',
-  viewParks: 'The number of public view parks.',
 };
 
 const NAMES: Record<Level, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };

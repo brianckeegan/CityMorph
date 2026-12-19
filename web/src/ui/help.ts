@@ -113,9 +113,6 @@ export const HELP = {
     text: 'Zones these T1 natural with no new growth: cells mostly in the regulatory floodway, and prominences above the threshold. Existing homes stay unless Step 6 moves them.',
     source: TACHIEVA,
   },
-  viewParks: {
-    text: 'Turns the best hilltop vantage points into public parks. More parks give more people a view, and take those hilltops out of development.',
-  },
 
   // ---- step 3: centers ---------------------------------------------------------------------
   siting: {
@@ -146,10 +143,6 @@ export const HELP = {
   },
   budgetKm: {
     text: 'Total length of line to build, as drawn: on the streets in sprawl repair, so the network\u2019s length matches it. More line reaches more people but costs more to build and run.',
-  },
-  proximity: {
-    text: 'Each attractor links to this many nearest attractors. 1 gives a lean tree; more adds loops, which cost length but keep working if a link breaks.',
-    source: 'Kay et al. (2022)',
   },
   attractors: {
     text: 'What the network connects: the plan\u2019s centers, or the peaks of where people live.',
@@ -209,12 +202,6 @@ export const HELP = {
   'mitigation.measure': {
     text: 'One measure at a time, since stacking them would count the same land twice; retreat combines with any of them. Channel improvements (widening, culverts, engineered creeks) shrink both extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees. Detention basins take whole cells of unbuilt land within {len:2000} of the channel, highest ground first, with an area of 0.3 times the floodplain area removed; if too little land fits, the reduction scales down and the metrics report what was achieved. Basin land becomes open space in every plan. Fill raises 100-year land (a {depth:0.6} depth over the footprint, like a site-by-site LOMR-F) and pushes 15% of that footprint\u2019s area of nearest 500-year land into the 100-year extent; the \u201cWhich land to raise\u201d choice says where it goes first. Stream restoration widens the riparian corridor and reconnects the floodplain: it takes half the floodplain a channel project of the same size would, but turns unbuilt land within {len:300} of the channel into greenway (open space, sector O-2). Whatever the measure, the land stays a residual risk.',
   },
-  'mitigation.fillOrder': {
-    text: 'Fill only. Which 100-year land is raised first. Most populated first protects the most residents, so fill is less likely to leave more people exposed than before. Farthest from the channel first raises the emptiest land, which is cheap to raise but protects few residents, while the displaced storage (nearest 500-year land) can fall on populated blocks. The map shows the displaced land, and the metrics count the residents it newly exposes beside those protected.',
-  },
-  'mitigation.leveeFails': {
-    text: 'Levees only. Simulates a failure: the mapped floodplain returns for every exposure count, and the metrics show how many residents are exposed again. Off shows the levee holding.',
-  },
   'mitigation.penalty': {
     text: 'A Step 2-style weight on residual-risk land, the land mitigation took out of the mapped floodplain. 0 treats it as safe for new development; 100% prohibits it. Mitigated land is not safe: channels can be overtopped, levees can fail and fill displaces storage nearby. It steers where new homes go, so it moves \u201cNew homes on mitigated land\u201d far more than the headline totals: population, homes and floor area follow the growth target, so homes kept off this land are placed elsewhere, and the residents already living on it stay unless retreat moves them.',
   },
@@ -264,9 +251,6 @@ export const HELP = {
   },
   localBus: {
     text: 'Clean slate: add neighborhood bus routes. Each neighborhood center is linked to the nearest point on the network that already reaches a core or town center, so every center has a bus that connects to the trunk corridors. Their stops count toward "Near a bus stop". Off leaves only the trunk corridors.',
-  },
-  localStopSpacing: {
-    text: 'Clean slate: distance between stops along neighborhood bus routes. Closer stops put more homes within {len:400} of a bus at the cost of slower trips.',
   },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',

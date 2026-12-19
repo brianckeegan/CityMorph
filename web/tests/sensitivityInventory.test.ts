@@ -23,7 +23,9 @@ function controls(): Found[] {
     out.push({ tag: `slider:${label}`, min: lit(m[2]), max: lit(m[3]), step: lit(m[4]) });
   }
   for (const m of src.matchAll(/pair\('(\w+)',\s*(?:'[^']*'|`[^`]*`),\s*'([^']*)',\s*(-?[\d.]+),\s*(-?[\d.]+),\s*([\d.]+),/g)) {
-    out.push({ tag: `pair:${m[1]}.w`, min: 0, max: 1, step: 0.05 });
+    // A feature whose weight has no control ends its call with `, false)` (the hilltop weight, issue #106).
+    const noWeight = /^[^\n]*?, false\);/.test(src.slice(m.index!, m.index! + 200));
+    if (!noWeight) out.push({ tag: `pair:${m[1]}.w`, min: 0, max: 1, step: 0.05 });
     if (m[2]) out.push({ tag: `pair:${m[1]}.b`, min: Number(m[3]), max: Number(m[4]), step: Number(m[5]) });
   }
   for (const m of src.matchAll(/count\('(\w+)',\s*'[^']*',\s*(\d+)\)/g)) out.push({ tag: `count:${m[1]}`, min: 0, max: Number(m[2]), step: 1 });

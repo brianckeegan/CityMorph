@@ -63,7 +63,6 @@ export const CONTROL_LEVELS = {
   'views.w': 'advanced',
   blueLine: 'intermediate',
   natural: 'advanced',
-  viewParks: 'advanced',
   // ---- step 3: centers ----
   siting: 'advanced',
   centerCount: 'intermediate', // one number of centers, over the regional, town and neighborhood counts
@@ -71,7 +70,7 @@ export const CONTROL_LEVELS = {
   centerList: 'advanced',
   // ---- step 4: transit ----
   transit: 'intermediate', // transit emphasis
-  localBus: 'advanced', localStopSpacing: 'advanced', // clean slate only
+  localBus: 'advanced', // clean slate only
   network: 'advanced', // the three network generators and their settings
   // ---- step 5: targets and form ----
   intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'intermediate',
