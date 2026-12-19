@@ -1,4 +1,4 @@
-import type { CellData, FieldName, Manifest, WalkGraph } from '../types';
+import type { CellData, FieldName, Manifest, Nuisance, WalkGraph } from '../types';
 
 export interface Layers {
   boundary: number[][][];
@@ -8,6 +8,8 @@ export interface Layers {
   lakes: number[][][];
   flood: Record<string, number[][][]>;
   open: number[][][];
+  /** Footprints of nuisance land uses by kind (absent in bundles built before they were added). */
+  nuisances?: Partial<Record<Nuisance, number[][][]>>;
   busStops: number[];
   viewpoints: [number, number][];
   viewTargets: [number, number, number][];

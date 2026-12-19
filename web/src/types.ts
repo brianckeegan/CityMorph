@@ -37,10 +37,28 @@ export interface Manifest {
     baselineNote: string;
   };
   baseline: { population: number; jobs: number; buildings: number };
+  /** Wildfire, aviation noise and nuisance inputs (see pipeline/civicmorph_pipeline/nuisance.py). */
+  hazards?: Hazards;
   walkGraph?: { nodes: number; arcs: number };
   streetNames?: string[];
   sources: string[];
   built: string;
+}
+
+/** The kinds of nuisance land use that have distance fields `d_<kind>_min` / `d_<kind>_max`. */
+export const NUISANCES = ['industry', 'airport', 'port', 'landfill', 'wastewater', 'power'] as const;
+export type Nuisance = (typeof NUISANCES)[number];
+
+export interface Hazards {
+  /** Wildfire Risk to Communities zone codes and labels. */
+  fireZones: Record<string, string>;
+  fireNote: string;
+  /** Lower bounds (dB) of the aviation noise bands; `noise_av` holds one of these, or 0. */
+  noiseBands: number[];
+  noiseNote: string;
+  /** Distances (m) are capped at this reach. */
+  nuisanceReach: number;
+  nuisances: Record<Nuisance, { label: string; count: number; names: string[] }>;
 }
 
 /** Per-cell input fields produced by the Python pipeline (see pipeline/civicmorph_pipeline/build.py). */
@@ -51,7 +69,12 @@ export type FieldName =
   | 'open' | 'park' | 'parking' | 'campus' | 'lu_res' | 'lu_com' | 'lu_ind' | 'farm'
   | 'bldg_cov' | 'floor_res' | 'floor_nonres' | 'pop0' | 'jobs0' | 'bldg_h'
   | 'int_density' | 'deadend' | 'road' | 'd_bus' | 'poi' | 'view_score' | 'view_cap'
-  | 'snap' | 'street';
+  | 'snap' | 'street'
+  // Wildfire (relative indices; shares of the cell in each risk-reduction zone)
+  | 'fire_bp' | 'fire_rps' | 'fire_direct' | 'fire_wild'
+  // Aviation noise: lower bound (dB) of the cell's median band, 0 below 45 dB
+  | 'noise_av'
+  | `d_${Nuisance}_min` | `d_${Nuisance}_max`;
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {

@@ -7,7 +7,7 @@ Output layout (``<out>/<slug>/``)::
     center_dist.bin   uint16 [n_centers, nx*ny] walking meters (65535 = beyond reach)
     heightmap.bin     uint16 decimeters above manifest.heightmap.min, row 0 = south
     basemap.jpg       hillshaded terrain, north-up
-    layers.json       roads, water, flood, open space, bus stops, view corridors (local m)
+    layers.json       roads, water, flood, open space, nuisances, bus stops, view corridors (local m)
     buildings.json    existing footprints (local m) with heights and use
     blocks.json       street-enclosed blocks (local m)
 
@@ -27,7 +27,7 @@ from PIL import Image
 from scipy.ndimage import zoom
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
 
-from . import fetch, network, raster, views
+from . import fetch, network, nuisance, raster, views
 
 # --- assumptions surfaced in the app -----------------------------------------------------
 RESIDENTIAL = {"house", "detached", "residential", "apartments", "semidetached_house", "terrace",
@@ -48,6 +48,8 @@ M2_PER_JOB_BY_TYPE = {"office": 28.0, "commercial": 45.0, "retail": 55.0, "indus
 M2_PER_JOB = 70.0  # default for untyped non-residential buildings
 NONRES_LANDUSE = ["commercial", "retail", "industrial", "education", "institutional", "railway"]
 FLOOR_HEIGHT = 3.3
+# Nuisance distances are capped here: buffers wider than this are not offered.
+NUISANCE_REACH = 3000.0
 ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_house", "duplex"}
 
 
@@ -185,6 +187,22 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     fields["lu_com"] = g.agg(g.mask(_sel(lu, "landuse", ["commercial", "retail"])))
     fields["lu_ind"] = g.agg(g.mask(_sel(lu, "landuse", ["industrial", "railway"])))
     fields["farm"] = g.agg(g.mask(_sel(lu, "landuse", ["farmland"])))
+
+    # ---- wildfire, aviation noise and nuisances ------------------------------------------
+    fire = fetch.fetch_wildfire(area, cache, g.res)
+    fields["fire_bp"] = g.agg(fire["bp"])  # relative indices: see fetch.WRC_EXPORT
+    fields["fire_rps"] = g.agg(fire["rps"])
+    fields["fire_direct"] = g.agg(fire["zone"] == fetch.FIRE_DIRECT)
+    fields["fire_wild"] = g.agg(fire["zone"] == fetch.FIRE_TRANSMISSION)
+    del fire
+    # Typical (median) aviation noise band in the cell, as the band's lower bound in dB.
+    fields["noise_av"] = g.agg(fetch.fetch_aviation_noise(area, cache, g.res), "q", 50, method="lower")
+    nz = nuisance.classify(osm["nuisances"], lu)
+    for c in nuisance.CATEGORIES:
+        d = np.minimum(g.distance(g.mask(nz[c])), NUISANCE_REACH)
+        fields[f"d_{c}_min"] = g.agg(d, "min")
+        fields[f"d_{c}_max"] = g.agg(d, "max")
+    print("[build] nuisances: " + ", ".join(f"{c} {len(nz[c])}" for c in nuisance.CATEGORIES))
 
     # ---- buildings ------------------------------------------------------------------------
     bld = classify_buildings(osm["buildings"], lu)
@@ -331,6 +349,8 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                                clip(flood[flood["flood_class"] == c].dissolve()).geometry), [])
                   for c in (1, 2, 3)} if len(flood) else {},
         "open": sum((local_poly(gm, 4) for gm in clip(open_space.dissolve()).geometry), []),
+        "nuisances": {c: sum((local_poly(gm, 5) for gm in clip(nz[c].dissolve()).geometry), [])
+                      for c in nuisance.CATEGORIES if len(nz[c])},
         "busStops": np.round(np.c_[stops.geometry.x - xmin, stops.geometry.y - ymin], 1).ravel().tolist()
         if len(stops) else [],
         "viewpoints": np.round(viewpoints - [xmin, ymin], 1).tolist(),
@@ -377,6 +397,18 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "backdropElevation": round(float(face_z), 1),
         "viewDirection": view_direction,
         "viewTargets": len(targets),
+        "hazards": {
+            "fireZones": {str(k): v for k, v in fetch.FIRE_ZONES.items()},
+            "fireNote": "Wildfire values are relative indices: the image service rescales the "
+                        "published rasters for display.",
+            "noiseBands": sorted(fetch.NOISE_BANDS.values()),
+            "noiseNote": "Aviation noise is a 24-hour equivalent level (LAeq) for 2020; each cell "
+                         "holds the lower bound of its median band, 0 below 45 dB.",
+            "nuisanceReach": NUISANCE_REACH,
+            "nuisances": {c: {"label": nuisance.LABELS[c], "count": len(nz[c]),
+                              "names": sorted({str(x) for x in nz[c].get("name", pd.Series(dtype=str)).dropna()})[:20]}
+                          for c in nuisance.CATEGORIES},
+        },
         **(meta or {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "
@@ -385,7 +417,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                      "jobs": round(float(fields["jobs0"][fields["city"] > 0.5].sum())),
                      "buildings": len(heights)},
         "sources": ["OpenStreetMap contributors (ODbL) via OSMnx", "USGS 3DEP 1/3 arc-second DEM",
-                    "FEMA National Flood Hazard Layer", "city2graph network_cost_matrix"],
+                    "FEMA National Flood Hazard Layer",
+                    "USDA Forest Service Wildfire Risk to Communities (2024)",
+                    "U.S. DOT National Transportation Noise Map (2020 aviation)",
+                    "city2graph network_cost_matrix"],
         "built": time.strftime("%Y-%m-%d"),
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1))

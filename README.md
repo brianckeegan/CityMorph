@@ -135,6 +135,13 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
   USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
                Flatirons view sightlines and per-cell view quality
   FEMA NFHL    floodway / 100-yr / 500-yr hazard zones
+  USFS WRC     Wildfire Risk to Communities: burn probability, risk to potential
+               structures, and direct-exposure / wildfire-transmission zones (30 m)
+  DOT noise    National Transportation Noise Map, 2020 aviation layer, decoded from
+               its rendered tiles into 45-90 dB bands
+  nuisances    OSM industrial land, airports (600 m+ of runway), ports, landfills,
+               wastewater plants and power plants (not solar, wind or hydro), as
+               distance fields so any buffer can be applied in the browser
 web/        Vite + TypeScript + three.js app; the model runs in the browser
   public/data/<city>/    ten prebuilt bundles (14-44 MB each, about a third of that gzipped)
   public/data/cities.json   the city picker's index
@@ -177,7 +184,8 @@ the app with `?city=ithaca` or pick it there. Useful options:
 - `--margin W S E N`: extent around the city limits, in meters.
 
 If an Overpass server is busy or resets the connection, the pipeline moves to the next
-mirror. FEMA flood zones are fetched in tiles, with retries.
+mirror. FEMA flood zones are fetched in tiles, with retries. The pipeline's own tests run
+from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
 
 ## Assumptions and limits
 
@@ -188,6 +196,12 @@ mirror. FEMA flood zones are fetched in tiles, with retries.
   estimate is from its Census count.
 - New homes are 85 m² gross with 2.1 people per household.
 - FEMA flood mapping is used where it exists. A DEM-derived fallback is not built yet.
+- Wildfire, aviation noise and nuisance layers are in every bundle, but the model does
+  not use them yet: managed retreat from them is planned in
+  [#14](https://github.com/brianckeegan/CivicMorph/issues/14). The wildfire values are
+  relative indices, because the public image service rescales the published rasters for
+  display. Aviation noise is a 24-hour average (LAeq), not the day-night level (DNL) the
+  FAA uses for its 65 dB guideline.
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.
@@ -197,6 +211,7 @@ mirror. FEMA flood zones are fetched in tiles, with retries.
 ## Data and credits
 
 OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Flood
-Hazard Layer, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
+Hazard Layer, USDA Forest Service Wildfire Risk to Communities (Scott, Dillon, Jaffe et
+al.), U.S. DOT National Transportation Noise Map, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
 [momepy](https://docs.momepy.org), [three.js](https://threejs.org). Method after
 G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010).

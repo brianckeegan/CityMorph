@@ -53,7 +53,7 @@ class FineGrid:
         a = a[: self.ny * self.k, : self.nx * self.k]
         return a.reshape(self.ny, self.k, self.nx, self.k).swapaxes(1, 2).reshape(self.ny, self.nx, -1)
 
-    def agg(self, a: np.ndarray, how: str = "mean", q: float | None = None) -> np.ndarray:
+    def agg(self, a: np.ndarray, how: str = "mean", q: float | None = None, method: str = "linear") -> np.ndarray:
         b = self._blocks(a.astype(np.float32))
         if how == "mean":
             out = b.mean(axis=2)
@@ -64,7 +64,7 @@ class FineGrid:
         elif how == "sum":
             out = b.sum(axis=2)
         elif how == "q":
-            out = np.percentile(b, q, axis=2)
+            out = np.percentile(b, q, axis=2, method=method)
         else:
             raise ValueError(how)
         return np.flipud(out).astype(np.float32).ravel()  # row 0 = south, row-major
