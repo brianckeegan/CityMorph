@@ -39,7 +39,7 @@ export interface Manifest {
   baseline: { population: number; jobs: number; buildings: number };
   /** Wildfire, aviation noise and nuisance inputs (see pipeline/civicmorph_pipeline/nuisance.py). */
   hazards?: Hazards;
-  walkGraph?: { nodes: number; arcs: number };
+  walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   streetNames?: string[];
   sources: string[];
   built: string;
@@ -84,6 +84,9 @@ export interface WalkGraph {
   lengths: Float32Array;
   /** Nearest network node per grid cell, or -1 when none within 250 m. */
   cellNode: Int32Array;
+  /** Street class of each arc: 0 path (footpaths, service roads), 1 local, 2 collector, 3 arterial.
+   *  Absent in bundles built before the classes existed. */
+  cls?: Uint8Array;
 }
 
 export interface CellData {

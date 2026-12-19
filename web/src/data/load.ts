@@ -102,5 +102,6 @@ function parseWalk(buf: ArrayBuffer, m: Manifest, n: number): WalkGraph {
     targets: take((b, off, len) => new Uint32Array(b, off, len), arcs, 4),
     lengths: take((b, off, len) => new Float32Array(b, off, len), arcs, 4),
     cellNode: take((b, off, len) => new Int32Array(b, off, len), n, 4),
+    cls: m.walkGraph!.cls ? take((b, off, len) => new Uint8Array(b, off, len), arcs, 1) : undefined,
   };
 }

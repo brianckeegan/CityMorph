@@ -146,6 +146,8 @@ _KEEP_COLS = {
     # nuisances
     "aeroway", "aerodrome:type", "iata", "icao", "industrial", "man_made", "power",
     "plant:source", "plant:method", "location",
+    # emergency services and schools
+    "healthcare", "isced:level", "emergency",
 }
 
 
@@ -185,6 +187,16 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
         "bus_stops": (
             {"highway": "bus_stop", "public_transport": "platform"},
             ("Point",),
+        ),
+        # Hospitals, fire and police stations (quasi-nuisances, see nuisance.py) and school
+        # grounds (restricted development, see schools.py); points are buffered to a site.
+        "services": (
+            {
+                "amenity": ["hospital", "fire_station", "police", "school", "kindergarten", "college"],
+                "healthcare": ["hospital"],
+                "aeroway": ["helipad"],
+            },
+            ("Point", "Polygon", "MultiPolygon"),
         ),
         # Land uses that are bad neighbors for homes (see nuisance.py for the filters).
         "nuisances": (

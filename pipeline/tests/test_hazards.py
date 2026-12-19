@@ -4,7 +4,10 @@ import geopandas as gpd
 import numpy as np
 from shapely.geometry import LineString, box
 
+import pytest
+
 from civicmorph_pipeline import fetch, nuisance, raster
+from civicmorph_pipeline import schools as schools_mod
 
 CRS = "EPSG:32613"
 
@@ -84,3 +87,104 @@ def test_no_nuisances_gives_empty_layers():
     out = nuisance.classify(empty, frame([{"landuse": "residential", "geometry": box(0, 0, 10, 10)}]))
     assert set(out) == set(nuisance.CATEGORIES)
     assert all(len(g) == 0 for g in out.values())
+
+
+def test_quasi_nuisances_classify_hospitals_stations_and_helipads():
+    from shapely.geometry import Point
+
+    svc = frame([
+        {"amenity": "hospital", "name": "General", "geometry": box(0, 0, 200, 200)},
+        {"amenity": "hospital", "name": "General (node)", "geometry": Point(100, 100)},  # inside the polygon
+        {"healthcare": "hospital", "name": "Tagged", "geometry": Point(1000, 0)},
+        {"amenity": "clinic", "healthcare": "hospital", "name": "Walk-in", "geometry": Point(2000, 0)},
+        {"amenity": "doctors", "name": "Dr", "geometry": Point(2100, 0)},
+        {"amenity": "fire_station", "name": "Station 1", "geometry": Point(3000, 0)},
+        {"amenity": "police", "name": "Precinct", "geometry": box(4000, 0, 4060, 40)},
+        {"aeroway": "helipad", "geometry": Point(150, 150)},  # on hospital grounds
+        {"aeroway": "helipad", "geometry": Point(9000, 9000)},  # a private pad elsewhere
+        {"amenity": "school", "name": "Not this", "geometry": box(6000, 0, 6100, 100)},
+    ])
+    out = nuisance.classify_quasi(svc)
+    assert set(out) == set(nuisance.QUASI)
+    assert sorted(out["hospital"]["name"].dropna()) == ["General", "Tagged"]
+    assert len(out["hospital"]) == 2  # the point inside the polygon is the same hospital
+    assert len(out["fire_station"]) == 1 and len(out["police"]) == 1
+    assert len(out["helipad"]) == 1
+    # A point gets a 30 m footprint (a disk of radius 30 m).
+    pt = out["fire_station"].geometry.iloc[0]
+    assert pt.area == pytest.approx(3.14159 * 30**2, rel=0.02)
+    assert pt.contains(Point(3025, 0)) and not pt.contains(Point(3040, 0))
+
+
+def test_quasi_nuisances_empty():
+    out = nuisance.classify_quasi(gpd.GeoDataFrame(geometry=[], crs=CRS))
+    assert set(out) == set(nuisance.QUASI) and all(len(g) == 0 for g in out.values())
+
+
+def test_school_grounds_merge_points_polygons_and_skip_universities():
+    from shapely.geometry import Point
+
+    svc = frame([
+        {"amenity": "school", "name": "Elm Elementary School", "geometry": Point(0, 0)},
+        {"amenity": "school", "name": "Valley High School", "geometry": Point(2000, 0)},
+        {"amenity": "school", "name": "Oak Middle", "isced:level": "2", "geometry": box(4000, 0, 4200, 200)},
+        {"amenity": "school", "name": "Oak Middle (node)", "geometry": Point(4100, 100)},  # same school
+        {"amenity": "kindergarten", "name": "Tots", "geometry": Point(6000, 0)},
+        {"amenity": "college", "name": "State College", "geometry": box(8000, 0, 8400, 400)},  # on a university
+        {"amenity": "college", "name": "Community College", "geometry": box(10000, 0, 10300, 300)},
+        {"amenity": "hospital", "geometry": Point(12000, 0)},
+    ])
+    lu = frame([
+        {"amenity": "university", "name": "State U", "geometry": box(7900, -100, 8600, 600)},
+        {"landuse": "education", "geometry": box(2000 - 300, -300, 2000 + 300, 300)},  # holds the high school
+        {"landuse": "education", "geometry": box(7900, -100, 8600, 600)},  # the university's own
+        {"landuse": "education", "geometry": box(20000, 0, 20500, 500)},  # no school inside
+    ])
+    grounds, schools = schools_mod.classify_schools(svc, lu)
+    assert sorted(schools["name"]) == ["Community College", "Elm Elementary School", "Oak Middle", "Tots",
+                                       "Valley High School"]
+    areas = {n: g.area for n, g in zip(schools["name"], schools.geometry, strict=True)}
+    assert areas["Elm Elementary School"] == pytest.approx(20_000, rel=0.02)  # about 2 ha
+    assert areas["Valley High School"] == pytest.approx(100_000, rel=0.02)  # about 10 ha
+    assert areas["Oak Middle"] == pytest.approx(200 * 200)  # mapped polygon kept as drawn
+    union = grounds.geometry.union_all()
+    assert union.contains(Point(2000, 250))  # the education parcel around the high school
+    assert not union.intersects(Point(8200, 200))  # university land is not school grounds
+    assert not union.intersects(Point(20250, 250))  # an education parcel with no school
+    assert not union.intersects(Point(12000, 0))
+
+
+def test_school_site_kinds():
+    assert schools_mod.site_kind("school", "Foo", "1;2") == "middle"
+    assert schools_mod.site_kind("school", "Foo", "1") == "elementary"
+    assert schools_mod.site_kind("school", "Foo", "3") == "high"
+    assert schools_mod.site_kind("school", "Boulder High School", None) == "high"
+    assert schools_mod.site_kind("school", "Whittier Elementary", None) == "elementary"
+    assert schools_mod.site_kind("kindergarten", None, None) == "kindergarten"
+    assert schools_mod.site_kind("school", None, None) == "other"
+
+
+def test_walk_graph_edges_carry_a_street_class():
+    import networkx as nx
+    import osmnx as ox
+
+    from civicmorph_pipeline import network
+
+    assert [network.edge_class(h) for h in ("primary", "secondary", "tertiary", "residential", "service",
+                                           "footway", "path", None)] == [3, 2, 2, 1, 0, 0, 0, 0]
+    assert network.edge_class(["residential", "secondary"]) == 2
+    G = nx.MultiDiGraph(crs="EPSG:4326")
+    for k, (x, y) in enumerate([(0, 0), (1, 0), (2, 0), (3, 0)]):
+        G.add_node(k, x=float(x), y=float(y))
+    for u, v, hw, ln in ((0, 1, "primary", 100.0), (1, 2, "residential", 50.0), (2, 3, "footway", 20.0),
+                         (1, 2, "tertiary", 80.0)):
+        G.add_edge(u, v, highway=hw, length=ln, osmid=u * 10 + v)
+        G.add_edge(v, u, highway=hw, length=ln, osmid=u * 10 + v)
+    wg = network.walk_graph_csr(G, (0.0, 0.0))
+    assert len(wg["cls"]) == len(wg["targets"]) == 6 and wg["cls"].dtype == np.uint8
+    by_pair = {(a, int(b)): int(c) for a in range(4) for b, c in zip(
+        wg["targets"][wg["offsets"][a]:wg["offsets"][a + 1]], wg["cls"][wg["offsets"][a]:wg["offsets"][a + 1]], strict=True)}
+    assert by_pair[(0, 1)] == 3 and by_pair[(1, 0)] == 3
+    assert by_pair[(1, 2)] == 1  # parallel edges keep the shortest one's class
+    assert by_pair[(2, 3)] == 0
+    assert ox is not None
