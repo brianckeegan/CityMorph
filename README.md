@@ -70,7 +70,17 @@ target is about a quarter of each city's estimated population.
   nuisance land to the core and town centers (managed retreat, through transfer of
   development rights). Floodway and wildland become open space; land near nuisances keeps
   its jobs as a special district but takes no new homes. Floodway retreat starts at 25%;
-  wildfire and nuisance retreat start off.
+  wildfire and nuisance retreat start off. Each hazard has its own block in Step 6: a
+  switch, the share who move, and an extent (flood: floodway, 100-year or 500-year;
+  wildfire: transmission zone, or that plus directly exposed land). Nuisances get a buffer
+  slider for each kind the city has (industry, airports, ports, landfills, wastewater and
+  power plants) and a threshold for aviation noise.
+- **See the hazards.** The map's "Hazards & nuisances" colors flood classes in blues,
+  wildfire in its own magenta ramp, nuisance buffers in ochre, and aviation noise in
+  striped ochre. Land under retreat is drawn solid and exposed land that stays is faint; the
+  hue gives the reason. Hovering a cell lists its exposure to each hazard and why it
+  retreated. The metrics panel adds rows for wildfire, nuisance and aviation-noise
+  residents, and a line with the residents retreated from each hazard.
 - **Keep floodways and prominences natural.** By default, cells mostly in the regulatory
   floodway and prominences above the threshold are zoned T1 natural (sector O-1), with no
   new growth. Existing homes stay; Step 6 can still move floodway residents. Turn either
@@ -312,7 +322,7 @@ least line, on a few trunks to the core, and is the most fragile.
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. A transit network is then designed for the plan by one of three methods (see above). |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
-| 6. Transfer development rights | Managed retreat: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
+| 6. Transfer development rights | Managed retreat, with a switch, share and extent for each hazard: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
 | 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4, the G-5 sprawl-repair sector, and SD special districts around nuisances. |
 
 The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`; the clean slate
@@ -410,9 +420,9 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   default, because retrofitting it is a core sprawl-repair move and OSM does not tell
   light industry from heavy. Aviation noise is a 24-hour average (LAeq), not the
   day-night level (DNL) the FAA uses for its 65 dB guideline.
-- The controls for exposure extents, buffers and the hazard map are still to come
-  ([#18](https://github.com/brianckeegan/CivicMorph/issues/18)); so is retreat on a clean
-  slate ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
+- A cell exposed to several hazards splits its retreat among them. The metrics panel
+  reports aviation-noise retreat together with nuisance retreat. Retreat on a clean
+  slate is still to come ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.

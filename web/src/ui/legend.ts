@@ -1,11 +1,11 @@
 import {
   DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, SITING_RAMP, ZONE_COLORS,
-  ZONE_LABELS,
+  ZONE_LABELS, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
 import type { TransitNetwork } from '../sim/transport';
 import { attachTip, el } from './dom';
-import { DOMAIN_HELP, SECTOR_HELP, ZONE_HELP } from './help';
+import { DOMAIN_HELP, HAZARD_HELP, SECTOR_HELP, ZONE_HELP } from './help';
 
 const rgb = (c: [number, number, number]) => `rgb(${c.map(Math.round).join(',')})`;
 
@@ -34,11 +34,34 @@ function inputLabel(net: TransitNetwork): string | null {
   return net.inputs.length > 200 ? 'Homes (trip origins)' : 'Trip origin (sized by residents served)';
 }
 
+/** Key for the hazards map: classes by hue family, then what solid and faint mean (the retreat reasons). */
+function hazardKey(): HTMLElement[] {
+  const row = (css: string, label: string, help: string, extra = '') => {
+    const r = el('div', { class: 'lg-row', tabindex: '0' }, el('span', { class: 'sw', style: `background:${css};${extra}` }), label);
+    attachTip(r, { text: help });
+    return r;
+  };
+  const stripes = (c: [number, number, number]) =>
+    `background:repeating-linear-gradient(135deg,${rgb(c)} 0 2px,rgba(255,255,255,0.65) 2px 4px)`;
+  const out: HTMLElement[] = [el('div', { class: 'lg-sub' }, 'Flood')];
+  for (const k of ['floodway', 'flood100', 'flood500'] as const)
+    out.push(row(rgb(HAZARD_FLOOD[k]), HAZARD_FLOOD_LABELS[k], HAZARD_HELP[k]));
+  out.push(el('div', { class: 'lg-sub' }, 'Wildfire'), ...gradient(HAZARD_FIRE_RAMP, 'less exposed', 'more exposed'));
+  out.push(el('div', { class: 'lg-sub' }, 'Nuisances'));
+  out.push(row(rgb(HAZARD_NUISANCE), 'Buffer around a nuisance', HAZARD_HELP.buffer));
+  out.push(row(rgb(HAZARD_NUISANCE), 'Aviation noise (striped)', HAZARD_HELP.noise, stripes(HAZARD_NUISANCE)));
+  out.push(el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Retreat reason'));
+  out.push(row('rgba(43,108,176,0.9)', 'Solid: retreat covers this land', HAZARD_HELP.solid));
+  out.push(row('rgba(43,108,176,0.4)', 'Faint: exposed, but no retreat', HAZARD_HELP.faint));
+  out.push(el('div', { class: 'lg-note' }, 'The hue gives the reason: blue flood, magenta wildfire, ochre nuisance or noise.'));
+  return out;
+}
+
 export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'New floor area',
-    siting: 'Center siting score',
+    siting: 'Center siting score', hazards: 'Hazards & nuisances',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -51,13 +74,14 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(...gradient(SITING_RAMP, 'rough or exposed', 'flat & clear'));
       body.push(el('div', { class: 'lg-note' }, 'Shown when centers are sited by terrain or blend (Step 3).'));
       break;
+    case 'hazards': body.push(...hazardKey()); break;
     case 'change':
       body.push(...gradient(CHANGE_RAMP, 'a little', 'a lot'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(70,140,70)' }), 'New view park'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(60,120,200)' }), 'Floodway retreat'));
       break;
   }
-  if (flood) {
+  if (flood && mode !== 'hazards') {
     body.push(el('div', { class: 'lg-sep' }));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(25,80,170,0.6)' }), 'Floodway'));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgba(60,125,200,0.5)' }), '100-year floodplain'));

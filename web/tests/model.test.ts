@@ -6,7 +6,7 @@ import { SPACING } from '../src/sim/siting';
 import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceExposure } from '../src/sim/hazards';
 import { defaultTarget, targetRange } from '../src/sim/presets';
 import { planFitNote } from '../src/ui/fit';
-import { params, town } from './fixtures';
+import { hazardTown, params, town } from './fixtures';
 import {
   type CellData, type FieldName, type Params,
   FLAG_FIRE, FLAG_FLOOD, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, Sector,
@@ -370,25 +370,6 @@ describe('runSimulation', () => {
     });
   });
 });
-
-/** The synthetic town plus wildland in the north-east, an airport in the south-east corner,
- *  and a 70 dB aviation noise contour along row 20. */
-function hazardTown(): CellData {
-  const d = town();
-  const { nx, n } = { nx: d.manifest.nx, n: d.n };
-  const extra = ['fire_wild', 'fire_direct', 'noise_av', 'd_airport_min', 'd_airport_max'] as const;
-  const fields = { ...d.fields } as Record<FieldName, Float32Array>;
-  for (const k of extra) fields[k] = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const c = i % nx, r = Math.floor(i / nx);
-    fields.fire_wild[i] = (c >= 25 && r < 10) || (c === 5 && r < 3) ? 1 : 0;
-    fields.noise_av[i] = r === 20 && c >= 20 && c < 25 ? 70 : 0;
-    const g = Math.hypot(Math.max(0, 25 - c), Math.max(0, 25 - r)) * 100;
-    fields.d_airport_min[i] = g > 0 ? Math.max(0, g - 50) : 0;
-    fields.d_airport_max[i] = g > 0 ? g + 50 : 0;
-  }
-  return { ...d, fields, manifest: { ...d.manifest, fields: [...d.manifest.fields, ...extra] } };
-}
 
 describe('managed retreat', () => {
   const d = hazardTown();

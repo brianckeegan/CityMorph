@@ -1,11 +1,26 @@
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
+import { type ExposureLine, exposureLines } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
 import {
   FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
-  type SimResult,
+  type Params, type SimResult,
 } from '../types';
 import { el, fmt } from './dom';
+
+const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise' };
+
+/** The reason(s) a cell retreated, with the exposure behind each: "flood (100-year floodplain: 40%)". */
+function retreatWhy(flags: number, lines: ExposureLine[]): string {
+  const why: [number, ExposureLine['hazard'][], string][] = [
+    [FLAG_FLOOD, ['flood'], 'flood'], [FLAG_FIRE, ['fire'], 'wildfire'], [FLAG_NUISANCE, ['nuisance', 'noise'], 'nuisance or aviation noise'],
+  ];
+  return why.filter(([b]) => flags & b).map(([, kinds, name]) => {
+    const detail = lines.filter((l) => kinds.includes(l.hazard) && l.counts)
+      .map((l) => (l.hazard === 'noise' ? l.label : `${l.label}: ${fmt.pct(l.share)}`)).join('; ');
+    return detail ? `${name} (${detail})` : name;
+  }).join(' and ');
+}
 
 /** Hover card describing one 100 m cell: what it is, what protects it, what changes. */
 export class Inspector {
@@ -19,15 +34,15 @@ export class Inspector {
     this.root.style.display = 'none';
   }
 
-  show(i: number, r: SimResult, sx: number, sy: number, popScale = 1): void {
+  show(i: number, r: SimResult, sx: number, sy: number, params: Params, popScale = 1): void {
     const f = this.city.cells.fields;
     if (i < 0 || f.city[i] < 0.5) return this.hide();
     const rows: [string, string][] = [];
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
     rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}`]);
     rows.push(['Elevation', `${fmt.int(f.elev[i])} m \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
-    const flood = f.flood_fw[i] > 0.05 ? 'floodway' : f.flood_100[i] > 0.05 ? '100-yr' : f.flood_500[i] > 0.05 ? '500-yr' : null;
-    if (flood) rows.push(['Flood zone', flood]);
+    const lines = exposureLines(f, i, params);
+    for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${l.label}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.int(f.d_stream_min[i])} m away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${f.tpi[i].toFixed(0)} m above surroundings`]);
     if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${Math.max(0, f.view_cap[i]).toFixed(0)} m tall`]);
@@ -43,9 +58,7 @@ export class Inspector {
     if (r.flags[i] & FLAG_NATURAL) flags.push('Natural by default (T1): floodway or prominence');
     if (r.flags[i] & FLAG_VIEW_PARK) flags.push('New public view park');
     if (r.flags[i] & FLAG_RETREAT) {
-      const why = [[FLAG_FLOOD, 'flood'], [FLAG_FIRE, 'wildfire'], [FLAG_NUISANCE, 'nuisance']] as const;
-      const reasons = why.filter(([b]) => r.flags[i] & b).map(([, w]) => w).join(', ');
-      flags.push(`Managed retreat from ${reasons} (development rights transferred to the centers)`);
+      flags.push(`Managed retreat (development rights moved to the centers) because: ${retreatWhy(r.flags[i], lines)}.`);
     }
     if (r.flags[i] & FLAG_NO_HOMES) {
       flags.push(r.flags[i] & FLAG_NUISANCE

@@ -99,9 +99,19 @@ export function planFitNote(r: SimResult): string | null {
 /** Step 6 summary: residents relocated from each hazard and the open space it creates. */
 export function retreatSummary(r: SimResult): string {
   if (!(r.retreatedResidents > 0)) return '';
-  const parts = ([['flood', 'the floodway'], ['fire', 'wildland'], ['nuisance', 'nuisance buffers']] as const)
+  const parts = ([['flood', 'flood land'], ['fire', 'wildfire land'], ['nuisance', 'nuisance buffers']] as const)
     .filter(([k]) => r.retreat[k] >= 0.5)
     .map(([k, where]) => `${fmt.int(r.retreat[k])} from ${where}`);
   const open = r.retreat.openHa >= 0.5 ? `; ${fmt.int(r.retreat.openHa)} ha become open space` : '';
   return `${fmt.int(r.retreatedResidents)} residents relocated to the centers (${parts.join(', ')})${open}.`;
+}
+
+/** Metrics panel line: residents retreated, with the total for each hazard that moved anyone. */
+export function retreatedLine(r: SimResult): string {
+  if (r.plan !== 'repair') return 'Retreated: not applicable. This plan builds on land that avoids the hazards.';
+  if (!(r.retreatedResidents > 0)) return 'Retreated: no one. Turn on a hazard in Step 6 to move residents out of harm\u2019s way.';
+  const parts = ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance & noise']] as const)
+    .filter(([k]) => r.retreat[k] >= 0.5)
+    .map(([k, name]) => `${name} ${fmt.int(r.retreat[k])}`);
+  return `Retreated: ${fmt.int(r.retreatedResidents)} residents (${parts.join(', ')}).`;
 }

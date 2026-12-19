@@ -300,3 +300,8 @@ body:not(.explain-all) .explain { display: none; }
 .lg-row[tabindex] { cursor: help; border-radius: 3px; }
 .center-list li:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
 .toggle-row { display: grid; }
+
+/* Step 6: a hazard's share slider greys out while its retreat switch is off. */
+.slider.disabled { opacity: 0.45; }
+.retreat-block .segmented { margin-top: 4px; }
+.retreat-line { margin: 8px 0 0; font-size: 12px; color: var(--ink-2); }

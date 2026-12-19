@@ -1,13 +1,14 @@
 import type { CityBundle } from '../data/load';
 import type { Params, SimResult } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
+import { hazardCell } from '../sim/hazards';
 import {
-  CHANGE_RAMP, DOMAIN_COLORS, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
+  CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
-export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting';
+export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards';
 
 export interface OverlayState {
   mode: MapMode;
@@ -58,7 +59,7 @@ export class OverlayPainter {
       this.overlayKey = overlayKey;
       this.paintOverlay(state, params, blank, transit);
     }
-    this.paintCells(state.mode, result, state.walksheds, blank);
+    this.paintCells(state.mode, result, state.walksheds, blank, params);
   }
 
   private paintBase(openSpace: boolean): void {
@@ -121,7 +122,7 @@ export class OverlayPainter {
     this.terrain.commitOverlay();
   }
 
-  private paintCells(mode: MapMode, r: SimResult | null, walksheds: boolean, blank: boolean): void {
+  private paintCells(mode: MapMode, r: SimResult | null, walksheds: boolean, blank: boolean, params: Params): void {
     const { nx, ny } = this.city.manifest;
     const px = this.terrain.cellPixels;
     px.fill(0);
@@ -145,6 +146,7 @@ export class OverlayPainter {
       if (f.city[i] < 0.5 || !r) continue;
       let rgb: [number, number, number] | null = null;
       let alpha = 0.55;
+      let hatch = false;
       switch (mode) {
         case 'zones':
           rgb = r.zone[i] ? hex(ZONE_COLORS[r.zone[i]]) : null;
@@ -173,6 +175,15 @@ export class OverlayPainter {
             alpha = 0.3 + 0.45 * r.siting[i];
           }
           break;
+        case 'hazards': {
+          const h = hazardCell(f, i, params, r.flags[i]);
+          if (!h) break;
+          rgb = hazardColor(h.cls, h.strength);
+          // Land under retreat is solid; exposed land that stays (retreat off, or below its share) is faint.
+          alpha = h.retreat ? 0.8 : 0.4;
+          hatch = h.cls === 'noise';
+          break;
+        }
         case 'change':
           if (r.newFloor[i] > 0) {
             rgb = ramp(Math.sqrt(r.newFloor[i] / maxChange), CHANGE_RAMP);
@@ -189,7 +200,11 @@ export class OverlayPainter {
       }
       if (!rgb) continue;
       const row = (i / nx) | 0, col = i % nx, A = alpha * 255;
-      for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) put(row, col, a, b, rgb, A);
+      for (let a = 0; a < K; a++) for (let b = 0; b < K; b++) {
+        // Aviation noise: diagonal stripes, so it reads without color.
+        if (hatch && (a + b + ((row + col) % 2) * 2) % 4 < 2) put(row, col, a, b, rgb, A * 0.35);
+        else put(row, col, a, b, rgb, A);
+      }
     }
     if (r && blank && mode !== 'none') this.paintStreets(r, put);
     this.terrain.commitCells();

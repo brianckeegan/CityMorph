@@ -647,7 +647,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   const green = new Uint8Array(n);
   let pop = 0, homes = 0, jobs = 0, greenM2 = 0, developed = 0, impervious = 0, land = 0;
   let inShed = 0, nearTransit = 0, flood = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
-  let fireRes = 0, nuisanceRes = 0;
+  let fireRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
     if (f.city[i] < 0.5) continue;
@@ -680,7 +680,8 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     if (r > 0) {
       fireRes += r * counted(ex.fire[i]);
-      nuisanceRes += r * counted(ex.nuisance[i]);
+      nuisanceRes += r * counted(ex.buffer[i]);
+      noiseRes += r * counted(ex.noise[i]);
     }
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
   }
@@ -690,7 +691,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   return {
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, fireResidents: fireRes, nuisanceResidents: nuisanceRes,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, fireResidents: fireRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,

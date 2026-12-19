@@ -568,7 +568,7 @@ export function metrics(
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
-  let fireRes = 0, nuisanceRes = 0;
+  let fireRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
   const greenShare = 0.06 * p.profile.green;
@@ -610,7 +610,8 @@ export function metrics(
     if (f.d_bus[i] <= 400) nearTransit += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     fireRes += r * counted(ex.fire[i]);
-    nuisanceRes += r * counted(ex.nuisance[i]);
+    nuisanceRes += r * counted(ex.buffer[i]);
+    noiseRes += r * counted(ex.noise[i]);
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
     impervious += Math.min(Math.max(imp, 0), a);
     land += a;
@@ -633,6 +634,7 @@ export function metrics(
     floodResidents: flood,
     fireResidents: fireRes,
     nuisanceResidents: nuisanceRes,
+    noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts,
     hilltopHomes: hilltop,

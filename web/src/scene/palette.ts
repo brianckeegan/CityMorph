@@ -71,6 +71,27 @@ export const FLOOD_COLORS: Record<string, string> = {
   '3': 'rgba(25, 80, 170, 0.6)',
 };
 
+/**
+ * "Hazards & nuisances" map. Three hue families, checked with the dataviz validator (all-pairs
+ * CVD dE >= 8, normal vision dE >= 15 on the family colors): blue for flood (an ordinal
+ * ramp: floodway darkest), magenta for wildfire (its own ordinal ramp, apart from the orange-red
+ * penalty ramp), ochre for nuisances. Aviation noise shares ochre and adds diagonal stripes,
+ * so it never rests on color alone. Classes are named in the legend and the inspector.
+ */
+export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'flood500', [number, number, number]> = {
+  floodway: [20, 58, 115], flood100: [43, 108, 176], flood500: [127, 169, 216],
+};
+export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', flood500: '500-year floodplain' };
+export const HAZARD_FIRE_RAMP: [number, number, number][] = [[232, 139, 179], [194, 24, 91], [109, 10, 63]];
+export const HAZARD_NUISANCE: [number, number, number] = [168, 111, 0];
+
+/** Color of a hazard-map class; wildfire by its intensity (0-1). */
+export function hazardColor(cls: 'floodway' | 'flood100' | 'flood500' | 'fire' | 'buffer' | 'noise', strength: number): [number, number, number] {
+  if (cls === 'fire') return ramp(strength, HAZARD_FIRE_RAMP);
+  if (cls === 'buffer' || cls === 'noise') return HAZARD_NUISANCE;
+  return HAZARD_FLOOD[cls];
+}
+
 export const ROAD_STYLE: Record<string, { color: string; width: number }> = {
   arterial: { color: '#fbfaf6', width: 3 },
   collector: { color: '#f3f1ea', width: 2 },

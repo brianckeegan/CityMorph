@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import type { CityBundle } from '../data/load';
-import type { SimResult } from '../types';
-import { DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS } from './palette';
+import { hazardCell } from '../sim/hazards';
+import type { Params, SimResult } from '../types';
+import { DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor } from './palette';
 import type { MapMode } from './overlays';
 import type { Terrain } from './terrain';
 import type { World } from './world';
@@ -37,7 +38,7 @@ export class CellPrisms {
     world.scene.add(this.mesh);
   }
 
-  update(result: SimResult | null, epoch: Epoch, mode: MapMode): void {
+  update(result: SimResult | null, epoch: Epoch, mode: MapMode, params?: Params): void {
     const { nx, cellSize } = this.city.manifest;
     const f = this.city.cells.fields;
     let k = 0;
@@ -62,7 +63,7 @@ export class CellPrisms {
       this.dummy.scale.set(side, h * REGIONAL_HEIGHT_SCALE + 2, side);
       this.dummy.updateMatrix();
       this.mesh.setMatrixAt(k, this.dummy.matrix);
-      this.mesh.setColorAt(k, this.colorFor(i, result, epoch, mode));
+      this.mesh.setColorAt(k, this.colorFor(i, result, epoch, mode, params));
       this.cellOf[k] = i;
       k++;
     }
@@ -74,8 +75,15 @@ export class CellPrisms {
     this.world.invalidate(true);
   }
 
-  private colorFor(i: number, r: SimResult | null, epoch: Epoch, mode: MapMode): THREE.Color {
+  private colorFor(i: number, r: SimResult | null, epoch: Epoch, mode: MapMode, params?: Params): THREE.Color {
     const c = this.color;
+    if (mode === 'hazards' && r && params) {
+      // The hazard map describes land, so it colors today's buildings too.
+      const h = hazardCell(this.city.cells.fields, i, params, r.flags[i]);
+      if (!h) return c.set('#e4ded0');
+      const [R, G, B] = hazardColor(h.cls, h.strength);
+      return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);
+    }
     if (!r || epoch === 'today') return c.set('#d8d2c4');
     switch (mode) {
       case 'sectors':

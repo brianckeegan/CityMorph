@@ -182,7 +182,7 @@ class App {
     this.metrics.update(r);
     this.controls.showResult(r);
     this.repaint();
-    this.prisms.update(r, this.epoch, this.overlay.mode);
+    this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
     if (this.blockScale) this.massings?.update(r);
     this.updateLabels(r);
   }
@@ -193,7 +193,7 @@ class App {
   }
 
   private repaint(): void {
-    this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'siting', 'none'].includes(this.overlay.mode)
+    this.painter.paint(this.epoch === 'today' && !['domains', 'penalty', 'siting', 'hazards', 'none'].includes(this.overlay.mode)
       ? { ...this.overlay, mode: 'none', walksheds: false }
       : this.overlay, this.result, this.params, this.blank);
     this.transitLayer.show(this.shownNetwork);
@@ -209,7 +209,7 @@ class App {
   }
 
   private renderLegend(): void {
-    const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
+    const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting', 'hazards'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
     renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork);
   }
 
@@ -227,16 +227,16 @@ class App {
   private setMode(mode: MapMode): void {
     this.overlay.mode = mode;
     this.modeSelect.value = mode;
-    if (!['domains', 'penalty', 'siting'].includes(mode)) this.setEpoch('proposed');
+    if (!['domains', 'penalty', 'siting', 'hazards'].includes(mode)) this.setEpoch('proposed');
     this.repaint();
-    if (this.result) this.prisms.update(this.result, this.epoch, mode);
+    if (this.result) this.prisms.update(this.result, this.epoch, mode, this.params);
   }
 
   private setEpoch(e: Epoch): void {
     this.epoch = e;
     for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
     this.repaint();
-    if (this.result) this.prisms.update(this.result, e, this.overlay.mode);
+    if (this.result) this.prisms.update(this.result, e, this.overlay.mode, this.params);
     this.centerLabels.visible = e === 'proposed';
   }
 
@@ -257,7 +257,7 @@ class App {
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
       ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
-      ['siting', 'Center siting score'],
+      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'],
       ['none', 'Terrain only'],
     ];
     for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));
@@ -331,7 +331,7 @@ class App {
   private setExaggeration(v: number): void {
     this.terrain.setExaggeration(v);
     if (this.result) {
-      this.prisms.update(this.result, this.epoch, this.overlay.mode);
+      this.prisms.update(this.result, this.epoch, this.overlay.mode, this.params);
       this.updateLabels(this.result);
       if (this.blockScale) this.massings?.update(this.result);
     }
@@ -416,7 +416,7 @@ class App {
         const col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
         cell = col >= 0 && row >= 0 && col < nx && row < ny ? row * nx + col : -1;
       }
-      this.inspector.show(cell, this.result, ev.clientX, ev.clientY, calibrationScale(this.city.cells, this.params));
+      this.inspector.show(cell, this.result, ev.clientX, ev.clientY, this.params, calibrationScale(this.city.cells, this.params));
     });
     canvas.addEventListener('pointerleave', () => this.inspector.hide());
     canvas.addEventListener('pointerdown', () => this.inspector.hide());

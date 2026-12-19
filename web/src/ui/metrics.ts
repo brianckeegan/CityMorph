@@ -3,7 +3,7 @@ import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } 
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
 import { HELP, type HelpKey } from './help';
-import { planFitNote } from './fit';
+import { planFitNote, retreatedLine } from './fit';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -45,6 +45,7 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'fireResidents', label: 'Residents on wildfire-exposed land', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },
+  { key: 'noiseResidents', label: 'Residents in aviation noise', format: fmt.int, better: 'down' },
   { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => `${fmt.int(v)} m\u00b2`, better: 'down' },
   { key: 'viewConflicts', label: 'Cells breaking a view corridor', format: fmt.int, better: 'down' },
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
@@ -70,6 +71,7 @@ export class MetricsPanel {
   private meters = el('div', { class: 'meters' });
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
+  private retreated = el('p', { class: 'retreat-line' });
   private network = el('div', { class: 'network' });
   /** Choose a generator from the comparison table. */
   onPickGenerator: (g: Generator) => void = () => {};
@@ -94,6 +96,7 @@ export class MetricsPanel {
       this.network,
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
+      this.retreated,
       this.footnote,
       this.status,
     );
@@ -157,6 +160,7 @@ export class MetricsPanel {
         return row;
       })),
     );
+    this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
     const fit = planFitNote(r);
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);

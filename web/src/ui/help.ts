@@ -188,15 +188,45 @@ export const HELP = {
 
   // ---- step 6: retreat ---------------------------------------------------------------------
   'retreat.flood': {
-    text: 'Share of residents in the regulatory floodway who move to the core and town centers. Their land becomes open space.',
+    text: 'Share of residents on flood land who move to the core and town centers. Their land becomes open space. A cell joins the retreat once 15% of it is flood land.',
     source: 'FEMA National Flood Hazard Layer',
   },
   'retreat.fire': {
-    text: 'Share of residents in the wildfire transmission zone (wildland vegetation near homes) who move. Their land becomes open space.',
+    text: 'Share of residents on wildfire-exposed land who move. Their land becomes open space. A cell joins the retreat once 15% of it is exposed.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   'retreat.nuisance': {
-    text: 'Share of residents near airports, ports, landfills, wastewater plants and power plants who move. The land keeps its jobs but takes no new homes.',
+    text: 'Share of residents near nuisances (airports, ports, landfills, wastewater plants, power plants, industry) or inside the aviation noise contour who move. The land keeps its jobs but takes no new homes.',
+  },
+  'retreat.on.flood': {
+    text: 'Turns flood retreat on or off. Off keeps every home where it is; the Step 2 flood penalty still applies. Turning it back on restores the last share you chose.',
+  },
+  'retreat.on.fire': {
+    text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
+  },
+  'retreat.on.nuisance': {
+    text: 'Turns nuisance retreat on or off, for the buffers and the aviation noise contour together. Off keeps every home where it is; the Step 2 nuisance penalty still applies.',
+  },
+  'extent.flood': {
+    text: 'How much flood land counts as exposed: the regulatory floodway alone, that plus the 100-year floodplain, or both plus the 500-year floodplain. The wider the extent, the more land and residents the retreat and the Step 2 penalties cover.',
+    source: 'FEMA National Flood Hazard Layer',
+  },
+  'extent.fire': {
+    text: 'Which land counts as wildfire-exposed. Transmission zone is wildland vegetation near homes that carries fire to them. Plus directly exposed adds land the vegetation can reach, which takes in many foothill neighborhoods.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  'buffer.industry': {
+    text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
+    source: 'OpenStreetMap landuse=industrial',
+  },
+  'buffer.airport': { text: 'Distance from an airport within which homes count as exposed. Zero means airports are not a nuisance.', source: 'OpenStreetMap aeroway' },
+  'buffer.port': { text: 'Distance from a port or harbor within which homes count as exposed. Zero means ports are not a nuisance.', source: 'OpenStreetMap landuse=port' },
+  'buffer.landfill': { text: 'Distance from a landfill within which homes count as exposed. Zero means landfills are not a nuisance.', source: 'OpenStreetMap landuse=landfill' },
+  'buffer.wastewater': { text: 'Distance from a wastewater plant within which homes count as exposed. Zero means wastewater plants are not a nuisance.', source: 'OpenStreetMap man_made=wastewater_plant' },
+  'buffer.power': { text: 'Distance from a power plant (rooftop and solar arrays excluded) within which homes count as exposed. Zero means power plants are not a nuisance.', source: 'OpenStreetMap power=plant' },
+  noise: {
+    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). Off ignores noise; 65 dB is near the level at which federal guidance discourages homes.',
+    source: 'U.S. DOT National Transportation Noise Map',
   },
   keepInfrastructure: {
     text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
@@ -207,8 +237,9 @@ export const HELP = {
 
   // ---- toolbar -----------------------------------------------------------------------------
   epoch: { text: 'Switch the map between today\u2019s city and the plan.' },
+  retreatShow: { text: 'Open the Hazards & nuisances map: flood classes, wildfire exposure, nuisance buffers and aviation noise, with the land under retreat drawn solid.' },
   mapColors: {
-    text: 'What the map\u2019s colors show. Repair domains, development penalty and center siting describe today, so the map stays on today for them.',
+    text: 'What the map\u2019s colors show. Repair domains, development penalty, center siting and hazards describe today, so the map stays on today for them.',
   },
   relief: {
     text: 'Exaggerates terrain height so landforms read at regional scale. It changes the view only, not the plan.',
@@ -270,7 +301,14 @@ export const HELP = {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
-  nuisanceResidents: { text: 'Residents within the Step 2 buffers around airports, ports, landfills, wastewater and power plants.' },
+  nuisanceResidents: { text: 'Residents within the Step 6 buffers around industry, airports, ports, landfills, wastewater and power plants. Aviation noise is counted separately.' },
+  noiseResidents: {
+    text: 'Residents on land at or above the aviation noise level set in Step 6.',
+    source: 'U.S. DOT National Transportation Noise Map',
+  },
+  retreated: {
+    text: 'Residents who move to the core and town centers under managed retreat, by the hazard that moved them. A cell exposed to several hazards splits its share among them.',
+  },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
   viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
@@ -354,4 +392,15 @@ export const DOMAIN_HELP: Record<number, string> = {
   5: 'Campuses, hospitals, schools and other institutions.',
   6: 'Industrial land.',
   7: 'Vacant or agricultural land.',
+};
+
+/** Legend explainers for the Hazards & nuisances map. */
+export const HAZARD_HELP: Record<string, string> = {
+  floodway: 'The regulatory floodway: the channel and the land that must stay clear to carry the 100-year flood.',
+  flood100: 'The 100-year floodplain: land with a 1% chance of flooding in any year.',
+  flood500: 'The 500-year floodplain: land with a 0.2% chance of flooding in any year.',
+  buffer: 'Land within the Step 6 buffer of industry, an airport, a port, a landfill, a wastewater plant or a power plant.',
+  noise: 'Land at or above the aviation noise level set in Step 6. The stripes keep it distinct from buffers without relying on color.',
+  solid: 'Retreat covers this land. Residents move to the centers, or the land takes no new homes. The hue tells which hazard caused it.',
+  faint: 'Exposed land that no retreat covers: retreat is off for that hazard, or too little of the cell is exposed.',
 };

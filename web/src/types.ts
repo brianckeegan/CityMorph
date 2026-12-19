@@ -266,7 +266,10 @@ export interface Metrics {
   floodResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
+  /** Residents inside the nuisance buffers (not counting aviation noise). */
   nuisanceResidents: number;
+  /** Residents on land at or above the aviation noise threshold. */
+  noiseResidents: number;
   bufferFloorArea: number;
   viewConflicts: number;
   hilltopHomes: number;
