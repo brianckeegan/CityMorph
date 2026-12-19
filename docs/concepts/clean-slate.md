@@ -1,0 +1,71 @@
+# Clean slate
+
+The clean slate asks what the manual's principles would build if nothing were there yet. It keeps
+only the landform and its hazards, and it uses the same [Step 2](seven-steps.md#2-preservation-and-reservation-areas)
+sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
+
+## How it lays out a city
+
+1. **Land.** Open water, anything above the Blue Line and any cell more than 60% penalized is never built.
+   By default neither is any cell touching the floodway or a prominence. This land becomes greenway and
+   natural land.
+2. **Centers.** A civic core goes on the best flat, clear ground near the middle of the buildable land.
+   Neighborhood centers sit on a half-mile (800 m) hexagonal lattice around it, so their 5-minute walk sheds
+   just touch, each nudged onto the best ground nearby. Every third lattice point in each direction is a town
+   center.
+3. **Streets and transit.** A connected street layout (see below). Transit corridors link the core and town
+   centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them (stop spacing is
+   a setting).
+4. **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance to its center
+   (T6 at the core down to T3 at the edge), gets a civic green, and is built whole at the zone's planned
+   intensity, in order outward from the core, until everyone is housed. Centers are mixed use. Workplaces for
+   today's jobs go into spare floor area in the busiest zones first. Everything not built stays greenbelt (O-2).
+5. **Exposed land (Step 6).** A retreat slider above 0 turns that hazard on for the clean slate, and no homes
+   are built on its extent. Floodplain and wildfire land stays unbuilt as greenway or fuel break; nuisance
+   buffers may still hold jobs (a special district). The retreat share does not matter here, only whether it
+   is above 0.
+6. **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and seaports"): their
+   footprints stay unbuilt and their buffers keep homes out. Turn the toggle off and they are ordinary land.
+
+Walking distances follow the clean slate's own idealized grid (straight-line distance times a 1.15 detour,
+around water and steep ground), not today's street network.
+
+## Street patterns
+
+The street layout is a setting. The default **square** pattern is the model's cell-edge grid: 100 m blocks
+in T4 to T6 and 200 by 100 m in T3. Other patterns build a street network with real blocks:
+
+| Pattern | Notes |
+|---|---|
+| Square | The cell-edge grid |
+| Rotated | A grid at the city's prevailing street bearing, or a bearing you set |
+| Hexagonal | Hex blocks |
+| Triangular | Triangular lattice |
+| Voronoi | Irregular blocks; an *irregularity* setting from 0 to 1 |
+| Terrain | Streets follow the smoothed ground |
+| Superblock | Arterials every 400 to 800 m, with through traffic closed in the interiors |
+
+Block size is a setting from 0.5 to 2 ha. The app reports how each pattern performs: intersections per km2,
+shares of 3-way and 4-way intersections, walking detour, mean block area and street right-of-way, measured
+on the pattern and on the city's own street graph for comparison.
+
+## Fitting everyone
+
+If the first plan cannot house everyone, the clean slate adapts before it gives up. It adds infill
+neighborhoods on pockets of buildable land the lattice skipped. Then it raises planned intensity in steps,
+at centers and along transit first and at the suburban edge last, always within each zone's height and
+coverage standards. The app says when it did either. If even that falls short, it says what binds and what to
+change.
+
+## Jobs
+
+"Today's jobs" (the default) plans workplaces for the city's current jobs. Or set a target of 0.8 to 2.0 jobs
+per home (about 1.5 is a balanced community). Below what mixed-use blocks hold anyway, their workplace share
+is thinned; above it, the extra jobs go into spare floor area and then whole employment neighborhoods.
+
+## Example
+
+For Boulder at +30,000 residents, the clean slate houses about 144,000 people and today's roughly 125,000 jobs
+on about 2,300 ha of developed land, against about 4,350 ha today. 99% of residents are within 400 m of green
+space, 73% are within a 5-minute walk of a center, and 34 of 38 centers reach the manual's 15 homes per acre
+transit threshold. (Figures from the README at the time of writing; the app's current numbers are the source.)

@@ -1,0 +1,179 @@
+# The seven regional steps
+
+City Morph's sprawl-repair plan follows the regional sector-mapping method in chapter 3 of
+Galina Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Each step is a function in
+`web/src/sim/model.ts`.
+
+| Step (manual ch. 3) | In City Morph | Code |
+|---|---|---|
+| 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity. | `classifyDomains` |
+| 2. Preservation and reservation areas | Weighted penalties from hazards and landscape features; view corridors cap height. | `penalties` |
+| 3. Prioritize commercial nodes | Centers are chosen and ranked. | `chooseCenters` |
+| 4. Prioritize transit | Walking distance to bus stops raises suitability; a transit network is designed for the plan. | `runSimulation`, `transport.ts` |
+| 5. Identify repair targets | Transect zones T3 to T6 by walking distance to each center; capacity from zone standards; growth fills the most suitable cells first. | `assignZones`, `runSimulation` |
+| 6. Transfer development rights | Managed retreat from flood, wildfire and nuisance land. | `managedRetreat` |
+| 7. Assemble the sector map | Cells become SmartCode sectors. | `sectors` |
+
+```{mermaid}
+flowchart LR
+  D[1 Domains] --> P[2 Penalties]
+  P --> C[3 Centers]
+  C --> Z[5a Transect zones]
+  P --> R[6 Retreat]
+  Z --> S[5b Capacity and suitability]
+  R --> S
+  S --> A[5c Allocate residents]
+  A --> M[7 Sectors and metrics]
+  A -.-> T[4 Transit network]
+```
+
+## 1. Repair domains
+
+Cells outside the city limits (city share at or below one half) are ignored. For each city cell,
+the first rule that applies sets the domain:
+
+1. **Preserve**: open space plus water over 60% of the cell, or above the Blue Line with little floor area.
+2. **Campus**: more than half campus or institutional land.
+3. **Industrial**: more than 40% industrial land.
+4. **Commercial strips and parking**: commercial land plus parking over 35%, or mostly non-residential floor area.
+5. **Vacant** (or **Preserve** if open space is above 30%): almost no buildings.
+6. **Walkable (connected fabric)**: dense intersections (at least 55 per km2) and few dead ends.
+7. **Cul-de-sac residential**: everything else.
+
+Each domain has a repair potential that feeds suitability in step 5.
+
+## 2. Preservation and reservation areas
+
+Each feature gets a **weight** (0 to 1: how strongly it repels development; 1 prohibits) and an
+**offset or threshold**. The model multiplies what is left after each feature, so penalties compound:
+
+$$
+\text{keep} = \prod_f \bigl(1 - \operatorname{clamp}(w_f \cdot s)\; e_f\bigr), \qquad
+\text{penalty} = 1 - \text{keep}
+$$
+
+where $w_f$ is the feature's weight, $s$ is the profile's terrain sensitivity and $e_f$ is the cell's
+exposure to the feature, from 0 to 1. The features are:
+
+| Feature | Exposure $e_f$ | Offset or threshold |
+|---|---|---|
+| Floodplains (FEMA, or the terrain estimate) | Floodway and 100-year share, 0.45 of the 500-year share, plus 0.6 of the share within the offset of the 100-year zone | Offset from the 100-year zone (m) |
+| Creeks and rivers | Share of the cell within the setback | Setback (m) |
+| Lakes, reservoirs, wetlands | Share within the setback | Setback (m) |
+| Steep slopes | Smooth step on mean and 90th-percentile slope | Slope threshold (degrees) |
+| Hilltops and prominences | Smooth step on topographic position (TPI) | Height above the surroundings (m) |
+| Wildfire | Share on exposed land, widened by the fire buffer | Exposure extent, buffer (m) |
+| Nuisances | Share inside the buffers (airports, ports, landfills, wastewater, power, optional industry) and the aviation noise level | Buffer per kind (m), noise threshold (dB) |
+| Hospitals, fire and police stations | A softer nuisance: never barred, nobody moved | Hospital buffer (m) |
+| Mitigated floodplain | Residual-risk share, weighted by the mitigation penalty | See [Hazards](hazards.md) |
+| The Blue Line | Barred entirely above the elevation | Elevation (m) |
+
+**View corridors** work differently: they cap height rather than reduce land. A cell under a
+protected sightline from a public park may not rise above the cap (weight 1 is strict; lower weights
+add up to eight stories of leeway). The pipeline finds the sightlines; see
+[The pipeline](../architecture/pipeline.md).
+
+**Natural by default.** Cells mostly in the regulatory floodway, and prominences above the
+threshold, are zoned T1 natural (sector O-1) with no new growth. Existing homes stay. Each rule
+has its own switch. School grounds and, in sprawl repair, existing parks take no new floor area.
+**View parks** open the best vantage points on prominences to the public.
+
+## 3. Centers
+
+Three tiers of centers each get a real walking shed on the street network: regional **cores**,
+**town centers** and **neighborhood centers**. Their numbers are sliders. They can be sited three
+ways:
+
+- **Existing activity**: clusters of shops, offices and services in OpenStreetMap, ranked by activity and
+  downgraded if hazard-exposed. These are the pipeline's candidate centers, with walking distances
+  precomputed by city2graph.
+- **Terrain only**: flat, even ground well clear of creeks, lakes, floodplains and knolls, using the Step 2
+  setbacks. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m. Distances are routed
+  in the browser with Dijkstra over the walk graph (`siting.ts`, `network.ts`).
+- **Blend** of the two.
+
+Clicking a center drops it from the plan.
+
+## 4. Transit
+
+Walking distance to a bus stop raises a cell's suitability (and so intensity along corridors). The
+manual's 15 homes per acre threshold for frequent bus service is tracked for each center, within its
+quarter-mile (400 m) walk shed. A transit network is then designed for the plan; see
+[Transit](transit.md).
+
+## 5. Repair targets
+
+**Transect zones.** Each cell's zone follows its walking distance to the nearest center, by tier:
+
+| Tier | T6 within | T5 within | T4 within | Reach |
+|---|---|---|---|---|
+| Core | 300 m | 650 m | 1,100 m | 1,600 m |
+| Town center | none | 400 m | 800 m | 1,200 m |
+| Neighborhood center | none | 120 m | 400 m | 600 m |
+
+A cell takes the highest zone any center gives it. Beyond every center's rings it is T3 (sub-urban).
+Three further rules adjust that:
+
+- Land zoned natural by default, and Preserve domains, are T1 natural. Cells with a penalty of 0.95 or more,
+  and school grounds, are T2 reserved.
+- A cell within $220 \times$ the transit slider meters of a bus stop is at least T4, unless it is already
+  walkable fabric (Step 4).
+- A penalty above 0.6 caps the zone at T3; above 0.35, at T4.
+
+**Zone standards** (gross figures over a whole 1 ha cell, including streets):
+
+| Zone | FAR | Stories | Coverage | Residential share |
+|---|---|---|---|---|
+| T3 Sub-urban | 0.45 | 3 | 0.35 | 100% |
+| T4 General urban | 1.10 | 4 | 0.45 | 90% |
+| T5 Urban center | 2.20 | 6 | 0.55 | 75% |
+| T6 Urban core | 3.60 | 10 | 0.60 | 60% |
+
+**Capacity** is the new floor area a cell can take, after the intensity slider $k$, the height limit and
+every protection:
+
+$$
+\text{room} = \max\Bigl(0,\; \min\bigl(\text{FAR}\cdot k,\; \text{stories}\cdot\text{coverage}\cdot\text{net land}\bigr)\cdot \text{buildable}\cdot(1-\text{penalty})\cdot A - \text{existing}\Bigr)
+$$
+
+with $A$ the cell area, net land = 1 minus streets minus the green share (6% times the green slider),
+and "stories" the least of the zone's, the Step 2 height slider and any view cap.
+
+**Suitability** orders cells for growth:
+
+$$
+\text{suit} = 0.42\,\text{access} + 0.20\,\text{transit} + 0.28\,\text{potential} + 0.10\,\text{connectivity} - 0.5\,\text{penalty}
+$$
+
+where *access* is the best of $\text{tier weight} \times (1 - d/\text{reach})$ over the centers (distance $d$ in
+walking meters, weights 1.0, 0.85 and 0.6 for core, town and neighborhood), *transit* is
+$1 - d_\text{bus}/800$ (floored at 0) times the transit slider, *potential* is the domain's repair potential
+plus 0.5 times the parking share plus street conversion, and *connectivity* is intersection density over 100.
+Repair potential is 1.0 for commercial strips, 0.75 industrial, 0.7 cul-de-sac residential, 0.45 campus,
+0.35 walkable fabric and 0.3 vacant. Cells with room above 50 m2 and suitability above 0.05 are filled
+in descending order until the target is met. New homes are 85 m2 gross with 2.1 people per household.
+If capacity runs out, the app reports the shortfall and the limits that held back the most room: the
+Step 2 protections, the height limit, view caps or intensity.
+
+Instead of a target, **Build out the zoning** fills every cell to its planned intensity and reports the
+resulting population.
+
+## 6. Transfer of development rights
+
+See [Hazards, retreat and mitigation](hazards.md). Residents who move are rehoused first, in the T4
+walk sheds of the core and town centers.
+
+## 7. Sectors
+
+Cells become SmartCode sectors:
+
+| Sector | Meaning |
+|---|---|
+| O-1 | Preserved open |
+| O-2 | Reserved open (hazard land to become open, school grounds, detention basins, restored corridors) |
+| G-1 | Restricted growth |
+| G-2 | Controlled growth |
+| G-3 | Intended growth |
+| G-4 | Infill growth, in and near centers |
+| G-5 | Sprawl repair: commercial and cul-de-sac cells that take new floor area |
+| SD | Special district: nuisance buffers, where jobs stay and homes are not added |

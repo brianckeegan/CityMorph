@@ -1,0 +1,58 @@
+# Population, jobs and Census calibration
+
+## Today's residents and jobs
+
+The pipeline estimates today's population and jobs from OpenStreetMap building footprints and levels
+(`pipeline/citymorph_pipeline/build.py`):
+
+- **Residents:** floor area divided by 110 m2 per resident in detached homes, 48 m2 in attached homes and 28 m2
+  in dormitories. Detached footprints in OSM include garages, hence the larger figure.
+- **Jobs:** floor area divided by a per-job figure by building type (for example 28 m2 for offices, 55 m2 for
+  retail, 110 m2 for industrial, 140 m2 for warehouses), and 70 m2 for untyped non-residential buildings.
+- Floor area is footprint times levels (OSM `building:levels`, else a default by building type) times 3.3 m,
+  aggregated to the 100 m cell as `floor_res`, `floor_nonres`, `pop0`, `jobs0`.
+
+This gives about 114,000 residents for Boulder against about 108,000 in the 2020 Census. The
+[city table](../reference/cities.md) shows how far each city's estimate is from its Census count.
+
+**"Today's population" means one thing everywhere in the app:** the residents in cells whose city share is above
+one half (`isCityCell`). The metrics panel, the growth slider and the manifest all use it.
+
+## New residents
+
+New homes are 85 m2 gross with 2.1 people per household (`HOUSING` in `model.ts`); existing homes are
+counted at 2.3 people per household. The growth slider runs from 20% to 200% of today's residents, shown as a
+count and a share, with a *None* stop for today's people alone. The default target is about a quarter of the
+city's estimated population, rounded to the slider's step.
+
+## Census calibration
+
+Turning on **Calibrate to Census** scales every cell's residents by one factor so the total matches the 2020
+Census count (`web/src/sim/calibrate.ts`). The header note, the metrics and the slider percentages then use it.
+The Census count is for reference only otherwise; the model's baseline is the OSM estimate.
+
+A city whose estimate falls more than 30% short of the Census count carries `calibrateByDefault` in its manifest,
+and the app opens it with calibration on and a footnote saying so. New Haven is the one such city today: the
+shortfall there comes from untagged building heights, which no footprint source can supply.
+
+**Filling gaps from Overture.** OSM maps only about 20,000 buildings in Baton Rouge. Building that city and New
+Haven uses `--fill-buildings overture`, which adds [Overture Maps](https://overturemaps.org/) footprints (Esri
+Community Maps and Microsoft ML Buildings) only where OSM has no building. See the
+[CLI reference](../reference/cli.md).
+
+## Assumptions and limits
+
+- Exposure is a share of each 100 m cell, with homes spread evenly across it.
+- Hospitals and emergency stations stay; cells mostly under a facility take no new floor.
+- School grounds and, in sprawl repair, existing parks are ineligible for development: cells at least half
+  school or park take no new floor (zone T2, sector O-2), smaller shares scale capacity down, and rehoused
+  residents never move into them. A clean slate and a growth plan keep school grounds and facility sites as civic
+  space.
+- Wildfire values are relative indices, because the public image service rescales the published rasters for
+  display.
+- New building massings are illustrative. The metrics come from the cell model, not from the boxes. Regional
+  prisms are drawn 3 times taller than life so changes read from afar.
+- The transit networks are sketches ([Transit](transit.md)); growth's rings and intensities are assumptions
+  ([Growth models](growth.md)); the clean slate's walking distances follow its own idealized grid.
+- Jobs are estimates from building type, not employment records.
+- Retreat on a clean slate is only a switch ([#17](https://github.com/brianckeegan/CityMorph/issues/17) tracks more).

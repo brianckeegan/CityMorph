@@ -29,6 +29,11 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   heading around that point, and a two-finger vertical drag tilts. Each gesture locks once it starts (a
   vertical drag never zooms or turns), one finger still pans, a one-finger tap shows the inspector, the browser's
   own page pinch-zoom is off over the map only, and the compass and tilt readouts follow (#74).
+- Documentation site (Sphinx, MyST and Furo) in `docs/`, built with warnings as errors in CI and published at
+  `/CityMorph/docs/` with the app: getting started, architecture, concepts and modeling, reference (CLI, cities,
+  manifest fields, glossary, the validation note, moved to `docs/reference/validation.md`) and contributing pages;
+  `.readthedocs.yaml`; and `npm run docs:shots`, a Playwright script that regenerates the screenshots. Tutorials,
+  how-to guides and the generated settings reference follow the UI changes in #75, #77 and #78 (#80).
 - Live city builds compute the terrain flood estimate (`flood_est`, `hand`, `fema_cov`)
   where FEMA is unmapped, with the pipeline's method and thresholds: the FEMA fetch reads
   the non-hazard polygons as the coverage mask (Zone D counts as unmapped), and height above

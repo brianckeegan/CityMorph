@@ -8,7 +8,7 @@ app uses. It does not test the retreat model.
 
 The bundles were read as rebuilt on 2026-12-19, for the twelve cities in
 `web/public/data/cities.json`. The numbers come from the scripts in
-`docs/validation/` and are saved next to them as JSON, so every table can be
+`docs/validation/` (in the repository, not rendered here) and are saved next to them as JSON, so every table can be
 regenerated. Raw downloads are not committed.
 
 ## Short version
