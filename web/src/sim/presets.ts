@@ -27,7 +27,8 @@ export const PROFILES: Record<string, { label: string; blurb: string; scalars: P
     label: 'Green weave',
     blurb: 'Landscape first: wide creek setbacks, view parks, floodway retreat.',
     scalars: { intensity: 0.95, green: 1.3, transit: 0.9, streetConversion: 1.0, terrainSensitivity: 1.2 },
-    tweak: { regionalCores: 1, townCenters: 2, neighborhoodCenters: 8, maxStories: 4, viewParks: 10, floodRetreat: 0.5 },
+    tweak: { regionalCores: 1, townCenters: 2, neighborhoodCenters: 8, maxStories: 4, viewParks: 10,
+      retreat: { flood: 0.5, fire: 0.25, nuisance: 0 } },
   },
 };
 
@@ -55,15 +56,27 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
       slope: { weight: 0.7, buffer: 15 },
       hilltop: { weight: 0.5, buffer: 12 },
       views: { weight: 1, buffer: 0 },
+      fire: { weight: 0.6, buffer: 0 },
+      nuisance: { weight: 0.6, buffer: 0 },
+    },
+    exposure: {
+      flood: 'floodway',
+      fire: 'wildland',
+      // Industrial land is off by default: retrofitting it is a core sprawl-repair move, and
+      // OSM does not tell light industry from heavy.
+      nuisance: { industry: 0, airport: 300, port: 300, landfill: 500, wastewater: 300, power: 300 },
+      noise: 60,
     },
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
-    floodRetreat: 0.25,
+    retreat: { ...DEFAULT_RETREAT },
     natural: { floodway: true, prominence: true },
   };
 }
 
 export function applyProfile(p: Params, key: string): Params {
   const prof = PROFILES[key];
-  return { ...p, ...prof.tweak, profile: { ...prof.scalars } };
+  return { ...p, retreat: { ...DEFAULT_RETREAT }, ...prof.tweak, profile: { ...prof.scalars } };
 }
+
+const DEFAULT_RETREAT: Params['retreat'] = { flood: 0.25, fire: 0, nuisance: 0 };

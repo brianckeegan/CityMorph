@@ -132,15 +132,35 @@ export interface Params {
     slope: PenaltySetting; // buffer = slope threshold (degrees)
     hilltop: PenaltySetting; // buffer = prominence threshold (m above surroundings)
     views: PenaltySetting; // weight only: enforce mountain view corridors
+    fire: PenaltySetting; // weight only: land exposed to wildfire (see exposure.fire)
+    nuisance: PenaltySetting; // weight only: land near nuisances (see exposure.nuisance)
   };
+  /** What counts as exposed land, shared by the Step 2 penalties and Step 6 retreat. */
+  exposure: Exposure;
   blueLine: { enabled: boolean; elevation: number };
   /** Number of hilltop view parks to create for public access to views. */
   viewParks: number;
-  /** Share (0-1) of floodway residents relocated via transfer of development rights. */
-  floodRetreat: number;
+  /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
+   *  centers through transfer of development rights; 0 turns a hazard off. */
+  retreat: { flood: number; fire: number; nuisance: number };
   /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
    *  prominences above the hilltop threshold. No new growth there; existing homes stay. */
   natural: { floodway: boolean; prominence: boolean };
+}
+
+/** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */
+export type FloodExtent = 'floodway' | '100yr' | '500yr';
+/** Wildfire: the wildfire transmission zone (wildland vegetation near homes), or that plus
+ *  land directly exposed to it. */
+export type FireExtent = 'wildland' | 'exposed';
+
+export interface Exposure {
+  flood: FloodExtent;
+  fire: FireExtent;
+  /** Buffer (m) around each kind of nuisance; 0 = not a nuisance. */
+  nuisance: Record<Nuisance, number>;
+  /** Aviation noise (dB, 24-hour LAeq) at or above which land counts as exposed; 0 = off. */
+  noise: number;
 }
 
 export interface ProfileScalars {
@@ -170,6 +190,7 @@ export const enum Sector {
   G3 = 5, // intended growth
   G4 = 6, // infill growth (centers)
   G5 = 7, // sprawl repair
+  SD = 8, // special district: nuisance buffer, jobs but no homes
 }
 
 export type CenterTier = 'core' | 'town' | 'neighborhood';
@@ -198,6 +219,9 @@ export interface Metrics {
   walkShedShare: number;
   transitShare: number;
   floodResidents: number;
+  /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
+  fireResidents: number;
+  nuisanceResidents: number;
   bufferFloorArea: number;
   viewConflicts: number;
   hilltopHomes: number;
@@ -229,7 +253,7 @@ export interface SimResult {
   stories: Uint8Array;
   /** Residents per cell after repair. */
   residents: Float32Array;
-  flags: Uint8Array; // bit 1 = view park, bit 2 = flood retreat, bit 4 = view-capped
+  flags: Uint8Array; // FLAG_* bits
   centers: ChosenCenter[];
   /** Walking meters from each chosen center (row = ChosenCenter.index) to every cell. */
   centerDist: Uint16Array;
@@ -240,6 +264,9 @@ export interface SimResult {
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
+  /** Residents relocated from each hazard (a cell exposed to several splits its share), and
+   *  the open space created on flood and fire land (ha). */
+  retreat: { flood: number; fire: number; nuisance: number; openHa: number };
   /** Clean slate only: what it took to fit everyone and today's jobs. Infill neighborhoods added on land
    *  the lattice left unclaimed, and the intensity multipliers applied to the planned
    *  FAR of T4-T6 (hi) and T3 (lo), 1 and 1 when the first plan fit; and the jobs that
@@ -253,6 +280,12 @@ export const FLAG_RETREAT = 2;
 export const FLAG_VIEW_CAPPED = 4;
 /** Zoned T1 natural by default (floodway or prominence). */
 export const FLAG_NATURAL = 8;
+/** Which hazard's retreat covers the cell (with FLAG_NO_HOMES; FLAG_RETREAT if residents moved). */
+export const FLAG_FLOOD = 16;
+export const FLAG_FIRE = 32;
+export const FLAG_NUISANCE = 64;
+/** Exposed land while that hazard's retreat is on: no new homes (jobs may still grow near nuisances). */
+export const FLAG_NO_HOMES = 128;
 
 export const enum Domain {
   Outside = 0,

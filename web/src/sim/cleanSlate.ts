@@ -25,6 +25,7 @@ import {
   ACRE, FLOOR_H, HOUSING, RINGS, UNREACHABLE, ZONE_STANDARDS, chooseCenters, classifyDomains, greenDistance,
   metrics, penalties,
 } from './model';
+import { counted, exposureMaps } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
 
@@ -438,6 +439,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0,
+    retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     cleanFit: { infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs) },
     ms: performance.now() - t0,
   };
@@ -570,6 +572,8 @@ function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   const green = new Uint8Array(n);
   let pop = 0, homes = 0, jobs = 0, greenM2 = 0, developed = 0, impervious = 0, land = 0;
   let inShed = 0, nearTransit = 0, flood = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
+  let fireRes = 0, nuisanceRes = 0;
+  const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
     if (f.city[i] < 0.5) continue;
     const a = cellArea * f.city[i];
@@ -599,6 +603,10 @@ function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     if (c.centers.some((cc) => c.dist[cc.index * n + i] <= 400)) inShed += r;
     if (c.dStop[i] <= 400) nearTransit += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
+    if (r > 0) {
+      fireRes += r * counted(ex.fire[i]);
+      nuisanceRes += r * counted(ex.nuisance[i]);
+    }
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
   }
   const gd = greenDistance(d, green);
@@ -607,7 +615,8 @@ function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   return {
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, bufferFloorArea: bufferFloor,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, fireResidents: fireRes, nuisanceResidents: nuisanceRes,
+    bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,
     developedHa: developed / 10_000, jobsPerHome: homes ? jobs / homes : 0,
