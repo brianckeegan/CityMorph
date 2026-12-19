@@ -8,6 +8,13 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Fixed
+- Transit lines no longer fall back to straight segments in the repair plan's four-step and optimal
+  transport networks (up to 41 of 197 segments in Baton Rouge, now none at default settings in all 12
+  cities). A grid node with no thoroughfare within 400 m snaps to the nearest road within 1 km instead of
+  being drawn through open land, a segment that must go a long way round a river or motorway takes the
+  detour, and a snap prefers the main road network to a cut-off stub (#90).
+
 ### Changed
 - The growth plan offers three models instead of seven: directed aggregation (diffusion-limited
   aggregation, dielectric breakdown and ballistic aggregation folded into one, with a directedness

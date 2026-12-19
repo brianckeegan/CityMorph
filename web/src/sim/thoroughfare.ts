@@ -50,6 +50,22 @@ interface NodeIndex {
   buckets: Map<number, number[]>;
   /** Best class on any arc at each node (0 when it has only paths). */
   best: Uint8Array;
+  /** 1 for the nodes of the largest connected piece of the network, 0 for stubs cut off from it. */
+  main: Uint8Array;
+}
+
+/** Marks the nodes of the network's largest connected piece (arcs taken as two-way). */
+function largestPiece(w: Routable): Uint8Array {
+  const n = w.offsets.length - 1;
+  const parent = Int32Array.from({ length: n }, (_, i) => i);
+  const find = (a: number): number => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
+  for (let u = 0; u < n; u++) for (let k = w.offsets[u]; k < w.offsets[u + 1]; k++) parent[find(u)] = find(w.targets[k]);
+  const size = new Int32Array(n);
+  let top = 0;
+  for (let v = 0; v < n; v++) { const r = find(v); if (++size[r] > size[top]) top = r; }
+  const out = new Uint8Array(n);
+  for (let v = 0; v < n; v++) out[v] = find(v) === find(top) ? 1 : 0;
+  return out;
 }
 
 const indexCache = new WeakMap<Routable, NodeIndex>();
@@ -71,7 +87,7 @@ function nodeIndex(w: Routable): NodeIndex {
     const list = buckets.get(key);
     if (list) list.push(v); else buckets.set(key, [v]);
   }
-  const idx = { cell: CELL, buckets, best };
+  const idx = { cell: CELL, buckets, best, main: largestPiece(w) };
   indexCache.set(w, idx);
   return idx;
 }
@@ -79,8 +95,9 @@ function nodeIndex(w: Routable): NodeIndex {
 /**
  * The node a line should start or end at near (x, y): the closest node on a thoroughfare within
  * `reach` m; failing that, the closest node on a local street (the line then runs on local
- * streets only for the last stretch, where no thoroughfare reaches). -1 when no street node is
- * that close.
+ * streets only for the last stretch, where no thoroughfare reaches). A node of the network's
+ * largest connected piece beats a closer one on a disconnected stub (a cul-de-sac cut off from
+ * the rest would leave the line nowhere to go). -1 when no street node is that close.
  */
 export function snapToThoroughfare(w: Routable, x: number, y: number, reach = 400): number {
   const ix = nodeIndex(w);
@@ -92,12 +109,25 @@ export function snapToThoroughfare(w: Routable, x: number, y: number, reach = 40
       for (const v of ix.buckets.get(bucketKey(cx + dx, cy + dy)) ?? []) {
         const d = Math.hypot(w.xy[2 * v] - x, w.xy[2 * v + 1] - y);
         if (d > reach) continue;
-        // Any thoroughfare node in reach beats every local one.
-        const score = d + (isThoroughfare(ix.best[v]) ? 0 : 2 * reach);
+        // Any thoroughfare node in reach beats every local one, and the main network beats a stub.
+        const score = d + (isThoroughfare(ix.best[v]) ? 0 : 2 * reach) + (ix.main[v] ? 0 : 4 * reach);
         if (score < bestScore) { bestScore = score; bestV = v; }
       }
   return bestV;
 }
+
+/**
+ * Snap reach (m) for a grid node with no street within the usual 400 m (open land, a river edge,
+ * the far side of a motorway). The node still joins the street network, 400 to 1000 m away, so
+ * its corridors are not drawn through open land and the network stays connected.
+ */
+export const WIDE_REACH = 1000;
+/**
+ * A segment's route is searched at 3 x its straight length + 1.5 km of cost first; where a river
+ * or motorway with no crossing nearby forces a long way round, a second search allows this many
+ * times the straight length + 3 km. The detour runs along streets that other segments use too.
+ */
+export const DETOUR_COST = 12;
 
 /** Reusable state for many short point-to-point searches on one graph. */
 export class Router {
@@ -159,6 +189,10 @@ export function noStopPoints(w: Routable, nodes: Iterable<number>): number[] {
 export interface Fallbacks {
   links: number;
   of: number;
+  /** Of `links`: segments with an end that found no street in reach. */
+  unsnapped?: number;
+  /** Of `links`: segments whose snapped ends have no street route between them. */
+  unrouted?: number;
 }
 
 /**
@@ -175,18 +209,23 @@ export function followThoroughfares(w: Routable, segs: number[], load: number[])
   const snap = (x: number, y: number) => {
     const key = `${Math.round(x)},${Math.round(y)}`;
     let v = snapped.get(key);
-    if (v === undefined) { v = snapToThoroughfare(w, x, y); snapped.set(key, v); }
+    if (v === undefined) {
+      v = snapToThoroughfare(w, x, y);
+      if (v < 0) v = snapToThoroughfare(w, x, y, WIDE_REACH);
+      snapped.set(key, v);
+    }
     return v;
   };
   const n = w.offsets.length - 1;
   const used = new Map<number, number>();
   const outSegs: number[] = [], outLoad: number[] = [];
-  let straightLinks = 0;
+  let straightLinks = 0, unsnapped = 0, unrouted = 0;
   for (let e = 0; e < load.length; e++) {
     const [ax, ay, bx, by] = [segs[4 * e], segs[4 * e + 1], segs[4 * e + 2], segs[4 * e + 3]];
     const a = snap(ax, ay), b = snap(bx, by);
     const straight = Math.hypot(bx - ax, by - ay);
-    const path = a >= 0 && b >= 0 ? router.path(a, b, 3 * straight + 1500) : null;
+    let path = a >= 0 && b >= 0 ? router.path(a, b, 3 * straight + 1500) : null;
+    if (!path && a >= 0 && b >= 0) path = router.path(a, b, DETOUR_COST * straight + 3000);
     if (!path) {
       // No street route: the segment stays straight, but from the snapped nodes where its ends
       // found one, so it still meets the street paths of the segments beside it (a line that
@@ -194,6 +233,7 @@ export function followThoroughfares(w: Routable, segs: number[], load: number[])
       outSegs.push(a >= 0 ? w.xy[2 * a] : ax, a >= 0 ? w.xy[2 * a + 1] : ay, b >= 0 ? w.xy[2 * b] : bx, b >= 0 ? w.xy[2 * b + 1] : by);
       outLoad.push(load[e]);
       straightLinks++;
+      if (a < 0 || b < 0) unsnapped++; else unrouted++;
       continue;
     }
     for (let k = 1; k < path.length; k++) {
@@ -210,5 +250,5 @@ export function followThoroughfares(w: Routable, segs: number[], load: number[])
     outSegs.push(w.xy[2 * u], w.xy[2 * u + 1], w.xy[2 * v], w.xy[2 * v + 1]);
     outLoad.push(l);
   }
-  return { segs: outSegs, load: outLoad, noStop: noStopPoints(w, nodes), fallbacks: { links: straightLinks, of: load.length } };
+  return { segs: outSegs, load: outLoad, noStop: noStopPoints(w, nodes), fallbacks: { links: straightLinks, of: load.length, unsnapped, unrouted } };
 }
