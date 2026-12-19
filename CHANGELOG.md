@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Live city builds: dead Overpass mirrors dropped, the last good mirror tried first,
+  per-mirror backoff honoring Retry-After, one merged query per tile, and the mirror and
+  retry count shown in the progress message (#63).
 - Flood mitigation follow-ups: land displaced by fill shown and counted, a choice of which
   land to raise, a retreat-versus-mitigation comparison, stream restoration as a fifth
   measure, and a "new homes on mitigated land" metric (#57).

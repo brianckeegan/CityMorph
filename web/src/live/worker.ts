@@ -5,9 +5,11 @@ import { toStored, type StoredCity } from './bundle';
 import { renderToBlob } from './image';
 import type { PlaceHit } from './sources';
 
-export type BuildRequest = { type: 'build'; place: PlaceHit };
+/** `mirror` is the Overpass mirror that last answered (workers have no localStorage, so the page remembers it). */
+export type BuildRequest = { type: 'build'; place: PlaceHit; mirror?: string | null };
 export type BuildReply =
   | { type: 'progress'; message: string; fraction: number }
+  | { type: 'mirror'; url: string }
   | { type: 'done'; city: StoredCity; seconds: number }
   | { type: 'error'; message: string };
 
@@ -27,7 +29,10 @@ self.onmessage = async (e: MessageEvent<BuildRequest>) => {
   const post = (m: BuildReply) => (self as unknown as Worker).postMessage(m);
   const t0 = performance.now();
   try {
-    const built = await buildCity(e.data.place, (message, fraction) => post({ type: 'progress', message, fraction }), { decodeTile });
+    const built = await buildCity(e.data.place, (message, fraction) => post({ type: 'progress', message, fraction }), {
+      decodeTile,
+      overpass: { preferred: e.data.mirror ?? null, onSuccess: (url) => post({ type: 'mirror', url }) },
+    });
     const basemap = await renderToBlob(built.basemap);
     post({ type: 'done', city: toStored(built, basemap), seconds: (performance.now() - t0) / 1000 });
   } catch (err) {

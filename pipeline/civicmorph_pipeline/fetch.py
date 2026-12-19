@@ -20,11 +20,13 @@ import requests
 from shapely.geometry import box
 
 # The main Overpass endpoint is frequently rate-limited; these mirrors are tried in order.
+# Keep in step with OVERPASS_ENDPOINTS in web/src/live/osm.ts (dead mirrors dropped there:
+# overpass.kumi.systems answers "open64: No such file or directory", maps.mail.ru answers HTTP 504).
 OVERPASS_ENDPOINTS = [
     "https://overpass-api.de/api",
-    "https://maps.mail.ru/osm/tools/overpass/api",
     "https://overpass.private.coffee/api",
-    "https://overpass.kumi.systems/api",
+    "https://lz4.overpass-api.de/api",
+    "https://z.overpass-api.de/api",
 ]
 
 TDEP_EXPORT = (

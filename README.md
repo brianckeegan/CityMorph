@@ -535,8 +535,8 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
 Without installing anything: pick **Load another US city...** in the header's city picker,
 search for a place, and the app builds it in a Web Worker (`web/src/live/`) from
 sources that answer browser requests with CORS headers: Nominatim (the city limits),
-an Overpass mirror (`overpass.private.coffee`, then `overpass.kumi.systems`, `maps.mail.ru`
-and `overpass-api.de`) for buildings, streets, land use, water, shops and offices, bus stops
+an Overpass mirror (the one that last answered first, else `overpass.private.coffee`, then
+`overpass-api.de` and its `lz4`/`z` mirrors; a busy mirror backs off with jitter) for buildings, streets, land use, water, shops and offices, bus stops
 and nuisance land uses; AWS terrain tiles (terrarium) for elevation, slope, topographic
 position and the hillshaded basemap; and the FEMA National Flood Hazard Layer. Residents
 and jobs come from footprint x levels / floor area per person, as in the pipeline, and the
