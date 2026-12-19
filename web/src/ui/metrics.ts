@@ -1,5 +1,6 @@
 import type { Metrics, SimResult } from '../types';
 import { el, fmt } from './dom';
+import { cleanFitNote } from './fit';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -112,9 +113,10 @@ export class MetricsPanel {
         el('td', {}, k.format(p[k.key]), ' ', deltaIcon(p[k.key] - b[k.key], k.better)),
       ))),
     );
+    const fit = cleanFitNote(r);
     this.status.textContent = r.shortfall > 1
       ? `Capacity ran out: ${fmt.int(r.shortfall)} residents unplaced \u00b7 ${r.ms.toFixed(0)} ms`
-      : `Model run ${r.ms.toFixed(0)} ms`;
+      : fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);
   }
 }

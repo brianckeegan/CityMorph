@@ -217,6 +217,11 @@ export interface SimResult {
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
+  /** Clean slate only: what it took to fit everyone and today's jobs. Infill neighborhoods added on land
+   *  the lattice left unclaimed, and the intensity multipliers applied to the planned
+   *  FAR of T4-T6 (hi) and T3 (lo), 1 and 1 when the first plan fit; and the jobs that
+   *  still did not fit. */
+  cleanFit?: { infillCenters: number; intensity: { hi: number; lo: number }; jobsShortfall: number };
   ms: number;
 }
 

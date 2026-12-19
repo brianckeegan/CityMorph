@@ -95,10 +95,16 @@ It keeps only the landform and its hazards, and it uses the same Step 2 sliders:
   housed. Centers are mixed use. Workplaces for today's jobs go into spare floor area in the
   busiest zones first. Everything not built stays greenbelt.
 
+If the first plan cannot house everyone, the clean slate adapts before it gives up. It adds
+infill neighborhoods on pockets of buildable land the lattice skipped. Then it raises
+planned intensity in steps, at centers and along transit first and at the suburban edge
+last, always within each zone's height and coverage standards. The app says when it did
+either. If even that falls short, it says what binds and what to change.
+
 For Boulder at +30,000 residents, this houses about 144,000 people and today's
-~124,000 jobs on about 2,600 ha of developed land, against about 4,350 ha today. Every
-resident is within 400 m of green space, 61% are within a 5-minute walk of a center, and
-46 of 49 centers reach the manual's 15 homes/acre transit threshold.
+~125,000 jobs on about 2,300 ha of developed land, against about 4,350 ha today. 99% of
+residents are within 400 m of green space, 73% are within a 5-minute walk of a center, and
+34 of 38 centers reach the manual's 15 homes/acre transit threshold.
 
 ## The model: seven regional steps
 
