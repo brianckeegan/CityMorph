@@ -206,7 +206,7 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# CivicMorph web + pipeline
+# City Morph web + pipeline
 .cache/
 node_modules/
 web/dist/
@@ -215,5 +215,5 @@ pipeline/cache/
 # Agent worktrees
 .claude/worktrees/
 
-# Data release staging (civicmorph-release)
+# Data release staging (citymorph-release)
 release-data/

@@ -2,11 +2,11 @@
 
 The bundle only stores the estimate where FEMA has not mapped, so here it is recomputed for the
 whole extent from the cached DEM and OSM waterways (same method and thresholds as the pipeline,
-``civicmorph_pipeline.hydro``) and compared with FEMA's 1%-annual-chance zones (floodway plus
+``citymorph_pipeline.hydro``) and compared with FEMA's 1%-annual-chance zones (floodway plus
 100-year, ``flood_fw + flood_100``) on the 100 m cells FEMA has mapped (``fema_cov`` > 0.9).
 
 Usage: PYTHONPATH=pipeline python docs/validation/flood_estimate.py   (needs the pipeline cache;
-set VALIDATION_CACHE to its path, default <repo>/.cache or /home/user/CivicMorph/.cache)
+set VALIDATION_CACHE to its path, default <repo>/.cache)
 """
 import json
 import os
@@ -14,14 +14,12 @@ from pathlib import Path
 
 import geopandas as gpd
 import numpy as np
-from civicmorph_pipeline import hydro
+from citymorph_pipeline import hydro
 from common import DATA, OUT, ROOT, cities, load
 from rasterio.features import rasterize
 from rasterio.transform import from_origin
 
 CACHE = Path(os.environ.get("VALIDATION_CACHE", ROOT / ".cache"))
-if not CACHE.exists():
-    CACHE = Path("/home/user/CivicMorph/.cache")
 
 
 def stream_mask(slug, m, shape):

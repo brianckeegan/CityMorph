@@ -7,7 +7,7 @@ there; OSM buildings are never replaced or altered.
 
 The Overture parquet files are read in place over HTTPS with DuckDB (row-group statistics on the
 ``bbox`` column keep the download to a few megabytes), then cached as one small parquet file per city.
-DuckDB is an optional dependency: ``pip install "civicmorph-pipeline[overture]"``.
+DuckDB is an optional dependency: ``pip install "citymorph-pipeline[overture]"``.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ def query_rows(bounds: tuple[float, float, float, float], cache: Path) -> pd.Dat
     try:
         import duckdb
     except ImportError as e:  # pragma: no cover - depends on the environment
-        raise RuntimeError("--fill-buildings needs DuckDB: pip install 'civicmorph-pipeline[overture]'") from e
+        raise RuntimeError("--fill-buildings needs DuckDB: pip install 'citymorph-pipeline[overture]'") from e
     listing = cache / f"overture_files_{RELEASE}.json"
     if listing.exists():
         files = json.loads(listing.read_text())

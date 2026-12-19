@@ -10,8 +10,8 @@ Writes, to ``--out``:
 By default this only prints the ``gh release create`` command. Pass ``--publish`` to run it.
 Archives are reproducible: the same bundles always give the same bytes and checksums.
 
-    python -m civicmorph_pipeline.release                 # pack and print the command
-    python -m civicmorph_pipeline.release --publish       # pack and create the release
+    python -m citymorph_pipeline.release                 # pack and print the command
+    python -m citymorph_pipeline.release --publish       # pack and create the release
 """
 
 from __future__ import annotations
@@ -117,7 +117,7 @@ def release_command(tag: str, out: Path, repo: str | None, title: str | None) ->
     assets = sorted(p for p in out.iterdir() if p.is_file())
     cmd = ["gh", "release", "create", tag, *map(str, assets)]
     cmd += ["--title", title or f"City data {tag.removeprefix('data-')}"]
-    cmd += ["--notes", "City data bundles for CivicMorph. Verify with `sha256sum -c SHA256SUMS`. See data.json for contents."]
+    cmd += ["--notes", "City data bundles for City Morph. Verify with `sha256sum -c SHA256SUMS`. See data.json for contents."]
     if repo:
         cmd += ["--repo", repo]
     return cmd

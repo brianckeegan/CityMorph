@@ -7,7 +7,7 @@ export interface BuildJob {
   cancel: () => void;
 }
 
-const MIRROR_KEY = 'civicmorph.overpass.mirror';
+const MIRROR_KEY = 'citymorph.overpass.mirror';
 
 /** The Overpass mirror that last answered, if the page can remember one (storage may be blocked). */
 export function rememberedMirror(): string | null {

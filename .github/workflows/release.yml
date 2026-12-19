@@ -3,7 +3,7 @@ name: Release
 # Pushing a tag like v0.3.0 checks the code, builds the site and the pipeline wheel, and
 # creates the GitHub Release. Notes come from the matching section of CHANGELOG.md, or
 # are generated when that section is missing. Data releases (data-YYYY-MM-DD) are made
-# with pipeline/civicmorph_pipeline/release.py instead.
+# with pipeline/citymorph_pipeline/release.py instead.
 
 on:
   push:
@@ -58,7 +58,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           mkdir assets
-          (cd web/dist && zip -qr "../../assets/civicmorph-site-$version.zip" .)
+          (cd web/dist && zip -qr "../../assets/city-morph-site-$version.zip" .)
           python -m build --wheel --outdir assets pipeline
           (cd assets && sha256sum * > SHA256SUMS)
           if python3 scripts/changelog-section.py "$version" > notes.md; then
@@ -73,4 +73,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if [ -f notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" assets/* --title "CivicMorph ${GITHUB_REF_NAME#v}" "${notes[@]}"
+          gh release create "$GITHUB_REF_NAME" assets/* --title "City Morph ${GITHUB_REF_NAME#v}" "${notes[@]}"

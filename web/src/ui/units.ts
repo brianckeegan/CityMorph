@@ -6,7 +6,7 @@
 
 export type UnitSystem = 'metric' | 'imperial';
 
-export const STORE = 'civicmorph.units';
+export const STORE = 'citymorph.units';
 
 export const M_PER_FT = 0.3048;
 export const M_PER_MI = 1609.344;

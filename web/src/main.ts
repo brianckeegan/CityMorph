@@ -1,3 +1,4 @@
+import './storage'; // first: moves pre-rename settings to their new keys before anything reads them
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import './style.css';
@@ -347,11 +348,11 @@ class App {
       hide.setAttribute('aria-label', this.dock.allCollapsed ? 'Show all panels' : 'Hide all panels');
     };
     let stored = false;
-    try { stored = localStorage.getItem('civicmorph.explain') === '1'; } catch { /* no storage */ }
+    try { stored = localStorage.getItem('citymorph.explain') === '1'; } catch { /* no storage */ }
     document.body.classList.toggle('explain-all', stored);
     explain.addEventListener('click', () => {
       const on = document.body.classList.toggle('explain-all');
-      try { localStorage.setItem('civicmorph.explain', on ? '1' : '0'); } catch { /* no storage */ }
+      try { localStorage.setItem('citymorph.explain', on ? '1' : '0'); } catch { /* no storage */ }
       paint();
     });
     hide.addEventListener('click', () => this.dock.toggleAll());
@@ -569,7 +570,9 @@ async function boot(): Promise<void> {
     await new Promise((r) => requestAnimationFrame(r));
     const app = new App(city);
     app.start();
-    (window as unknown as { civicmorph: App }).civicmorph = app; // handy for debugging and scripted tours
+    const w = window as unknown as { citymorph: App; civicmorph: App };
+    w.citymorph = app; // handy for debugging and scripted tours
+    w.civicmorph = app; // compatibility alias from before the rename (#47); remove after the next release
     document.body.classList.add('ready');
   } catch (err) {
     console.error(err);

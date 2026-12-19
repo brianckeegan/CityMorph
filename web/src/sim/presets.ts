@@ -25,7 +25,7 @@ export interface Profile {
 }
 
 /**
- * The CivicMorph profiles: the four from the original Python package, plus six built around one
+ * The City Morph profiles: the four from the original Python package, plus six built around one
  * goal each. A profile names only what it changes; everything else returns to the defaults.
  */
 export const PROFILES: Record<string, Profile> = {

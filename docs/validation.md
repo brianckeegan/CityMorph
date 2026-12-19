@@ -207,7 +207,7 @@ Findings:
 
 Where FEMA has not mapped, the pipeline estimates the floodplain from the terrain: land within
 2.5 m of the elevation of the nearest OSM river or stream (height above nearest drainage,
-HAND) and within 300 m of it, never over open water (`pipeline/civicmorph_pipeline/hydro.py`;
+HAND) and within 300 m of it, never over open water (`pipeline/citymorph_pipeline/hydro.py`;
 tests on a synthetic valley in `pipeline/tests/test_hazards.py`). It is stored as its own
 field, `flood_est`, only where FEMA is unmapped, and the app counts it as 100-year land but
 labels it as an estimate in the inspector, the hazards legend and the flood layer. Today it

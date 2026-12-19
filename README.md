@@ -1,18 +1,22 @@
-# CivicMorph
+# City Morph
 
 [![CI](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml/badge.svg)](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml)
 
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
 **Try it: [www.brianckeegan.com/CivicMorph](https://www.brianckeegan.com/CivicMorph/)**
 
-CivicMorph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
+City Morph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
 regional sector-mapping method of Galina Tachieva's *Sprawl Repair Manual* (Island Press,
 2010): growth is drawn into walkable centers, while floodplains, creeks, lakes, steep
 slopes, hilltops and mountain views are protected. You set the priorities with sliders
 and watch the city reorganize in 3D, with live metrics.
 
-![CivicMorph showing where growth goes in Boulder](docs/screenshot.jpg)
+City Morph was called CivicMorph until December 2026. The repository and the site keep
+that name in their addresses until the repository itself is renamed
+([#47](https://github.com/brianckeegan/CivicMorph/issues/47)).
+
+![City Morph showing where growth goes in Boulder](docs/screenshot.jpg)
 
 ## Twelve prebuilt cities
 
@@ -119,7 +123,7 @@ opens it with **Calibrate to Census** on and a line in the footnote saying so: N
 - **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
   or clean slate, by one of three methods, and redraws it whenever the plan changes. The
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
-- **Compare profiles.** The four original CivicMorph profiles (courtyard city, transit
+- **Compare profiles.** The four original City Morph profiles (courtyard city, transit
   corridors, bike supergrid, green weave) are slider presets.
 - **Look things up.** Every setting, metric and legend color has an *i* button that
   explains it in plain language, with a source where one applies: on hover, keyboard focus
@@ -403,7 +407,7 @@ core but spreads them over local corridors, so its crosstown time rises.
 
 ## The model: seven regional steps
 
-| Step (manual ch. 3) | In CivicMorph |
+| Step (manual ch. 3) | In City Morph |
 |---|---|
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
 | 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, wildfire exposure, nuisance buffers and the Blue Line; view corridors cap height. Hospitals, fire stations and police stations are quasi-nuisances: a small penalty nearby, nothing barred, nobody moved. School grounds and existing parks take no new floor area in sprawl repair. Floodways and prominences are T1 natural by default. |
@@ -495,15 +499,15 @@ offline, the pipeline wheel, and a `SHA256SUMS` file.
 
 ### Data releases (`data-YYYY-MM-DD`)
 
-City data changes on its own schedule. After rebuilding cities with `civicmorph-build`:
+City data changes on its own schedule. After rebuilding cities with `citymorph-build`:
 
 ```bash
 pip install -e pipeline
-civicmorph-release                      # pack and print the command; changes nothing on GitHub
-civicmorph-release --publish            # pack and run gh release create data-<today>
+citymorph-release                      # pack and print the command; changes nothing on GitHub
+citymorph-release --publish            # pack and run gh release create data-<today>
 ```
 
-(`python -m civicmorph_pipeline.release` does the same.) It writes to `release-data/`: one
+(`python -m citymorph_pipeline.release` does the same.) It writes to `release-data/`: one
 `<slug>.tar.gz` per city, `cities.json`, `data.json` (per city: build date, fields, file
 sizes, sources) and `SHA256SUMS`. Options: `--date YYYY-MM-DD`, `--data-dir`, `--out`,
 `--repo OWNER/NAME`. Publishing needs the `gh` CLI signed in with access to the repository.
@@ -539,13 +543,13 @@ pip install -e pipeline
 Rebuild one of the twelve prebuilt cities (raw downloads are cached in `.cache/`):
 
 ```bash
-civicmorph-build --city pasadena
+citymorph-build --city pasadena
 ```
 
 Build any other place:
 
 ```bash
-civicmorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
+citymorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
 ```
 
 Each build also rewrites `web/public/data/cities.json`, which feeds the city picker; open
@@ -586,7 +590,7 @@ assumed), the Census calibration and metro area, and a 20 m raster, where the pi
 estimates the floodplain from the terrain exactly as the pipeline does (#68): the live FEMA
 fetch also reads the non-hazard polygons (minimal-hazard Zone X, open water) as the
 coverage mask (`fema_cov`), and height above the nearest OSM river or stream (`hand`,
-`web/src/live/hydro.ts`, a port of `pipeline/civicmorph_pipeline/hydro.py`) marks low ground
+`web/src/live/hydro.ts`, a port of `pipeline/citymorph_pipeline/hydro.py`) marks low ground
 (within 2.5 m of the stream and 300 m of it, never over water) as `flood_est`. The test
 `terrain flood estimate (#68)` matches the Python on the same synthetic valley. If FEMA cannot
 be reached the build still succeeds, with no FEMA zones (the whole extent then counts as

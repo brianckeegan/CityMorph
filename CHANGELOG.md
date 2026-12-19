@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to CivicMorph are listed here, newest first. The app (`web/`) and the
+All notable changes to City Morph (formerly CivicMorph) are listed here, newest first. The app (`web/`) and the
 pipeline (`pipeline/`) share one version number. City data is released separately under
 `data-YYYY-MM-DD` tags (see the README). The format follows
 [Keep a Changelog](https://keepachangelog.com/), and versions follow
@@ -68,6 +68,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - Flood mitigation in Step 6 as an alternative to retreat: channel improvements or levees
   shrink the mapped floodplains, with residual risk shown and counted (#44).
 - Neighborhood bus routes in the clean slate (#6).
+
+### Changed
+- Renamed from CivicMorph to City Morph in the app, docs and code (#47): the Python package is
+  `citymorph_pipeline` (`citymorph-build`, `citymorph-release`), the npm package `city-morph`,
+  settings keys `citymorph.*` (old ones are moved on first load), and the debug handle
+  `window.citymorph`. `civicmorph-build`, `civicmorph-release`, `window.civicmorph` and
+  `CIVICMORPH_REPO` still work for one release. The repository and site addresses are unchanged
+  until the repository is renamed.
 
 ### Fixed
 - The FEMA fetch kept only part of the shaded Zone X: levee-reduced risk and shallow 1%

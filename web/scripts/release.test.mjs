@@ -10,7 +10,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const root = resolve(web, '..');
 const script = join(web, 'scripts', 'fetch-data.mjs');
-const tmp = mkdtempSync(join(tmpdir(), 'civicmorph-release-test-'));
+const tmp = mkdtempSync(join(tmpdir(), 'citymorph-release-test-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 const run = (args) => {

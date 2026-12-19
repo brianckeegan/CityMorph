@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from shapely.geometry import box
 
-from civicmorph_pipeline import build, fetch, raster, views
+from citymorph_pipeline import build, fetch, raster, views
 
 
 def test_levels_parse_strings_integers_heights_and_missing_tags():

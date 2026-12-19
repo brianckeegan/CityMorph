@@ -1,4 +1,4 @@
-/** Shared types for the CivicMorph web app. */
+/** Shared types for the City Morph web app. */
 
 export interface CenterSpec {
   name: string;
@@ -43,7 +43,7 @@ export interface Manifest {
     baselineNote: string;
   };
   baseline: { population: number; jobs: number; buildings: number };
-  /** Wildfire, aviation noise and nuisance inputs (see pipeline/civicmorph_pipeline/nuisance.py). */
+  /** Wildfire, aviation noise and nuisance inputs (see pipeline/citymorph_pipeline/nuisance.py). */
   hazards?: Hazards;
   /** School grounds found in OpenStreetMap (absent in older bundles). */
   schools?: { count: number; names: string[] };
@@ -100,7 +100,7 @@ export interface Hazards {
   quasiNuisances?: Record<Quasi | 'helipad', { label: string; count: number; names: string[] }>;
 }
 
-/** Per-cell input fields produced by the Python pipeline (see pipeline/civicmorph_pipeline/build.py). */
+/** Per-cell input fields produced by the Python pipeline (see pipeline/citymorph_pipeline/build.py). */
 export type FieldName =
   | 'city' | 'elev' | 'slope' | 'slope_p90' | 'tpi'
   | 'd_stream_min' | 'd_stream_max' | 'd_lake_min' | 'd_lake_max' | 'ditch' | 'water'

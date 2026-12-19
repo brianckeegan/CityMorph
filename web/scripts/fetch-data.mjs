@@ -8,7 +8,8 @@
 // Options (mostly for tests): --dir <folder>   where to put the data (default public/data)
 //                             --source <url|folder>  where the release assets are
 //                             --pin <file>     the pin file (default data-version)
-// Environment: CIVICMORPH_REPO overrides the OWNER/NAME of the repository.
+// Environment: CITYMORPH_REPO overrides the OWNER/NAME of the repository (CIVICMORPH_REPO, its
+// pre-rename spelling, is still read for compatibility).
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -26,7 +27,7 @@ const opt = (name, fallback) => {
 
 const pinFile = resolve(webDir, opt('pin', 'data-version'));
 const dataDir = resolve(webDir, opt('dir', 'public/data'));
-const repo = process.env.CIVICMORPH_REPO || 'brianckeegan/CivicMorph';
+const repo = process.env.CITYMORPH_REPO || process.env.CIVICMORPH_REPO || 'brianckeegan/CivicMorph';
 const MARKER = '.data-version';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
@@ -66,7 +67,7 @@ for (const line of sums.split('\n')) {
 if (!expected.has('cities.json')) fail('SHA256SUMS does not list cities.json');
 
 const names = ['cities.json', ...[...expected.keys()].filter((n) => n.endsWith('.tar.gz')).sort()];
-const work = mkdtempSync(join(tmpdir(), 'civicmorph-data-'));
+const work = mkdtempSync(join(tmpdir(), 'citymorph-data-'));
 try {
   for (const name of names) {
     if (/[\\/]/.test(name)) fail(`unexpected file name in SHA256SUMS: ${name}`);

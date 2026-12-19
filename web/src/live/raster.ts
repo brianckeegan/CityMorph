@@ -1,5 +1,5 @@
 /**
- * Fine-raster helpers (the in-browser twin of pipeline/civicmorph_pipeline/raster.py): rasterize
+ * Fine-raster helpers (the in-browser twin of pipeline/citymorph_pipeline/raster.py): rasterize
  * polygons and lines, distance transforms, terrain derivatives, and aggregation to the model's
  * coarse cells. Every array is row-major with row 0 at the SOUTH edge, so no flip is needed.
  */

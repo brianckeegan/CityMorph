@@ -8,7 +8,7 @@ import { type Frame, type Ring, lonLatBox, toLocal } from './geo';
 
 /**
  * The one list of Overpass mirrors the browser build tries (the pipeline's list in
- * pipeline/civicmorph_pipeline/fetch.py is the same set without the `/interpreter` suffix).
+ * pipeline/citymorph_pipeline/fetch.py is the same set without the `/interpreter` suffix).
  * Dropped as dead in live runs: overpass.kumi.systems ("open64: No such file or directory")
  * and maps.mail.ru (HTTP 504). The first entry is the cold-start default; after a success the
  * mirror that answered goes first (see `OverpassOptions.preferred`).
