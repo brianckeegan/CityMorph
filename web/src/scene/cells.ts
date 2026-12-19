@@ -140,7 +140,7 @@ export class CellPrisms {
       case 'domains':
         return c.set(DOMAIN_COLORS[r.domain[i]] ?? '#d8d2c4');
       case 'change':
-        return r.newFloor[i] > 0 ? c.set('#e07b39') : c.set('#d8d2c4');
+        return r.newFloor[i] > 0 ? c.set('#2a9670') : c.set('#d8d2c4');
       default:
         return r.newFloor[i] > 0 ? c.set(ZONE_COLORS[r.zone[i]] ?? '#d8d2c4') : c.set('#e4ded0');
     }

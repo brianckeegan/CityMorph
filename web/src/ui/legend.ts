@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, SITING_RAMP, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, SITING_RAMP, ZONE_COLORS,
   ZONE_LABELS, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
@@ -76,9 +76,9 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       break;
     case 'hazards': body.push(...hazardKey()); break;
     case 'change':
-      body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost', 'Floor area added'));
-      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat: residents moved away (deeper = more of the cell)'));
-      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(70,140,70)' }), 'Greenway / open space (O-2)'));
+      body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost (red)', 'Floor area added (green)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat: residents moved away (striped; deeper red = more of the cell)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(GREENWAY_RGB)}` }), 'Greenway / open space (O-2)'));
       body.push(el('div', { class: 'lg-note' }, 'With retreat on, other plan maps stripe the same cells, and 3D blocks there are lowered, with a faint ghost of today\u2019s height.'));
       break;
   }

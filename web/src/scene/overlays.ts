@@ -5,7 +5,7 @@ import { lossShare } from '../sim/loss';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, lossColor, ramp,
+  ZONE_COLORS, GREENWAY_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
@@ -194,12 +194,12 @@ export class OverlayPainter {
             rgb = ramp(Math.sqrt(r.newFloor[i] / maxChange), CHANGE_RAMP);
             alpha = 0.75;
           }
-          // Retreat: the cool half of the key, deeper where more of the cell's residents leave.
-          if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; }
-          if (r.flags[i] & FLAG_VIEW_PARK) { rgb = [70, 140, 70]; alpha = 0.8; }
+          // Retreat: the red half of the key, deeper where more of the cell's residents leave.
+          if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; hatch = true; }
+          if (r.flags[i] & FLAG_VIEW_PARK) { rgb = GREENWAY_RGB; alpha = 0.8; }
           break;
       }
-      // Plan-coloring modes mark land under retreat with stripes and a purple tint, so it reads without the change map.
+      // Plan-coloring modes mark land under retreat with stripes and a red tint, so it reads without the change map.
       if (r.flags[i] & FLAG_RETREAT && RETREAT_MARKED.has(mode)) {
         const lc = lossColor(lossShare(f, r, i));
         rgb = rgb ? [rgb[0] * 0.6 + lc[0] * 0.4, rgb[1] * 0.6 + lc[1] * 0.4, rgb[2] * 0.6 + lc[2] * 0.4] : lc;

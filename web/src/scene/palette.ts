@@ -121,15 +121,18 @@ export const SITING_RAMP: [number, number, number][] = [
   [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
 ];
 export const CHANGE_RAMP: [number, number, number][] = [
-  [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
+  [232, 245, 226], [150, 210, 160], [42, 150, 112], [0, 88, 70],
 ];
 
-/** Retreat loss, the cool half of the diverging change key (the gain half is CHANGE_RAMP, warm).
- *  Light to deep purple: with orange it stays readable under the common color-vision deficiencies,
- *  and it is distinct from the flood blues of the hazards map. */
+/** Retreat loss: the red (negative) arm of the diverging change key; the green (positive) arm is
+ *  CHANGE_RAMP. Red leans to vermilion and green to blue-green, and the arms differ in lightness,
+ *  so the two stay apart under deuteranopia and protanopia. Retreat cells also carry stripes. */
 export const LOSS_RAMP: [number, number, number][] = [
-  [226, 218, 240], [166, 140, 205], [112, 70, 168], [63, 20, 112],
+  [252, 226, 214], [244, 150, 112], [210, 70, 38], [128, 18, 14],
 ];
+
+/** Open space a plan adds (greenways, O-2) on the change map: a neutral khaki, apart from both arms. */
+export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
 
 /** Loss color for a cell that loses `share` (0-1) of its residents. */
 export function lossColor(share: number): [number, number, number] {
