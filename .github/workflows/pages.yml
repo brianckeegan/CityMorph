@@ -42,7 +42,7 @@ jobs:
       # which empties web/dist. Warnings (including broken internal links) fail the build.
       - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.13" # Sphinx 9.2 needs Python 3.13
           cache: pip
           cache-dependency-path: docs/requirements.txt
       - name: Build the documentation

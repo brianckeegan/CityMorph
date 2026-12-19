@@ -84,6 +84,8 @@ The docs are Markdown pages built with [Sphinx](https://www.sphinx-doc.org/) and
 
 ### Build and preview
 
+The pinned Sphinx needs Python 3.13 or later.
+
 ```bash
 python -m venv .venv-docs && . .venv-docs/bin/activate
 pip install -r docs/requirements.txt
