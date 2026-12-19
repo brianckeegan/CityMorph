@@ -2,7 +2,7 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type Nuisance, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
@@ -642,17 +642,25 @@ export class ControlPanel {
     this.sliders['fire.w'] = fireW;
     fire.append(lv('fire.w', fireW.root));
     const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
+    // One buffer control with a kind picker, in place of six sliders (issue #104). Industry carries the effect and
+    // is the first kind; the others keep their own distances (different defaults, mostly weak) and are one pick away.
     const found = this.manifest.hazards?.nuisances;
-    for (const k of NUISANCES) {
-      // A buffer slider only for the kinds this city has; a city with none of a kind has nothing to buffer.
-      if (found && !(found[k]?.count > 0)) continue;
-      const label = (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
-      const s = slider({ label: `${label} buffer`, min: 0, max: 1000, step: 50, value: p.exposure.nuisance[k],
-        format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP[`buffer.${k}`],
-        onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
-      this.sliders[`buffer.${k}`] = s;
-      nuis.append(lv('retreat.nuisance.more', s.root));
-    }
+    const kinds = NUISANCES.filter((k) => !found || found[k]?.count > 0);
+    let kind: Nuisance = kinds[0] ?? 'industry';
+    const kindName = (k: Nuisance) => (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
+    const kindSelect = el('select', { id: 'nuisance-kind', 'aria-label': 'Nuisance kind' });
+    for (const k of kinds) kindSelect.append(el('option', { value: k }, kindName(k)));
+    const buffer = slider({ label: 'Nuisance buffer', min: 0, max: 1000, step: 50, value: p.exposure.nuisance[kind],
+      format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP[`buffer.${kind}`],
+      onInput: (v) => { p.exposure.nuisance[kind] = v; this.change(); } });
+    kindSelect.addEventListener('change', () => {
+      kind = kindSelect.value as Nuisance;
+      buffer.set(p.exposure.nuisance[kind]);
+      buffer.setHelp(HELP[`buffer.${kind}`]);
+    });
+    this.sliders['buffer.nuisance'] = buffer;
+    if (kinds.length) nuis.append(lv('nuisance.buffer', el('div', { class: 'lvg' },
+      fieldHead('Buffer around', HELP.bufferKind, { for: 'nuisance-kind' }), kindSelect, buffer.root)));
     const noise = slider({ label: 'Aviation noise at or above', min: 0, max: 80, step: 5, value: p.exposure.noise,
       format: (v) => (v === 0 ? 'off' : `${v} dB`), help: HELP.noise,
       onInput: (v) => { p.exposure.noise = v; this.change(); } });
@@ -665,7 +673,7 @@ export class ControlPanel {
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
-      for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
+      buffer.set(p.exposure.nuisance[kind]);
       this.sliders.noise.set(p.exposure.noise);
       this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();

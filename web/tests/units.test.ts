@@ -74,7 +74,7 @@ describe('slider scales', () => {
     for (const label of ['Local stop spacing', 'Fire buffer', 'Line budget']) expect(src).toContain(label);
     expect(src).toMatch(/Local stop spacing[\s\S]{0,200}kind: 'length'/);
     expect(src).toMatch(/Fire buffer[\s\S]{0,200}kind: 'length'/);
-    expect(src).toMatch(/buffer`[\s\S]{0,200}kind: 'length'/);
+    expect(src).toMatch(/Nuisance buffer[\s\S]{0,200}kind: 'length'/);
     expect(src).toMatch(/format === fmt\.dist \? 'distance'/);
     for (const m of [/'Offset from 100-yr floodplain', 0, 200, 10, fmt\.len, 'length'/, /'Riparian setback', 0, 200, 5, fmt\.len, 'length'/,
       /'Shoreline setback', 0, 250, 5, fmt\.len, 'length'/, /'Prominence threshold', 3, 40, 1, fmt\.len, 'length'/]) expect(src).toMatch(m);

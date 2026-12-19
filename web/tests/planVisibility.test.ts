@@ -65,7 +65,7 @@ const ACTS: Record<string, PlanMode[]> = {
   'Floodplains: Share who move': [R], 'Wildfire: Share who move': [R], 'Nuisances & aviation noise: Share who move': [R],
   'Flood extent': [R, C],
   // What every plan reads: shown in all three.
-  'Wildfire extent': [R, C, G], 'Fire buffer': [R, C, G], 'Industrial land buffer': [R, C, G], 'Aviation noise at or above': [R, C, G],
+  'Wildfire extent': [R, C, G], 'Fire buffer': [R, C, G], 'Nuisance buffer': [R, C, G], 'Aviation noise at or above': [R, C, G],
   'Mitigate flooding': [R, C, G], 'Measure': [R, C, G], 'Floodplain reduction': [R, C, G], 'Residual-risk penalty': [R, C, G],
   'Intensity': [R, C, G], 'Height limit': [R, C, G], 'Green budget': [R, C, G], 'Terrain sensitivity': [R, C, G],
   'Floodplains (FEMA): Weight': [R, C, G], 'Floodplains (FEMA): Offset from 100-yr floodplain': [R, C, G],
@@ -93,7 +93,7 @@ describe('which controls each plan shows', () => {
     const visible = [...show(G)].join('|');
     expect(visible).toMatch(/Wildfire extent/);
     expect(visible).toMatch(/Fire buffer/);
-    expect(visible).toMatch(/Industrial land buffer/);
+    expect(visible).toMatch(/Nuisance buffer/);
     expect(visible).not.toMatch(/Share who move|Retreat from/);
   });
 

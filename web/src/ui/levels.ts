@@ -80,6 +80,7 @@ export const CONTROL_LEVELS = {
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
   'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // shares, extents, buffers, noise
+  'nuisance.buffer': 'intermediate', // the buffer distance, with a picker for the kind of nuisance
   'fire.w': 'advanced', 'nuisance.w': 'advanced', // how strongly wildfire and nuisance land repel new homes
   mitigation: 'advanced',
   showHazards: 'intermediate',

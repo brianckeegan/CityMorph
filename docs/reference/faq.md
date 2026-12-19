@@ -66,6 +66,10 @@ Industrial land is not a nuisance by default, because retrofitting it is a core 
 tell light industry from heavy. Aviation noise is a 24-hour average (LAeq), not the day-night level (DNL) the FAA uses
 for its 65 dB guideline.
 
+There is one **Nuisance buffer** slider with a picker for the kind (industry, airport, port, landfill, wastewater plant, power
+plant). Each kind keeps its own distance, so these defaults hold until you pick that kind and move the slider. Industry is
+first in the picker, because it carries most of the effect of the six; its default stays off.
+
 **What about hospitals and schools?**
 Hospitals and emergency stations are quasi-nuisances: default buffers of 150 m (hospital; 300 m around a helipad),
 100 m (fire station) and 75 m (police station), a Step 2 weight of 0.3, no retreat and no ban on homes. The facilities
