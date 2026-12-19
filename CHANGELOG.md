@@ -32,7 +32,7 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   new low-density (T3) development on vacant land at the edge. *Move people out of hazard zones* goes down to
   -100% (new `hazardInto` setting): the Step 2 flood, wildfire and nuisance weights shrink in proportion, the natural
   floodway protection is lifted and exposed land is favored, so the new residents fill it. The negative side has its own
-  track color, a "Provocation" key and help saying these are not recommendations, and the fit note says what
+  track color and help saying these are not recommendations, and the fit note says what
   happened ("Population falls by N", "N residents moved into flood, wildfire and nuisance zones"). Population
   stays today's plus the target in every case, and defaults give identical results. `targetResidents` and
   `consolidation` accept negative values in share links, `clampParams` and the sensitivity inventory; the
@@ -124,6 +124,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   detour, and a snap prefers the main road network to a cut-off stub (#90).
 
 ### Changed
+- The provocation sliders no longer show a "Provocation: the opposite direction, not a recommendation" note under
+  each track (#132). The amber track below 0, the "Provocation: …" value and the help text still mark the negative side.
 - The settings panel is simpler, from the sensitivity analysis (#82). Controls follow what each plan does (#101):
   growth shows the wildfire, nuisance and flood-mitigation settings that steer it and hides transit emphasis and the
   retreat switches and shares it never reads; a clean slate shows the retreat switches (a switch only decides whether

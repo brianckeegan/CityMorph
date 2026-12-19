@@ -312,8 +312,7 @@ describe('the provocation sliders in the control panel', () => {
     expect(input('Move people out of hazard zones').min).toBe('-1');
     for (const label of ['New residents to welcome', 'Move outlying residents to centers', 'Move people out of hazard zones']) {
       expect(input(label).classList.contains('provoke'), label).toBe(true);
-      expect(find(label).querySelector('.prov-key')!.hasAttribute('hidden'), label).toBe(false);
-      expect(find(label).querySelector('.prov-key')!.textContent).toMatch(/not a recommendation/);
+      expect(find(label).querySelector('.prov-key'), `${label}: no key under the track (issue #132)`).toBeNull();
     }
   });
 
