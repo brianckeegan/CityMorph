@@ -29,6 +29,7 @@ import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
 import { renderLegend, type BuildingKey } from './ui/legend';
+import { USES } from './scene/landUse';
 import { flagBlend } from './scene/buildingFlags';
 import { liveHref, openLiveDialog } from './ui/liveCity';
 import { MetricsPanel } from './ui/metrics';
@@ -355,7 +356,7 @@ class App {
     this.controls.showResult(r);
     this.repaint();
     this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
-    if (this.blockScale) this.massings?.update(r);
+    if (this.blockScale) this.massings?.update(r, this.params.concentration);
     this.updateLabels(r);
   }
 
@@ -386,8 +387,10 @@ class App {
     this.existing.setFlagBlend(b);
     this.massings.setFlagBlend(b);
     const { partly, removed } = this.existing.flagCounts;
-    const key = b > 0.5 ? { removed: removed > 0, partly: partly > 0 } : null;
-    if (key?.removed !== this.buildingKey?.removed || key?.partly !== this.buildingKey?.partly || !key !== !this.buildingKey) {
+    const uses = USES.filter((u) => this.massings!.counts[u] > 0);
+    const key: BuildingKey | null = b > 0.5 ? { removed: removed > 0, partly: partly > 0, uses } : null;
+    if (key?.removed !== this.buildingKey?.removed || key?.partly !== this.buildingKey?.partly || !key !== !this.buildingKey
+      || key?.uses.join() !== this.buildingKey?.uses.join()) {
       this.buildingKey = key;
       this.renderLegend();
     }
@@ -398,7 +401,11 @@ class App {
       this.existing.visible = this.blockScale && !this.blank;
       // Retreat takes today's buildings out of the proposed plan; the "today" view keeps them all.
       const { nx, cellSize } = this.city.manifest;
-      this.existing.setLoss(this.epoch === 'proposed' && this.result?.plan === 'repair' ? this.result : null, this.city.cells.fields, nx, cellSize);
+      const repaired = this.epoch === 'proposed' && this.result?.plan === 'repair';
+      if (this.massings) this.massings.active = repaired;
+      this.existing.setLoss(repaired ? this.result : null, this.city.cells.fields, nx, cellSize);
+      // Block-scale redevelopment replaces buildings only in the repaired plan.
+      this.existing.setReplaced(repaired && this.massings ? this.massings.gone : []);
     }
     if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';
     this.updateFlags();
@@ -614,7 +621,7 @@ class App {
     if (this.result) {
       this.prisms.update(this.result, this.epoch, this.overlay.mode, this.params);
       this.updateLabels(this.result);
-      if (this.blockScale) this.massings?.update(this.result);
+      if (this.blockScale) this.massings?.update(this.result, this.params.concentration);
     }
     this.existing?.build();
     this.transitLayer.show(this.shownNetwork, true);
@@ -628,6 +635,7 @@ class App {
     this.existing.build();
     this.existing.visible = false;
     this.inspector.removedBuildings = (i) => this.existing?.removedInCell(i) ?? 0;
+    this.inspector.newBuildings = (i) => this.massings?.cells.get(i);
     this.massings = new Massings(this.world, this.terrain, this.city, blocks, this.existing);
     this.massings.visible = false;
     this.checkScale(true);
@@ -643,7 +651,7 @@ class App {
     this.prisms.mesh.visible = !want;
     this.prisms.ghost.visible = !want;
     this.syncBuildings();
-    if (want && this.result) this.massings.update(this.result);
+    if (want && this.result) this.massings.update(this.result, this.params.concentration);
     document.body.classList.toggle('block-scale', want);
     this.renderLegend();
     this.world.invalidate(true);

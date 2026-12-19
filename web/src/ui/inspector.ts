@@ -4,6 +4,8 @@ import { UNREACHABLE } from '../sim/model';
 import { mitigatedCells } from '../sim/mitigate';
 import { type ExposureLine, FACILITY_KEPT, SCHOOL_RESERVED, exposureLines, exposureMaps, facilityShare, parkReserve, schoolReserve } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
+import type { CellBuild } from '../scene/buildings';
+import { USE_LABELS } from '../scene/landUse';
 import {
   FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
   type Params, type SimResult,
@@ -37,6 +39,8 @@ export class Inspector {
 
   /** Existing buildings the shown plan removes in cell i; set by the app once buildings load. */
   removedBuildings?: (i: number) => number;
+  /** What the zoomed-in view draws as new buildings in cell i (its use and forms), once block scale has loaded. */
+  newBuildings?: (i: number) => CellBuild | undefined;
 
   private last?: { i: number; r: SimResult; sx: number; sy: number; params: Params; popScale: number };
 
@@ -72,8 +76,17 @@ export class Inspector {
       const share = lossShare(f, r, i);
       rows.push([declined >= 0.5 ? 'Decline removes' : dispersed >= 0.5 ? 'Dispersal removes' : consolidated >= 0.5 && !hazardous ? 'Consolidation removes' : 'Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
-    const gone = moved >= 0.5 ? this.removedBuildings?.(i) ?? 0 : 0;
+    const gone = this.removedBuildings?.(i) ?? 0;
     if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
+    const built = r.newFloor[i] > 0 ? this.newBuildings?.(i) : undefined;
+    if (built) {
+      const forms = [
+        built.liner > 0 ? `${built.liner} ${built.liner === 1 ? 'liner' : 'liners'}` : '',
+        built.tower > 0 ? `${built.tower} ${built.tower === 1 ? 'tower' : 'towers'}` : '',
+        built.block > 0 ? `${built.block} large ${built.block === 1 ? 'building' : 'buildings'}${built.replaced > 0 ? ', replacing what stood there' : ''}` : '',
+      ].filter(Boolean).join(', ');
+      rows.push(['New buildings (drawn)', `${USE_LABELS[built.use]}: ${forms}, up to ${Math.round(built.stories)} ${Math.round(built.stories) === 1 ? 'story' : 'stories'}`]);
+    }
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const mc = mitigatedCells(this.city.cells, params);
     const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);

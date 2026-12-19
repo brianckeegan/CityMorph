@@ -1,0 +1,101 @@
+/**
+ * Which blocks the zoomed-in view builds on, and in which form (issue #119). Pure, no WebGL.
+ * It is a drawing choice and nothing more: the model's per-cell floor area, homes and jobs never
+ * read it. The "concentrate new building" setting moves the drawing from every eligible block
+ * (0, today's look) toward the fewest blocks that can hold the floor area (1), inside one
+ * neighborhood, so new buildings stay close to where the model put them.
+ */
+import { blockCapacityFar, nativeForm, type Use } from './landUse';
+
+/** Side of a neighborhood, in grid cells: floor area moves between blocks only inside one. */
+export const DISTRICT_CELLS = 3;
+/** A concentrated liner block holds at most this many times its own storeys. */
+export const MAX_STORIES_SCALE = 1.6;
+
+export interface Site {
+  /** The block's id (a stable index). */
+  id: number;
+  /** Neighborhood key (cells grouped DISTRICT_CELLS square). */
+  district: number;
+  /** Block area (m2). */
+  area: number;
+  use: Use;
+  /** How good a site for redevelopment: 0 (well built, tall, valuable) to 1 (surface parking, a dated shed). */
+  score: number;
+  /** Floor area (m2) the model puts on this block: its cell's new floor, shared among the cell's blocks by area. */
+  floor: number;
+}
+
+export interface SitePlan {
+  id: number;
+  /** False: the block gets no new building at this concentration. */
+  kept: boolean;
+  /** 'block' where the use is commercial or industrial, or the block is redeveloped; liners otherwise. */
+  form: 'liner' | 'block';
+  /** Existing buildings on the block are replaced (red ghosts) by the new block building. */
+  replace: boolean;
+  /** Floor area (m2) the block now holds: its own plus a share of the dropped blocks'. */
+  target: number;
+  /** Liner storeys multiplier for the extra floor (1 at no concentration). */
+  scale: number;
+}
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+/**
+ * Redevelopment suitability of a block from what stands on it: surface parking and a thin
+ * footprint (the manual's lots to line), single-story or dated buildings, and strip, office-park
+ * or industrial land. `coverage` is the footprint share of the block, `height` the mean existing
+ * building height (m), `parking` the cell's parking share, `nonResidential` 1 for commercial,
+ * campus or industrial domains.
+ */
+export function siteScore(parking: number, coverage: number, height: number, nonResidential: number): number {
+  const sparse = 1 - clamp01(coverage / 0.5);
+  const low = height <= 6 ? 1 : clamp01(1 - (height - 6) / 10);
+  return clamp01(0.35 * clamp01(parking * 2) + 0.25 * sparse + 0.2 * low + 0.2 * nonResidential);
+}
+
+
+/**
+ * Choose, per neighborhood, which blocks are built and how. `concentration` 0 keeps every site
+ * (each as its native form, nothing replaced); 1 keeps the fewest, best sites that can hold the
+ * neighborhood's floor area at the block forms' lower floor-area ratios, each redeveloped as a
+ * block building over what stands there. In between it keeps proportionally fewer, and redevelops
+ * that share of the kept blocks, best sites first. Floor area stays inside the neighborhood.
+ */
+export function planSites(sites: Site[], concentration: number): SitePlan[] {
+  const c = clamp01(concentration);
+  const plans = new Map<number, SitePlan>();
+  const byDistrict = new Map<number, Site[]>();
+  for (const s of sites) {
+    const l = byDistrict.get(s.district);
+    if (l) l.push(s); else byDistrict.set(s.district, [s]);
+  }
+  for (const list of byDistrict.values()) {
+    const ranked = list.slice().sort((a, b) => b.score - a.score || a.id - b.id);
+    const n = ranked.length;
+    const cap = (s: Site) => s.area * blockCapacityFar(s.use);
+    const total = ranked.reduce((t, s) => t + s.floor, 0);
+    // The fewest sites, best first, whose block-form capacity holds the neighborhood's floor area.
+    let kMin = n, held = 0;
+    for (let k = 0; k < n; k++) {
+      held += cap(ranked[k]);
+      if (held >= total) { kMin = k + 1; break; }
+    }
+    const keep = Math.max(kMin, Math.min(n, Math.round(n + (kMin - n) * c)));
+    const redevelop = Math.round(c * keep);
+    let keptFloor = 0, keptCap = 0;
+    for (let k = 0; k < keep; k++) { keptFloor += ranked[k].floor; keptCap += cap(ranked[k]); }
+    const extra = total - keptFloor;
+    ranked.forEach((s, k) => {
+      const kept = k < keep;
+      const replace = kept && k < redevelop;
+      const target = kept ? s.floor + (keptCap > 0 ? (extra * cap(s)) / keptCap : 0) : 0;
+      plans.set(s.id, {
+        id: s.id, kept, replace, form: replace ? 'block' : nativeForm(s.use), target,
+        scale: kept && s.floor > 0 ? Math.min(MAX_STORIES_SCALE, Math.max(1, target / s.floor)) : 1,
+      });
+    });
+  }
+  return sites.map((s) => plans.get(s.id)!);
+}

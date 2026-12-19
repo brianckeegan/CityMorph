@@ -544,6 +544,10 @@ export class ControlPanel {
       onInput: (v) => { p.profile.streetConversion = v; this.change(); } });
     onlyIn(streets.root, 'repair');
     add('streets', streets);
+    add('concentration', slider({ label: 'Concentrate new building', min: 0, max: 1, step: 0.05, value: p.concentration,
+      format: (v) => (v <= 0 ? 'Spread over every block' : v >= 1 ? 'Fewest blocks' : fmt.pct(v)),
+      help: HELP.concentration,
+      onInput: (v) => { p.concentration = v; this.change(); } }));
 
     add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
       help: HELP.terrain,
@@ -1016,6 +1020,7 @@ export class ControlPanel {
     set('transit', p.profile.transit);
     set('intensity', p.profile.intensity);
     set('maxStories', p.maxStories);
+    set('concentration', p.concentration);
     set('green', p.profile.green);
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);

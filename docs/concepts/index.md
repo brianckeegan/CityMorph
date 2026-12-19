@@ -7,6 +7,7 @@ today and points at the source file.
 :maxdepth: 1
 
 seven-steps
+building-forms
 clean-slate
 growth
 transit
