@@ -28,6 +28,7 @@ from scipy.ndimage import zoom
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
 
 from . import fetch, network, nuisance, raster, views
+from . import schools as schools_mod
 
 # --- assumptions surfaced in the app -----------------------------------------------------
 RESIDENTIAL = {"house", "detached", "residential", "apartments", "semidetached_house", "terrace",
@@ -181,8 +182,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     fields["open"] = g.agg(g.mask(open_space) & ~lake_mask)
     fields["park"] = g.agg(g.mask(parks))
     fields["parking"] = g.agg(g.mask(_sel(lu, "amenity", ["parking"])))
-    fields["campus"] = g.agg(g.mask(pd.concat([_sel(lu, "amenity", ["university", "college", "hospital"]),
-                                               _sel(lu, "landuse", ["education", "institutional"])])))
+    # Hospitals and schools have their own fields below: a hospital is not a campus to intensify.
+    campus = g.mask(pd.concat([_sel(lu, "amenity", ["university", "college"]),
+                               _sel(lu, "landuse", ["education", "institutional"])]))
+    fields["campus"] = g.agg(campus)
     fields["lu_res"] = g.agg(g.mask(_sel(lu, "landuse", ["residential"])))
     fields["lu_com"] = g.agg(g.mask(_sel(lu, "landuse", ["commercial", "retail"])))
     fields["lu_ind"] = g.agg(g.mask(_sel(lu, "landuse", ["industrial", "railway"])))
@@ -203,6 +206,18 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         fields[f"d_{c}_min"] = g.agg(d, "min")
         fields[f"d_{c}_max"] = g.agg(d, "max")
     print("[build] nuisances: " + ", ".join(f"{c} {len(nz[c])}" for c in nuisance.CATEGORIES))
+    # Quasi-nuisances (hospitals, fire and police stations) and school grounds.
+    svc = osm["services"]
+    qz = nuisance.classify_quasi(svc)
+    for c in nuisance.QUASI:
+        d = np.minimum(g.distance(g.mask(qz[c])), NUISANCE_REACH)
+        fields[f"d_{c}_min"] = g.agg(d, "min")
+        fields[f"d_{c}_max"] = g.agg(d, "max")
+    facility = g.mask(pd.concat([qz[c] for c in ("hospital", "fire_station", "police")], ignore_index=True))
+    fields["facility"] = g.agg(facility)
+    school_grounds, schools = schools_mod.classify_schools(svc, lu)
+    fields["school"] = g.agg(g.mask(school_grounds))
+    print("[build] quasi: " + ", ".join(f"{c} {len(qz[c])}" for c in nuisance.QUASI) + f"; schools {len(schools)}")
 
     # ---- buildings ------------------------------------------------------------------------
     bld = classify_buildings(osm["buildings"], lu)
@@ -310,7 +325,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     center_dist.astype("<u2").tofile(out / "center_dist.bin")
     with open(out / "walkgraph.bin", "wb") as fh:
         for arr, dt in ((wg["xy"], "<f4"), (wg["offsets"], "<u4"), (wg["targets"], "<u4"),
-                        (wg["lengths"], "<f4"), (cell_node, "<i4")):
+                        (wg["lengths"], "<f4"), (cell_node, "<i4"), (wg["cls"], "u1")):
             fh.write(np.ascontiguousarray(arr, dtype=dt).tobytes())
 
     # ---- terrain products -----------------------------------------------------------------
@@ -351,6 +366,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "open": sum((local_poly(gm, 4) for gm in clip(open_space.dissolve()).geometry), []),
         "nuisances": {c: sum((local_poly(gm, 5) for gm in clip(nz[c].dissolve()).geometry), [])
                       for c in nuisance.CATEGORIES if len(nz[c])},
+        "quasi": {c: sum((local_poly(gm, 3) for gm in clip(qz[c].dissolve()).geometry), [])
+                  for c in nuisance.QUASI if len(qz[c])},
+        "schools": sum((local_poly(gm, 3) for gm in clip(school_grounds.dissolve()).geometry), [])
+        if len(school_grounds) else [],
         "busStops": np.round(np.c_[stops.geometry.x - xmin, stops.geometry.y - ymin], 1).ravel().tolist()
         if len(stops) else [],
         "viewpoints": np.round(viewpoints - [xmin, ymin], 1).tolist(),
@@ -386,7 +405,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
         "extent": list(area.extent), "cellSize": cell, "nx": g.nx, "ny": g.ny,
         "fields": names,
-        "walkGraph": {"nodes": int(len(wg["offsets"]) - 1), "arcs": int(len(wg["targets"]))},
+        "walkGraph": {"nodes": int(len(wg["offsets"]) - 1), "arcs": int(len(wg["targets"])), "cls": True},
         "streetNames": street_names,
         "heightmap": {"w": int(hm.shape[1]), "h": int(hm.shape[0]), "res": hm_res, "min": hmin,
                       "scale": 0.1},
@@ -408,7 +427,12 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
             "nuisances": {c: {"label": nuisance.LABELS[c], "count": len(nz[c]),
                               "names": sorted({str(x) for x in nz[c].get("name", pd.Series(dtype=str)).dropna()})[:20]}
                           for c in nuisance.CATEGORIES},
+            "quasiNuisances": {c: {"label": nuisance.QUASI_LABELS[c], "count": len(qz[c]),
+                                   "names": sorted({str(x) for x in qz[c].get("name", pd.Series(dtype=str)).dropna()})[:20]}
+                               for c in nuisance.QUASI},
         },
+        "schools": {"count": len(schools),
+                    "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "

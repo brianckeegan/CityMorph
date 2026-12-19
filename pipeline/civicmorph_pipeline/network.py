@@ -167,18 +167,30 @@ def blocks(roads: gpd.GeoDataFrame, boundary: gpd.GeoDataFrame) -> gpd.GeoDataFr
     return enc.reset_index(drop=True)
 
 
+# Edge class codes in the walk graph bundle (``cls``): paths are footpaths, service roads and the like.
+EDGE_CLASS = {"path": 0, "local": 1, "collector": 2, "arterial": 3}
+
+
+def edge_class(highway) -> int:
+    """Walk-graph class code from an OSM ``highway`` value (or list of values; the highest class wins)."""
+    vals = highway if isinstance(highway, list) else [highway]
+    return max((EDGE_CLASS[ROAD_CLASS.get(v, "path")] for v in vals if isinstance(v, str)), default=0)
+
+
 def walk_graph_csr(G: nx.MultiDiGraph, origin: tuple[float, float]) -> dict[str, np.ndarray]:
     """Compact undirected walking network for in-browser shortest paths.
 
     Returns node coordinates (local meters, float32), CSR ``offsets`` (uint32), neighbor
-    ``targets`` (uint32) and edge ``lengths`` (float32, meters). Parallel edges keep the
-    shortest length.
+    ``targets`` (uint32), edge ``lengths`` (float32, meters) and edge classes ``cls`` (uint8, one
+    per arc: 0 path, 1 local, 2 collector, 3 arterial, from the OSM ``highway`` tag through
+    ``ROAD_CLASS``). Parallel edges keep the shortest length (and its class).
     """
     Gu = ox.convert.to_undirected(G)
     nodes = list(Gu.nodes)
     index = {nid: k for k, nid in enumerate(nodes)}
     xy = np.array([[Gu.nodes[v]["x"] - origin[0], Gu.nodes[v]["y"] - origin[1]] for v in nodes], np.float32)
     best: dict[tuple[int, int], float] = {}
+    klass: dict[tuple[int, int], int] = {}
     for u, v, data in Gu.edges(data=True):
         a, b = index[u], index[v]
         if a == b:
@@ -187,17 +199,21 @@ def walk_graph_csr(G: nx.MultiDiGraph, origin: tuple[float, float]) -> dict[str,
         length = float(data.get("length", 0.0))
         if key not in best or length < best[key]:
             best[key] = length
+            klass[key] = edge_class(data.get("highway"))
     pairs = np.array(list(best.keys()), dtype=np.int64).reshape(-1, 2)
     lens = np.array(list(best.values()), dtype=np.float32)
     src = np.concatenate([pairs[:, 0], pairs[:, 1]])
     dst = np.concatenate([pairs[:, 1], pairs[:, 0]])
     ln = np.concatenate([lens, lens])
+    kc = np.array(list(klass.values()), dtype=np.uint8)
+    kc = np.concatenate([kc, kc])
     order = np.argsort(src, kind="stable")
-    src, dst, ln = src[order], dst[order], ln[order]
+    src, dst, ln, kc = src[order], dst[order], ln[order], kc[order]
     offsets = np.zeros(len(nodes) + 1, np.uint32)
     np.add.at(offsets, src + 1, 1)
     offsets = np.cumsum(offsets).astype(np.uint32)
-    return {"xy": xy.ravel(), "offsets": offsets, "targets": dst.astype(np.uint32), "lengths": ln}
+    return {"xy": xy.ravel(), "offsets": offsets, "targets": dst.astype(np.uint32), "lengths": ln,
+            "cls": kc}
 
 
 def snap_cells(xy_nodes: np.ndarray, X: np.ndarray, Y: np.ndarray, idx: np.ndarray,

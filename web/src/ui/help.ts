@@ -111,6 +111,14 @@ export const HELP = {
   views: {
     text: 'Caps building height under sightlines from public parks to the mountain backdrop. A higher weight holds more buildings below the sightlines.',
   },
+  quasi: {
+    text: 'Hospitals, fire stations and police stations make poor next-door neighbors (sirens, helicopters, round-the-clock traffic and lights), but they are essential and stay where they are. Land within the buffer takes a penalty by the weight, so fewer homes are added there. Nothing is barred and retreat never moves anyone. The buffer is the hospital\u2019s; fire stations get two thirds of it, police stations half, and hospital helipads twice. Default {len:150}.',
+    source: 'OpenStreetMap',
+  },
+  school: {
+    text: 'In sprawl repair, existing parks are protected the same way as school grounds. School grounds are public land that is hard to replace and needed more as a city grows. At weight 1 they take no new floor area: cells that are mostly school grounds become reserved open land (T2, sector O-2) and their buildings stay, and a cell that is half school keeps half its capacity. At 0 the protection is off. Cells that are at least half park take no new floor either, and rehoused residents never move into them; the plan\u2019s own new parks stay open. A clean slate and a growth plan keep the grounds as civic space too.',
+    source: 'OpenStreetMap',
+  },
   blueLine: {
     text: 'An elevation set in the city charter above which the city will not extend water service, so nothing is built above it.',
     source: 'Boulder City Charter, Blue Line (1959)',
@@ -148,7 +156,7 @@ export const HELP = {
     text: 'How much frequent bus service lifts the land near stops. Higher values raise the zoning near stops and make those sites more appealing to build on.',
   },
   network: {
-    text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan.',
+    text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan. In sprawl repair, the lines follow today\u2019s arterials and collectors, and use local streets only for the last stretch to a center; travel times use the streets\u2019 true lengths.',
   },
   decay: {
     text: 'How sharply trips fall off with distance. Higher keeps trips local; lower sends more trips across the region.',
@@ -428,6 +436,8 @@ export const HELP = {
   },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
   viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
+  quasiNewHomes: { text: 'New homes within the Step 2 buffers of hospitals, fire stations and police stations, weighted by how much of each cell is inside. Housing next to them is discouraged, not barred.' },
+  schoolHomes: { text: 'Homes within {len:800} of school grounds, measured from the cell centers.', source: 'OpenStreetMap' },
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
 } satisfies Record<string, Help>;
 
