@@ -352,10 +352,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   // Heights for rendering.
   const totalFloor = new Float32Array(n);
+  const lostFloor = new Float32Array(n);
   const height = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const existing = f.floor_res[i] + f.floor_nonres[i];
     const removed = retreatPop[i] > 0 ? (retreatPop[i] / Math.max(f.pop0[i], 1e-6)) * f.floor_res[i] : 0;
+    lostFloor[i] = removed;
     totalFloor[i] = existing - removed + newFloor[i];
     if (newFloor[i] > 0) {
       const std = ZONE_STANDARDS[zone[i]];
@@ -384,7 +386,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
-    retreatedResidents: retreated, limits,
+    retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     ms: performance.now() - t0,
   };

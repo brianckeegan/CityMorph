@@ -325,6 +325,9 @@ export interface SimResult {
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
+  /** Per cell: residents who relocate by retreat (sums to retreatedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
+  lostResidents: Float32Array;
+  lostFloor: Float32Array;
   /** Residents relocated from each hazard (a cell exposed to several splits its share), and
    *  the open space created on flood and fire land (ha). */
   retreat: { flood: number; fire: number; nuisance: number; openHa: number };

@@ -438,7 +438,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     plan: 'clean', streets, corridors, stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
-    placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0,
+    placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     cleanFit: {
       infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),

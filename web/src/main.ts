@@ -230,7 +230,12 @@ class App {
   }
 
   private syncBuildings(): void {
-    if (this.existing) this.existing.visible = this.blockScale && !this.blank;
+    if (this.existing) {
+      this.existing.visible = this.blockScale && !this.blank;
+      // Retreat takes today's buildings out of the proposed plan; the "today" view keeps them all.
+      const { nx, cellSize } = this.city.manifest;
+      this.existing.setLoss(this.epoch === 'proposed' && this.result?.plan === 'repair' ? this.result : null, this.city.cells.fields, nx, cellSize);
+    }
     if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';
     this.world.invalidate(true);
   }
@@ -386,6 +391,7 @@ class App {
     if (!this.existing || !this.massings) return;
     this.blockScale = want;
     this.prisms.mesh.visible = !want;
+    this.prisms.ghost.visible = !want;
     this.syncBuildings();
     if (want && this.result) this.massings.update(this.result);
     document.body.classList.toggle('block-scale', want);

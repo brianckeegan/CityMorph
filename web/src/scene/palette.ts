@@ -124,6 +124,18 @@ export const CHANGE_RAMP: [number, number, number][] = [
   [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
 ];
 
+/** Retreat loss, the cool half of the diverging change key (the gain half is CHANGE_RAMP, warm).
+ *  Light to deep purple: with orange it stays readable under the common color-vision deficiencies,
+ *  and it is distinct from the flood blues of the hazards map. */
+export const LOSS_RAMP: [number, number, number][] = [
+  [226, 218, 240], [166, 140, 205], [112, 70, 168], [63, 20, 112],
+];
+
+/** Loss color for a cell that loses `share` (0-1) of its residents. */
+export function lossColor(share: number): [number, number, number] {
+  return ramp(Math.sqrt(Math.min(Math.max(share, 0), 1)), LOSS_RAMP);
+}
+
 /** Transit network generators (sim/transport.ts): one color each, drawn over a white halo so
  *  any of them reads on any map mode. Named in the legend and the comparison table. */
 export const GENERATOR_COLORS: Record<'fourstep' | 'slime' | 'ot', string> = {

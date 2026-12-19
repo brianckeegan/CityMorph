@@ -1,3 +1,4 @@
+import { lossShare } from '../sim/loss';
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { type ExposureLine, exposureLines, exposureMaps } from '../sim/hazards';
@@ -9,6 +10,12 @@ import {
 import { el, fmt } from './dom';
 
 const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise' };
+
+/** "flood", "flood and wildfire", ... for the hazards behind a cell's retreat. */
+function retreatKinds(flags: number): string {
+  const k = [flags & FLAG_FLOOD ? 'flood' : '', flags & FLAG_FIRE ? 'wildfire' : '', flags & FLAG_NUISANCE ? 'nuisance' : ''].filter(Boolean);
+  return k.length > 1 ? `${k.slice(0, -1).join(', ')} and ${k[k.length - 1]}` : k[0] ?? 'managed';
+}
 
 /** The reason(s) a cell retreated, with the exposure behind each: "flood (100-year floodplain: 40%)". */
 function retreatWhy(flags: number, lines: ExposureLine[]): string {
@@ -39,7 +46,12 @@ export class Inspector {
     if (i < 0 || f.city[i] < 0.5) return this.hide();
     const rows: [string, string][] = [];
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
-    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}`]);
+    const moved = r.lostResidents[i];
+    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${retreatKinds(r.flags[i])} retreat)` : ''}`]);
+    if (moved >= 0.5) {
+      const share = lossShare(f, r, i);
+      rows.push(['Retreat removes', `${fmt.int(r.lostFloor[i])} m\u00b2 of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
+    }
     rows.push(['Elevation', `${fmt.int(f.elev[i])} m \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const lines = exposureLines(f, i, params, exposureMaps(this.city.cells, params).fireBuffered);
     for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${l.label}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);

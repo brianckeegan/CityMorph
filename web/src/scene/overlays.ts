@@ -1,10 +1,11 @@
 import type { CityBundle } from '../data/load';
 import type { Params, SimResult } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
+import { lossShare } from '../sim/loss';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, ramp,
+  ZONE_COLORS, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
@@ -21,6 +22,9 @@ export interface OverlayState {
   /** The designed transit network (sim/transport.ts). */
   transit: boolean;
 }
+
+/** Map modes that show retreat cells striped. 'change' paints them by loss; 'hazards' draws its own retreat. */
+const RETREAT_MARKED = new Set<MapMode>(['zones', 'sectors', 'domains', 'penalty', 'suitability', 'siting']);
 
 const hex = (c: string): [number, number, number] => [
   parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16),
@@ -190,9 +194,17 @@ export class OverlayPainter {
             rgb = ramp(Math.sqrt(r.newFloor[i] / maxChange), CHANGE_RAMP);
             alpha = 0.75;
           }
-          if (r.flags[i] & FLAG_RETREAT) { rgb = [60, 120, 200]; alpha = 0.7; }
+          // Retreat: the cool half of the key, deeper where more of the cell's residents leave.
+          if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; }
           if (r.flags[i] & FLAG_VIEW_PARK) { rgb = [70, 140, 70]; alpha = 0.8; }
           break;
+      }
+      // Plan-coloring modes mark land under retreat with stripes and a purple tint, so it reads without the change map.
+      if (r.flags[i] & FLAG_RETREAT && RETREAT_MARKED.has(mode)) {
+        const lc = lossColor(lossShare(f, r, i));
+        rgb = rgb ? [rgb[0] * 0.6 + lc[0] * 0.4, rgb[1] * 0.6 + lc[1] * 0.4, rgb[2] * 0.6 + lc[2] * 0.4] : lc;
+        alpha = Math.max(alpha, 0.5);
+        hatch = true;
       }
       if (shed[i]) {
         const t = shedRgb[shed[i]];
