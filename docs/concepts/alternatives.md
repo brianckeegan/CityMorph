@@ -1,0 +1,49 @@
+# Alternative frameworks
+
+City Morph's repair plan follows one design framework: the seven steps of Galina Tachieva's *Sprawl Repair
+Manual* ([The seven regional steps](seven-steps.md)). The ten profiles are settings inside it. This page
+summarizes a research study of other progressive retrofit and urban-design frameworks that could be offered as
+alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Nothing here is
+built yet; it describes a proposal. The full briefs, scores, citations and draft issues are in the
+[research report](https://github.com/brianckeegan/CityMorph/blob/main/analysis/frameworks/REPORT.md).
+
+## What was compared
+
+Fifteen candidates, scored on fit with the app's data and model, distinctiveness from the seven steps and the
+profiles, strength of the evidence, and implementation cost:
+
+| Candidate | In one line | Verdict |
+|---|---|---|
+| Retrofitting Suburbia | Typologies for dead malls, strips and office parks | Close to the seven steps; add as labels or a profile |
+| Superblocks and low-traffic neighborhoods | Remove through traffic, reclaim street space | **Shortlisted** |
+| Transit-oriented development | Intensity around stations | Already in Step 4 and two profiles |
+| 15-minute city (as a framework) | Plan from the amenity-access gap | Strong runner-up; needs amenity data |
+| Strong Towns, incremental development | Fiscal productivity per acre | Needs parcel finance data |
+| Lean and tactical urbanism | Small, cheap, fast changes | Process, not spatial logic |
+| Sponge city, blue-green infrastructure | Water as the plan's first structure | **Shortlisted** |
+| Landscape and ecological urbanism | Landscape as the main structure | Folded into the water-led framework |
+| Doughnut city portraits | Social floors and ecological ceilings | A way to judge plans, not make them |
+| Planned shrinkage, right-sizing | Decide where a shrinking city empties | **Shortlisted** |
+| Managed retreat and adaptation | Beyond today's hazard steps | An extension of Step 6 |
+| Community land trusts, anti-displacement | Tenure and affordability | Needs data the app lacks |
+| Form-based codes (the transect) | Code-driven repair | Already how the sectors work |
+| Parking reform (added) | Redevelop surplus parking | Cheap setting that rides along |
+
+## The shortlist
+
+1. **Street-space framework** (superblocks and low-traffic neighborhoods). The plan is organized by the street
+   network: calm cells bounded by arterials, with through traffic filtered out and street space reclaimed. The
+   graph data already exists.
+2. **Water-led framework** (sponge city and blue-green infrastructure). Drainage lines and storage come before
+   centers, and parking and street space along them become swales and detention.
+3. **Right-sizing framework** (planned shrinkage). The only candidate that subtracts: it chooses which cells
+   empty first and what the freed land becomes, and pairs with the decline provocation in
+   [#121](https://github.com/brianckeegan/CityMorph/issues/121).
+
+## How they would surface
+
+A new `framework` setting, with the seven steps as the default, would sit next to the profile cards. Each
+alternative runs the seven steps plus its own overlay step; it is not a second pipeline. Today's results do not
+change. The report covers the model changes, the interface, and how each framework interacts with the clean
+slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
+Implementation is a separate, later phase, after review.
