@@ -9,6 +9,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Sprawl-repair transit lines follow today's arterials and collectors; the walk graph
+  carries street classes (#51).
+- Hospitals, fire and police stations as quasi-nuisances: a weight-only penalty nearby,
+  and the facilities themselves are kept (#36).
+- School grounds and existing parks are off-limits to development in sprawl repair; the
+  clean slate and growth plans keep school grounds and facility sites as civic space (#37).
 - Sliders step in round feet, miles and acres when Imperial units are on (#56).
 - More flood mitigation measures: detention basins and fill, a levee-failure toggle, an
   indicative cost index and a residual-risk penalty (#44).
