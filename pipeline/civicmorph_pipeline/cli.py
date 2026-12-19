@@ -114,7 +114,7 @@ def main() -> None:
         for slug in PRESETS:
             try:
                 build_preset(slug, a.out, a.cache, a.cell)
-            except Exception:  # keep going: one failed city should not sink the batch
+            except Exception:  # noqa: BLE001 - keep going: one failed city should not sink the batch
                 print(f"[build] {slug} FAILED")
                 traceback.print_exc()
         write_index(a.out)

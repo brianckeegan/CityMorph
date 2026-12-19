@@ -65,7 +65,7 @@ def detect_centers(pois: gpd.GeoDataFrame, grid, boundary: gpd.GeoDataFrame,
     rr, cc = np.nonzero(peaks)
     cand = gpd.GeoDataFrame(
         {"activity": smooth[rr, cc]},
-        geometry=[Point(xmin + (c + 0.5) * grid.cell, ymin + (r + 0.5) * grid.cell) for r, c in zip(rr, cc)],
+        geometry=[Point(xmin + (c + 0.5) * grid.cell, ymin + (r + 0.5) * grid.cell) for r, c in zip(rr, cc, strict=True)],
         crs=pois.crs,
     )
     city = boundary.geometry.union_all().buffer(400)
@@ -230,4 +230,4 @@ def nearest_street(G_drive: nx.MultiDiGraph, pts: gpd.GeoSeries) -> tuple[list[s
 
 def cell_points(grid, idx: np.ndarray, crs) -> gpd.GeoSeries:
     X, Y = grid.cell_centers()
-    return gpd.GeoSeries([Point(x, y) for x, y in zip(X[idx], Y[idx])], crs=crs)
+    return gpd.GeoSeries([Point(x, y) for x, y in zip(X[idx], Y[idx], strict=True)], crs=crs)

@@ -201,7 +201,8 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
     for name, (tags, types) in specs.items():
         t = time.time()
         layers[name] = _cached_gdf(cache / f"osm_{name}.parquet",
-                                   lambda: _with_overpass(lambda: _features(area, tags, types), name))
+                                   lambda tags=tags, types=types, name=name: _with_overpass(
+                                       lambda: _features(area, tags, types), name))
         print(f"[fetch] {name}: {len(layers[name])} features ({time.time() - t:.0f}s)")
     if len(layers["bus_stops"]):
         bs = layers["bus_stops"]
@@ -403,14 +404,11 @@ def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     # Ask only for hazard zones (the "minimal hazard" X polygons are huge and add nothing),
     # simplified to ~3 m, in tiles of about 4 km: big coastal requests make the server 500.
     where = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'"
-    nt_x, nt_y = max(1, int(np.ceil((x1 - x0) / 0.05))), max(1, int(np.ceil((y1 - y0) / 0.04)))
+    tiles = lonlat_tiles((x0, y0, x1, y1))
     feats: list[dict] = []
-    for tx in range(nt_x):
-        for ty in range(nt_y):
-            env = (x0 + (x1 - x0) * tx / nt_x, y0 + (y1 - y0) * ty / nt_y,
-                   x0 + (x1 - x0) * (tx + 1) / nt_x, y0 + (y1 - y0) * (ty + 1) / nt_y)
-            feats += _nfhl_tile(env, where)
-    print(f"[fetch] FEMA NFHL: {len(feats)} features from {nt_x * nt_y} tiles")
+    for env in tiles:
+        feats += _nfhl_tile(env, where)
+    print(f"[fetch] FEMA NFHL: {len(feats)} features from {len(tiles)} tiles")
     if not feats:
         gdf = gpd.GeoDataFrame({"flood_class": []}, geometry=[], crs=area.crs)
     else:
@@ -425,6 +423,15 @@ def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     gdf.to_parquet(path)
     print(f"[fetch] FEMA NFHL: {len(gdf)} hazard polygons")
     return gdf
+
+
+def lonlat_tiles(bounds: tuple, dx: float = 0.05, dy: float = 0.04) -> list[tuple]:
+    """Split a lon/lat box into equal tiles no larger than ``dx`` by ``dy`` degrees."""
+    x0, y0, x1, y1 = bounds
+    nt_x, nt_y = max(1, int(np.ceil((x1 - x0) / dx))), max(1, int(np.ceil((y1 - y0) / dy)))
+    return [(x0 + (x1 - x0) * tx / nt_x, y0 + (y1 - y0) * ty / nt_y,
+             x0 + (x1 - x0) * (tx + 1) / nt_x, y0 + (y1 - y0) * (ty + 1) / nt_y)
+            for tx in range(nt_x) for ty in range(nt_y)]
 
 
 def _nfhl_tile(env: tuple, where: str) -> list[dict]:

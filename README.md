@@ -1,6 +1,9 @@
 # CivicMorph
 
+[![CI](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml/badge.svg)](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml)
+
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
+**Try it: [www.brianckeegan.com/CivicMorph](https://www.brianckeegan.com/CivicMorph/)**
 
 CivicMorph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
@@ -164,6 +167,11 @@ npm run dev
 
 Then open the printed URL. `npm test` runs the model tests, and `npm run build` makes a
 static site in `web/dist` that you can host anywhere (for example, GitHub Pages).
+
+GitHub Actions runs the checks on every pull request (`.github/workflows/ci.yml`):
+TypeScript, the model tests and a production build for the app, and `ruff` and `pytest`
+for the pipeline. Every push to `main` publishes the app, with the ten prebuilt cities,
+to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Build another city
 

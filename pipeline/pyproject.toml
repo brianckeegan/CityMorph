@@ -30,3 +30,11 @@ packages = ["civicmorph_pipeline"]
 [tool.ruff]
 line-length = 110
 target-version = "py311"
+
+[tool.ruff.lint]
+# Explicit, so new ruff releases don't change what CI enforces.
+select = ["E", "F", "W", "B", "I", "BLE"]
+ignore = ["E501"]  # line length is left to the editor
+
+[tool.ruff.lint.isort]
+known-first-party = ["civicmorph_pipeline"]
