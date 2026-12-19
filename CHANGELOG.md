@@ -9,6 +9,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Load any US city up to about 20 km across live in the browser: OpenStreetMap, terrain
+  tiles and FEMA flood zones are processed in a Web Worker and cached in IndexedDB (#7).
 - Terrain-following and superblock street patterns, a block-size setting, blocks clipped
   at the built edge, and street measures taken on each city's own grid (#49).
 - Sprawl-repair transit lines follow today's arterials and collectors; the walk graph

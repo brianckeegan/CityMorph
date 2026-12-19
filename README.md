@@ -530,6 +530,31 @@ If an Overpass server is busy or resets the connection, the pipeline moves to th
 mirror. FEMA flood zones are fetched in tiles, with retries. The pipeline's own tests run
 from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
 
+### Load any US city in the browser
+
+Without installing anything: pick **Load another US city...** in the header's city picker,
+search for a place, and the app builds it in a Web Worker (`web/src/live/`) from
+sources that answer browser requests with CORS headers: Nominatim (the city limits),
+an Overpass mirror (`overpass.private.coffee`, then `overpass.kumi.systems`, `maps.mail.ru`
+and `overpass-api.de`) for buildings, streets, land use, water, shops and offices, bus stops
+and nuisance land uses; AWS terrain tiles (terrarium) for elevation, slope, topographic
+position and the hillshaded basemap; and the FEMA National Flood Hazard Layer. Residents
+and jobs come from footprint x levels / floor area per person, as in the pipeline, and the
+walking network, candidate centers, street names and blocks are derived from the OSM
+streets (shortest paths run in the browser, in place of city2graph). A build takes a few
+minutes and works for a city up to about 20 km across (Boulder's size).
+
+The result is cached in IndexedDB. Cached cities appear in the picker under "Built in this
+browser", and the same window lists them with a Remove button. Open one directly with
+`?city=live-r<OSM relation id>`.
+
+What a browser-built city lacks, compared with a prebuilt one: wildfire risk and aviation
+noise (no CORS-friendly source), mountain view corridors and the Blue Line (no backdrop is
+assumed), the Census calibration and metro area, and a 20 m raster, where the pipeline uses
+10 m, for the derived fields. If FEMA cannot be reached the build still succeeds, with no
+floodplains, and the app says so. The map and the model otherwise run unchanged.
+`web/tests/live.test.ts` covers the rasterization and derivation steps on synthetic input.
+
 ## Assumptions and limits
 
 - Today's population and jobs are **estimated from OSM footprints and levels**

@@ -354,3 +354,28 @@ body.collapsed-metrics .view-cluster, body.collapsed-metrics .chip-view { right:
   .view-cluster, .chip-view { right: 12px; bottom: calc(40vh + 24px); }
   body.collapsed-metrics .view-cluster, body.collapsed-metrics .chip-view { bottom: 60px; }
 }
+
+/* ---- Load another city */
+.live-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: rgba(20, 20, 30, 0.35); }
+.live-dialog { position: relative; width: min(640px, 92vw); max-height: 86vh; overflow: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
+.live-dialog h2 { margin: 0; font-size: 17px; }
+.live-dialog h3 { margin: 6px 0 2px; font-size: 13px; color: var(--ink-2); }
+.live-intro { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.live-close { all: unset; position: absolute; top: 8px; right: 12px; font-size: 22px; line-height: 1; cursor: pointer; color: var(--ink-2); }
+.live-close:focus-visible { outline: 2px solid #7a2348; border-radius: 3px; }
+.live-row { display: flex; gap: 8px; align-items: center; }
+.live-input { flex: 1; font: inherit; padding: 6px 8px; border: 1px solid var(--line, #ccc); border-radius: 5px; }
+.live-btn { font: inherit; font-size: 12.5px; padding: 5px 12px; border: 1px solid var(--line, #bbb); border-radius: 5px; background: #fff; cursor: pointer; white-space: nowrap; }
+.live-btn.primary { background: #7a2348; color: #fff; border-color: #7a2348; }
+.live-btn.danger { color: #a02323; }
+.live-btn:disabled { opacity: 0.5; cursor: default; }
+.live-btn:focus-visible { outline: 2px solid #7a2348; outline-offset: 2px; }
+.live-bar { flex: 1; height: 8px; }
+.live-hit { display: grid; grid-template-columns: 1fr auto auto; gap: 2px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line, #e2e2e2); }
+.live-hit-name { font-size: 13px; grid-column: 1; }
+.live-hit-meta { font-size: 11.5px; color: var(--ink-2); grid-column: 1; }
+.live-hit .live-btn { grid-column: 2; grid-row: 1 / span 2; }
+.live-hit .live-btn + .live-btn { grid-column: 3; }
+.live-status { font-size: 12.5px; color: var(--ink-2); min-height: 1.2em; }
+.live-status.error { color: #a02323; }
+.live-note { font-size: 12px; color: #6b5a2a; border-left: 3px solid #d2a93c; padding-left: 8px; margin-top: 6px; }

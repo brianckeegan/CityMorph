@@ -43,6 +43,8 @@ export interface Manifest {
   schools?: { count: number; names: string[] };
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   streetNames?: string[];
+  /** Set on cities built in the browser (src/live/): the data they lack, and where they came from. */
+  live?: { unavailable: ('flood' | 'fire' | 'noise' | 'views')[]; note: string };
   sources: string[];
   built: string;
 }
