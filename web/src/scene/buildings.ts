@@ -4,6 +4,7 @@ import type { SimResult } from '../types';
 import { ZONE_COLORS } from './palette';
 import type { Terrain } from './terrain';
 import type { World } from './world';
+import { edgeInsets, gridBlockRings, placeMassings, rectFrame, RoadIndex, type BlockInput } from './placement';
 
 /** Existing OSM building footprints, extruded and merged into one mesh. */
 export class ExistingBuildings {
@@ -42,15 +43,21 @@ export class ExistingBuildings {
     }
   }
 
-  /** True if the axis-aligned box [x0,y0,x1,y1] touches any existing footprint's bbox. */
-  overlaps(x0: number, y0: number, x1: number, y1: number): boolean {
+  /**
+   * Visits every nearby existing footprint (bounding box first, then the polygon's vertex
+   * range in `coords`); true as soon as `hit` is.
+   */
+  anyFootprint(x0: number, y0: number, x1: number, y1: number, hit: (coords: ArrayLike<number>, from: number, to: number) => boolean): boolean {
+    const { coords, starts } = this.data;
+    const nb = starts.length;
     for (let cx = Math.floor(x0 / 50); cx <= Math.floor(x1 / 50); cx++)
       for (let cy = Math.floor(y0 / 50); cy <= Math.floor(y1 / 50); cy++) {
         const list = this.hash.get(this.key(cx, cy));
         if (!list) continue;
         for (const b of list) {
           const o = b * 4;
-          if (x0 < this.boxes[o + 2] && x1 > this.boxes[o] && y0 < this.boxes[o + 3] && y1 > this.boxes[o + 1]) return true;
+          if (x0 >= this.boxes[o + 2] || x1 <= this.boxes[o] || y0 >= this.boxes[o + 3] || y1 <= this.boxes[o + 1]) continue;
+          if (hit(coords, starts[b], b + 1 < nb ? starts[b + 1] : coords.length / 2)) return true;
         }
       }
     return false;
@@ -116,11 +123,6 @@ export class ExistingBuildings {
   }
 }
 
-const DEPTH: Record<number, number> = { 3: 10, 4: 12, 5: 14, 6: 16 };
-const SETBACK: Record<number, number> = { 3: 6, 4: 3, 5: 1.5, 6: 1 };
-const WIDTH: Record<number, number> = { 3: 9, 4: 20, 5: 28, 6: 32 };
-const GAP: Record<number, number> = { 3: 10, 4: 5, 5: 3, 6: 2 };
-
 /**
  * Illustrative block-scale massings for repaired cells: liner buildings placed along
  * each block's street edges (the manual's technique for lining parking lots and blank
@@ -130,11 +132,14 @@ export class Massings {
   readonly mesh: THREE.InstancedMesh;
   private dummy = new THREE.Object3D();
   private color = new THREE.Color();
+  private roadIndex: RoadIndex;
+  private insets: (Float32Array | undefined)[] = [];
 
   constructor(
     private world: World, private terrain: Terrain, private city: CityBundle,
     private blocks: number[][], private existing: ExistingBuildings,
   ) {
+    this.roadIndex = new RoadIndex(city.layers.roads);
     const geo = new THREE.BoxGeometry(1, 1, 1);
     geo.translate(0, 0.5, 0);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.7 });
@@ -152,66 +157,43 @@ export class Massings {
   update(r: SimResult): void {
     const { nx, ny, cellSize } = this.city.manifest;
     const clean = r.plan !== 'repair'; // a clean slate or a grown city: blocks from the new grid
-    const blocks = clean ? gridBlocks(r, nx, cellSize) : this.blocks;
-    let k = 0;
-    const cap = this.mesh.instanceMatrix.count;
-    for (let bi = 0; bi < blocks.length && k < cap; bi++) {
-      const ring = blocks[bi];
-      const m = ring.length / 2 - 1; // closed ring
-      if (m < 3) continue;
-      let cx = 0, cy = 0, area2 = 0;
-      for (let v = 0; v < m; v++) {
-        const x0 = ring[v * 2], y0 = ring[v * 2 + 1], x1 = ring[v * 2 + 2], y1 = ring[v * 2 + 3];
-        cx += x0; cy += y0; area2 += x0 * y1 - x1 * y0;
-      }
-      cx /= m; cy /= m;
-      const col = Math.floor(cx / cellSize), row = Math.floor(cy / cellSize);
-      if (col < 0 || row < 0 || col >= nx || row >= ny) continue;
+    const inputs: BlockInput[] = [];
+    const zeros = new Float32Array(8);
+    const consider = (ring: number[], inset: ArrayLike<number>, id: number) => {
+      const m = ring.length / 2 - 1;
+      if (m < 3) return;
+      let cx = 0, cy = 0;
+      for (let v = 0; v < m; v++) { cx += ring[v * 2]; cy += ring[v * 2 + 1]; }
+      const col = Math.floor(cx / m / cellSize), row = Math.floor(cy / m / cellSize);
+      if (col < 0 || row < 0 || col >= nx || row >= ny) return;
       const i = row * nx + col;
-      if (r.newFloor[i] <= 0) continue;
-      const z = Math.max(3, Math.min(6, r.zone[i]));
-      const stories = Math.max(2, r.stories[i]);
-      const ccw = area2 > 0;
-      this.color.set(ZONE_COLORS[z]).lerp(new THREE.Color('#f3efe6'), 0.08);
-      const depth = DEPTH[z], setback = SETBACK[z], width = WIDTH[z], gap = GAP[z];
-      for (let v = 0; v < m && k < cap; v++) {
-        const ax = ring[v * 2], ay = ring[v * 2 + 1], bx = ring[v * 2 + 2], by = ring[v * 2 + 3];
-        const L = Math.hypot(bx - ax, by - ay);
-        if (L < width * 0.8) continue;
-        const ux = (bx - ax) / L, uy = (by - ay) / L;
-        const nxv = ccw ? -uy : uy, nyv = ccw ? ux : -ux; // inward normal
-        const n = Math.max(1, Math.floor((L - depth) / (width + gap)));
-        const step = (L - depth) / n;
-        for (let s = 0; s < n && k < cap; s++) {
-          const t = depth / 2 + step * (s + 0.5);
-          const off = setback + depth / 2;
-          const px = ax + ux * t + nxv * off, py = ay + uy * t + nyv * off;
-          if (!pointInRing(px, py, ring)) continue;
-          const half = Math.max(width, depth) / 2;
-          if (!clean && this.existing.overlaps(px - half * 0.6, py - half * 0.6, px + half * 0.6, py + half * 0.6)) continue;
-          const variation = ((bi * 31 + v * 7 + s * 13) % 3) - 1; // -1..1 stories, deterministic
-          const h = Math.max(2, stories + (z >= 4 ? variation : 0)) * 3.3;
-          const g = this.terrain.groundY(px, py);
-          this.dummy.position.copy(this.world.toScene(px, py, g - 1.5));
-          this.dummy.rotation.set(0, Math.atan2(uy, ux), 0);
-          this.dummy.scale.set(Math.min(step - gap, width), h + 1.5, depth);
-          this.dummy.updateMatrix();
-          this.mesh.setMatrixAt(k, this.dummy.matrix);
-          this.mesh.setColorAt(k, this.color);
-          k++;
-        }
-      }
-      // Urban-core blocks get a slender tower over the podium.
-      if (z === 6 && Math.abs(area2) / 2 > 6000 && k < cap && pointInRing(cx, cy, ring)) {
-        const g = this.terrain.groundY(cx, cy);
-        this.dummy.position.copy(this.world.toScene(cx, cy, g - 1.5));
-        this.dummy.rotation.set(0, 0, 0);
-        this.dummy.scale.set(22, stories * 3.3 * 1.25, 22);
-        this.dummy.updateMatrix();
-        this.mesh.setMatrixAt(k, this.dummy.matrix);
-        this.mesh.setColorAt(k, this.color);
-        k++;
-      }
+      if (r.newFloor[i] <= 0) return;
+      inputs.push({ ring, inset, zone: Math.max(3, Math.min(6, r.zone[i])), stories: Math.max(2, r.stories[i]), id });
+    };
+    if (clean) {
+      // The grid already sits half a street back, so its edges are the curb.
+      for (const g of gridBlockRings(r.newFloor, r.streets, nx, cellSize)) consider(g.ring, zeros, g.index);
+    } else {
+      this.blocks.forEach((ring, bi) => consider(ring, this.insetOf(bi), bi));
+    }
+    const rects = placeMassings(inputs, clean ? null : this.existing, this.mesh.instanceMatrix.count);
+    const c = new THREE.Color('#f3efe6');
+    let k = 0;
+    for (const q of rects) {
+      const f = rectFrame(q);
+      let gLow = Infinity;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]])
+        gLow = Math.min(gLow, this.terrain.groundY(
+          q.cx + f.ux * f.hw * sx - f.uy * f.hd * sy, q.cy + f.uy * f.hw * sx + f.ux * f.hd * sy));
+      this.dummy.position.copy(this.world.toScene(q.cx, q.cy, gLow - 1.5));
+      this.dummy.rotation.set(0, q.angle, 0);
+      this.dummy.scale.set(q.w, q.h + 1.5, q.d);
+      this.dummy.updateMatrix();
+      this.mesh.setMatrixAt(k, this.dummy.matrix);
+      const i = Math.floor(q.cy / cellSize) * nx + Math.floor(q.cx / cellSize);
+      this.color.set(ZONE_COLORS[Math.max(3, Math.min(6, r.zone[i] ?? 3))]).lerp(c, 0.08);
+      this.mesh.setColorAt(k, this.color);
+      k++;
     }
     this.mesh.count = k;
     this.mesh.instanceMatrix.needsUpdate = true;
@@ -220,34 +202,15 @@ export class Massings {
     this.world.invalidate(true);
   }
 
+  /** Curb insets for a repair block, computed once from the road classes along each edge. */
+  private insetOf(bi: number): Float32Array {
+    let e = this.insets[bi];
+    if (!e) e = this.insets[bi] = edgeInsets(this.blocks[bi], this.roadIndex);
+    return e;
+  }
+
   set visible(v: boolean) {
     this.mesh.visible = v;
     this.world.invalidate(true);
   }
-}
-
-function pointInRing(x: number, y: number, ring: number[]): boolean {
-  let inside = false;
-  const m = ring.length / 2;
-  for (let i = 0, j = m - 1; i < m; j = i++) {
-    const xi = ring[i * 2], yi = ring[i * 2 + 1], xj = ring[j * 2], yj = ring[j * 2 + 1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-/** Clean slate: one block per built cell, set back from the streets that bound it. */
-function gridBlocks(r: SimResult, nx: number, cellSize: number): number[][] {
-  const out: number[][] = [];
-  const street = 9, party = 2; // half a street right-of-way; a small gap where cells abut
-  for (let i = 0; i < r.newFloor.length; i++) {
-    if (r.newFloor[i] <= 0) continue;
-    const e = r.streets[i];
-    const x0 = (i % nx) * cellSize + (e & 2 ? street : party);
-    const x1 = (i % nx + 1) * cellSize - (e & 4 ? street : party);
-    const y0 = ((i / nx) | 0) * cellSize + (e & 1 ? street : party);
-    const y1 = (((i / nx) | 0) + 1) * cellSize - (e & 8 ? street : party);
-    out.push([x0, y0, x1, y0, x1, y1, x0, y1, x0, y0]);
-  }
-  return out;
 }
