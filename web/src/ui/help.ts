@@ -46,6 +46,9 @@ export const HELP = {
   seeds: {
     text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart. More seeds give a city of several towns.',
   },
+  editSeeds: {
+    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within 200 m; water, the floodway, hills and land above the Blue Line are refused. Works with the aggregation, dielectric breakdown, percolation and ballistic models; the other three find their own centers. Reset returns to the automatic seeds.',
+  },
   seedsCondensation: {
     text: 'How many towns the sprawl condenses into: clusters keep wandering and merging until this many are left (or time runs out). The biggest become the core and town centers.',
   },

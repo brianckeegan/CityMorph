@@ -6,6 +6,7 @@ import { ExistingBuildings, Massings } from './scene/buildings';
 import { CellPrisms, type Epoch } from './scene/cells';
 import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlays';
 import { Terrain } from './scene/terrain';
+import { SeedEditor } from './scene/seeds';
 import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
@@ -46,6 +47,7 @@ class App {
   private legend = el('div', { class: 'legend panel' }, this.legendBody);
   private dock!: PanelDock;
   private centerLabels = new THREE.Group();
+  private seedEditor!: SeedEditor;
   private epoch: Epoch = 'proposed';
   private blockScale = false;
   private overlay: OverlayState = {
@@ -84,6 +86,9 @@ class App {
     this.metrics = new MetricsPanel(this.baselineNote());
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.controls.onNetworkChange = () => this.redesignNetwork();
+    this.seedEditor = new SeedEditor(this.world, this.terrain, this.city.cells, () => this.params,
+      () => { this.controls.sync(); this.run(); }, (msg) => this.controls.setSeedNote(msg));
+    this.controls.onSeedEditing = (on) => this.editSeeds(on);
     this.metrics.onPickGenerator = (g) => {
       this.params.network.generator = g;
       this.controls.sync();
@@ -174,6 +179,19 @@ class App {
     }
   }
 
+  /** Seed editing on the map was turned on or off. Turning it on starts from the seeds in use. */
+  private editSeeds(on: boolean): void {
+    const g = this.params.growth;
+    if (on && !g.manual?.length && this.result?.plan === 'growth') {
+      g.manual = this.result.centers.map((c, k) => ({ x: c.x, y: c.y, core: k === 0 }));
+      this.controls.sync();
+      this.run();
+    }
+    this.seedEditor.setActive(on);
+    this.centerLabels.visible = this.epoch === 'proposed' && !on;
+    this.world.invalidate();
+  }
+
   private onResult(r: SimResult): void {
     this.result = r;
     // The new plan's networks follow from the worker; until then the last ones stay drawn.
@@ -237,7 +255,7 @@ class App {
     for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
     this.repaint();
     if (this.result) this.prisms.update(this.result, e, this.overlay.mode, this.params);
-    this.centerLabels.visible = e === 'proposed';
+    this.centerLabels.visible = e === 'proposed' && !this.seedEditor?.active;
   }
 
   // ----------------------------------------------------------------- toolbar

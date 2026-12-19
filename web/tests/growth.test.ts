@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, correlatedField, fft, fractalDimension, prng, runGrowth } from '../src/sim/growth';
+import { BLOCK, correlatedField, fft, fractalDimension, prng, resolveSeeds, runGrowth, seedGround, snapSeed } from '../src/sim/growth';
 import { runSimulation } from '../src/sim/model';
 import { params, town } from './fixtures';
 
@@ -190,5 +190,64 @@ describe('other growth models', () => {
     fft(re, im);
     fft(re, im, true);
     for (let i = 0; i < 16; i++) expect(re[i] / 16).toBeCloseTo(orig[i], 9);
+  });
+});
+
+describe('seeds placed by hand', () => {
+  const run = (manual: { x: number; y: number; core: boolean }[] | null, over: Parameters<typeof params>[0] = () => {}) =>
+    runGrowth(town(), params((p) => {
+      p.plan = 'growth'; p.targetResidents = 3000; p.growth = { ...p.growth, seeds: 3, manual }; over(p);
+    }));
+  const at = (c: number, r: number, core = false) => ({ x: (c + 0.5) * 100, y: (r + 0.5) * 100, core });
+
+  it('replace the automatic seeds, the core first', () => {
+    const auto = run(null);
+    const r = run([at(20, 5), at(10, 12, true)]);
+    expect(r.centers).toHaveLength(2);
+    expect(r.centers[0]).toMatchObject({ tier: 'core', x: 1050, y: 1250 });
+    expect(r.centers[1]).toMatchObject({ tier: 'town', x: 2050, y: 550 });
+    expect(auto.centers.length).toBeGreaterThan(0);
+    expect(r.centers.map((c) => [c.x, c.y])).not.toEqual(auto.centers.map((c) => [c.x, c.y]));
+  });
+
+  it('snap to buildable ground and drop what cannot be built on', () => {
+    const d = town();
+    const ground = seedGround(d, params((p) => { p.plan = 'growth'; }));
+    // Beside the floodway (column 5): moves to the nearest buildable cell within 200 m.
+    const i = snapSeed(d, ground, 5.5 * 100, 15.5 * 100);
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(ground[i]).toBe(1);
+    expect(Math.hypot(((i % 30) + 0.5) * 100 - 550, (Math.floor(i / 30) + 0.5) * 100 - 1550)).toBeLessThanOrEqual(200);
+    // Out in the hills, and off the map: refused.
+    expect(snapSeed(d, ground, 250, 2750)).toBe(-1);
+    expect(snapSeed(d, ground, -500, -500)).toBe(-1);
+    const r = run([at(20, 10), at(0, 28), at(5, 3)]);
+    expect(r.growth!.droppedSeeds).toBeGreaterThanOrEqual(1);
+    for (const c of r.centers) expect(ground[Math.floor(c.y / 100) * 30 + Math.floor(c.x / 100)]).toBe(1);
+  });
+
+  it('keep exactly one core, and ignore repeats', () => {
+    const d = town();
+    const ground = seedGround(d, params((p) => { p.plan = 'growth'; }));
+    const { cells } = resolveSeeds(d, ground, [at(20, 5), at(10, 12, true), at(15, 20, true), at(20, 5)]);
+    expect(cells).toHaveLength(3);
+    expect(cells[0]).toBe(12 * 30 + 10);
+    const r = run([at(20, 5), at(10, 12, true), at(15, 20, true)]);
+    expect(r.centers.filter((c) => c.tier === 'core')).toHaveLength(1);
+  });
+
+  it('grow the same city for the same seeds and run, and a different one for another run', () => {
+    const m = [at(20, 5, true), at(10, 12)];
+    const a = run(m), b = run(m), c = run(m, (p) => { p.growth.seed = 2; });
+    expect(Array.from(a.residents)).toEqual(Array.from(b.residents));
+    expect(Array.from(c.residents)).not.toEqual(Array.from(a.residents));
+  });
+
+  it('are ignored by the seedless models, and fall back to automatic seeds when none can be built on', () => {
+    const a = run(null, (p) => { p.growth.model = 'reaction'; });
+    const b = run([at(20, 5, true)], (p) => { p.growth.model = 'reaction'; });
+    expect(Array.from(b.residents)).toEqual(Array.from(a.residents));
+    const c = run([at(0, 28, true)]);
+    expect(c.centers.length).toBe(run(null).centers.length);
   });
 });

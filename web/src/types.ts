@@ -169,6 +169,9 @@ export interface Params {
     pattern: RdPattern; spacing: number;
     /** Annealing: agglomeration (coupling J) and the final temperature T. */
     coupling: number; temperature: number;
+    /** Seeds placed by hand (local meters; exactly one is the core, listed first), or null for the
+     *  automatic seeds. Used by the seeded models only; each snaps to buildable ground. */
+    manual?: { x: number; y: number; core: boolean }[] | null;
   };
   /** Transportation layer (sim/transport.ts): the generator and its settings. */
   network: NetworkParams;
@@ -342,6 +345,8 @@ export interface SimResult {
     /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
     clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;
+    /** Hand-placed seeds that could not be built on, so were left out. */
+    droppedSeeds?: number;
   };
   ms: number;
 }
