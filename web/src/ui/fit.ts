@@ -26,6 +26,29 @@ export function cleanFitNote(r: SimResult): string | null {
   return `To fit everyone and today\u2019s jobs, the plan ${steps.join(' and ')}.`;
 }
 
+/** Growth: how the city grew, and what it took to fit everyone. */
+export function growthFitNote(r: SimResult): string | null {
+  const g = r.growth;
+  if (r.plan !== 'growth' || !g) return null;
+  const parts = [`Grew from ${r.centers.length} seed${r.centers.length > 1 ? 's' : ''} across ${fmt.int(g.cells)} ha, counting the greenways and gaps it spans (fractal dimension ${g.fractalDim.toFixed(2)})`];
+  if (g.infillCells > 0) parts.push(`${fmt.pct(g.infillCells / g.cells)} as infill once the city reached its limits`);
+  const { hi, lo } = g.intensity;
+  if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);
+  if (lo > 1) parts.push(`the edge at ${lo.toFixed(2).replace(/\.?0+$/, '')}\u00d7`);
+  const missing: string[] = [];
+  if (r.shortfall > 1) missing.push(`${fmt.int(r.shortfall)} residents`);
+  if (g.jobsShortfall > 1) missing.push(`${fmt.int(g.jobsShortfall)} of today\u2019s jobs`);
+  const tail = missing.length
+    ? `. Walkers ran out of land: ${missing.join(' and ')} do not fit. Raise the height limit (Step 5) or ease the Step 2 protections.`
+    : '.';
+  return parts.join('; ') + tail;
+}
+
+/** The clean slate's or the grown city's fit note, if any. */
+export function planFitNote(r: SimResult): string | null {
+  return cleanFitNote(r) ?? growthFitNote(r);
+}
+
 /** Step 6 summary: residents relocated from each hazard and the open space it creates. */
 export function retreatSummary(r: SimResult): string {
   if (!(r.retreatedResidents > 0)) return '';

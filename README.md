@@ -74,6 +74,8 @@ target is about a quarter of each city's estimated population.
   *terrain only* (flat, even ground well clear of creeks, lakes, floodplains and knolls,
   using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
   centers 800 m), or a *blend* of the two. Click a center to drop it.
+- **Let a city grow.** The third plan, *Growth*, grows a city for the same people on the
+  same land with no plan at all, by diffusion-limited aggregation (see [Growth](#growth)).
 - **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
   or clean slate, by one of three methods, and redraws it whenever the plan changes. The
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
@@ -118,6 +120,54 @@ For Boulder at +30,000 residents, this houses about 144,000 people and today's
 ~125,000 jobs on about 2,300 ha of developed land, against about 4,350 ha today. 99% of
 residents are within 400 m of green space, 73% are within a 5-minute walk of a center, and
 34 of 38 centers reach the manual's 15 homes/acre transit threshold.
+
+## Growth
+
+*Growth* is the counterpoint to the two designed plans: what the same people on the same
+land look like when no one lays the city out. Like the clean slate, it keeps only the
+landform, its hazards and the Step 2 settings, and it houses today's residents, today's jobs
+and the growth target. It grows by **diffusion-limited aggregation** (Witten & Sander 1981;
+for cities, Batty & Longley, *Fractal Cities*, 1994):
+
+- **Seeds.** A core on the best central ground (as the clean slate places it), then town
+  seeds on the next-best flat, clear ground at least 2.4 km apart.
+- **Walkers.** Newcomers are released on a circle around the city and random-walk on a
+  200 m lattice. A walker next to the city settles on its site with probability
+  `stick × (1 − penalty)`.
+  - Water, the floodway, prominences and land more than 60% penalized take none.
+  - Protected land inside the city limits (parks, creek setbacks, steep banks) can join,
+    rarely, as an unbuilt crossing, the way a street crosses a greenway. Without this the
+    city could never reach land on the far side.
+- **Infill.** Once walkers from outside no longer get through, newcomers start on the
+  remaining open land instead. Walkers stop getting through when the city has reached its
+  limits and its outer branches screen the land between them.
+- **Building.** Each built cell is zoned by its distance from its seed: T6 within 400 m of
+  the core, T5 within 1 km, T4 within 2.4 km (1.6 km of a town seed), and T3 beyond. It is
+  built mixed use at the clean slate's planned intensity, in the order the city grew.
+  Remaining jobs go into offices at centers and along corridors. If the land runs out first,
+  intensity rises in steps, as on the clean slate.
+
+Settings:
+
+- **Sticking probability.** Low values let newcomers wander into the gaps between branches,
+  so the city fills in compactly. At 1 they settle on first contact, and it grows thin,
+  branching fingers.
+- **Seeds:** 1 to 8.
+- **Grow again:** a different random run. Each run is repeatable.
+
+The metrics panel reports the city's box-counting fractal dimension and how much of it grew
+as infill. A run takes about 0.1–0.6 s.
+
+Durham at the defaults (+65,000 residents, 3 seeds):
+
+| Sticking probability | Fractal dimension | Infill share |
+|---|---|---|
+| 0.05 | 1.62 | 6% |
+| 0.35 | 1.59 | 31% |
+| 1 | 1.59 | 38% |
+
+At 0.35, everyone is housed on about 9,850 ha at about 6 homes per acre, against 3,068 ha
+on the clean slate.
 
 ## Transit network
 
@@ -173,7 +223,7 @@ least line, on a few trunks to the core, and is the most fragile.
 | 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4, the G-5 sprawl-repair sector, and SD special districts around nuisances. |
 
 The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`; the clean slate
-is `web/src/sim/cleanSlate.ts`). It runs in a
+is `web/src/sim/cleanSlate.ts`, growth `web/src/sim/growth.ts`). It runs in a
 Web Worker in about 10-100 ms, so sliders update the city as you drag.
 
 ## Architecture
@@ -278,6 +328,10 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   frequencies, transfers or capacity limits. The regional grid is 1,600 nodes at most
   (about 300–600 m apart). The access, density and corridor effects of Step 4 on the plan
   still come from today's bus stops (repair) or the clean slate's own corridors.
+- Growth's transect rings and intensities are assumptions, not calibrated to real cities.
+  Its fractal dimension is measured on a 200 m lattice over boxes up to 3.2 km, so it reads
+  lower than the 1.7 of large, unbounded DLA clusters. City limits and protected land
+  dominate its form in tightly bounded cities such as Boulder.
 - The clean slate's walking distances follow its own idealized grid (straight-line
   distance plus a 15% detour, around water and steep ground), not today's street network.
 
@@ -287,7 +341,9 @@ OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Floo
 Hazard Layer, USDA Forest Service Wildfire Risk to Communities (Scott, Dillon, Jaffe et
 al.), U.S. DOT National Transportation Noise Map, [OSMnx](https://osmnx.com), [city2graph](https://city2graph.net),
 [momepy](https://docs.momepy.org), [three.js](https://threejs.org). Method after
-G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Transit network methods after
+G. Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Growth after T. A. Witten & L. M. Sander, "Diffusion-limited aggregation, a kinetic
+critical phenomenon", *Phys. Rev. Lett.* 47:1400 (1981), and M. Batty & P. Longley,
+*Fractal Cities* (Academic Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
 template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
 Bacco, "Similarity and economy of scale in urban transportation networks and optimal

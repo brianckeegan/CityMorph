@@ -1,10 +1,10 @@
 import { defaultParams } from '../src/sim/presets';
 import type { CellData, FieldName, Manifest, Params, WalkGraph } from '../src/types';
 
-/** A 30 x 30 synthetic town: one commercial center, a creek + floodway down column 5,
+/** A 30 x 30 (or `size` x `size`) synthetic town: one commercial center, a creek + floodway down column 5,
  *  a hill in the north-west corner, sprawl everywhere else. */
-export function town(): CellData {
-  const nx = 30, ny = 30, n = nx * ny, cell = 100;
+export function town(size = 30): CellData {
+  const nx = size, ny = size, n = nx * ny, cell = 100;
   const names: FieldName[] = [
     'city', 'elev', 'slope', 'slope_p90', 'tpi', 'd_stream_min', 'd_stream_max', 'd_lake_min', 'd_lake_max', 'ditch',
     'water', 'flood_fw', 'flood_100', 'flood_500', 'd_flood_min', 'd_flood_max', 'open', 'park', 'parking', 'campus',

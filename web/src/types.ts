@@ -108,8 +108,10 @@ export interface PenaltySetting {
 /**
  * 'repair': retrofit today's city as mapped in OpenStreetMap (default).
  * 'clean': ignore every built feature and lay out a new city on the same land.
+ * 'growth': ignore every built feature and grow a city on the same land by
+ *   diffusion-limited aggregation (sim/growth.ts).
  */
-export type PlanMode = 'repair' | 'clean';
+export type PlanMode = 'repair' | 'clean' | 'growth';
 
 export interface Params {
   plan: PlanMode;
@@ -143,6 +145,9 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
+  /** Growth plan (sim/growth.ts): sticking probability (0-1), number of seed centers, and
+   *  the random seed (the same settings always grow the same city). */
+  growth: { stick: number; seeds: number; seed: number };
   /** Transportation layer (sim/transport.ts): the generator and its settings. */
   network: NetworkParams;
   /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
@@ -290,6 +295,14 @@ export interface SimResult {
    *  FAR of T4-T6 (hi) and T3 (lo), 1 and 1 when the first plan fit; and the jobs that
    *  still did not fit. */
   cleanFit?: { infillCenters: number; intensity: { hi: number; lo: number }; jobsShortfall: number };
+  /** Growth only: the city's box-counting fractal dimension (about 1.7 for classic DLA, 2 for
+   *  compact growth); the walkers released; the cells that joined the city, and how many of
+   *  those joined once growth turned to infill; and the intensity multipliers needed (as on
+   *  the clean slate). */
+  growth?: {
+    fractalDim: number; walkers: number; cells: number; infillCells: number;
+    intensity: { hi: number; lo: number }; jobsShortfall: number;
+  };
   ms: number;
 }
 

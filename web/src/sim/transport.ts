@@ -113,9 +113,9 @@ export function snapshot(r: SimResult): PlanSnapshot {
 }
 
 /** Jobs in a cell under the plan: today's plus the non-residential share of new floor area
- *  (repair), or the floor area not housing residents (clean slate). */
+ *  (repair), or the floor area not housing residents (clean slate, growth). */
 export function jobsAt(d: CellData, s: PlanSnapshot, i: number): number {
-  if (s.plan === 'clean') {
+  if (s.plan !== 'repair') {
     const resFloor = s.residents[i] * (HOUSING.unitSize / HOUSING.householdSize);
     return Math.max(0, s.newFloor[i] - resFloor) / HOUSING.m2PerJob;
   }
@@ -481,7 +481,7 @@ export function slimeMould(d: CellData, s: PlanSnapshot, p: number, attractors: 
   const { nx, ny, cellSize } = d.manifest;
   const cellOf = (x: number, y: number) =>
     Math.min(ny - 1, Math.max(0, Math.floor(y / cellSize))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(x / cellSize)));
-  // The mesh: today's streets for a repaired city; the planned grid for a clean slate.
+  // The mesh: today's streets for a repaired city; the planned grid for a clean slate or growth.
   let csr: Csr, X: Float32Array, Y: Float32Array, nodeOf: (cell: number) => number;
   if (s.plan === 'repair' && d.walk) {
     const w = d.walk;

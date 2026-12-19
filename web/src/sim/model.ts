@@ -23,6 +23,7 @@ import {
 } from './hazards';
 import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
+import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
 
 export const UNREACHABLE = 65535;
@@ -233,6 +234,7 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
   if (p.plan === 'clean') return runCleanSlate(d, p);
+  if (p.plan === 'growth') return runGrowth(d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;
