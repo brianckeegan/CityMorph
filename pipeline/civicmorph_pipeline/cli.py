@@ -39,8 +39,10 @@ PRESETS: dict[str, dict] = {
                  "margins": (1500, 1500, 3000, 1500)},
     "madison": {"place": "Madison, Wisconsin, USA", "state": "Wisconsin", "fips": "5548000", "census2020": 269840,
                 "msa": "Madison, WI MSA", "view": None, "margins": (2000, 2000, 2000, 2000)},
-    "durham": {"place": "Durham, North Carolina, USA", "state": "North Carolina", "fips": "3719000", "census2020": 283506,
-               "msa": "Durham–Chapel Hill, NC MSA", "view": None, "margins": (1500, 1500, 1500, 1500)},
+    # Chapel Hill: a compact Piedmont college town; creek floodplains, no mountain backdrop.
+    "chapel-hill": {"place": "Chapel Hill, North Carolina, USA", "state": "North Carolina", "fips": "3711800",
+                    "census2020": 61960, "msa": "Durham–Chapel Hill, NC MSA", "view": None,
+                    "margins": (1500, 1500, 1500, 1500)},
     "pasadena": {"place": "Pasadena, California, USA", "state": "California", "fips": "0656000", "census2020": 138699,
                  "msa": "Los Angeles–Long Beach–Anaheim, CA MSA", "view": "N",
                  "backdrop": "San Gabriel Mountains", "margins": (2000, 1500, 2000, 5000)},
