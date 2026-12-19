@@ -1,7 +1,10 @@
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
-import { FLAG_NATURAL, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, type SimResult } from '../types';
+import {
+  FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
+  type SimResult,
+} from '../types';
 import { el, fmt } from './dom';
 
 /** Hover card describing one 100 m cell: what it is, what protects it, what changes. */
@@ -39,7 +42,16 @@ export class Inspector {
     const flags: string[] = [];
     if (r.flags[i] & FLAG_NATURAL) flags.push('Natural by default (T1): floodway or prominence');
     if (r.flags[i] & FLAG_VIEW_PARK) flags.push('New public view park');
-    if (r.flags[i] & FLAG_RETREAT) flags.push('Floodway retreat (rights transferred)');
+    if (r.flags[i] & FLAG_RETREAT) {
+      const why = [[FLAG_FLOOD, 'flood'], [FLAG_FIRE, 'wildfire'], [FLAG_NUISANCE, 'nuisance']] as const;
+      const reasons = why.filter(([b]) => r.flags[i] & b).map(([, w]) => w).join(', ');
+      flags.push(`Managed retreat from ${reasons} (development rights transferred to the centers)`);
+    }
+    if (r.flags[i] & FLAG_NO_HOMES) {
+      flags.push(r.flags[i] & FLAG_NUISANCE
+        ? 'Nuisance buffer: jobs may grow here, homes may not'
+        : 'Hazard land under managed retreat: no new homes');
+    }
     if (r.flags[i] & FLAG_VIEW_CAPPED) flags.push('Height held down by view corridor');
     this.root.replaceChildren(
       el('div', { class: 'insp-head' },

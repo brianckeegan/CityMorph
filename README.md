@@ -52,7 +52,14 @@ target is about a quarter of each city's estimated population.
   reservoirs & wetlands (shoreline setback) · steep slopes (degree threshold) ·
   hilltops & prominences (height above the surrounding 800 m) · Flatirons view
   corridors (height caps under sightlines from public parks) · Boulder's Blue Line ·
-  public view parks on the best vantage points.
+  public view parks on the best vantage points · wildfire (the wildland vegetation
+  near homes) · nuisances: airports and their noise, ports, landfills, wastewater and
+  power plants.
+- **Retreat from hazards.** Step 6 moves a share of the residents on flood, wildfire and
+  nuisance land to the core and town centers (managed retreat, through transfer of
+  development rights). Floodway and wildland become open space; land near nuisances keeps
+  its jobs as a special district but takes no new homes. Floodway retreat starts at 25%;
+  wildfire and nuisance retreat start off.
 - **Keep floodways and prominences natural.** By default, cells mostly in the regulatory
   floodway and prominences above the threshold are zoned T1 natural (sector O-1), with no
   new growth. Existing homes stay; Step 6 can still move floodway residents. Turn either
@@ -111,12 +118,12 @@ residents are within 400 m of green space, 73% are within a 5-minute walk of a c
 | Step (manual ch. 3) | In CivicMorph |
 |---|---|
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
-| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, the Blue Line; view corridors cap height. Floodways and prominences are T1 natural by default. |
+| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, wildfire exposure, nuisance buffers and the Blue Line; view corridors cap height. Floodways and prominences are T1 natural by default. |
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
-| 6. Transfer development rights | A share of floodway residents is relocated to the centers; their land becomes greenway. |
-| 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4 and the G-5 sprawl-repair sector. |
+| 6. Transfer development rights | Managed retreat: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
+| 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4, the G-5 sprawl-repair sector, and SD special districts around nuisances. |
 
 The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`; the clean slate
 is `web/src/sim/cleanSlate.ts`). It runs in a
@@ -196,12 +203,21 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   estimate is from its Census count.
 - New homes are 85 m² gross with 2.1 people per household.
 - FEMA flood mapping is used where it exists. A DEM-derived fallback is not built yet.
-- Wildfire, aviation noise and nuisance layers are in every bundle, but the model does
-  not use them yet: managed retreat from them is planned in
-  [#14](https://github.com/brianckeegan/CivicMorph/issues/14). The wildfire values are
+- Exposure is a share of each 100 m cell, and homes are assumed spread evenly across it.
+  A cell joins a retreat once 15% of it is exposed.
+- Wildfire exposure defaults to the Wildfire Risk to Communities *transmission zone*:
+  wildland vegetation that carries fire to homes. Switching to *exposed* also counts land
+  directly exposed to it, which takes in Boulder's foothill neighborhoods. Its values are
   relative indices, because the public image service rescales the published rasters for
-  display. Aviation noise is a 24-hour average (LAeq), not the day-night level (DNL) the
-  FAA uses for its 65 dB guideline.
+  display.
+- Default nuisance buffers: airports, ports, wastewater and power plants 300 m; landfills
+  500 m; land at 60 dB or more of aviation noise. Industrial land is not a nuisance by
+  default, because retrofitting it is a core sprawl-repair move and OSM does not tell
+  light industry from heavy. Aviation noise is a 24-hour average (LAeq), not the
+  day-night level (DNL) the FAA uses for its 65 dB guideline.
+- The controls for exposure extents, buffers and the hazard map are still to come
+  ([#18](https://github.com/brianckeegan/CivicMorph/issues/18)); so is retreat on a clean
+  slate ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.

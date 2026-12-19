@@ -31,6 +31,7 @@ export const SECTOR_COLORS: Record<number, string> = {
   5: '#c0392f', // G3
   6: '#7a2348', // G4
   7: '#6a4a9e', // G5
+  8: '#7d7f86', // SD
 };
 
 export const SECTOR_LABELS: Record<number, string> = {
@@ -41,6 +42,7 @@ export const SECTOR_LABELS: Record<number, string> = {
   5: 'G-3 Intended growth',
   6: 'G-4 Infill growth (centers)',
   7: 'G-5 Sprawl repair',
+  8: 'SD Special district (nuisance buffer)',
 };
 
 export const DOMAIN_COLORS: Record<number, string> = {

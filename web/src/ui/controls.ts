@@ -1,7 +1,7 @@
 import { PROFILES, applyProfile } from '../sim/presets';
 import type { CenterSiting, Manifest, Params, PlanMode, SimResult } from '../types';
 import { type Slider, el, fmt, slider, toggle } from './dom';
-import { cleanFitNote } from './fit';
+import { cleanFitNote, retreatSummary } from './fit';
 
 type Section = { body: HTMLElement; summary: HTMLElement };
 
@@ -251,14 +251,20 @@ export class ControlPanel {
       onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
 
     // --- 6 TDR --------------------------------------------------------------------------------
-    const s6 = this.section('6', 'Transfer of development rights',
-      'Homes in the regulatory floodway can be relocated to the centers; the land becomes greenway.',
+    const s6 = this.section('6', 'Managed retreat & transfer of development rights',
+      'A share of the homes on hazard land moves to the core and town centers. Floodway and wildland become open space; land near airports, landfills and similar nuisances keeps its jobs but takes no new homes.',
       undefined, 'Clean slate: nothing to transfer. The floodway and any land more than 60% penalized are never built; they become greenways and natural land.');
     s6.body.classList.add('repair-only');
-    const ret = slider({ label: 'Floodway retreat', min: 0, max: 1, step: 0.05, value: p.floodRetreat, format: fmt.pct,
-      onInput: (v) => { p.floodRetreat = v; this.change(); } });
-    this.sliders.retreat = ret;
-    s6.body.append(ret.root);
+    const retreatSlider = (key: keyof Params['retreat'], label: string, hint: string) => {
+      const s = slider({ label, min: 0, max: 1, step: 0.05, value: p.retreat[key], format: fmt.pct, hint,
+        onInput: (v) => { p.retreat[key] = v; this.change(); } });
+      this.sliders[`retreat.${key}`] = s;
+      s6.body.append(s.root);
+    };
+    retreatSlider('flood', 'Floodway retreat', 'Share of residents in the regulatory floodway who relocate.');
+    retreatSlider('fire', 'Wildfire retreat', 'Share of residents in the wildfire transmission zone (wildland vegetation near homes) who relocate.');
+    retreatSlider('nuisance', 'Nuisance retreat',
+      'Share of residents near airports, ports, landfills, wastewater and power plants who relocate.');
 
     // --- 7 sector map --------------------------------------------------------------------------
     this.section('7', 'Sector map',
@@ -285,7 +291,7 @@ export class ControlPanel {
     set('green', p.profile.green);
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
-    set('retreat', p.floodRetreat);
+    for (const k of ['flood', 'fire', 'nuisance'] as const) set(`retreat.${k}`, p.retreat[k]);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
@@ -319,8 +325,7 @@ export class ControlPanel {
       for (const c of r.centers) t[c.tier]++;
       this.summaries['3'].textContent = `Civic core, ${t.town} town centers, ${t.neighborhood} neighborhoods built`;
     } else if (this.summaries['3'].textContent) this.summaries['3'].textContent = '';
-    this.summaries['6'].textContent = r.retreatedResidents > 0
-      ? `${fmt.int(r.retreatedResidents)} residents relocated out of the floodway.` : '';
+    this.summaries['6'].textContent = retreatSummary(r);
     const sectorHa = new Map<number, number>();
     for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
     this.summaries['7'].textContent = `G-4 centers ${fmt.int(sectorHa.get(6) ?? 0)} ha \u00b7 G-5 repair ${fmt.int(sectorHa.get(7) ?? 0)} ha`;

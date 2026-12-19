@@ -25,3 +25,13 @@ export function cleanFitNote(r: SimResult): string | null {
   if (!steps.length) return null;
   return `To fit everyone and today\u2019s jobs, the plan ${steps.join(' and ')}.`;
 }
+
+/** Step 6 summary: residents relocated from each hazard and the open space it creates. */
+export function retreatSummary(r: SimResult): string {
+  if (!(r.retreatedResidents > 0)) return '';
+  const parts = ([['flood', 'the floodway'], ['fire', 'wildland'], ['nuisance', 'nuisance buffers']] as const)
+    .filter(([k]) => r.retreat[k] >= 0.5)
+    .map(([k, where]) => `${fmt.int(r.retreat[k])} from ${where}`);
+  const open = r.retreat.openHa >= 0.5 ? `; ${fmt.int(r.retreat.openHa)} ha become open space` : '';
+  return `${fmt.int(r.retreatedResidents)} residents relocated to the centers (${parts.join(', ')})${open}.`;
+}

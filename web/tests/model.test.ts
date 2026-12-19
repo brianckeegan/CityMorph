@@ -4,7 +4,11 @@ import { runSimulation } from '../src/sim/model';
 import { dijkstra } from '../src/sim/network';
 import { defaultParams } from '../src/sim/presets';
 import { SPACING } from '../src/sim/siting';
-import type { CellData, FieldName, Manifest, Params, WalkGraph } from '../src/types';
+import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceExposure } from '../src/sim/hazards';
+import {
+  type CellData, type FieldName, type Manifest, type Params, type WalkGraph,
+  FLAG_FIRE, FLAG_FLOOD, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, Sector,
+} from '../src/types';
 
 /** A 30 x 30 synthetic town: one commercial center, a creek + floodway down column 5,
  *  a hill in the north-west corner, sprawl everywhere else. */
@@ -97,7 +101,7 @@ function params(over: (p: Params) => void = () => {}): Params {
   p.townCenters = 1;
   p.neighborhoodCenters = 0;
   p.viewParks = 0;
-  p.floodRetreat = 0;
+  p.retreat = { flood: 0, fire: 0, nuisance: 0 };
   over(p);
   return p;
 }
@@ -163,10 +167,15 @@ describe('runSimulation', () => {
   });
 
   it('floodway retreat moves residents out of the floodway and re-houses them', () => {
-    const r = runSimulation(d, params((p) => { p.targetResidents = 1000; p.floodRetreat = 1; }));
+    const r = runSimulation(d, params((p) => { p.targetResidents = 1000; p.retreat.flood = 1; }));
     expect(r.retreatedResidents).toBeGreaterThan(0);
     expect(r.proposed.floodResidents).toBeLessThan(r.baseline.floodResidents);
     expect(r.proposed.population - r.baseline.population).toBeCloseTo(1000, 0);
+    expect(r.retreat.flood).toBeCloseTo(r.retreatedResidents, 3);
+    for (let i = 0; i < d.n; i++) if (i % 30 === 5) {
+      expect(r.flags[i] & FLAG_FLOOD).toBeTruthy();
+      expect([Sector.O1, Sector.O2]).toContain(r.sector[i]); // natural by default (O-1) or retreated (O-2)
+    }
   });
 
   it('dropping a center removes it from the plan', () => {
@@ -356,6 +365,121 @@ describe('runSimulation', () => {
         expect(r.sector[i]).not.toBe(7);
       }
     });
+  });
+});
+
+/** The synthetic town plus wildland in the north-east, an airport in the south-east corner,
+ *  and a 70 dB aviation noise contour along row 20. */
+function hazardTown(): CellData {
+  const d = town();
+  const { nx, n } = { nx: d.manifest.nx, n: d.n };
+  const extra = ['fire_wild', 'fire_direct', 'noise_av', 'd_airport_min', 'd_airport_max'] as const;
+  const fields = { ...d.fields } as Record<FieldName, Float32Array>;
+  for (const k of extra) fields[k] = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = i % nx, r = Math.floor(i / nx);
+    fields.fire_wild[i] = (c >= 25 && r < 10) || (c === 5 && r < 3) ? 1 : 0;
+    fields.noise_av[i] = r === 20 && c >= 20 && c < 25 ? 70 : 0;
+    const g = Math.hypot(Math.max(0, 25 - c), Math.max(0, 25 - r)) * 100;
+    fields.d_airport_min[i] = g > 0 ? Math.max(0, g - 50) : 0;
+    fields.d_airport_max[i] = g > 0 ? g + 50 : 0;
+  }
+  return { ...d, fields, manifest: { ...d.manifest, fields: [...d.manifest.fields, ...extra] } };
+}
+
+describe('managed retreat', () => {
+  const d = hazardTown();
+  const nx = 30;
+  const wild = (i: number) => d.fields.fire_wild[i] === 1 && i % nx !== 5;
+  const airport = (i: number) => i % nx >= 25 && Math.floor(i / nx) >= 25;
+
+  it('wildfire retreat moves residents out of wildland, opens it up and re-houses them', () => {
+    const off = runSimulation(d, params((p) => { p.targetResidents = 1000; }));
+    const r = runSimulation(d, params((p) => { p.targetResidents = 1000; p.retreat.fire = 0.5; }));
+    expect(r.retreat.fire).toBeCloseTo((50 + 3) * 30 * 0.5, 0); // 53 wildland cells, 30 residents each
+    expect(r.proposed.fireResidents).toBeLessThan(r.baseline.fireResidents);
+    expect(r.proposed.population - r.baseline.population).toBeCloseTo(1000, 0);
+    // Wildland where nobody lives yet takes no new homes either.
+    const vacant = 9 * nx + 27;
+    const empty: CellData = { ...d, fields: { ...d.fields, pop0: d.fields.pop0.slice(), bldg_cov: d.fields.bldg_cov.slice() } };
+    empty.fields.pop0[vacant] = 0;
+    empty.fields.bldg_cov[vacant] = 0;
+    const e = runSimulation(empty, params((p) => { p.targetResidents = 60000; p.retreat.fire = 0.5; p.penalties.fire.weight = 0; }));
+    expect(e.flags[vacant] & (FLAG_NO_HOMES | FLAG_RETREAT)).toBe(FLAG_NO_HOMES);
+    expect(e.newFloor[vacant]).toBe(0);
+    expect(e.sector[vacant]).toBe(Sector.O2);
+    expect(r.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa + 20);
+    expect(r.retreat.openHa).toBeCloseTo(53 * 0.5, 1);
+    for (let i = 0; i < d.n; i++) if (wild(i)) {
+      expect(r.flags[i] & (FLAG_RETREAT | FLAG_FIRE)).toBe(FLAG_RETREAT | FLAG_FIRE);
+      expect(r.sector[i]).toBe(Sector.O2);
+      expect(r.newFloor[i]).toBe(0);
+    }
+  });
+
+  it('a cell exposed to two hazards loses 1 - (1 - a)(1 - b) of its residents', () => {
+    const r = runSimulation(d, params((p) => { p.retreat.flood = 0.5; p.retreat.fire = 0.5; }));
+    const both = 5; // row 0, column 5: floodway and wildland
+    expect(r.flags[both] & (FLAG_FLOOD | FLAG_FIRE)).toBe(FLAG_FLOOD | FLAG_FIRE);
+    expect(r.residents[both]).toBeCloseTo(30 * 0.25, 3);
+    expect(r.retreat.flood + r.retreat.fire).toBeCloseTo(r.retreatedResidents, 3);
+  });
+
+  it('nuisance retreat keeps jobs and adds no homes in airport buffers and noise contours', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 20000; p.retreat.nuisance = 0.5; }));
+    expect(r.retreat.nuisance).toBeGreaterThan(0);
+    expect(r.retreat.openHa).toBe(0); // nuisance land is not turned into open space
+    expect(r.proposed.nuisanceResidents).toBeLessThan(r.baseline.nuisanceResidents);
+    expect(r.proposed.jobs).toBeGreaterThanOrEqual(r.baseline.jobs);
+    for (let i = 0; i < d.n; i++) {
+      if (nuisanceExposure(d.fields, i, params()) < RETREAT_MIN_EXPOSURE) continue;
+      expect(r.flags[i] & FLAG_NO_HOMES).toBeTruthy();
+      expect(r.newFloor[i]).toBe(0);
+      expect(r.sector[i]).toBe(Sector.SD);
+    }
+    const noisy = 20 * nx + 22;
+    expect(r.flags[noisy] & FLAG_NUISANCE).toBeTruthy();
+    expect(airport(29 * nx + 29) && (r.flags[29 * nx + 29] & FLAG_NUISANCE) !== 0).toBe(true);
+  });
+
+  it('re-houses retreated residents in the core and town walk sheds first', () => {
+    const r = runSimulation(d, params((p) => { p.targetResidents = 0; p.retreat.fire = 0.5; }));
+    expect(r.placedResidents).toBeCloseTo(0, 3);
+    let homes = 0;
+    for (let i = 0; i < d.n; i++) {
+      if (r.newFloor[i] <= 0) continue;
+      homes++;
+      const shed = r.centers.some((c) => c.tier !== 'neighborhood' && r.centerDist[c.index * d.n + i] <= (c.tier === 'core' ? 1100 : 800));
+      expect(shed).toBe(true);
+    }
+    expect(homes).toBeGreaterThan(0);
+  });
+
+  it('steers growth away from wildland and nuisances even with retreat off', () => {
+    const grow = (w: number) => runSimulation(d, params((p) => {
+      p.targetResidents = 60000;
+      p.penalties.fire.weight = w;
+      p.penalties.nuisance.weight = w;
+    }));
+    const open = grow(0), strict = grow(1);
+    const on = (r: ReturnType<typeof grow>, pick: (i: number) => boolean) => sum(r.newFloor, pick);
+    expect(on(open, wild) + on(open, airport)).toBeGreaterThan(0);
+    expect(on(strict, wild)).toBe(0);
+    expect(on(strict, airport)).toBe(0);
+    expect(strict.retreatedResidents).toBe(0);
+  });
+
+  it('reads exposure per the chosen extents and buffers', () => {
+    const p = params();
+    expect(p.exposure.nuisance.industry).toBe(0); // industrial land is a repair site, not a nuisance, by default
+    const edge = 25 * nx + 22; // 300 m west of the airport
+    expect(nuisanceExposure(d.fields, edge, p)).toBeGreaterThan(0);
+    expect(nuisanceExposure(d.fields, edge, params((q) => { q.exposure.nuisance.airport = 100; }))).toBe(0);
+    expect(nuisanceExposure(d.fields, 20 * nx + 22, params((q) => { q.exposure.noise = 75; }))).toBe(0);
+    d.fields.fire_direct[0] = 1;
+    expect(fireExposure(d.fields, 0, p)).toBe(0);
+    expect(fireExposure(d.fields, 0, params((q) => { q.exposure.fire = 'exposed'; }))).toBe(1);
+    d.fields.fire_direct[0] = 0;
   });
 });
 
