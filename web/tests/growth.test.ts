@@ -124,7 +124,7 @@ describe('other growth models', () => {
   });
 
   it('every model is repeatable and keeps off the floodway and the hill', () => {
-    for (const model of ['dla', 'dbm', 'percolation'] as const) {
+    for (const model of ['dla', 'dbm', 'percolation', 'ballistic', 'condensation', 'reaction', 'annealing'] as const) {
       const a = grow((p) => { p.growth.model = model; }), b = grow((p) => { p.growth.model = model; });
       expect(Array.from(a.residents), model).toEqual(Array.from(b.residents));
       const { nx } = town().manifest;
@@ -133,6 +133,43 @@ describe('other growth models', () => {
         if (c === 5 || (c < 6 && row > 23)) expect(a.newFloor[i], `${model} ${i}`).toBe(0);
       }
     }
+  });
+
+  it('annealing settles into fewer, bigger pieces when cold than when warm', () => {
+    const d = plain(200);
+    const cold = run(d, (p) => { p.growth.model = 'annealing'; p.growth.temperature = 0.1; });
+    const warm = run(d, (p) => { p.growth.model = 'annealing'; p.growth.temperature = 1.2; });
+    expect(cold.shortfall).toBe(0);
+    expect(warm.shortfall).toBe(0);
+    expect(cold.growth!.clusters).toBeLessThan(warm.growth!.clusters);
+  });
+
+  it('reaction-diffusion spots form several towns, and fewer as their spacing grows', () => {
+    const d = plain(200);
+    const close = run(d, (p) => { p.growth.model = 'reaction'; p.growth.pattern = 'spots'; p.growth.spacing = 2; });
+    const wide = run(d, (p) => { p.growth.model = 'reaction'; p.growth.pattern = 'spots'; p.growth.spacing = 4; });
+    expect(close.shortfall).toBe(0);
+    expect(close.centers.length).toBeGreaterThan(2);
+    expect(close.growth!.clusters).toBeGreaterThan(wide.growth!.clusters);
+  });
+
+  it('condensation gathers scattered homes into a few towns', () => {
+    const d = plain(200);
+    // Scatter today's residents thinly over the plain, as sprawl.
+    for (let i = 0; i < d.n; i++) d.fields.pop0[i] = (i * 7919) % 13 === 0 ? 40 : 0;
+    const r = run(d, (p) => { p.growth.model = 'condensation'; p.growth.seeds = 3; });
+    expect(r.shortfall).toBe(0);
+    expect(r.centers.length).toBeGreaterThanOrEqual(1);
+    expect(r.growth!.largestShare).toBeGreaterThan(0.2);
+  });
+
+  it('ballistic aggregation houses everyone and grows denser than aggregation', () => {
+    const d = plain(200);
+    const ball = run(d, (p) => { p.growth.model = 'ballistic'; p.growth.stick = 1; });
+    const dla = run(d, (p) => { p.growth.model = 'dla'; p.growth.stick = 1; });
+    expect(ball.shortfall).toBe(0);
+    expect(ball.growth!.walkers).toBeGreaterThan(0);
+    expect(ball.growth!.fractalDim).toBeGreaterThan(dla.growth!.fractalDim);
   });
 
   it('filters white noise into a correlated field', () => {

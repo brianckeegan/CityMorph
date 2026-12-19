@@ -30,10 +30,22 @@ export function cleanFitNote(r: SimResult): string | null {
 export function growthFitNote(r: SimResult): string | null {
   const g = r.growth;
   if (r.plan !== 'growth' || !g) return null;
-  const how = { dla: 'by aggregation', dbm: 'by dielectric breakdown', percolation: 'by correlated percolation' }[g.model];
-  const span = g.model === 'percolation' ? '' : ', counting the greenways and gaps it spans';
-  const parts = [`Grew from ${r.centers.length} seed${r.centers.length > 1 ? 's' : ''} ${how} across ${fmt.int(g.cells)} ha${span} (fractal dimension ${g.fractalDim.toFixed(2)})`];
-  if (g.infillCells > 0) parts.push(`${fmt.pct(g.infillCells / g.cells)} as infill once the city reached its limits`);
+  const n = r.centers.length;
+  const towns = `${n} ${n > 1 ? 'centers' : 'center'}`;
+  const head = {
+    dla: `Grew from ${n} seed${n > 1 ? 's' : ''} by aggregation`,
+    dbm: `Grew from ${n} seed${n > 1 ? 's' : ''} by dielectric breakdown`,
+    percolation: `Grew from ${n} seed${n > 1 ? 's' : ''} by correlated percolation`,
+    ballistic: `Grew from ${n} seed${n > 1 ? 's' : ''} by ballistic aggregation`,
+    condensation: `Condensed today\u2019s homes into ${towns}`,
+    reaction: `Formed ${towns} by reaction\u2013diffusion`,
+    annealing: `Settled into ${towns} by annealing`,
+  }[g.model];
+  // Models whose pieces need not touch span no greenways to count.
+  const span = ['percolation', 'condensation', 'reaction', 'annealing'].includes(g.model) ? '' : ', counting the greenways and gaps it spans';
+  const pieces = g.clusters > 1 ? ` in ${fmt.int(g.clusters)} pieces, the largest holding ${fmt.pct(g.largestShare)} of it,` : '';
+  const parts = [`${head} across ${fmt.int(g.cells)} ha${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
+  if (g.infillCells / g.cells >= 0.01) parts.push(`${fmt.pct(g.infillCells / g.cells)} as infill once the city reached its limits`);
   const { hi, lo } = g.intensity;
   if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);
   if (lo > 1) parts.push(`the edge at ${lo.toFixed(2).replace(/\.?0+$/, '')}\u00d7`);

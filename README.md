@@ -79,8 +79,8 @@ target is about a quarter of each city's estimated population.
   using your Step 2 setbacks; cores stay 2.4 km apart, town centers 1.6 km, neighborhood
   centers 800 m), or a *blend* of the two. Click a center to drop it.
 - **Let a city grow.** The third plan, *Growth*, grows a city for the same people on the
-  same land with no plan at all, by one of three growth models from physics: aggregation,
-  dielectric breakdown or correlated percolation (see [Growth](#growth)).
+  same land with no plan at all, by one of seven growth and pattern models from physics
+  (see [Growth](#growth)).
 - **Design a transit network.** Step 4 designs a network for the plan on the map, repaired
   or clean slate, by one of three methods, and redraws it whenever the plan changes. The
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
@@ -182,19 +182,59 @@ Two more models grow from the same seeds and are zoned and built the same way:
   not touch. Settings:
   - **correlation α:** low gives large, smooth patches; toward 2 gives speckle;
   - **density gradient λ** (km).
+- **Ballistic aggregation** (Vold 1963; Family & Vicsek 1985). Newcomers fly in straight
+  lines and settle on first contact. Settings:
+  - **sticking probability**;
+  - **spread of approach:** 0 aims every newcomer at a seed, giving ribbons of growth along
+    the lines of approach; 1 sends them in on any inward heading.
 
-The metrics panel reports the city's box-counting fractal dimension and how much of it grew
-as infill. A run takes about 0.1–0.6 s.
+Three more have no fixed seeds. They find their own centers: the biggest pieces they form
+become the core and town seeds (up to eight, at least 2.4 km apart), and the city is zoned
+and built from them, centers first.
+
+- **Cluster condensation** (Meakin 1983; Kolb, Botet & Jullien 1983). Today's homes start
+  as scattered particles. They random-walk as rigid clusters and merge on contact, until
+  they have condensed into as many towns as the *Seeds* setting asks for. This is the most
+  literal counterpart to sprawl repair. Settings:
+  - **mobility exponent:** how much slower big clusters move;
+  - **merge probability.**
+- **Reaction–diffusion** (Gray & Scott 1983, after Turing). Two chemicals react and spread
+  over the land; edges of the buildable land are walls. The city starts on the pattern they
+  settle into and grows along it. Settings:
+  - **pattern:** spots (evenly spaced towns), stripes (corridors) or a maze;
+  - **spacing** (km) between the pattern's features.
+- **Simulated annealing** of a lattice gas (Ising model). Sites are built or open. The
+  energy rewards built neighbors (agglomeration *J*) and charges each built site its
+  penalty, and built sites swap places by Metropolis moves while the temperature cools to
+  *T*. Cold gives a few large compact districts, warm a scattered mix.
+
+The metrics panel reports the city's box-counting fractal dimension, how many separate
+pieces it has and the largest one's share, and how much of it grew as infill. A run takes
+about 0.1–0.7 s.
 
 Durham at the defaults (+65,000 residents, 3 seeds), against 3,068 ha on the clean slate:
 
-| Model | Developed land | Homes per acre | Fractal dimension | Run time |
+| Model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Aggregation, sticking 0.35 | 9,690 ha | 6.4 | 1.60 | 0.65 s |
-| Breakdown, η = 0 | 3,200 ha | 19.5 | 1.63 | 0.36 s |
-| Breakdown, η = 1 | 10,240 ha | 6.1 | 1.61 | 0.5 s |
-| Percolation, α = 0.6, λ = 1 km | 2,540 ha | 24.5 | 1.40 | 0.1 s |
-| Percolation, α = 0.6, λ = 8 km | 5,550 ha | 11.2 | 1.25 | 0.1 s |
+| Aggregation, sticking 0.35 | 9,690 ha | 6.4 | 1.60 | 1 |
+| Dielectric breakdown, η = 1 | 10,240 ha | 6.1 | 1.61 | 1 |
+| Ballistic aggregation, spread 0.3 | 6,840 ha | 9.1 | 1.64 | 1 |
+| Correlated percolation, α = 0.6, λ = 3 km | 3,640 ha | 17.1 | 1.18 | 199 |
+| Cluster condensation, mobility 0.5 | 4,780 ha | 13.0 | 1.29 | 31 |
+| Reaction–diffusion, spots, 3 km | 2,230 ha | 27.9 | 1.37 | 8 |
+| Simulated annealing, *J* = 1, *T* = 0.3 | 2,070 ha | 30.1 | 1.33 | 15 |
+
+Other settings, in Durham:
+
+| Model | Setting | Developed land | Homes per acre |
+|---|---|---|---|
+| Dielectric breakdown | η = 0 | 3,200 ha | 19.5 |
+| Correlated percolation | λ = 1 km | 2,540 ha | 24.5 |
+| Correlated percolation | λ = 8 km | 5,550 ha | 11.2 |
+
+The seedless models come out denser: they put up to eight centers on the land, so more of
+it falls in the centers' T5 and T6 rings. Annealing at *T* = 1 scatters Durham over 4,410 ha
+in 374 pieces.
 
 For aggregation, the sticking probability mostly changes how much of the city grows as
 infill once it reaches its limits: 6% at 0.05 and 38% at 1.
@@ -376,8 +416,13 @@ critical phenomenon", *Phys. Rev. Lett.* 47:1400 (1981); L. Niemeyer, L. Pietron
 H. J. Wiesmann, "Fractal dimension of dielectric breakdown", *Phys. Rev. Lett.* 52:1033
 (1984); M. Batty, "Generating urban forms from diffusive growth", *Environment and Planning
 A* 23:511 (1991); H. A. Makse, S. Havlin & H. E. Stanley, "Modelling urban growth
-patterns", *Nature* 377:608 (1995); and M. Batty & P. Longley, *Fractal Cities* (Academic
-Press, 1994). Transit network methods after
+patterns", *Nature* 377:608 (1995); M. J. Vold, *J. Colloid Sci.* 18:684 (1963);
+F. Family & T. Vicsek, *J. Phys. A* 18:L75 (1985); P. Meakin, *Phys. Rev. Lett.* 51:1119
+(1983); M. Kolb, R. Botet & R. Jullien, *Phys. Rev. Lett.* 51:1123 (1983); P. Gray &
+S. K. Scott, *Chem. Eng. Sci.* 38:29 (1983); J. E. Pearson, "Complex patterns in a simple
+system", *Science* 261:189 (1993); S. Kirkpatrick, C. D. Gelatt & M. P. Vecchi,
+"Optimization by simulated annealing", *Science* 220:671 (1983); and M. Batty &
+P. Longley, *Fractal Cities* (Academic Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
 template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
 Bacco, "Similarity and economy of scale in urban transportation networks and optimal
