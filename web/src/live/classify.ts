@@ -245,3 +245,122 @@ export function sumAtPoints(grid: Grid, pts: { x: number; y: number; v: number }
   return out;
 }
 
+
+// ---- hospitals, emergency stations and schools (nuisance.py classify_quasi, schools.py) ----------
+
+export const QUASI_KINDS = ['hospital', 'fire_station', 'police', 'helipad'] as const;
+export type QuasiKind = (typeof QUASI_KINDS)[number];
+export const QUASI_LABELS: Record<QuasiKind, string> = {
+  hospital: 'Hospitals', fire_station: 'Fire stations', police: 'Police stations', helipad: 'Hospital helipads',
+};
+const POINT_BUFFER_M = 30;
+const HELIPAD_BUFFER_M = 15;
+const NOT_HOSPITALS = new Set(['clinic', 'doctors', 'dentist', 'pharmacy']);
+
+/** A regular polygon (16 sides) standing in for a buffered point. */
+export function disk(x: number, y: number, r: number): Ring {
+  const out: Ring = [];
+  for (let k = 0; k <= 16; k++) out.push(x + r * Math.cos((k / 16) * 2 * Math.PI), y + r * Math.sin((k / 16) * 2 * Math.PI));
+  return out;
+}
+
+/** Polygons as mapped, plus points buffered to `radius` unless a mapped polygon already covers them. */
+function footprints(fs: Feature[], radius: (f: Feature) => number): NuisanceSite[] {
+  const polys = fs.filter((f) => f.rings.length);
+  const out: NuisanceSite[] = polys.map((f) => ({ rings: f.rings, name: f.tags.name }));
+  for (const f of fs) {
+    if (f.rings.length || !f.point) continue;
+    const [x, y] = f.point;
+    if (polys.some((p) => p.rings.some((r) => pointInRing(x, y, r)))) continue;
+    out.push({ rings: [disk(x, y, radius(f))], name: f.tags.name });
+  }
+  return out;
+}
+
+const within = (x: number, y: number, sites: NuisanceSite[], pad = 0) =>
+  sites.some((s) => s.rings.some((r) => pointInRing(x, y, r))
+    || (pad > 0 && r_near(x, y, s.rings, pad)));
+
+function r_near(x: number, y: number, rings: Ring[], pad: number): boolean {
+  for (const r of rings)
+    for (let i = 0; i + 3 < r.length; i += 2) {
+      const dx = r[i + 2] - r[i], dy = r[i + 3] - r[i + 1], l2 = dx * dx + dy * dy;
+      const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - r[i]) * dx + (y - r[i + 1]) * dy) / l2));
+      if (Math.hypot(x - r[i] - t * dx, y - r[i + 1] - t * dy) <= pad) return true;
+    }
+  return false;
+}
+
+/** Footprints for hospitals, fire and police stations, and helipads on hospital grounds (within 60 m). */
+export function classifyQuasi(svc: Feature[]): Record<QuasiKind, NuisanceSite[]> {
+  const hospital = svc.filter((f) => f.tags.amenity === 'hospital' || (f.tags.healthcare === 'hospital' && !NOT_HOSPITALS.has(f.tags.amenity ?? '')));
+  const out: Record<QuasiKind, NuisanceSite[]> = {
+    hospital: footprints(hospital, () => POINT_BUFFER_M),
+    fire_station: footprints(svc.filter((f) => f.tags.amenity === 'fire_station'), () => POINT_BUFFER_M),
+    police: footprints(svc.filter((f) => f.tags.amenity === 'police'), () => POINT_BUFFER_M),
+    helipad: [],
+  };
+  const pads = svc.filter((f) => f.tags.aeroway === 'helipad');
+  if (pads.length && out.hospital.length) {
+    const on = pads.filter((f) => {
+      const p = f.point ?? (f.rings[0] ? ringCentroid(f.rings[0]) : null);
+      return p !== null && within(p[0], p[1], out.hospital, 60);
+    });
+    out.helipad = footprints(on, () => HELIPAD_BUFFER_M);
+  }
+  return out;
+}
+
+const SITE_HA = { elementary: 2, middle: 5, high: 10, kindergarten: 0.5, other: 3 } as const;
+type SiteKind = keyof typeof SITE_HA;
+const NAME_KINDS: [SiteKind, string[]][] = [
+  ['kindergarten', ['kindergarten', 'preschool', 'pre-school', 'montessori', 'early learning']],
+  ['high', ['high school', 'senior high', ' high', 'academy', 'preparatory', 'college prep']],
+  ['middle', ['middle school', 'junior high', 'intermediate']],
+  ['elementary', ['elementary', 'primary', 'grade school', 'school']],
+];
+
+export function siteKind(amenity: string | undefined, name: string | undefined, isced: string | undefined): SiteKind {
+  if (amenity === 'kindergarten') return 'kindergarten';
+  const levels = (isced ?? '').replace(/,/g, ';').split(';').map((s) => s.trim()).filter((s) => /^\d+$/.test(s)).map(Number);
+  if (levels.length) {
+    const top = Math.max(...levels);
+    return top <= 1 ? 'elementary' : top === 2 ? 'middle' : 'high';
+  }
+  const nm = ` ${(name ?? '').toLowerCase()}`;
+  for (const [kind, words] of NAME_KINDS) if (words.some((w) => nm.includes(w))) return kind;
+  return 'other';
+}
+
+/** Radius (m) of a disk with the typical site's area. */
+export function siteRadius(kind: SiteKind): number {
+  return Math.sqrt((SITE_HA[kind] * 10_000) / Math.PI);
+}
+
+/**
+ * School grounds: mapped school polygons, point schools given a typical site, and `landuse=education`
+ * polygons that hold a school. Colleges and education land of a university are left to the campus mask.
+ */
+export function classifySchools(svc: Feature[], land: Feature[]): { grounds: Ring[][]; schools: NuisanceSite[] } {
+  const unis = land.filter((f) => f.rings.length && f.tags.amenity === 'university').map((f) => ({ rings: f.rings }));
+  const pos = (f: Feature): [number, number] | null => f.point ?? (f.rings[0] ? ringCentroid(f.rings[0]) : null);
+  const pick = svc.filter((f) => ['school', 'kindergarten', 'college'].includes(f.tags.amenity ?? '') && pos(f))
+    .filter((f) => { const [x, y] = pos(f)!; return !within(x, y, unis); });
+  const polys = pick.filter((f) => f.rings.length);
+  const schools: NuisanceSite[] = polys.map((f) => ({ rings: f.rings, name: f.tags.name }));
+  for (const f of pick) {
+    if (f.rings.length || !f.point) continue;
+    if (polys.some((p) => p.rings.some((r) => pointInRing(f.point![0], f.point![1], r)))) continue; // the same school
+    const kind = siteKind(f.tags.amenity, f.tags.name, f.tags['isced:level']);
+    schools.push({ rings: [disk(f.point[0], f.point[1], siteRadius(kind))], name: f.tags.name });
+  }
+  const grounds: Ring[][] = schools.map((s) => s.rings);
+  for (const e of land) {
+    if (!e.rings.length || e.tags.landuse !== 'education') continue;
+    const [ex, ey] = ringCentroid(e.rings[0]);
+    if (within(ex, ey, unis)) continue;
+    const holds = schools.some((s) => { const [sx, sy] = ringCentroid(s.rings[0]); return e.rings.some((r) => pointInRing(sx, sy, r)); });
+    if (holds) grounds.push(e.rings);
+  }
+  return { grounds, schools };
+}

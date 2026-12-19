@@ -150,6 +150,10 @@ export const queries = {
     const bb = bboxText(b);
     return `${head}(nwr["shop"](${bb});nwr["office"](${bb});nwr["amenity"~"^(${AMENITIES})$"](${bb}););out tags center;`;
   },
+  services: (b: [number, number, number, number]) => {
+    const bb = bboxText(b);
+    return `${head}(nwr["amenity"~"^(hospital|fire_station|police|school|kindergarten|college)$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb}););out tags geom;`;
+  },
   bus: (b: [number, number, number, number]) => {
     const bb = bboxText(b);
     return `${head}(node["highway"="bus_stop"](${bb});node["public_transport"="platform"]["bus"="yes"](${bb}););out;`;
@@ -224,6 +228,8 @@ export interface OsmData {
   land: Feature[];
   pois: Feature[];
   bus: Feature[];
+  /** Hospitals, fire and police stations, helipads, schools and colleges. */
+  services: Feature[];
 }
 
 export type Progress = (message: string, fraction: number) => void;
@@ -237,7 +243,7 @@ function unique(features: Feature[]): Feature[] {
 export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassOptions = {}, tileDeg = 0.07): Promise<OsmData> {
   const box = lonLatBox(frame);
   const tiles = tileBox(box, tileDeg);
-  const total = tiles.length * 2 + 3;
+  const total = tiles.length * 2 + 4;
   let done = 0;
   const step = (msg: string) => progress(msg, done++ / total);
   const run = async (q: string): Promise<Feature[]> =>
@@ -253,8 +259,10 @@ export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassO
   const land = await run(queries.land(box));
   step('OpenStreetMap shops, offices and services');
   const pois = await run(queries.pois(box));
+  step('OpenStreetMap hospitals, stations and schools');
+  const services = await run(queries.services(box));
   step('OpenStreetMap bus stops');
   const bus = await run(queries.bus(box));
   progress('OpenStreetMap done', 1);
-  return { buildings: unique(buildings), roads: unique(roads), land: unique(land), pois: unique(pois), bus: unique(bus) };
+  return { buildings: unique(buildings), roads: unique(roads), land: unique(land), pois: unique(pois), bus: unique(bus), services: unique(services) };
 }

@@ -7,7 +7,8 @@
 import type { Buildings, Layers } from '../data/load';
 import { type FieldName, type Manifest, NUISANCES } from '../types';
 import {
-  FLOOR_HEIGHT, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NUISANCE_LABELS, classifyBuildings, classifyNuisances, detectCenters,
+  FLOOR_HEIGHT, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NUISANCE_LABELS, QUASI_KINDS, QUASI_LABELS, classifyBuildings, classifyNuisances,
+  classifyQuasi, classifySchools, detectCenters,
 } from './classify';
 import { type Frame, type Ring, epsgOf, simplifyLine } from './geo';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
@@ -153,7 +154,8 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   fields.open = agg(g, openNoLake);
   fields.park = agg(g, fillPolygons(g, [...sel('leisure', ['park', 'common', 'garden', 'playground']), ...sel('landuse', ['recreation_ground'])]));
   fields.parking = agg(g, fillPolygons(g, sel('amenity', ['parking'])));
-  fields.campus = agg(g, fillPolygons(g, [...sel('amenity', ['university', 'college', 'hospital']), ...sel('landuse', ['education', 'institutional'])]));
+  // Hospitals and schools have their own fields below: a hospital is not a campus to intensify.
+  fields.campus = agg(g, fillPolygons(g, [...sel('amenity', ['university', 'college']), ...sel('landuse', ['education', 'institutional'])]));
   const resMask = fillPolygons(g, sel('landuse', ['residential']));
   fields.lu_res = agg(g, resMask);
   fields.lu_com = agg(g, fillPolygons(g, sel('landuse', ['commercial', 'retail'])));
@@ -182,6 +184,18 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
     fields[`d_${c}_min`] = agg(g, d, 'min');
     fields[`d_${c}_max`] = agg(g, d, 'max');
   }
+
+  // Quasi-nuisances (hospitals, fire and police stations, hospital helipads) and school grounds.
+  const qz = classifyQuasi(osm.services);
+  for (const c of QUASI_KINDS) {
+    const d = distance(g, fillPolygons(g, qz[c].map((s) => s.rings)));
+    for (let i = 0; i < d.length; i++) if (d[i] > NUISANCE_REACH) d[i] = NUISANCE_REACH;
+    fields[`d_${c}_min`] = agg(g, d, 'min');
+    fields[`d_${c}_max`] = agg(g, d, 'max');
+  }
+  fields.facility = agg(g, fillPolygons(g, [...qz.hospital, ...qz.fire_station, ...qz.police].map((s) => s.rings)));
+  const sch = classifySchools(osm.services, land);
+  fields.school = agg(g, fillPolygons(g, sch.grounds));
 
   // ---- buildings ------------------------------------------------------------------------------------
   step('Buildings, residents and jobs', 0.4);
@@ -224,7 +238,7 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const active: number[] = [];
   for (let i = 0; i < n; i++) if (fields.city[i] > 0.05) active.push(i);
   const { node: cellNode, dist: snap } = snapCells(net.xy, g, active, 250);
-  const walkGraph = { xy: net.xy, offsets: net.offsets, targets: net.targets, lengths: net.lengths, cellNode };
+  const walkGraph = { xy: net.xy, offsets: net.offsets, targets: net.targets, lengths: net.lengths, cellNode, cls: net.cls };
   fields.snap = snap;
 
   // POIs and centers
@@ -316,7 +330,7 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const manifest: Manifest = {
     name: inp.name, place: inp.place, slug: inp.slug, crs: epsgOf(frame.utm), extent: frame.extent, cellSize: frame.cell, nx, ny,
     fields: fieldNames,
-    walkGraph: { nodes: net.offsets.length - 1, arcs: net.targets.length },
+    walkGraph: { nodes: net.offsets.length - 1, arcs: net.targets.length, cls: true },
     streetNames: streets.names,
     heightmap: { w: hw, h: hh, res: hmRes, min: hmin, scale: 0.1 },
     centers: centers.map((c) => ({ name: c.name, x: num(c.x), y: num(c.y), activity: c.activity })),
@@ -336,7 +350,12 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
         label: NUISANCE_LABELS[c], count: nz[c].length,
         names: [...new Set(nz[c].map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 20),
       }])) as NonNullable<Manifest['hazards']>['nuisances'],
+      quasiNuisances: Object.fromEntries(QUASI_KINDS.map((c) => [c, {
+        label: QUASI_LABELS[c], count: qz[c].length,
+        names: [...new Set(qz[c].map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 20),
+      }])) as NonNullable<NonNullable<Manifest['hazards']>['quasiNuisances']>,
     },
+    schools: { count: sch.schools.length, names: [...new Set(sch.schools.map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 30) },
     live: {
       unavailable,
       note: 'Built in your browser from OpenStreetMap, AWS terrain tiles' + (inp.flood ? ' and FEMA flood zones.' : '.'),
@@ -350,9 +369,9 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
       .concat(inp.flood ? ['FEMA National Flood Hazard Layer'] : []),
     built: new Date().toISOString().slice(0, 10),
   };
-  const walk = new Uint8Array(net.xy.byteLength + net.offsets.byteLength + net.targets.byteLength + net.lengths.byteLength + cellNode.byteLength);
+  const walk = new Uint8Array(net.xy.byteLength + net.offsets.byteLength + net.targets.byteLength + net.lengths.byteLength + cellNode.byteLength + net.cls.byteLength);
   let o = 0;
-  for (const a of [net.xy, net.offsets, net.targets, net.lengths, cellNode]) { walk.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength; }
+  for (const a of [net.xy, net.offsets, net.targets, net.lengths, cellNode, net.cls]) { walk.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength; }
   return {
     manifest, fieldNames, fields, centerDist, heightmap, walk: walk.buffer,
     layers, buildings: { coords, starts, heights, kind }, blocks, basemap,

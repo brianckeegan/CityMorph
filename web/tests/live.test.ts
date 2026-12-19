@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, detectCenters, gaussianBlur } from '../src/live/classify';
+import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
 import { deriveCity } from '../src/live/derive';
 import { fromUtm, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
@@ -274,6 +274,44 @@ describe('sources', () => {
   });
 });
 
+describe('hospitals, stations and schools', () => {
+  it('sizes school sites from tags and leaves universities out', () => {
+    expect(siteKind('kindergarten', undefined, undefined)).toBe('kindergarten');
+    expect(siteKind('school', 'Foo', '1;2')).toBe('middle');
+    expect(siteKind('school', 'Boulder High School', undefined)).toBe('high');
+    expect(siteKind('school', 'Mystery', undefined)).toBe('other');
+    expect(siteRadius('high')).toBeCloseTo(Math.sqrt(100_000 / Math.PI));
+    const svc = [
+      feat({ id: 's1', tags: { amenity: 'school', name: 'Aspen Elementary' }, point: [500, 500] }),
+      feat({ id: 's2', tags: { amenity: 'college', name: 'Campus College' }, point: [5200, 5200] }),
+    ];
+    const land = [
+      feat({ id: 'u', tags: { amenity: 'university' }, rings: [square(5000, 5000, 500)] }),
+      feat({ id: 'e1', tags: { landuse: 'education' }, rings: [square(400, 400, 300)] }),
+      feat({ id: 'e2', tags: { landuse: 'education' }, rings: [square(2000, 2000, 300)] }), // holds no school
+    ];
+    const { grounds, schools } = classifySchools(svc, land);
+    expect(schools.map((s) => s.name)).toEqual(['Aspen Elementary']);
+    expect(grounds).toHaveLength(2); // the school's site and the education land around it
+  });
+
+  it('drops clinics, keeps point stations as 30 m footprints, and only helipads on hospital grounds', () => {
+    const svc = [
+      feat({ id: 'a', tags: { amenity: 'hospital' }, point: [0, 0] }),
+      feat({ id: 'b', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [900, 0] }),
+      feat({ id: 'c', tags: { aeroway: 'helipad' }, point: [40, 0] }),
+      feat({ id: 'd', tags: { aeroway: 'helipad' }, point: [500, 0] }),
+      feat({ id: 'e', tags: { amenity: 'police' }, point: [1500, 0] }),
+    ];
+    const q = classifyQuasi(svc);
+    expect(q.hospital).toHaveLength(1);
+    expect(Math.abs(ringArea(q.hospital[0].rings[0]))).toBeGreaterThan(2500);
+    expect(q.helipad).toHaveLength(1);
+    expect(q.police).toHaveLength(1);
+    expect(q.fire_station).toHaveLength(0);
+  });
+});
+
 describe('buildings, nuisances and centers', () => {
   it('estimates residents and jobs from footprint x levels / floor area per person', () => {
     const house = feat({ id: 'w1', tags: { building: 'house' }, rings: [square(0, 0, 10)] }); // 100 m2, 1.6 levels
@@ -361,6 +399,8 @@ describe('street network', () => {
     expect(net.offsets[net.offsets.length - 1]).toBe(net.targets.length);
     expect(net.targets.length).toBe(2 * 2 * 10 * 9); // 180 undirected edges, stored both ways
     expect(Math.min(...net.lengths)).toBeCloseTo(200);
+    expect(net.cls).toHaveLength(net.targets.length);
+    expect(new Set(net.cls)).toEqual(new Set([1, 2])); // residential streets are local; the secondary road is a collector
   });
 
   it('counts intersections and dead ends of drivable streets', () => {
@@ -419,10 +459,18 @@ describe('a whole city from synthetic sources', () => {
     feat({ id: 'creek', tags: { waterway: 'stream' }, line: [1500, 2000, W - 1500, 2300], nodes: null }),
     feat({ id: 'res', tags: { landuse: 'residential' }, rings: [square(1500, 1500, 1500)] }),
   ];
+  const services = [
+    feat({ id: 'h', tags: { amenity: 'hospital', name: 'General Hospital' }, rings: [square(1800, 2400, 150)] }),
+    feat({ id: 'hp', tags: { aeroway: 'helipad' }, point: [1850, 2450] }), // on hospital grounds
+    feat({ id: 'hp2', tags: { aeroway: 'helipad' }, point: [3300, 3300] }), // not
+    feat({ id: 'fs', tags: { amenity: 'fire_station', name: 'Station 1' }, point: [2800, 1700] }),
+    feat({ id: 'cl', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [3000, 3000] }),
+    feat({ id: 'sc', tags: { amenity: 'school', name: 'Lincoln High School' }, point: [2300, 2900] }),
+  ];
   const flood = { byClass: { 1: [], 2: [[square(1500, 1900, 1500).map((v, i) => (i % 2 ? v + 0 : v))]], 3: [] }, features: 1 } as never;
   const built = deriveCity({
     frame, name: 'Testburg', place: 'Testburg, Colorado, United States', state: 'Colorado', slug: 'live-r1',
-    boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })] },
+    boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })], services },
     dem, elevationAt: () => 1600, flood,
   }, () => {});
 
@@ -454,6 +502,11 @@ describe('a whole city from synthetic sources', () => {
     expect(Math.max(...f.d_airport_min)).toBe(3000); // no airports: distances stay at the cap
     expect(Math.max(...f.slope)).toBeGreaterThan(0);
     expect(sum(f.noise_av)).toBe(0);
+    expect(sum(f.facility)).toBeGreaterThan(2); // the hospital grounds and the fire station
+    expect(sum(f.school)).toBeCloseTo(10, 0); // a high school's typical 10 ha site, in 1 ha cells
+    expect(Math.min(...f.d_hospital_min)).toBe(0);
+    expect(Math.max(...f.d_police_min)).toBe(3000);
+    expect(Math.min(...f.d_helipad_min)).toBe(0);
     expect(f.view_cap.every((v) => v === 999)).toBe(true);
   });
 
@@ -466,6 +519,11 @@ describe('a whole city from synthetic sources', () => {
     expect(m.live?.unavailable).toEqual(['fire', 'noise', 'views']);
     expect(m.viewDirection).toBeNull();
     expect(m.walkGraph!.nodes).toBeGreaterThan(40);
+    expect(m.walkGraph!.cls).toBe(true);
+    expect(m.hazards!.quasiNuisances!.hospital).toMatchObject({ count: 1, names: ['General Hospital'] });
+    expect(m.hazards!.quasiNuisances!.helipad.count).toBe(1);
+    expect(m.hazards!.quasiNuisances!.fire_station.count).toBe(1);
+    expect(m.schools).toEqual({ count: 1, names: ['Lincoln High School'] });
     expect(built.buildings.starts).toHaveLength(built.buildings.heights.length);
     expect(built.layers.roads.collector.length).toBeGreaterThan(0);
     expect(built.layers.flood['2'].length).toBeGreaterThan(0);
@@ -475,7 +533,7 @@ describe('a whole city from synthetic sources', () => {
   it('marks flood as unavailable when the zones could not be reached', () => {
     const again = deriveCity({
       frame, name: 'Testburg', place: 'Testburg', state: 'Colorado', slug: 'live-r1', boundary: [[cityRing]],
-      osm: { buildings: [], roads: streets, land: [], pois, bus: [] }, dem, elevationAt: () => 1600, flood: null,
+      osm: { buildings: [], roads: streets, land: [], pois, bus: [], services: [] }, dem, elevationAt: () => 1600, flood: null,
     }, () => {});
     expect(again.manifest.live?.unavailable[0]).toBe('flood');
     expect(again.manifest.baseline.population).toBe(0);

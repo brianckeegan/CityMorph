@@ -18,6 +18,13 @@ const NOT_WALKABLE = new Set(['motorway', 'motorway_link']);
 /** Intermediate vertices are kept at least this often (m), so cells can snap to long straight streets. */
 const MAX_EDGE = 100;
 
+/** Walk-graph class codes, as in the pipeline: 0 path (also service roads and the like), 1 local, 2 collector, 3 arterial. */
+export const EDGE_CLASS = { path: 0, local: 1, collector: 2, arterial: 3 } as const;
+
+export function edgeClass(f: Feature): number {
+  return EDGE_CLASS[ROAD_CLASS[f.tags.highway ?? ''] ?? 'path'];
+}
+
 export function roadClass(f: Feature): 'arterial' | 'collector' | 'local' | 'path' | null {
   const hw = f.tags.highway;
   if (!hw) return null;
@@ -29,6 +36,8 @@ export interface Network {
   offsets: Uint32Array;
   targets: Uint32Array;
   lengths: Float32Array;
+  /** Street class per arc (see EDGE_CLASS). */
+  cls: Uint8Array;
 }
 
 /**
@@ -41,7 +50,7 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
   for (const f of use) for (const id of f.nodes!) seen.set(id, (seen.get(id) ?? 0) + 1);
   const index = new Map<number, number>();
   const xy: number[] = [];
-  const pairs: [number, number, number][] = [];
+  const pairs: [number, number, number, number][] = [];
   const node = (id: number, x: number, y: number) => {
     let k = index.get(id);
     if (k === undefined) { k = xy.length / 2; index.set(id, k); xy.push(x, y); }
@@ -50,6 +59,7 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
   const degree = new Map<number, number>();
   for (const f of use) {
     const p = f.line!, ids = f.nodes!;
+    const cls = edgeClass(f);
     const m = ids.length;
     let prev = node(ids[0], p[0], p[1]);
     degree.set(prev, (degree.get(prev) ?? 0) + 1);
@@ -59,7 +69,7 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
       const last = i === m - 1;
       if (last || (seen.get(ids[i]) ?? 0) > 1 || acc >= MAX_EDGE) {
         const k = node(ids[i], p[i * 2], p[i * 2 + 1]);
-        if (k !== prev) pairs.push([prev, k, acc]);
+        if (k !== prev) pairs.push([prev, k, acc, cls]);
         // A way passing through counts twice at a junction; an end counts once.
         if ((seen.get(ids[i]) ?? 0) > 1 || last) degree.set(k, (degree.get(k) ?? 0) + (last ? 1 : 2));
         prev = k;
@@ -73,19 +83,19 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
 /** The undirected walking network (parallel edges keep the shortest) in CSR form. */
 export function buildNetwork(roads: Feature[]): Network {
   const walk = simplified(roads, (f) => !!f.tags.highway && !NOT_WALKABLE.has(f.tags.highway) && f.tags.foot !== 'no');
-  const best = new Map<number, number>();
-  for (const [a, b, len] of walk.pairs) {
+  const best = new Map<number, [number, number]>();
+  for (const [a, b, len, cls] of walk.pairs) {
     const lo = Math.min(a, b), hi = Math.max(a, b);
     const key = lo * walk.count + hi;
     const old = best.get(key);
-    if (old === undefined || len < old) best.set(key, len);
+    if (old === undefined || len < old[0]) best.set(key, [len, cls]); // the shortest parallel edge, and its class
   }
   const n = walk.count;
   const counts = new Uint32Array(n + 1);
-  const list: [number, number, number][] = [];
-  for (const [key, len] of best) {
+  const list: [number, number, number, number][] = [];
+  for (const [key, [len, cls]] of best) {
     const lo = Math.floor(key / n), hi = key - lo * n;
-    list.push([lo, hi, len]);
+    list.push([lo, hi, len, cls]);
     counts[lo + 1]++;
     counts[hi + 1]++;
   }
@@ -94,11 +104,12 @@ export function buildNetwork(roads: Feature[]): Network {
   const fill = offsets.slice(0, n);
   const targets = new Uint32Array(offsets[n]);
   const lengths = new Float32Array(offsets[n]);
-  for (const [a, b, len] of list) {
-    targets[fill[a]] = b; lengths[fill[a]++] = len;
-    targets[fill[b]] = a; lengths[fill[b]++] = len;
+  const cls = new Uint8Array(offsets[n]);
+  for (const [a, b, len, c] of list) {
+    targets[fill[a]] = b; cls[fill[a]] = c; lengths[fill[a]++] = len;
+    targets[fill[b]] = a; cls[fill[b]] = c; lengths[fill[b]++] = len;
   }
-  return { xy: Float32Array.from(walk.xy), offsets, targets, lengths };
+  return { xy: Float32Array.from(walk.xy), offsets, targets, lengths, cls };
 }
 
 /** Intersections and dead ends per coarse cell, from drivable streets only (counts, not densities). */
