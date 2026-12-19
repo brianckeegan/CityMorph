@@ -9,6 +9,11 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Changed
+- Cities built in the browser now fetch and count the six everyday amenity kinds (`am_*`) too (#146), so their
+  15-minute city overlay reads real grocery stores, pharmacies, clinics, libraries, food and culture instead of the
+  proxies. The merged tile query gains an amenities section with the pipeline's kinds, and the derive step counts them
+  per cell by the pipeline's rule. A test checks the tag lists against `amenities.py`. Golden, CO: 19.7 s to build,
+  all-six coverage today 0 to 0.25.
 - The live Overpass mirror list now includes `overpass.openstreetmap.fr`, first in the cold-start order (#143). It
   answered every query while the layers for #135 were built, when the other mirrors failed or timed out. A test
   checks that the browser and pipeline lists name the same hosts.

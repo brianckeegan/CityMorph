@@ -12,7 +12,7 @@ import {
 } from './classify';
 import { type Frame, type Ring, epsgOf, simplifyLine } from './geo';
 import { buildNetwork, buildRoadNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
-import type { Feature, OsmData } from './osm';
+import { type Feature, type OsmData, AMENITY_KINDS, amenityKind } from './osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from './raster';
 import { floodEstimate } from './hydro';
 import type { FloodPolys } from './sources';
@@ -267,6 +267,13 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const poiPts = osm.pois.filter((f) => f.point).map((f) => ({ x: f.point![0], y: f.point![1], street: f.tags['addr:street'], name: f.tags.name }));
   fields.poi = new Float32Array(n);
   for (const p of poiPts) { const i = g.cellOf(p.x, p.y); if (i >= 0) fields.poi[i]++; }
+  // Everyday amenities per kind, placed by their point or polygon center in the same 100 m cells as the pipeline (amenities.cell_counts).
+  for (const name of Object.keys(AMENITY_KINDS)) fields[name as FieldName] = new Float32Array(n);
+  for (const f of osm.amenities) {
+    const kind = f.point ? amenityKind(f.tags) : null;
+    const i = kind ? g.cellOf(f.point![0], f.point![1]) : -1;
+    if (i >= 0) fields[kind as FieldName][i]++;
+  }
   const centers = detectCenters(poiPts, g, cityMask);
   step('Walking distances', 0.7);
   const centerCells = centers.map((c) => g.cellOf(c.x, c.y));
@@ -382,6 +389,7 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
         names: [...new Set(qz[c].map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 20),
       }])) as NonNullable<NonNullable<Manifest['hazards']>['quasiNuisances']>,
     },
+    amenities: Object.fromEntries(Object.keys(AMENITY_KINDS).map((k) => [k.slice(3), fields[k as FieldName]!.reduce((a, v) => a + v, 0)])),
     schools: { count: sch.schools.length, names: [...new Set(sch.schools.map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 30) },
     live: {
       unavailable,

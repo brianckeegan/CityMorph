@@ -54,7 +54,8 @@ universities as education, and of hospitals and clinics as health care:
 The pipeline module `pipeline/citymorph_pipeline/amenities.py` writes the six `am_*` count fields from a targeted
 OpenStreetMap query (shops, pharmacies, clinics and doctors, libraries, food and drink, culture), and `poi`, the activity
 centers and every other field are unchanged. The app uses them whenever a bundle has them and falls back to the proxies
-when it does not. All twelve shipped bundles carry them; to add them to bundles you already have, without a rebuild, run
+when it does not. All twelve shipped bundles carry them, and so does a city built in the browser
+(see [live city builds](../architecture/live-builds.md)), which counts the same kinds by the same cell rule; to add them to bundles you already have, without a rebuild, run
 `python -m citymorph_pipeline.amenities --all` (see the [command-line reference](../reference/cli.md)).
 
 Each function is one yes or no per cell, so a cell that several sources describe (a school with a library, a hospital
