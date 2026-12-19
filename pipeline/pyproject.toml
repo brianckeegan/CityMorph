@@ -28,9 +28,6 @@ overture = ["duckdb>=1.1"]
 [project.scripts]
 citymorph-build = "citymorph_pipeline.cli:main"
 citymorph-release = "citymorph_pipeline.release:main"
-# Compatibility aliases from before the rename (#47); remove after the next release.
-civicmorph-build = "citymorph_pipeline.cli:main"
-civicmorph-release = "citymorph_pipeline.release:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["citymorph_pipeline"]

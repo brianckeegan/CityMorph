@@ -836,9 +836,7 @@ async function boot(): Promise<void> {
     await new Promise((r) => requestAnimationFrame(r));
     const app = new App(city);
     app.start();
-    const w = window as unknown as { citymorph: App; civicmorph: App };
-    w.citymorph = app; // handy for debugging and scripted tours
-    w.civicmorph = app; // compatibility alias from before the rename (#47); remove after the next release
+    (window as unknown as { citymorph: App }).citymorph = app; // handy for debugging and scripted tours
     document.body.classList.add('ready');
     app.begin();
   } catch (err) {

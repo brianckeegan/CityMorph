@@ -8,8 +8,7 @@
 // Options (mostly for tests): --dir <folder>   where to put the data (default public/data)
 //                             --source <url|folder>  where the release assets are
 //                             --pin <file>     the pin file (default data-version)
-// Environment: CITYMORPH_REPO overrides the OWNER/NAME of the repository (CIVICMORPH_REPO, its
-// pre-rename spelling, is still read for compatibility).
+// Environment: CITYMORPH_REPO overrides the OWNER/NAME of the repository.
 
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -27,7 +26,7 @@ const opt = (name, fallback) => {
 
 const pinFile = resolve(webDir, opt('pin', 'data-version'));
 const dataDir = resolve(webDir, opt('dir', 'public/data'));
-const repo = process.env.CITYMORPH_REPO || process.env.CIVICMORPH_REPO || 'brianckeegan/CityMorph';
+const repo = process.env.CITYMORPH_REPO || 'brianckeegan/CityMorph';
 const MARKER = '.data-version';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
