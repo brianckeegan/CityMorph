@@ -11,9 +11,13 @@ Tag `vX.Y.Z`. The app and the pipeline share one version number.
    `web/package-lock.json` and `pipeline/pyproject.toml`. `--check` tells you whether they agree.
 3. Commit, merge to `main`, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 
-Pushing the tag runs `.github/workflows/release.yml`. It checks that the tag matches the version files, runs `tsc`,
-`vitest`, `ruff` and `pytest`, builds the site, and creates a GitHub Release with the changelog section as its notes
-(or generated notes if there is none). The release holds a zip of the built site with its data, which you can host
+Or skip step 3's command and publish from the web page instead: **Releases → Draft a new release → Choose a tag**,
+type `vX.Y.Z` and pick **Create new tag on publish**, set the target to `main`, leave the description empty (the
+changelog section is filled in), and press **Publish release**. The workflow then adds the files to that release.
+
+Either way, `.github/workflows/release.yml` runs. It checks that the tag matches the version files, runs `tsc`,
+`vitest`, `ruff` and `pytest`, and builds the site. It then creates the GitHub Release, or fills in the one published
+from the web page, with the changelog section as its notes (or generated notes if there is none). The release holds a zip of the built site with its data, which you can host
 offline, the pipeline wheel, and a `SHA256SUMS` file.
 
 ## Data releases

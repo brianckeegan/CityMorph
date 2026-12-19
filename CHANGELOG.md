@@ -8,6 +8,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Changed
+- The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site
+  zip, the wheel and `SHA256SUMS` to that release, and fills in the changelog notes when the description was left empty.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
