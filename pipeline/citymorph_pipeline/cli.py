@@ -1,9 +1,9 @@
 """Command line entry point.
 
-    python -m civicmorph_pipeline                     # Boulder
-    python -m civicmorph_pipeline --city pasadena     # one preset
-    python -m civicmorph_pipeline --all               # every preset, then the index
-    python -m civicmorph_pipeline --place "Ithaca, New York, USA"
+    python -m citymorph_pipeline                     # Boulder
+    python -m citymorph_pipeline --city pasadena     # one preset
+    python -m citymorph_pipeline --all               # every preset, then the index
+    python -m citymorph_pipeline --place "Ithaca, New York, USA"
 """
 
 from __future__ import annotations
@@ -106,7 +106,7 @@ def write_index(out: Path) -> Path:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build CivicMorph city data bundles")
+    ap = argparse.ArgumentParser(description="Build City Morph city data bundles")
     ap.add_argument("--city", choices=sorted(PRESETS), help="Build one preset city")
     ap.add_argument("--all", action="store_true", help="Build every preset city, then the index")
     ap.add_argument("--index", action="store_true", help="Only rewrite cities.json")

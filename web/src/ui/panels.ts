@@ -2,7 +2,7 @@ import { attachTip, el } from './dom';
 
 export type PanelKey = 'controls' | 'metrics' | 'legend' | 'toolbar' | 'view';
 
-const STORE = 'civicmorph.panels';
+const STORE = 'citymorph.panels';
 const NARROW = '(max-width: 820px)';
 
 interface Item { panel: HTMLElement; chip: HTMLButtonElement; min: HTMLButtonElement; title: string }

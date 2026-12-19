@@ -1,6 +1,8 @@
 /** Browser-built cities, kept in IndexedDB: the bundle itself and a small index for the picker. */
 import { type CityMeta, type StoredCity, metaOf } from './bundle';
 
+// Compatibility: the database keeps its pre-rename name (#47), so cities built before the rename stay
+// cached; IndexedDB has no rename, and copying every bundle on first load isn't worth it.
 const DB = 'civicmorph-live';
 const CITY = 'city';
 const META = 'meta';

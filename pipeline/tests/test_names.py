@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from shapely.geometry import LineString, Point, box
 
-from civicmorph_pipeline import gateways, network
+from citymorph_pipeline import gateways, network
 
 CRS = "EPSG:32613"
 

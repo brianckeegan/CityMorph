@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from shapely.geometry import box
 
-from civicmorph_pipeline import build, overture
+from citymorph_pipeline import build, overture
 
 CRS = "EPSG:32618"
 

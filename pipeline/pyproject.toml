@@ -3,9 +3,9 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "civicmorph-pipeline"
+name = "citymorph-pipeline"
 version = "0.2.0"
-description = "Builds CivicMorph city data bundles from OSM (OSMnx + city2graph), USGS 3DEP and FEMA NFHL."
+description = "Builds City Morph city data bundles from OSM (OSMnx + city2graph), USGS 3DEP and FEMA NFHL."
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
@@ -26,11 +26,14 @@ dependencies = [
 overture = ["duckdb>=1.1"]
 
 [project.scripts]
-civicmorph-build = "civicmorph_pipeline.cli:main"
-civicmorph-release = "civicmorph_pipeline.release:main"
+citymorph-build = "citymorph_pipeline.cli:main"
+citymorph-release = "citymorph_pipeline.release:main"
+# Compatibility aliases from before the rename (#47); remove after the next release.
+civicmorph-build = "citymorph_pipeline.cli:main"
+civicmorph-release = "citymorph_pipeline.release:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["civicmorph_pipeline"]
+packages = ["citymorph_pipeline"]
 
 [tool.ruff]
 line-length = 110
@@ -42,4 +45,4 @@ select = ["E", "F", "W", "B", "I", "BLE"]
 ignore = ["E501"]  # line length is left to the editor
 
 [tool.ruff.lint.isort]
-known-first-party = ["civicmorph_pipeline"]
+known-first-party = ["citymorph_pipeline"]

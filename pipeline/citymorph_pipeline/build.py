@@ -1,4 +1,4 @@
-"""Assemble the per-city data bundle consumed by the CivicMorph web app.
+"""Assemble the per-city data bundle consumed by the City Morph web app.
 
 Output layout (``<out>/<slug>/``)::
 

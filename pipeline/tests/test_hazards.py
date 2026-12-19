@@ -5,8 +5,8 @@ import numpy as np
 import pytest
 from shapely.geometry import LineString, box
 
-from civicmorph_pipeline import fetch, nuisance, raster
-from civicmorph_pipeline import schools as schools_mod
+from citymorph_pipeline import fetch, nuisance, raster
+from citymorph_pipeline import schools as schools_mod
 
 CRS = "EPSG:32613"
 
@@ -167,7 +167,7 @@ def test_walk_graph_edges_carry_a_street_class():
     import networkx as nx
     import osmnx as ox
 
-    from civicmorph_pipeline import network
+    from citymorph_pipeline import network
 
     assert [network.edge_class(h) for h in ("primary", "secondary", "tertiary", "residential", "service",
                                            "footway", "path", None)] == [3, 2, 2, 1, 0, 0, 0, 0]
@@ -218,7 +218,7 @@ def synthetic_valley(h=100, w=100, res=10.0):
 
 
 def test_hand_is_height_above_the_nearest_stream():
-    from civicmorph_pipeline import hydro
+    from citymorph_pipeline import hydro
 
     dem, stream, res = synthetic_valley()
     h, dist = hydro.hand(dem, stream, res)
@@ -233,7 +233,7 @@ def test_hand_is_height_above_the_nearest_stream():
 
 
 def test_flood_estimate_flags_low_ground_near_a_stream_only_where_unmapped():
-    from civicmorph_pipeline import hydro
+    from citymorph_pipeline import hydro
 
     dem, stream, res = synthetic_valley()
     unmapped = np.ones_like(stream)

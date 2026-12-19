@@ -1,6 +1,6 @@
 /**
  * Buildings, nuisance land uses and activity centers from OSM features, mirroring
- * pipeline/civicmorph_pipeline/build.py (classify_buildings), nuisance.py and network.py (detect_centers).
+ * pipeline/citymorph_pipeline/build.py (classify_buildings), nuisance.py and network.py (detect_centers).
  * Positions are local meters.
  */
 import { NUISANCES, type Nuisance } from '../types';

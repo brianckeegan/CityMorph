@@ -4,7 +4,7 @@ import hashlib
 import json
 import tarfile
 
-from civicmorph_pipeline import release
+from citymorph_pipeline import release
 
 
 def make_bundle(root, slug, fields=("elev", "slope")):

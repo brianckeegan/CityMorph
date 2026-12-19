@@ -7,7 +7,7 @@ import {
 import { attachTip, el, slider } from './dom';
 import { HELP } from './help';
 
-const STORE = 'civicmorph.view';
+const STORE = 'citymorph.view';
 const ANIM_MS = 250;
 const THROTTLE_MS = 90;
 

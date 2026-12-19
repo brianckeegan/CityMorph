@@ -1,6 +1,6 @@
 /**
  * Terrain-derived flood screening where FEMA has not mapped: the in-browser twin of
- * pipeline/civicmorph_pipeline/hydro.py (`hand` and `flood_estimate`). Height above the nearest
+ * pipeline/citymorph_pipeline/hydro.py (`hand` and `flood_estimate`). Height above the nearest
  * OSM river or stream, by straight distance; low ground close to a stream is the estimated
  * floodplain, only where FEMA is unmapped and never over open water.
  */
