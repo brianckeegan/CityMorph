@@ -385,6 +385,11 @@ export class ControlPanel {
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
+    const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
+      format: (v) => (v === 0 ? 'off' : fmt.m(v)), help: HELP['buffer.fire'],
+      onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
+    this.sliders['buffer.fire'] = fireBuf;
+    fire.append(fireBuf.root);
     const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
     const found = this.manifest.hazards?.nuisances;
     for (const k of NUISANCES) {
@@ -406,6 +411,7 @@ export class ControlPanel {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
       this.sliders.noise.set(p.exposure.noise);
+      this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
     };
     this.paintRetreat();

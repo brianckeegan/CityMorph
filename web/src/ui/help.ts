@@ -225,6 +225,10 @@ export const HELP = {
     text: 'Which land counts as wildfire-exposed. Transmission zone is wildland vegetation near homes that carries fire to them. Plus directly exposed adds land the vegetation can reach, which takes in many foothill neighborhoods.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
+  'buffer.fire': {
+    text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about 400 m, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
+    source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
+  },
   'buffer.industry': {
     text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
     source: 'OpenStreetMap landuse=industrial',
@@ -324,6 +328,10 @@ export const HELP = {
   floodResidents: { text: 'Residents living in the FEMA 100-year floodplain.', source: 'FEMA National Flood Hazard Layer' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  fireBufferedResidents: {
+    text: 'Residents on wildfire-exposed land or within the Fire buffer of it (Step 6). Equals the exposed-land count when the buffer is off.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   nuisanceResidents: { text: 'Residents within the Step 6 buffers around industry, airports, ports, landfills, wastewater and power plants. Aviation noise is counted separately.' },

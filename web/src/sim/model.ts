@@ -100,7 +100,7 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
     keep *= 1 - clamp01(lake.weight * s) * lk;
     keep *= 1 - clamp01(slope.weight * s) * sl;
     keep *= 1 - clamp01(hilltop.weight * s) * hl;
-    keep *= 1 - clamp01(fire.weight * s) * ex.fire[i];
+    keep *= 1 - clamp01(fire.weight * s) * ex.fireBuffered[i];
     keep *= 1 - clamp01(nuisance.weight * s) * ex.nuisance[i];
     if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) keep = 0;
     out[i] = 1 - keep;
@@ -568,7 +568,7 @@ export function metrics(
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
-  let fireRes = 0, nuisanceRes = 0, noiseRes = 0;
+  let fireRes = 0, fireBufRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
   const greenShare = 0.06 * p.profile.green;
@@ -610,6 +610,7 @@ export function metrics(
     if (f.d_bus[i] <= 400) nearTransit += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     fireRes += r * counted(ex.fire[i]);
+    fireBufRes += r * counted(ex.fireBuffered[i]);
     nuisanceRes += r * counted(ex.buffer[i]);
     noiseRes += r * counted(ex.noise[i]);
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
@@ -633,6 +634,7 @@ export function metrics(
     transitShare: pop > 0 ? nearTransit / pop : 0,
     floodResidents: flood,
     fireResidents: fireRes,
+    fireBufferedResidents: fireBufRes,
     nuisanceResidents: nuisanceRes,
     noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,

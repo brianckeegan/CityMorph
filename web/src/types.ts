@@ -211,6 +211,8 @@ export type FireExtent = 'wildland' | 'exposed';
 export interface Exposure {
   flood: FloodExtent;
   fire: FireExtent;
+  /** Flat offset (m) that widens wildfire exposure from fire land into neighboring built areas: embers and house-to-house spread carry fire past the vegetation. Applies to the Step 2 penalty and the buffered-extent metric; retreat stays on the core zones. 0 = off. */
+  fireBuffer: number;
   /** Buffer (m) around each kind of nuisance; 0 = not a nuisance. */
   nuisance: Record<Nuisance, number>;
   /** Aviation noise (dB, 24-hour LAeq) at or above which land counts as exposed; 0 = off. */
@@ -275,6 +277,8 @@ export interface Metrics {
   floodResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
+  /** Residents on core wildfire land or within the fire buffer of it (equals fireResidents at 0 m). */
+  fireBufferedResidents: number;
   /** Residents inside the nuisance buffers (not counting aviation noise). */
   nuisanceResidents: number;
   /** Residents on land at or above the aviation noise threshold. */

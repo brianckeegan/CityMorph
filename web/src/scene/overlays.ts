@@ -1,7 +1,7 @@
 import type { CityBundle } from '../data/load';
 import type { Params, SimResult } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
-import { hazardCell } from '../sim/hazards';
+import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, ramp,
@@ -141,6 +141,7 @@ export class OverlayPainter {
         const tier = c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1;
         for (let i = 0; i < n; i++) if (r.centerDist[c.index * n + i] <= 400) shed[i] = Math.max(shed[i], tier);
       }
+    const fireBuf = mode === 'hazards' ? exposureMaps(this.city.cells, params).fireBuffered : undefined;
     const shedRgb: Record<number, [number, number, number]> = { 1: [222, 125, 54], 2: [192, 57, 47], 3: [122, 35, 72] };
     for (let i = 0; i < n; i++) {
       if (f.city[i] < 0.5 || !r) continue;
@@ -176,7 +177,7 @@ export class OverlayPainter {
           }
           break;
         case 'hazards': {
-          const h = hazardCell(f, i, params, r.flags[i]);
+          const h = hazardCell(f, i, params, r.flags[i], fireBuf);
           if (!h) break;
           rgb = hazardColor(h.cls, h.strength);
           // Land under retreat is solid; exposed land that stays (retreat off, or below its share) is faint.

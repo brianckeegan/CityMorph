@@ -1,6 +1,6 @@
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
-import { type ExposureLine, exposureLines } from '../sim/hazards';
+import { type ExposureLine, exposureLines, exposureMaps } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
 import {
   FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
@@ -41,7 +41,7 @@ export class Inspector {
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
     rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}`]);
     rows.push(['Elevation', `${fmt.int(f.elev[i])} m \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
-    const lines = exposureLines(f, i, params);
+    const lines = exposureLines(f, i, params, exposureMaps(this.city.cells, params).fireBuffered);
     for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${l.label}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.int(f.d_stream_min[i])} m away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${f.tpi[i].toFixed(0)} m above surroundings`]);

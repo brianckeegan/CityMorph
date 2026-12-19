@@ -160,6 +160,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     exposure: {
       flood: 'floodway',
       fire: 'wildland',
+      fireBuffer: 400,
       // Industrial land is off by default: retrofitting it is a core sprawl-repair move, and
       // OSM does not tell light industry from heavy.
       nuisance: { industry: 0, airport: 300, port: 300, landfill: 500, wastewater: 300, power: 300 },
