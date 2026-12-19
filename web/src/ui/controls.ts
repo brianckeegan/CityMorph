@@ -116,7 +116,7 @@ export class ControlPanel {
     const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
+      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
       this.profileBlurb.textContent = describe(this.profileSelect.value);
       this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
       this.sync();

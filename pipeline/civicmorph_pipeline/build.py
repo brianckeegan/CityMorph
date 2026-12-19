@@ -28,7 +28,7 @@ from rasterio.features import shapes as rasterio_shapes
 from scipy.ndimage import zoom
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon, shape
 
-from . import fetch, gateways, hydro, network, nuisance, raster, views
+from . import fetch, gateways, hydro, network, nuisance, overture, raster, views
 from . import schools as schools_mod
 
 # --- assumptions surfaced in the app -----------------------------------------------------
@@ -53,6 +53,14 @@ FLOOR_HEIGHT = 3.3
 # Nuisance distances are capped here: buffers wider than this are not offered.
 NUISANCE_REACH = 3000.0
 ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_house", "duplex"}
+# A city whose building-based estimate falls more than this share short of the 2020 Census count
+# opens in the app with Census calibration on (manifest ``calibrateByDefault``).
+CALIBRATE_SHORTFALL = 0.30
+
+
+def census_shortfall(population: float, census: float | None) -> float | None:
+    """Share by which ``population`` falls short of the Census count (negative when above), or None."""
+    return round(1 - population / census, 3) if census and census > 0 else None
 
 
 def _levels(b: pd.DataFrame) -> np.ndarray:
@@ -105,7 +113,7 @@ def _sel(gdf: gpd.GeoDataFrame, col: str, values) -> gpd.GeoDataFrame:
 def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 100.0,
           margins=(6000, 1500, 1500, 1500), blue_line_m: float | None = None,
           backdrop_m: float | None = None, view_direction: str | None = "W",
-          meta: dict | None = None) -> Path:
+          meta: dict | None = None, fill_buildings: str | None = None) -> Path:
     t0 = time.time()
     cache = cache_root / slug
     cache.mkdir(parents=True, exist_ok=True)
@@ -120,6 +128,12 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     dem, _ = fetch.fetch_dem(area, cache, 10.0)
     flood = fetch.fetch_flood(area, cache)
     osm = fetch.fetch_osm(area, cache)
+    fill = None
+    if fill_buildings == "overture":
+        osm["buildings"], fill = overture.fill_buildings(osm["buildings"], overture.fetch_buildings(area, cache))
+        print(f"[build] Overture filled {fill['added']} buildings on top of {fill['osmBuildings']} from OSM")
+    elif fill_buildings:
+        raise ValueError(f"unknown building fill source {fill_buildings!r}")
     G_walk = fetch.fetch_graph(area, cache, "walk")
     G_drive = fetch.fetch_graph(area, cache, "drive")
 
@@ -424,6 +438,8 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         [local_poly(gm, 2)[0][0] for gm in blk.geometry if local_poly(gm, 2)], separators=(",", ":")))
 
     # ---- manifest ---------------------------------------------------------------------------
+    population = round(float(fields["pop0"][fields["city"] > 0.5].sum()))
+    shortfall = census_shortfall(population, (meta or {}).get("census2020"))
     manifest = {
         "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
         "extent": list(area.extent), "cellSize": cell, "nx": g.nx, "ny": g.ny,
@@ -462,13 +478,20 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "schools": {"count": len(schools),
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
+        **({"buildingFill": fill} if fill else {}),
+        **({"censusShortfall": shortfall, "calibrateByDefault": shortfall > CALIBRATE_SHORTFALL}
+           if shortfall is not None else {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "
-                                        "and levels, not Census counts."},
-        "baseline": {"population": round(float(fields["pop0"][fields["city"] > 0.5].sum())),
+                                        + ("(gaps filled from Overture Maps) " if fill else "")
+                                        + "and levels, not Census counts."},
+        "baseline": {"population": population,
                      "jobs": round(float(fields["jobs0"][fields["city"] > 0.5].sum())),
                      "buildings": len(heights)},
-        "sources": ["OpenStreetMap contributors (ODbL) via OSMnx", "USGS 3DEP 1/3 arc-second DEM",
+        "sources": ["OpenStreetMap contributors (ODbL) via OSMnx",
+                    *([f"Overture Maps Foundation buildings, release {fill['release']}: "
+                       + ", ".join(fill["datasets"])] if fill and fill["added"] else []),
+                    "USGS 3DEP 1/3 arc-second DEM",
                     "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
                     "USDA Forest Service Wildfire Risk to Communities (2024)",
                     "U.S. DOT National Transportation Noise Map (2020 aviation)",

@@ -13,6 +13,11 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   where FEMA is unmapped, with the pipeline's method and thresholds: the FEMA fetch reads
   the non-hazard polygons as the coverage mask (Zone D counts as unmapped), and height above
   the nearest OSM stream comes from the build's DEM (#68).
+- Optional `--fill-buildings overture` pipeline step (a per-preset setting) that adds Overture Maps
+  footprints only where OSM has no building, and a `calibrateByDefault` manifest flag set when the
+  building estimate falls more than 30% short of the 2020 Census; the app then opens with Census
+  calibration on and says so. Baton Rouge goes from 51,896 to 238,154 residents (Census 227,470);
+  New Haven, short for lack of building heights rather than footprints, opens calibrated (#69).
 - Live city builds fall back to the separate per-layer Overpass queries when a mirror
   returns a complete merged answer in the wrong format, instead of spending the retry
   budget; truncated answers are still retried (#66).

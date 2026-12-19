@@ -28,6 +28,11 @@ export function hasCensus(m: Pick<Manifest, 'census2020'>): boolean {
   return (m.census2020 ?? 0) > 0;
 }
 
+/** Cities whose building estimate falls far short of the Census count open with calibration on. */
+export function calibratesByDefault(m: Pick<Manifest, 'census2020' | 'calibrateByDefault'>): boolean {
+  return hasCensus(m) && m.calibrateByDefault === true;
+}
+
 /** Factor that scales every cell's pop0 so today's total matches the 2020 Census; 1 when off. */
 export function calibrationScale(d: Pick<CellData, 'n' | 'fields' | 'manifest'>, p: Pick<Params, 'calibrateCensus'>): number {
   const census = d.manifest.census2020 ?? 0;

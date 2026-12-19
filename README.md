@@ -21,33 +21,38 @@ Boulder is the default. Eleven peers come from the similar-to-Boulder cohort in
 chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 `?city=<slug>`.
 
-| City | Slug | Landform | Protected backdrop | OSM estimate | 2020 Census |
-|---|---|---|---|---|---|
-| Boulder, CO | `boulder` | Mountain front, creeks, Blue Line | Flatirons (west) | 113,684 | 108,250 |
-| Ann Arbor, MI | `ann-arbor` | Huron River valley | none | 132,479 | 123,851 |
-| Cambridge, MA | `cambridge` | Charles River, dense and small | none | 123,160 | 118,403 |
-| Berkeley, CA | `berkeley` | Bay shore to hills | Berkeley Hills (east) | 93,587 | 124,321 |
-| Madison, WI | `madison` | Isthmus between lakes | none | 298,115 | 269,840 |
-| Chapel Hill, NC | `chapel-hill` | Piedmont creeks, college town | none | 73,878 | 61,960 |
-| Pasadena, CA | `pasadena` | Foothills and Arroyo Seco | San Gabriel Mountains (north) | 187,669 | 138,699 |
-| Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 |
-| Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
-| Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 |
-| New Haven, CT | `new-haven` | Harbor on Long Island Sound, port | none | 55,777 | 134,023 |
-| Baton Rouge, LA | `baton-rouge` | Mississippi River, industrial port, flat | none | 51,896 | 227,470 |
+| City | Slug | Landform | Protected backdrop | Estimate | 2020 Census | Bundle |
+|---|---|---|---|---|---|---|
+| Boulder, CO | `boulder` | Mountain front, creeks, Blue Line | Flatirons (west) | 113,684 | 108,250 | 21 MB |
+| Ann Arbor, MI | `ann-arbor` | Huron River valley | none | 132,479 | 123,851 | 17 MB |
+| Cambridge, MA | `cambridge` | Charles River, dense and small | none | 123,160 | 118,403 | 16 MB |
+| Berkeley, CA | `berkeley` | Bay shore to hills | Berkeley Hills (east) | 93,587 | 124,321 | 19 MB |
+| Madison, WI | `madison` | Isthmus between lakes | none | 298,115 | 269,840 | 52 MB |
+| Chapel Hill, NC | `chapel-hill` | Piedmont creeks, college town | none | 73,878 | 61,960 | 13 MB |
+| Pasadena, CA | `pasadena` | Foothills and Arroyo Seco | San Gabriel Mountains (north) | 187,669 | 138,699 | 36 MB |
+| Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 | 33 MB |
+| Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 | 26 MB |
+| Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 | 31 MB |
+| New Haven, CT | `new-haven` | Harbor on Long Island Sound, port | none | 56,172 (was 55,777) | 134,023 | 20 MB (was 20 MB) |
+| Baton Rouge, LA | `baton-rouge` | Mississippi River, industrial port, flat | none | 238,154 (was 51,896) | 227,470 | 60 MB (was 39 MB) |
 
 The model's baseline is the OSM estimate by default, which uses Boulder-calibrated floor
 area per resident. "Today's population" means one thing everywhere in the app (the
 metrics panel, the growth slider, and the manifest): the residents in cells whose city
 share is above one half. Turning on **Calibrate to Census** (next to "New residents to
 welcome") scales every cell's residents by one factor so that total matches the 2020
-Census count; the header note, the metrics and the slider percentages then use it. Six cities fall
+Census count; the header note, the metrics and the slider percentages then use it. Seven cities fall
 within 10% of the Census count. Berkeley is 25% low, and Pasadena, Eugene and Tempe are
 21-35% high, where homes are larger per resident than in Boulder. The default growth
 target is about a quarter of each city's estimated population.
 New Haven and Baton Rouge are the two port cities (seaports appear in their extents, so port
-retreat can be exercised). Their OSM building coverage is sparse, so the OSM estimate is 58% and
-77% below the Census count; turn on **Calibrate to Census** for realistic numbers.
+retreat can be exercised). OSM maps only about 20,000 buildings in Baton Rouge, so both presets are built with
+`--fill-buildings overture`, which adds [Overture Maps](https://overturemaps.org/) footprints (Esri
+Community Maps and Microsoft ML Buildings) only where OSM has no building. That brings Baton Rouge from 77% below
+the Census count to 5% above, but adds almost nothing in New Haven (OSM already maps 78,000 buildings; the
+shortfall there comes from untagged building heights, which the footprint source cannot supply). Any city whose
+estimate falls more than 30% short of the Census count carries `calibrateByDefault` in its manifest, and the app
+opens it with **Calibrate to Census** on and a line in the footnote saying so: New Haven today.
 
 ## What you can do
 
@@ -549,6 +554,8 @@ the app with `?city=ithaca` or pick it there. Useful options:
   elevation is found from the terrain, or set it with `--backdrop <m>`.
 - `--blue-line <m>`: an elevation above which development is barred.
 - `--margin W S E N`: extent around the city limits, in meters.
+- `--fill-buildings overture`: add Overture Maps building footprints where OSM has none (needs
+  `pip install -e "pipeline[overture]"`; downloads are cached in `.cache/<slug>/`).
 
 If an Overpass server is busy or resets the connection, the pipeline moves to the next
 mirror. FEMA flood zones are fetched in tiles, with retries. The pipeline's own tests run
