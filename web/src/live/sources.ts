@@ -162,6 +162,8 @@ export function demOnGrid(frame: Frame, m: Mosaic, res: number, w: number, h: nu
 export interface FloodPolys {
   /** 3 = regulatory floodway, 2 = 100-year (SFHA), 1 = 500-year. Rings in local meters. */
   byClass: Record<1 | 2 | 3, Ring[][]>;
+  /** Where FEMA mapped without a hazard: minimal-hazard Zone X, open water (pipeline `flood_class` 0). */
+  mapped: Ring[][];
   features: number;
 }
 
@@ -178,56 +180,70 @@ export function floodClass(p: NonNullable<NfhlFeature['properties']>): 0 | 1 | 2
   return 0;
 }
 
-export function floodFromFeatures(frame: Frame, feats: NfhlFeature[]): FloodPolys {
-  const out: FloodPolys = { byClass: { 1: [], 2: [], 3: [] }, features: 0 };
-  for (const f of feats) {
+/** `hazard` features fill the three classes; `coverage` (non-hazard, simplified) only marks where FEMA mapped. */
+export function floodFromFeatures(frame: Frame, hazard: NfhlFeature[], coverage: NfhlFeature[] = []): FloodPolys {
+  const out: FloodPolys = { byClass: { 1: [], 2: [], 3: [] }, mapped: [], features: 0 };
+  for (const f of hazard) {
     const cls = floodClass(f.properties ?? {});
     const polys = boundaryOf(f.geometry ?? undefined);
-    if (!cls || !polys) continue;
-    out.features++;
-    for (const rings of boundaryLocal(frame, polys)) out.byClass[cls].push(rings);
+    if (!polys) continue;
+    if (cls) out.features++;
+    for (const rings of boundaryLocal(frame, polys)) (cls ? out.byClass[cls] : out.mapped).push(rings);
+  }
+  for (const f of coverage) {
+    const polys = boundaryOf(f.geometry ?? undefined);
+    if (polys) for (const rings of boundaryLocal(frame, polys)) out.mapped.push(rings);
   }
   return out;
 }
 
-/** Hazard zones over the frame, in tiles of about 4 km; null when the service cannot be reached. */
+// Mirrors fetch.NFHL_COVERAGE_WHERE in the pipeline: everything FEMA mapped except Zone D
+// ("undetermined") and areas not included, which count as unmapped.
+const COVERAGE_WHERE = "FLD_ZONE <> 'D' AND FLD_ZONE <> 'AREA NOT INCLUDED'";
+const HAZARD_WHERE = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'";
+
+/**
+ * Hazard zones and, in a second pass at a coarser simplification (about 30 m, as the pipeline), the
+ * polygons FEMA mapped without a hazard, over the frame in tiles of about 4 km; null when the
+ * service cannot be reached.
+ */
 export async function fetchFlood(
   box: [number, number, number, number], frame: Frame, onTile: (done: number, total: number) => void, f: typeof fetch = fetch,
 ): Promise<FloodPolys | null> {
   const dx = 0.05, dy = 0.04;
   const nx = Math.max(1, Math.ceil((box[2] - box[0]) / dx)), ny = Math.max(1, Math.ceil((box[3] - box[1]) / dy));
-  const where = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'";
-  const all: NfhlFeature[] = [];
+  const hazard: NfhlFeature[] = [], coverage: NfhlFeature[] = [];
   let done = 0;
   try {
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        const env = [box[0] + ((box[2] - box[0]) * i) / nx, box[1] + ((box[3] - box[1]) * j) / ny,
-          box[0] + ((box[2] - box[0]) * (i + 1)) / nx, box[1] + ((box[3] - box[1]) * (j + 1)) / ny];
-        for (let offset = 0; ; offset += 500) {
-          const params = new URLSearchParams({
-            where, geometry: env.join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326',
-            spatialRel: 'esriSpatialRelIntersects', maxAllowableOffset: '0.00005', outFields: 'FLD_ZONE,ZONE_SUBTY,SFHA_TF',
-            returnGeometry: 'true', f: 'geojson', resultOffset: String(offset), resultRecordCount: '500',
-          });
-          let page: NfhlFeature[] | null = null;
-          for (let attempt = 0; attempt < 3 && !page; attempt++) {
-            try {
-              const res = await f(`${NFHL}?${params}`, { signal: AbortSignal.timeout(60_000) });
-              if (!res.ok) throw new Error(`HTTP ${res.status}`);
-              const body = (await res.json()) as { features?: NfhlFeature[]; error?: unknown };
-              if (body.error || !body.features) throw new Error('service error');
-              page = body.features;
-            } catch { /* retry */ }
+    for (const [where, offsetDeg, into] of [[HAZARD_WHERE, '0.00005', hazard], [COVERAGE_WHERE, '0.0003', coverage]] as const)
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const env = [box[0] + ((box[2] - box[0]) * i) / nx, box[1] + ((box[3] - box[1]) * j) / ny,
+            box[0] + ((box[2] - box[0]) * (i + 1)) / nx, box[1] + ((box[3] - box[1]) * (j + 1)) / ny];
+          for (let offset = 0; ; offset += 500) {
+            const params = new URLSearchParams({
+              where, geometry: env.join(','), geometryType: 'esriGeometryEnvelope', inSR: '4326', outSR: '4326',
+              spatialRel: 'esriSpatialRelIntersects', maxAllowableOffset: offsetDeg, outFields: 'FLD_ZONE,ZONE_SUBTY,SFHA_TF',
+              returnGeometry: 'true', f: 'geojson', resultOffset: String(offset), resultRecordCount: '500',
+            });
+            let page: NfhlFeature[] | null = null;
+            for (let attempt = 0; attempt < 3 && !page; attempt++) {
+              try {
+                const res = await f(`${NFHL}?${params}`, { signal: AbortSignal.timeout(60_000) });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const body = (await res.json()) as { features?: NfhlFeature[]; error?: unknown };
+                if (body.error || !body.features) throw new Error('service error');
+                page = body.features;
+              } catch { /* retry */ }
+            }
+            if (!page) return null;
+            into.push(...page);
+            if (page.length < 500) break;
           }
-          if (!page) return null;
-          all.push(...page);
-          if (page.length < 500) break;
+          onTile(++done, nx * ny * 2);
         }
-        onTile(++done, nx * ny);
-      }
   } catch {
     return null;
   }
-  return floodFromFeatures(frame, all);
+  return floodFromFeatures(frame, hazard, coverage);
 }

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
 import { deriveCity } from '../src/live/derive';
 import { fromUtm, lonLatBox, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
+import { floodEstimate } from '../src/live/hydro';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
 import {
   type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
@@ -527,6 +528,11 @@ describe('sources', () => {
     }]);
     expect(f.byClass[2]).toHaveLength(1);
     expect(f.features).toBe(1);
+    const zoneX = { properties: { SFHA_TF: 'F', ZONE_SUBTY: 'AREA OF MINIMAL FLOOD HAZARD' },
+      geometry: { type: 'Polygon', coordinates: [[[-105.29, 40.007], [-105.285, 40.007], [-105.285, 40.009], [-105.29, 40.009], [-105.29, 40.007]]] } };
+    const withX = floodFromFeatures(frame, [], [zoneX]);
+    expect(withX.mapped).toHaveLength(1); // mapped without a hazard: coverage only
+    expect(withX.features).toBe(0);
   });
 
   it('reports the flood layer as unavailable when the service fails', async () => {
@@ -536,6 +542,23 @@ describe('sources', () => {
     const good = (() => Promise.resolve(new Response(JSON.stringify({ features: [] }), { status: 200 }))) as unknown as typeof fetch;
     const none = await fetchFlood([-105.3, 40, -105.28, 40.01], frame, () => {}, good);
     expect(none?.features).toBe(0);
+  });
+
+  it('asks FEMA for hazard zones and for the non-hazard coverage, and counts Zone D as unmapped', async () => {
+    const frame = makeFrame([[[[-105.3, 40.0], [-105.28, 40.0], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40.0]]]], 100, 0);
+    const wheres: string[] = [];
+    const poly = { type: 'Polygon', coordinates: [[[-105.29, 40.002], [-105.285, 40.002], [-105.285, 40.006], [-105.29, 40.006], [-105.29, 40.002]]] };
+    const svc = ((url: string) => {
+      const where = new URL(url).searchParams.get('where') ?? '';
+      wheres.push(where);
+      const features = where.includes('<>') ? [{ properties: { SFHA_TF: 'F', ZONE_SUBTY: null }, geometry: poly }] : [];
+      return Promise.resolve(new Response(JSON.stringify({ features }), { status: 200 }));
+    }) as unknown as typeof fetch;
+    const got = await fetchFlood([-105.3, 40, -105.28, 40.01], frame, () => {}, svc);
+    expect(wheres).toHaveLength(2); // one tile: a hazard query and a coverage query
+    expect(wheres.some((w) => w.includes("FLD_ZONE <> 'D'") && w.includes("<> 'AREA NOT INCLUDED'"))).toBe(true);
+    expect(got?.mapped).toHaveLength(1);
+    expect(got?.features).toBe(0);
   });
 });
 
@@ -702,6 +725,57 @@ describe('street network', () => {
   });
 });
 
+describe('terrain flood estimate (#68)', () => {
+  // A valley: elevation rises 0.02 m per meter from a stream down column 50, with a little relief so the
+  // channel-bed window matters. Rows 0-60 hold the stream; FEMA covers columns 56-61; a pond sits
+  // beside the stream. The same arrays through pipeline hydro.flood_estimate (numpy/scipy,
+  // PYTHONPATH=pipeline) give 864 estimated pixels and a HAND sum of 353012.41; this port matches both.
+  const W = 100, H = 80, res = 20;
+  const g = new Grid([0, 0, W * res, H * res], res, 100);
+  const dem = new Float32Array(W * H);
+  const drain = new Uint8Array(W * H), mapped = new Uint8Array(W * H), water = new Uint8Array(W * H);
+  for (let r = 0; r < H; r++)
+    for (let c = 0; c < W; c++) {
+      const i = r * W + c;
+      dem[i] = 1600 + 0.02 * Math.abs(c * res - 1000) + 0.3 * Math.sin(c * 0.7) * Math.cos(r * 0.5);
+      if (c === 50 && r <= 60) drain[i] = 1;
+      if (c >= 56 && c <= 61) mapped[i] = 1;
+      if (r >= 20 && r < 26 && c >= 44 && c < 49) water[i] = 1;
+    }
+  const unmapped = mapped.map((v) => 1 - v) as Uint8Array;
+  const { hand, est } = floodEstimate(dem, drain, g, unmapped, water);
+  const at = (c: number, r: number) => est[r * W + c];
+
+  it('matches the Python pipeline on the same input', () => {
+    expect(est.reduce((s, v) => s + v, 0)).toBe(864);
+    let sum = 0;
+    for (let i = 0; i < hand.length; i++) sum += hand[i];
+    expect(sum).toBeCloseTo(353012.41, -1);
+  });
+
+  it('flags low ground along the stream within the thresholds', () => {
+    expect(at(46, 5)).toBe(1); // 80 m west of the stream, a meter or so above it
+    expect(at(53, 5)).toBe(1);
+    expect(at(40, 5)).toBe(0); // 200 m out: above 2.5 m
+    expect(at(50, 70)).toBe(1); // 200 m past the stream's end is still within reach
+    expect(at(50, 79)).toBe(0); // 380 m past it is not (flat ground would otherwise all flag)
+    expect(hand[5 * W + 10]).toBe(60); // ground past the reach is capped
+  });
+
+  it('never marks open water or where FEMA has mapped', () => {
+    expect(at(46, 22)).toBe(0); // pond
+    expect(at(46, 30)).toBe(1); // same distance, dry
+    expect(at(58, 5)).toBe(0); // mapped by FEMA (a non-hazard polygon counts)
+    expect(at(55, 5)).toBe(1);
+  });
+
+  it('flags nothing without a stream', () => {
+    const none = floodEstimate(dem, new Uint8Array(W * H), g, unmapped, water);
+    expect(none.est.every((v) => v === 0)).toBe(true);
+    expect(none.hand.every((v) => v === 60)).toBe(true);
+  });
+});
+
 describe('a whole city from synthetic sources', () => {
   const boundaryLonLat = [[[[-105.3, 40.0], [-105.285, 40.0], [-105.285, 40.012], [-105.3, 40.012], [-105.3, 40.0]]]];
   const frame = makeFrame(boundaryLonLat, 100, 1500);
@@ -732,7 +806,7 @@ describe('a whole city from synthetic sources', () => {
     feat({ id: 'cl', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [3000, 3000] }),
     feat({ id: 'sc', tags: { amenity: 'school', name: 'Lincoln High School' }, point: [2300, 2900] }),
   ];
-  const flood = { byClass: { 1: [], 2: [[square(1500, 1900, 1500).map((v, i) => (i % 2 ? v + 0 : v))]], 3: [] }, features: 1 } as never;
+  const flood = { byClass: { 1: [], 2: [[square(1500, 1900, 1500).map((v, i) => (i % 2 ? v + 0 : v))]], 3: [] }, mapped: [], features: 1 } as never;
   const built = deriveCity({
     frame, name: 'Testburg', place: 'Testburg, Colorado, United States', state: 'Colorado', slug: 'live-r1',
     boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })], services },
@@ -762,6 +836,11 @@ describe('a whole city from synthetic sources', () => {
     expect(sum(f.lu_res)).toBeCloseTo(225, 0);
     expect(sum(f.flood_100)).toBeGreaterThan(100);
     expect(sum(f.flood_fw)).toBe(0);
+    // The flat synthetic DEM puts the whole creek corridor within 2.5 m of the stream; FEMA covers the
+    // zone square only (its hazard class 2 here), so the estimate stays outside it and off the lake.
+    expect(sum(f.flood_est)).toBeGreaterThan(0);
+    for (let i = 0; i < f.flood_est.length; i++) expect(f.flood_est[i] + f.fema_cov[i]).toBeLessThanOrEqual(1.0001);
+    expect(sum(f.fema_cov)).toBeGreaterThan(100);
     expect(sum(f.poi)).toBe(24);
     expect(Math.max(...f.d_stream_min)).toBeGreaterThan(500);
     expect(Math.max(...f.d_airport_min)).toBe(3000); // no airports: distances stay at the cap
