@@ -56,6 +56,8 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'noiseResidents', label: 'Residents in aviation noise', format: fmt.int, better: 'down' },
   { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => fmt.floor(v), better: 'down' },
   { key: 'viewConflicts', label: 'Cells breaking a view corridor', format: fmt.int, better: 'down' },
+  { key: 'quasiNewHomes', label: 'New homes next to hospitals & emergency stations', format: fmt.int, better: 'down', when: (p) => p.quasiNewHomes > 0 || p.schoolHomes > 0 },
+  { key: 'schoolHomes', label: 'Homes near a school', format: fmt.int, better: 'up', when: (p) => p.schoolHomes > 0 },
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
 ];
 

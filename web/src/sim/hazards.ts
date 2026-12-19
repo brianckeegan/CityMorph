@@ -4,7 +4,7 @@
  * per Params.exposure. Bundles built before these layers existed simply report no exposure.
  */
 
-import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params } from '../types';
+import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params, QUASI, type Quasi } from '../types';
 
 type Fields = CellData['fields'];
 
@@ -120,6 +120,103 @@ export function bufferFire(core: Float32Array, nx: number, ny: number, size: num
   return out;
 }
 
+// ----------------------------------------------------------------- quasi-nuisances and schools
+/** Each category's buffer as a multiple of the hospital buffer (the Step 2 slider): 150 m for a
+ *  hospital, 100 m for a fire station, 75 m for a police station, 300 m for a helipad. */
+export const QUASI_RATIO: Record<Quasi | 'helipad', number> = { hospital: 1, fire_station: 2 / 3, police: 0.5, helipad: 2 };
+
+/** Cells at least this much school grounds (after the protection weight) are reserved: no new floor. */
+export const SCHOOL_RESERVED = 0.5;
+/** Cells at least this much hospital or emergency station are kept whole: no new floor. */
+export const FACILITY_KEPT = 0.5;
+
+const quasiCache = new WeakMap<Fields, { key: number; map: Float32Array }>();
+
+/**
+ * Share (0-1) of each cell within the buffer of a hospital, fire station or police station
+ * (or a hospital helipad), the largest of them. These are quasi-nuisances: the Step 2 penalty
+ * reads this map by weight; it never bars homes and retreat never acts on it. Bundles built
+ * before these layers existed have no distance fields and report none.
+ */
+export function quasiExposure(d: CellData, p: Params): Float32Array {
+  const f = d.fields;
+  const buffer = p.penalties.quasi?.buffer ?? 0;
+  const hit = quasiCache.get(f);
+  if (hit && hit.key === buffer) return hit.map;
+  const map = new Float32Array(d.n);
+  if (buffer > 0)
+    for (const k of [...QUASI, 'helipad'] as const) {
+      const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
+      if (!dmin || !dmax) continue;
+      const b = buffer * QUASI_RATIO[k];
+      for (let i = 0; i < d.n; i++) {
+        if (b <= dmin[i]) continue;
+        const s = withinShare(b, dmin[i], dmax[i]);
+        if (s > map[i]) map[i] = s;
+      }
+    }
+  quasiCache.set(f, { key: buffer, map });
+  return map;
+}
+
+/** Share of cell i held back from new development as school grounds (the weight scales it; 0 = off). */
+export function schoolReserve(f: Fields, i: number, p: Params): number {
+  const w = p.penalties.school?.weight ?? 0;
+  return w > 0 && f.school ? clamp01(f.school[i] * w) : 0;
+}
+
+/** Share of cell i under a kept hospital, fire station or police station. */
+export function facilityShare(f: Fields, i: number): number {
+  return f.facility ? clamp01(f.facility[i]) : 0;
+}
+
+/** Share of cell i that is existing park (leisure=park, common, garden, playground), scaled by the same
+ *  protection weight as school grounds. Sprawl repair treats today's parks as ineligible for development. */
+export function parkReserve(f: Fields, i: number, p: Params): number {
+  const w = p.penalties.school?.weight ?? 0;
+  return w > 0 && f.park ? clamp01(f.park[i] * w) : 0;
+}
+
+/**
+ * Share of cell i that takes no new floor area: school grounds, kept facilities and, in sprawl
+ * repair (`parks`), existing parks. A cell at least half taken by any of them takes none at all.
+ */
+export function reservedShare(f: Fields, i: number, p: Params, parks = false): number {
+  const school = schoolReserve(f, i, p), fac = facilityShare(f, i), park = parks ? parkReserve(f, i, p) : 0;
+  const ground = Math.max(school, park);
+  if (ground >= SCHOOL_RESERVED || fac >= FACILITY_KEPT) return 1;
+  return clamp01(ground + fac);
+}
+
+/** Mostly school grounds, or (with `parks`) mostly existing park, under the protection: reserved open land (T2, sector O-2). */
+export const isSchoolGround = (f: Fields, i: number, p: Params, parks = false) =>
+  schoolReserve(f, i, p) >= SCHOOL_RESERVED || (parks && parkReserve(f, i, p) >= SCHOOL_RESERVED);
+
+/**
+ * Two civic measures, for any plan. `homes(i)` is the homes in a cell in the plan, `newHomes(i)`
+ * the homes the plan added. Returns the new homes inside quasi-nuisance buffers (counting cells at
+ * least RETREAT_MIN_EXPOSURE exposed, by their exposure) and the homes within 800 m of school
+ * grounds (cells with a share of school, measured from cell centers).
+ */
+export function civicMetrics(d: CellData, p: Params, homes: (i: number) => number, newHomes: (i: number) => number):
+  { quasiNewHomes: number; schoolHomes: number } {
+  const f = d.fields, n = d.n;
+  const q = quasiExposure(d, p);
+  let quasiNewHomes = 0;
+  for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && q[i] >= RETREAT_MIN_EXPOSURE) quasiNewHomes += newHomes(i) * q[i];
+  let schoolHomes = 0;
+  if (f.school) {
+    const src = new Uint8Array(n);
+    let any = false;
+    for (let i = 0; i < n; i++) if (f.school[i] >= 0.2) { src[i] = 1; any = true; }
+    if (any) {
+      const dist = chamferDistance(src, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
+      for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && dist[i] <= 800) schoolHomes += homes(i);
+    }
+  }
+  return { quasiNewHomes, schoolHomes };
+}
+
 const cache = new WeakMap<Fields, { key: string; maps: ExposureMaps }>();
 
 /** Fire and nuisance exposure for every cell, computed once per bundle and settings. */
@@ -206,13 +303,17 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
 // ------------------------------------------------------------------------ per-cell reports
 
 /** One hazard's exposure in a cell, for the inspector. `share` is the part of the cell exposed (0-1). */
-export interface ExposureLine { hazard: 'flood' | 'fire' | 'nuisance' | 'noise'; label: string; share: number; counts: boolean;
+export interface ExposureLine { hazard: 'flood' | 'fire' | 'nuisance' | 'noise' | 'quasi' | 'school'; label: string; share: number; counts: boolean;
   /** False when the Step 6 extent leaves this class out (say, the 500-year floodplain under a floodway extent). */
   inExtent: boolean }
 
 const NUISANCE_NAMES: Record<Nuisance, string> = {
   industry: 'industrial land', airport: 'an airport', port: 'a port', landfill: 'a landfill',
   wastewater: 'a wastewater plant', power: 'a power plant',
+};
+
+const QUASI_NAMES: Record<Quasi | 'helipad', string> = {
+  hospital: 'a hospital', fire_station: 'a fire station', police: 'a police station', helipad: 'a hospital helipad',
 };
 
 /**
@@ -247,6 +348,20 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
     if (!(buffer > 0) || !dmin || !dmax) continue;
     add('nuisance', `Within {len:${Math.round(buffer)}} of ${NUISANCE_NAMES[k]}`, withinShare(buffer, dmin[i], dmax[i]));
   }
+  const qb = p.penalties.quasi?.buffer ?? 0;
+  if (qb > 0)
+    for (const k of [...QUASI, 'helipad'] as const) {
+      const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
+      if (dmin && dmax) {
+        const b = qb * QUASI_RATIO[k];
+        const share = withinShare(b, dmin[i], dmax[i]);
+        // Quasi-nuisances weigh on the penalty but never bar homes or move residents: shown, not counted.
+        if (share > 0.01) out.push({ hazard: 'quasi', label: `Within ${Math.round(b)} m of ${QUASI_NAMES[k]}`, share: clamp01(share), inExtent: true, counts: false });
+      }
+    }
+  if (f.park && f.park[i] > 0.01 && p.penalties.school?.weight > 0) out.push({ hazard: 'school', label: 'Existing park', share: clamp01(f.park[i]), inExtent: true, counts: false });
+  if (f.school && f.school[i] > 0.01) out.push({ hazard: 'school', label: 'School grounds', share: clamp01(f.school[i]), inExtent: p.penalties.school?.weight > 0, counts: false });
+  if (f.facility && f.facility[i] > 0.01) out.push({ hazard: 'quasi', label: 'Hospital or emergency station site (kept)', share: clamp01(f.facility[i]), inExtent: true, counts: false });
   const db = f.noise_av?.[i] ?? 0;
   if (db > 0) out.push({ hazard: 'noise', label: `Aviation noise ${Math.round(db)}+ dB`, share: 1, inExtent: p.exposure.noise > 0 && db >= p.exposure.noise, counts: p.exposure.noise > 0 && db >= p.exposure.noise });
   return out;

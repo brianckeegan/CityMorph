@@ -211,6 +211,11 @@ export class ControlPanel {
     pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len);
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg);
     pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len);
+    // Older bundles (and cities with none) have no hospitals, stations or schools to treat.
+    const quasiCount = Object.entries(this.manifest.hazards?.quasiNuisances ?? {}).filter(([k]) => k !== 'helipad')
+      .reduce((a, [, v]) => a + v.count, 0);
+    if (quasiCount > 0) pair('quasi', 'Hospitals & emergency stations', 'Hospital buffer', 0, 500, 25, fmt.len);
+    if ((this.manifest.schools?.count ?? 0) > 0) pair('school', 'School grounds & existing parks (protected at 1, off at 0)', '', 0, 0, 0, fmt.len);
     // Cities without a mountain backdrop (no view targets) have no corridors to protect.
     if ((this.manifest.viewTargets ?? 1) > 0)
       pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.len);
@@ -663,7 +668,7 @@ export class ControlPanel {
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
     this.toggles.calibrate?.set(p.calibrateCensus);
-    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views'] as const) {
+    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
     }

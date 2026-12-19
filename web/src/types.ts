@@ -39,6 +39,8 @@ export interface Manifest {
   baseline: { population: number; jobs: number; buildings: number };
   /** Wildfire, aviation noise and nuisance inputs (see pipeline/civicmorph_pipeline/nuisance.py). */
   hazards?: Hazards;
+  /** School grounds found in OpenStreetMap (absent in older bundles). */
+  schools?: { count: number; names: string[] };
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   streetNames?: string[];
   sources: string[];
@@ -48,6 +50,15 @@ export interface Manifest {
 /** The kinds of nuisance land use that have distance fields `d_<kind>_min` / `d_<kind>_max`. */
 export const NUISANCES = ['industry', 'airport', 'port', 'landfill', 'wastewater', 'power'] as const;
 export type Nuisance = (typeof NUISANCES)[number];
+
+/**
+ * Quasi-nuisances (issue #36): hospitals and emergency stations. Housing next door is
+ * discouraged (sirens, helicopters, round-the-clock traffic) but not barred, and the facilities
+ * stay. They have the same distance fields as the nuisances, plus `helipad` for helipads on
+ * hospital grounds, which carry a wider buffer.
+ */
+export const QUASI = ['hospital', 'fire_station', 'police'] as const;
+export type Quasi = (typeof QUASI)[number];
 
 export interface Hazards {
   /** Wildfire Risk to Communities zone codes and labels. */
@@ -59,6 +70,8 @@ export interface Hazards {
   /** Distances (m) are capped at this reach. */
   nuisanceReach: number;
   nuisances: Record<Nuisance, { label: string; count: number; names: string[] }>;
+  /** Hospitals, fire stations, police stations and hospital helipads (absent in older bundles). */
+  quasiNuisances?: Record<Quasi | 'helipad', { label: string; count: number; names: string[] }>;
 }
 
 /** Per-cell input fields produced by the Python pipeline (see pipeline/civicmorph_pipeline/build.py). */
@@ -74,7 +87,10 @@ export type FieldName =
   | 'fire_bp' | 'fire_rps' | 'fire_direct' | 'fire_wild'
   // Aviation noise: lower bound (dB) of the cell's median band, 0 below 45 dB
   | 'noise_av'
-  | `d_${Nuisance}_min` | `d_${Nuisance}_max`;
+  | `d_${Nuisance}_min` | `d_${Nuisance}_max`
+  // Quasi-nuisances: distance fields, and the shares of a cell under a hospital, fire station or police
+  // station (`facility`) and under school grounds (`school`)
+  | `d_${Quasi | 'helipad'}_min` | `d_${Quasi | 'helipad'}_max` | 'facility' | 'school';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -163,6 +179,11 @@ export interface Params {
     views: PenaltySetting; // weight only: enforce mountain view corridors
     fire: PenaltySetting; // weight only: land exposed to wildfire (see exposure.fire)
     nuisance: PenaltySetting; // weight only: land near nuisances (see exposure.nuisance)
+    /** Hospitals and emergency stations: a softer nuisance (weight only, no retreat, never barred). The
+     *  buffer is the hospital's, in m; fire stations get 2/3 of it, police stations half, helipads twice. */
+    quasi: PenaltySetting;
+    /** School grounds: weight 1 holds back all new floor area on them, 0 turns the protection off (the buffer is unused). */
+    school: PenaltySetting;
   };
   /** What counts as exposed land, shared by the Step 2 penalties and Step 6 retreat. */
   exposure: Exposure;
@@ -314,6 +335,10 @@ export interface Metrics {
   noiseResidents: number;
   bufferFloorArea: number;
   viewConflicts: number;
+  /** New homes within the buffers of hospitals and emergency stations (absent in older results). */
+  quasiNewHomes: number;
+  /** Homes within 800 m of school grounds (absent in older results or cities without schools). */
+  schoolHomes: number;
   hilltopHomes: number;
   imperviousShare: number;
   densityDuAc: number;

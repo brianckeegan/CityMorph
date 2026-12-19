@@ -156,6 +156,8 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
       views: { weight: 1, buffer: 0 },
       fire: { weight: 0.6, buffer: 0 },
       nuisance: { weight: 0.6, buffer: 0 },
+      quasi: { weight: 0.3, buffer: 150 },
+      school: { weight: 1, buffer: 0 },
     },
     exposure: {
       flood: 'floodway',
