@@ -174,6 +174,10 @@ export const HELP = {
     text: 'Via the core: lines radiate from downtown and town-to-town trips transfer there (least line, strongest core, slow crosstown trips, and one failure at the core cuts much of the network). Hub to hub: a ring links the towns directly, plus spokes to the core (faster crosstown trips and a sturdier network, for more line). Between them, a blend: four-step routes that share of trips directly, the slime mold adds the shortest crosstown links first, and optimal transport sends that share of trips to every hub. With a strong economy of scale (\u03b2 well above 1), optimal transport still merges hub-to-hub flows into trunks through the core.',
   },
 
+  regional: {
+    text: 'Transit is regional: people commute across city limits. This sets how much the homes and jobs beyond the limits (today\u2019s, as the plan changes only the city) count when the lines are designed. At 0 the network serves the city alone and stays inside it; higher, lines may cross the limits to reach neighboring towns and job centers.',
+  },
+
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
     text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it.',
@@ -287,6 +291,11 @@ export const HELP = {
   'net.km': { text: 'Total length of line: the cost to build and run.' },
   'net.stops': { text: 'Stops at every end and junction, then about every 500 m.' },
   'net.coverage': { text: 'Share of residents within 400 m of a stop.' },
+  'net.regionalCoverage': { text: 'Share of everyone in the study area, the city\u2019s neighbors included, within 400 m of a stop.' },
+  'net.stopsOutside': { text: 'Stops beyond the city limits: how far the network reaches into neighboring towns.' },
+  'net.regionMin': {
+    text: 'Mean door-to-door time from the main centers to the biggest places outside the city (neighboring towns and job centers), weighted by size. Walking all the way counts when the lines do not get there.',
+  },
   'net.travelMin': {
     text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
   },

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
   type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
-  planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
+  planNetwork, planTransport, regionGrid, regionalHubs, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
 import type { ChosenCenter } from '../src/types';
 import { params, town } from './fixtures';
@@ -210,5 +210,84 @@ describe('transport: topology (via the core to hub to hub)', () => {
 
   it('the four-step model shifts crosstown riders off the core as the topology opens', () => {
     expect(net('fourstep', 1).metrics.throughCore).toBeLessThan(net('fourstep', 0).metrics.throughCore);
+  });
+});
+
+/** The synthetic town with a neighboring town beyond its eastern limit: from column 26 on the
+ *  land is outside the city, and a job center (with homes) sits at columns 33-35, rows 18-20. */
+function withNeighbor() {
+  const d = town(40);
+  const f = d.fields;
+  for (let i = 0; i < d.n; i++) {
+    const c = i % 40, r = Math.floor(i / 40);
+    if (c < 26) continue;
+    f.city[i] = 0;
+    f.jobs0[i] = 0;
+    f.pop0[i] = 10;
+    if (c >= 33 && c <= 35 && r >= 18 && r <= 20) { f.jobs0[i] = 400; f.pop0[i] = 40; }
+  }
+  return d;
+}
+/** Where the neighbor's job center is (local meters). */
+const NEIGHBOR = { x: 3450, y: 1950 };
+
+describe('transport: regional networks (issue #40)', () => {
+  const d = withNeighbor();
+  const s = snapshot(runSimulation(d, params()));
+  const reach = (segs: number[], at: { x: number; y: number }, within: number) => {
+    for (let j = 0; j < segs.length; j += 2) if (Math.hypot(segs[j] - at.x, segs[j + 1] - at.y) <= within) return true;
+    return false;
+  };
+  const withRegional = (regional: number, gen: Generator, over: (p: ReturnType<typeof params>) => void = () => {}) => {
+    const p = params((q) => { q.network.regional = regional; over(q); });
+    return planNetwork(d, s, p, gen);
+  };
+
+  it('routes beyond the city limits, and keeps to the city at 0', () => {
+    const city = regionGrid(d, s, 0);
+    const wide = regionGrid(d, s, 1);
+    expect(Math.max(...city.g.x)).toBeLessThan(2700);
+    expect(wide.g.n).toBeGreaterThan(city.g.n);
+    expect(Math.max(...wide.g.x)).toBeGreaterThan(3300);
+    // Today's neighbors fill the grid there, at the regional share.
+    let outside = 0, outsideHalf = 0;
+    for (let i = 0; i < wide.g.n; i++) if (wide.g.x[i] > 2700) outside += wide.jobs[i];
+    const half = regionGrid(d, s, 0.5);
+    for (let i = 0; i < half.g.n; i++) if (half.g.x[i] > 2700) outsideHalf += half.jobs[i];
+    expect(outside).toBeGreaterThan(0);
+    expect(outsideHalf).toBeCloseTo(outside / 2, 3);
+    // At 0, no generator leaves the city.
+    for (const gen of GENERATORS) {
+      const net = withRegional(0, gen);
+      for (let j = 0; j < net.segs.length; j += 2) expect(net.segs[j]).toBeLessThan(2700);
+      expect(net.metrics.stopsOutside).toBe(0);
+    }
+  });
+
+  it('finds the neighboring job center as a regional hub', () => {
+    expect(regionalHubs(d, s, 0)).toHaveLength(0);
+    const hubs = regionalHubs(d, s, 1);
+    expect(hubs.length).toBeGreaterThan(0);
+    expect(Math.hypot(hubs[0].x - NEIGHBOR.x, hubs[0].y - NEIGHBOR.y)).toBeLessThan(500);
+    expect(regionalHubs(d, s, 0.5)[0].w).toBeCloseTo(hubs[0].w / 2, 6);
+  });
+
+  it('reaches the outside job center when trips to it count, and not when they do not', () => {
+    for (const gen of GENERATORS) {
+      const none = withRegional(0, gen, (q) => { q.network.budgetKm = 40; });
+      const some = withRegional(0.5, gen, (q) => { q.network.budgetKm = 40; });
+      expect(reach(none.segs, NEIGHBOR, 600), `${gen} at 0`).toBe(false);
+      expect(reach(some.segs, NEIGHBOR, 600), `${gen} at 0.5`).toBe(true);
+      expect(some.metrics.stopsOutside, gen).toBeGreaterThan(0);
+      expect(some.metrics.regionMin, gen).toBeGreaterThan(0);
+      // Coverage still scores the city's residents; the regional figure adds the neighbors.
+      expect(some.metrics.coverage).toBeLessThanOrEqual(1);
+      expect(some.metrics.regionalCoverage).toBeGreaterThan(0);
+    }
+  });
+
+  it('keys networks by the regional share, so a change rebuilds them', () => {
+    const a = params(), b = params((q) => { q.network.regional = 0.1; });
+    for (const g of GENERATORS) expect(settingsKey(g, a.network)).not.toBe(settingsKey(g, b.network));
   });
 });

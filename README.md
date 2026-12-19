@@ -303,11 +303,23 @@ crosstown trips ride through the core, the core is marked as their transfer poin
 strong economy of scale (β well above 1), optimal transport merges even hub-to-hub flows
 into trunks through the core, so the hub and spoke is its optimum.
 
+All three are also **regional** (issue #40), because people commute across city limits. The
+routing grid covers the whole study area, not only the city, and lines may cross the limits,
+still avoiding open water and steep ground. Beyond the limits the homes and jobs are today's
+(the plan changes only the city). A **regional reach** setting, from 0 (the city alone, as
+before) to 1 (neighbors in full), scales how much they count: in the four-step gravity model
+their homes and jobs are zones; the slime mold and optimal transport take the densest places
+outside the city (up to six, at least 1.5 km apart) as extra attractors and origins. Coverage
+still scores the city's residents. Neighbors beyond the study area (a gateway on the map edge
+for Denver or Raleigh) would need data the pipeline does not yet produce.
+
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
 - line length;
 - stops;
-- residents within 400 m of a stop;
+- residents within 400 m of a stop, and the same for the whole study area, neighbors included;
+- stops outside the city limits;
+- time to the region: the mean door-to-door time from the main centers to the biggest places outside the city;
 - mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
 - crosstown time: the same, between hubs more than 1.5 km from the core;
 - the share of crosstown trips whose ride passes within 1 km of the core (each a transfer there);
@@ -316,7 +328,7 @@ All three share stops (at every end and junction, then about every 500 m) and me
 - the Gini coefficient of line loads;
 - the share of branch points.
 
-Building one network takes about 50–700 ms in the worker. A newer slider move cancels the
+Building one network takes about 100–2,000 ms in the worker (the regional grid has more nodes). A newer slider move cancels the
 rest.
 
 Boulder repaired at the defaults (+30,000 residents, topology 0.5):
