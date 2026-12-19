@@ -1,7 +1,7 @@
 # Command line reference
 
-The pipeline installs two commands (`pip install -e pipeline`). The old `civicmorph-build` and `civicmorph-release`
-names still work as aliases from before the rename.
+The pipeline installs two commands (`pip install -e pipeline`). The pre-rename `civicmorph-build` and
+`civicmorph-release` aliases were removed in the release after 0.3.0 (#79).
 
 ## `citymorph-build`
 

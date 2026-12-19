@@ -14,6 +14,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - The app release workflow can be run by hand for an existing tag (**Actions → Release → Run workflow**, #21). It
   builds the tagged commit with the workflow from `main`, so a failed release can be redone after a fix.
 
+### Removed
+- The compatibility aliases kept for one release after the rename from CivicMorph (#79, #47): the `civicmorph-build`
+  and `civicmorph-release` commands, `window.civicmorph`, and the `CIVICMORPH_REPO` variable read by `fetch-data`.
+  Use `citymorph-build`, `citymorph-release`, `window.citymorph` and `CITYMORPH_REPO`. The settings migration and the
+  `civicmorph-live` IndexedDB name stay, so returning visitors keep their settings and their browser-built cities.
+
 ## [0.3.0] - 2026-12-19
 
 ### Added
