@@ -41,9 +41,12 @@ motorways, not on the pedestrian network. The walk graph drops motorways, trunk 
 `foot=no` or `access=private`, so its roads are in pieces (in Cambridge, 72% of the arterial and collector length
 is missing from it) and a line routed there broke into straight segments across blocks. The layer is one
 connected network, so lines follow arterials end to end. Walking distances and sheds still use the pedestrian
-graph. The grid methods' corridors are laid onto the layer; the slime mold runs on it directly. Where no road
-route exists (a rarity now), a straight link still joins the pieces, and the network records how many segments
-fell back (`TransitNetwork.fallbacks`). Bundles without the layer keep routing on the walk graph's road arcs.
+graph. The grid methods' corridors are laid onto the layer; the slime mold runs on it directly. A grid node with no
+thoroughfare within 400 m (open land, a river edge) snaps to the nearest road within 1 km, and a segment that a
+river or motorway forces a long way round takes the detour, so no corridor is drawn through open land. Where no
+road route exists at all (a node more than 1 km from any road), a straight link still joins the pieces, and the
+network records how many segments fell back (`TransitNetwork.fallbacks`, split into `unsnapped` and `unrouted`);
+at default settings none of the twelve cities falls back. Bundles without the layer keep routing on the walk graph's road arcs.
 
 **Stops** sit only where the layer meets the walk graph (a node with a `walkNode`), so every stop is on a street
 pedestrians can reach. Motorways carry lines but get no stops except at interchanges, where a ramp meets a

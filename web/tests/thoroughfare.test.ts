@@ -129,6 +129,41 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
     expect(out.segs).toEqual([0, 0, 2500, 0]);
   });
 
+  it('a grid node far from any road still joins the network, from the nearest thoroughfare (issue #90)', () => {
+    // A road along y = 0 from x = 0 to 3000; the grid link runs through open land 700 m north of it.
+    const w = graph([[0, 0], [1500, 0], [3000, 0]], [[0, 1, 3], [1, 2, 3]]);
+    expect(snapToThoroughfare(w, 100, 700)).toBe(-1); // beyond the usual 400 m
+    const out = followThoroughfares(w, [100, 700, 2900, 700], [1]);
+    expect(out.fallbacks).toMatchObject({ links: 0, of: 1, unsnapped: 0, unrouted: 0 });
+    // Laid on the road itself: no corridor through the open land.
+    for (let j = 1; j < out.segs.length; j += 2) expect(out.segs[j]).toBe(0);
+    expect(km(out.segs)).toBeCloseTo(3, 5);
+    // A node farther than the wide reach still has no street: the link stays straight and is counted so.
+    const far = followThoroughfares(w, [100, 2500, 2900, 2500], [1]);
+    expect(far.fallbacks).toMatchObject({ links: 1, of: 1, unsnapped: 1, unrouted: 0 });
+    expect(far.segs).toEqual([100, 2500, 2900, 2500]);
+  });
+
+  it('a snap prefers the main network to a closer stub cut off from it (issue #90)', () => {
+    // Main road y = 0 (nodes 0-2); a three-node arterial stub at y = 100 that no street joins to it.
+    const xy: [number, number][] = [[0, 0], [1000, 0], [2000, 0], [900, 100], [1000, 100], [1100, 100]];
+    const w = graph(xy, [[0, 1, 3], [1, 2, 3], [3, 4, 3], [4, 5, 3]]);
+    expect(snapToThoroughfare(w, 1000, 90)).toBe(1); // the stub's node 4 is 10 m away; the main road wins at 90 m
+    // Grid ends on both sides of the stub route along the main road instead of failing against the stub.
+    const out = followThoroughfares(w, [50, 40, 1950, 40], [1]);
+    expect(out.fallbacks).toMatchObject({ links: 0, unrouted: 0 });
+    expect(km(out.segs)).toBeCloseTo(2, 5);
+  });
+
+  it('a link with no crossing nearby takes the long way round instead of a straight cut (issue #90)', () => {
+    // Two parallel arterials joined only 3 km away: ends 400 m apart route 6.4 km round, past the usual search limit.
+    const xy: [number, number][] = [[0, 0], [3000, 0], [0, 400], [3000, 400]];
+    const w = graph(xy, [[0, 1, 3], [2, 3, 3], [1, 3, 3]]);
+    const out = followThoroughfares(w, [0, 0, 0, 400], [1]);
+    expect(out.fallbacks).toMatchObject({ links: 0, unrouted: 0 });
+    expect(km(out.segs)).toBeCloseTo(6.4, 1);
+  });
+
   it('slime mold joins attractors the streets do not (a straight link between the groups)', () => {
     const { d, s } = twoHubTown();
     // Cut the only streets between the hubs: A with P1, P2 with B, nothing between P1 and P2.
@@ -217,7 +252,7 @@ describe('transit routes on the vehicle layer (issue #85)', () => {
     expect(reach(d.walk, A).has(B)).toBe(false); // the layer did not touch the walk graph
     // Grid-generated lines follow the layer too, with no straight fallback.
     const out = followThoroughfares(d.road, [500, 1000, 2500, 1000], [1]);
-    expect(out.fallbacks).toEqual({ links: 0, of: 1 });
+    expect(out.fallbacks).toMatchObject({ links: 0, of: 1 });
     expect(km(out.segs)).toBeCloseTo(3, 3);
   });
 
