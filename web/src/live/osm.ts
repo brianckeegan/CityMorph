@@ -1,15 +1,23 @@
 /**
  * OpenStreetMap through the Overpass API, from the browser: query builders, a request loop that
  * falls back across mirrors, and a parser that turns Overpass JSON into local-meter features
- * (polygons with holes, lines, points). Mirrors are tried in order; the first that answers sticks.
+ * (polygons with holes, lines, points). The mirror that last answered goes first; a failing mirror
+ * backs off on its own (exponential, with jitter, honoring Retry-After) while the others are tried.
  */
 import { type Frame, type Ring, lonLatBox, toLocal } from './geo';
 
+/**
+ * The one list of Overpass mirrors the browser build tries (the pipeline's list in
+ * pipeline/civicmorph_pipeline/fetch.py is the same set without the `/interpreter` suffix).
+ * Dropped as dead in live runs: overpass.kumi.systems ("open64: No such file or directory")
+ * and maps.mail.ru (HTTP 504). The first entry is the cold-start default; after a success the
+ * mirror that answered goes first (see `OverpassOptions.preferred`).
+ */
 export const OVERPASS_ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass-api.de/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://z.overpass-api.de/api/interpreter',
 ];
 
 export interface Feature {
@@ -131,84 +139,199 @@ const AMENITIES = 'restaurant|cafe|bar|pub|fast_food|bank|pharmacy|library|marke
 
 const head = '[out:json][timeout:120];';
 
+type Box = [number, number, number, number];
+
+/** The selectors of each layer, as the body of a union `( ... )`. */
+const selectors = {
+  buildings: (bb: string) => `way["building"](${bb});`,
+  land: (bb: string) =>
+    ['way', 'relation'].map((t) =>
+      `${t}["landuse"~"^(${LANDUSE})$"](${bb});${t}["amenity"~"^(university|college|school|hospital|parking)$"](${bb});` +
+      `${t}["leisure"~"^(${LEISURE})$"](${bb});${t}["boundary"~"^(protected_area|national_park)$"](${bb});` +
+      `${t}["natural"~"^(water|wetland)$"](${bb});${t}["water"](${bb});` +
+      `${t}["aeroway"~"^(aerodrome|runway)$"](${bb});${t}["industrial"="port"](${bb});` +
+      `${t}["man_made"~"^(wastewater_plant|works)$"](${bb});${t}["power"="plant"](${bb});`).join('') +
+    `way["waterway"~"^(river|stream|canal|ditch|drain)$"](${bb});`,
+  pois: (bb: string) => `nwr["shop"](${bb});nwr["office"](${bb});nwr["amenity"~"^(${AMENITIES})$"](${bb});`,
+  services: (bb: string) =>
+    `nwr["amenity"~"^(hospital|fire_station|police|school|kindergarten|college)$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb});`,
+  bus: (bb: string) => `node["highway"="bus_stop"](${bb});node["public_transport"="platform"]["bus"="yes"](${bb});`,
+};
+
+/** What each layer asks Overpass to print (a layer's result depends on it, so merging keeps it). */
+const OUT = { buildings: 'out tags geom;', land: 'out tags geom;', pois: 'out tags center;', services: 'out tags geom;', bus: 'out;' } as const;
+
+/** The layers a merged tile query returns, in the order it prints them. */
+export const TILE_LAYERS = ['buildings', 'land', 'pois', 'services', 'bus'] as const;
+export type TileLayer = (typeof TILE_LAYERS)[number];
+
 export const queries = {
-  buildings: (b: [number, number, number, number]) => `${head}way["building"](${bboxText(b)});out tags geom;`,
-  roads: (b: [number, number, number, number]) =>
+  buildings: (b: Box) => `${head}(${selectors.buildings(bboxText(b))});${OUT.buildings}`,
+  roads: (b: Box) =>
     `${head}way["highway"~"^(${HIGHWAYS})$"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"](${bboxText(b)});out body geom;`,
-  land: (b: [number, number, number, number]) => {
+  land: (b: Box) => `${head}(${selectors.land(bboxText(b))});${OUT.land}`,
+  pois: (b: Box) => `${head}(${selectors.pois(bboxText(b))});${OUT.pois}`,
+  services: (b: Box) => `${head}(${selectors.services(bboxText(b))});${OUT.services}`,
+  bus: (b: Box) => `${head}(${selectors.bus(bboxText(b))});${OUT.bus}`,
+  /**
+   * Buildings, land, POIs, services and bus stops in one request. Each layer is its own named set
+   * with its own `out`, and a `count` element after each one marks where it ends, so the answer
+   * splits back into exactly what the separate queries return (see `splitTile`).
+   */
+  tile: (b: Box) => {
     const bb = bboxText(b);
-    return `${head}(` +
-      ['way', 'relation'].map((t) =>
-        `${t}["landuse"~"^(${LANDUSE})$"](${bb});${t}["amenity"~"^(university|college|school|hospital|parking)$"](${bb});` +
-        `${t}["leisure"~"^(${LEISURE})$"](${bb});${t}["boundary"~"^(protected_area|national_park)$"](${bb});` +
-        `${t}["natural"~"^(water|wetland)$"](${bb});${t}["water"](${bb});` +
-        `${t}["aeroway"~"^(aerodrome|runway)$"](${bb});${t}["industrial"="port"](${bb});` +
-        `${t}["man_made"~"^(wastewater_plant|works)$"](${bb});${t}["power"="plant"](${bb});`).join('') +
-      `way["waterway"~"^(river|stream|canal|ditch|drain)$"](${bb}););out tags geom;`;
-  },
-  pois: (b: [number, number, number, number]) => {
-    const bb = bboxText(b);
-    return `${head}(nwr["shop"](${bb});nwr["office"](${bb});nwr["amenity"~"^(${AMENITIES})$"](${bb}););out tags center;`;
-  },
-  services: (b: [number, number, number, number]) => {
-    const bb = bboxText(b);
-    return `${head}(nwr["amenity"~"^(hospital|fire_station|police|school|kindergarten|college)$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb}););out tags geom;`;
-  },
-  bus: (b: [number, number, number, number]) => {
-    const bb = bboxText(b);
-    return `${head}(node["highway"="bus_stop"](${bb});node["public_transport"="platform"]["bus"="yes"](${bb}););out;`;
+    return head + TILE_LAYERS.map((l) => `(${selectors[l](bb)})->.${l};`).join('') +
+      TILE_LAYERS.map((l) => `.${l} ${OUT[l]}.${l} out count;`).join('');
   },
 };
+
+/** Split the answer to `queries.tile` into its layers, using the `count` markers after each. */
+export function splitTile(elements: OverpassElement[]): Record<TileLayer, OverpassElement[]> {
+  const out = {} as Record<TileLayer, OverpassElement[]>;
+  let cur: OverpassElement[] = [];
+  let k = 0;
+  for (const e of elements) {
+    if ((e.type as string) === 'count') {
+      if (k >= TILE_LAYERS.length) throw new Error('the merged answer has too many sections');
+      out[TILE_LAYERS[k++]] = cur;
+      cur = [];
+    } else cur.push(e);
+  }
+  if (k !== TILE_LAYERS.length || cur.length) throw new Error('the merged answer is incomplete');
+  return out;
+}
 
 export interface OverpassOptions {
   endpoints?: string[];
   fetchImpl?: typeof fetch;
   /** Milliseconds before one attempt is abandoned. */
   timeoutMs?: number;
-  attempts?: number;
-  onRetry?: (endpoint: string, reason: string) => void;
+  /** Mirror to try first (the one that last answered, remembered by the caller). */
+  preferred?: string | null;
+  /** Total milliseconds a request may spend (waiting included) before it gives up. */
+  budgetMs?: number;
+  /** First backoff for a mirror (doubles per consecutive failure, capped at `maxBackoffMs`). */
+  baseBackoffMs?: number;
+  maxBackoffMs?: number;
+  /** Called before each attempt; `retries` counts failures so far in this request. */
+  onAttempt?: (endpoint: string, retries: number) => void;
+  /** Called after a failed attempt, with the wait before that mirror may be used again. */
+  onRetry?: (endpoint: string, reason: string, info: { retries: number; waitMs: number }) => void;
+  /** Called with the mirror that answered. */
+  onSuccess?: (endpoint: string) => void;
   sleep?: (ms: number) => Promise<void>;
+  now?: () => number;
+  random?: () => number;
+  /** Per-mirror failure state; shared between requests so a bad mirror stays penalized. */
+  state?: MirrorState;
+  /** Throws if an answer is unusable (for example a merged answer cut short); the attempt then counts as failed. */
+  validate?: (elements: OverpassElement[]) => void;
 }
 
-/** The mirror that last answered, so later requests start there. */
-let preferred = 0;
+export type MirrorState = Map<string, { fails: number; until: number }>;
+
+const sharedState: MirrorState = new Map();
+/** Fallback memory of the last good mirror, for callers that pass none. */
+let lastGood: string | null = null;
+
+/** A busy or rate-limited answer: wait, then try again. */
+const BUSY = /(too busy|rate[_ ]limit|dispatcher_client|slot|too many requests|timed out|out of memory|runtime error)/i;
+
+/** Parse a Retry-After header (seconds or an HTTP date) into milliseconds, or null. */
+export function retryAfterMs(value: string | null | undefined, now: number): number | null {
+  if (!value) return null;
+  const secs = Number(value);
+  if (Number.isFinite(secs)) return Math.max(0, secs * 1000);
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? null : Math.max(0, t - now);
+}
+
+class AttemptError extends Error {
+  constructor(message: string, readonly retryAfter: number | null = null, readonly fatal = false) {
+    super(message);
+  }
+}
 
 export async function overpass(query: string, opts: OverpassOptions = {}): Promise<OverpassElement[]> {
   const endpoints = opts.endpoints ?? OVERPASS_ENDPOINTS;
   const f = opts.fetchImpl ?? fetch;
-  const attempts = opts.attempts ?? endpoints.length * 3;
   const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const now = opts.now ?? Date.now;
+  const random = opts.random ?? Math.random;
+  const state = opts.state ?? sharedState;
+  const budget = opts.budgetMs ?? 8 * 60_000;
+  const base = opts.baseBackoffMs ?? 2000, cap = opts.maxBackoffMs ?? 60_000;
+  const start = now();
+  const first = opts.preferred !== undefined ? opts.preferred : lastGood;
+  const order = first && endpoints.includes(first) ? [first, ...endpoints.filter((e) => e !== first)] : endpoints.slice();
+  let retries = 0;
   let last = 'no mirror answered';
-  for (let k = 0; k < attempts; k++) {
-    const url = endpoints[(preferred + k) % endpoints.length];
+  for (;;) {
+    // The first mirror in order that is not backing off; if all are, wait for the soonest.
+    const t = now();
+    const ready = order.find((e) => (state.get(e)?.until ?? 0) <= t);
+    if (!ready) {
+      const wait = Math.min(...order.map((e) => state.get(e)!.until)) - t;
+      if (t - start + wait > budget) break;
+      await sleep(wait);
+      continue;
+    }
+    opts.onAttempt?.(ready, retries);
     try {
-      const res = await f(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `data=${encodeURIComponent(query)}`,
-        signal: AbortSignal.timeout(opts.timeoutMs ?? 150_000),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      // A busy mirror answers 200 or 5xx with an HTML page that names the error.
-      const text = await res.text();
-      let body: { elements?: OverpassElement[]; remark?: string };
-      try {
-        body = JSON.parse(text);
-      } catch {
-        throw new Error(text.match(/Error<\/strong>:\s*([^<]+)/)?.[1]?.trim().slice(0, 120) ?? 'the answer was not JSON');
-      }
-      // A mirror that ran out of time or memory answers 200 with a remark and partial or no data.
-      if (body.remark && /(timed out|out of memory|runtime error)/i.test(body.remark)) throw new Error(body.remark);
-      if (!body.elements) throw new Error('no elements in the answer');
-      preferred = (preferred + k) % endpoints.length;
-      return body.elements;
+      const els = await attempt(ready, query, f, opts.timeoutMs ?? 150_000, now(), opts.validate);
+      state.delete(ready);
+      lastGood = ready;
+      opts.onSuccess?.(ready);
+      return els;
     } catch (err) {
       last = err instanceof Error ? err.message : String(err);
-      opts.onRetry?.(url, last);
-      await sleep(Math.min(8000, 1000 * (k + 1)));
+      if (err instanceof AttemptError && err.fatal) throw new Error(`Overpass: ${last}`);
+      const fails = (state.get(ready)?.fails ?? 0) + 1;
+      const backoff = Math.min(cap, base * 2 ** (fails - 1)) * (0.5 + 0.5 * random());
+      const waitMs = Math.max(backoff, err instanceof AttemptError ? err.retryAfter ?? 0 : 0);
+      state.set(ready, { fails, until: now() + waitMs });
+      retries++;
+      opts.onRetry?.(ready, last, { retries, waitMs });
     }
+    if (now() - start >= budget) break;
   }
-  throw new Error(`Overpass: every mirror failed (${last})`);
+  throw new Error(`Overpass: gave up after ${Math.round((now() - start) / 1000)} s and ${retries} failed attempts (${last})`);
+}
+
+async function attempt(url: string, query: string, f: typeof fetch, timeoutMs: number, t: number, validate?: (e: OverpassElement[]) => void): Promise<OverpassElement[]> {
+  let res: Response;
+  try {
+    res = await f(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (err) {
+    throw new AttemptError(err instanceof Error ? err.message : String(err));
+  }
+  const after = retryAfterMs(res.headers.get('Retry-After'), t);
+  if (res.status === 400) throw new AttemptError('the query was rejected (HTTP 400)', null, true);
+  if (res.status === 429) throw new AttemptError('rate limited (HTTP 429)', after ?? 10_000);
+  if (!res.ok) throw new AttemptError(`HTTP ${res.status}`, after);
+  // A busy mirror answers 200 or 5xx with an HTML page that names the error.
+  const text = await res.text();
+  let body: { elements?: OverpassElement[]; remark?: string };
+  try {
+    body = JSON.parse(text);
+  } catch {
+    const msg = text.match(/Error<\/strong>:\s*([^<]+)/)?.[1]?.trim().slice(0, 120) ?? 'the answer was not JSON';
+    throw new AttemptError(msg, after ?? (BUSY.test(msg) ? 5000 : null));
+  }
+  // A mirror that ran out of time or memory answers 200 with a remark and partial or no data.
+  if (body.remark && BUSY.test(body.remark)) throw new AttemptError(body.remark, after ?? 5000);
+  if (!body.elements) throw new AttemptError('no elements in the answer', after);
+  try {
+    validate?.(body.elements);
+  } catch (err) {
+    throw new AttemptError(err instanceof Error ? err.message : String(err), after);
+  }
+  return body.elements;
 }
 
 /** Split a lon/lat box into tiles no wider than `maxDeg` on a side. */
@@ -243,26 +366,37 @@ function unique(features: Feature[]): Feature[] {
 export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassOptions = {}, tileDeg = 0.07): Promise<OsmData> {
   const box = lonLatBox(frame);
   const tiles = tileBox(box, tileDeg);
-  const total = tiles.length * 2 + 4;
+  // Two requests per tile: roads, and everything else merged (see `queries.tile`).
+  const total = tiles.length * 2;
   let done = 0;
-  const step = (msg: string) => progress(msg, done++ / total);
-  const run = async (q: string): Promise<Feature[]> =>
-    parseElements(await overpass(q, { ...opts, onRetry: (e, r) => progress(`Retrying after ${new URL(e).host}: ${r}`, done / total) }), frame);
-  const buildings: Feature[] = [], roads: Feature[] = [];
+  let label = '';
+  const host = (u: string) => new URL(u).host;
+  const step = (msg: string) => { label = msg; progress(msg, done++ / total); };
+  const run = async (q: string, validate?: (e: OverpassElement[]) => void): Promise<OverpassElement[]> =>
+    overpass(q, {
+      ...opts,
+      validate,
+      onAttempt: (e, retries) => {
+        opts.onAttempt?.(e, retries);
+        progress(`${label} via ${host(e)}${retries ? `, retry ${retries}` : ''}`, done / total);
+      },
+      onRetry: (e, reason, info) => {
+        opts.onRetry?.(e, reason, info);
+        progress(`${host(e)}: ${reason}; retry ${info.retries} after ${Math.ceil(info.waitMs / 1000)} s`, done / total);
+      },
+    });
+  const merged: Record<TileLayer, Feature[]> = { buildings: [], land: [], pois: [], services: [], bus: [] };
+  const roads: Feature[] = [];
   for (let t = 0; t < tiles.length; t++) {
-    step(`OpenStreetMap buildings, tile ${t + 1} of ${tiles.length}`);
-    buildings.push(...(await run(queries.buildings(tiles[t]))));
+    step(`OpenStreetMap buildings, land and services, tile ${t + 1} of ${tiles.length}`);
+    const layers = splitTile(await run(queries.tile(tiles[t]), splitTile));
+    for (const l of TILE_LAYERS) merged[l].push(...parseElements(layers[l], frame));
     step(`OpenStreetMap streets, tile ${t + 1} of ${tiles.length}`);
-    roads.push(...(await run(queries.roads(tiles[t]))));
+    roads.push(...parseElements(await run(queries.roads(tiles[t])), frame));
   }
-  step('OpenStreetMap land use, water and nuisances');
-  const land = await run(queries.land(box));
-  step('OpenStreetMap shops, offices and services');
-  const pois = await run(queries.pois(box));
-  step('OpenStreetMap hospitals, stations and schools');
-  const services = await run(queries.services(box));
-  step('OpenStreetMap bus stops');
-  const bus = await run(queries.bus(box));
   progress('OpenStreetMap done', 1);
-  return { buildings: unique(buildings), roads: unique(roads), land: unique(land), pois: unique(pois), bus: unique(bus), services: unique(services) };
+  return {
+    buildings: unique(merged.buildings), roads: unique(roads), land: unique(merged.land),
+    pois: unique(merged.pois), bus: unique(merged.bus), services: unique(merged.services),
+  };
 }

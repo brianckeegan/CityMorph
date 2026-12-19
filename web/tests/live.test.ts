@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
 import { deriveCity } from '../src/live/derive';
-import { fromUtm, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
+import { fromUtm, lonLatBox, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
-import { type Feature, OVERPASS_ENDPOINTS, overpass, parseElements, queries, stitchRings, tileBox } from '../src/live/osm';
+import {
+  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, TILE_LAYERS, type TileLayer, fetchOsm, overpass,
+  parseElements, queries, retryAfterMs, splitTile, stitchRings, tileBox,
+} from '../src/live/osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from '../src/live/raster';
 import {
   boundaryOf, chooseZoom, demOnGrid, fetchFlood, fetchMosaic, floodClass, floodFromFeatures, parsePlaces, sampleMosaic,
@@ -172,30 +175,215 @@ describe('OSM parsing', () => {
 
 describe('Overpass requests', () => {
   const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
-  const noSleep = () => Promise.resolve();
 
-  it('tries the next mirror when one fails, and sticks with the one that answered', async () => {
+  const [A, B, C] = ['https://a.test/i', 'https://b.test/i', 'https://c.test/i'];
+  const mirrors = [A, B, C];
+  const state = (): MirrorState => new Map();
+  const reply = (status: number, headers: Record<string, string> = {}) => Promise.resolve(new Response('', { status, headers }));
+  const good = { elements: [{ type: 'node', id: 1 }] };
+
+  afterEach(() => vi.useRealTimers());
+
+  it('lists no dead mirrors', () => {
+    expect(OVERPASS_ENDPOINTS.join(' ')).not.toMatch(/kumi|mail\.ru/);
+  });
+
+  it('tries the next mirror when one fails, and reports the one that answered', async () => {
     const calls: string[] = [];
     const f = ((url: string) => {
       calls.push(url);
-      return url === OVERPASS_ENDPOINTS[0] ? Promise.reject(new Error('down')) : ok({ elements: [{ type: 'node', id: 1 }] });
+      return url === A ? Promise.reject(new Error('down')) : ok(good);
     }) as unknown as typeof fetch;
-    const els = await overpass('q', { fetchImpl: f, sleep: noSleep });
+    const won: string[] = [];
+    const els = await overpass('q', { endpoints: mirrors, fetchImpl: f, preferred: null, state: state(), onSuccess: (u) => won.push(u) });
     expect(els).toHaveLength(1);
-    expect(calls.slice(0, 2)).toEqual([OVERPASS_ENDPOINTS[0], OVERPASS_ENDPOINTS[1]]);
-    await overpass('q', { fetchImpl: f, sleep: noSleep });
-    expect(calls[calls.length - 1]).toBe(OVERPASS_ENDPOINTS[1]);
+    expect(calls).toEqual([A, B]);
+    expect(won).toEqual([B]);
   });
 
-  it('reads the error out of an HTML answer from a busy mirror', async () => {
-    const html = '<html><body><p><strong style="color:#FF0000">Error</strong>: runtime error: Dispatcher_Client::request_read_and_idx::timeout. The server is busy.</p></body></html>';
-    const f = (() => Promise.resolve(new Response(html, { status: 200 }))) as unknown as typeof fetch;
-    await expect(overpass('q', { fetchImpl: f, sleep: noSleep, attempts: 2 })).rejects.toThrow(/Dispatcher_Client/);
+  it('starts with the remembered mirror, then the rest in list order', async () => {
+    const calls: string[] = [];
+    const f = ((url: string) => {
+      calls.push(url);
+      return url === C ? reply(503) : ok(good);
+    }) as unknown as typeof fetch;
+    await overpass('q', { endpoints: mirrors, fetchImpl: f, preferred: C, state: state() });
+    expect(calls).toEqual([C, A]);
+    // An unknown remembered mirror is ignored.
+    calls.length = 0;
+    await overpass('q', { endpoints: mirrors, fetchImpl: f, preferred: 'https://gone.test/i', state: state() });
+    expect(calls).toEqual([A]);
   });
 
-  it('treats a timeout remark as a failure and gives up with the reason', async () => {
+  it('backs off per mirror: exponential, with jitter, and a failing mirror waits while others work', async () => {
+    vi.useFakeTimers();
+    const at: Record<string, number[]> = { [A]: [], [B]: [] };
+    const f = ((url: string) => {
+      at[url].push(Date.now());
+      return reply(503);
+    }) as unknown as typeof fetch;
+    const t0 = Date.now();
+    const p = overpass('q', { endpoints: [A, B], fetchImpl: f, preferred: null, state: state(), random: () => 1, budgetMs: 40_000 });
+    const settled = expect(p).rejects.toThrow(/gave up/);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await settled;
+    // A fails at 0 (wait 2 s), B takes over at 0 (wait 2 s); both are ready again at 2 s, fail again (wait 4 s), and so on.
+    expect(at[A].map((t) => t - t0)).toEqual([0, 2000, 6000, 14000, 30000]);
+    expect(at[B].map((t) => t - t0)).toEqual([0, 2000, 6000, 14000, 30000]);
+  });
+
+  it('jitter stays between half and all of the backoff', async () => {
+    vi.useFakeTimers();
+    const times: number[] = [];
+    const f = (() => { times.push(Date.now()); return times.length < 2 ? reply(503) : ok(good); }) as unknown as typeof fetch;
+    const t0 = Date.now();
+    const p = overpass('q', { endpoints: [A], fetchImpl: f, preferred: null, state: state(), random: () => 0 });
+    await vi.advanceTimersByTimeAsync(5000);
+    await p;
+    expect(times[1] - t0).toBe(1000);
+  });
+
+  it('honors Retry-After in seconds, and in HTTP-date form', async () => {
+    vi.useFakeTimers();
+    const times: number[] = [];
+    const f = (() => {
+      times.push(Date.now());
+      if (times.length === 1) return reply(429, { 'Retry-After': '30' });
+      if (times.length === 2) return reply(503, { 'Retry-After': new Date(Date.now() + 45_000).toUTCString() });
+      return ok(good);
+    }) as unknown as typeof fetch;
+    const t0 = Date.now();
+    const p = overpass('q', { endpoints: [A], fetchImpl: f, preferred: null, state: state(), random: () => 1 });
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(times).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(times).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(44_000);
+    expect(times).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(2000);
+    await p;
+    expect(times[1] - t0).toBe(30_000);
+    expect(times[2] - times[1]).toBeGreaterThanOrEqual(44_000);
+    expect(retryAfterMs('7', 0)).toBe(7000);
+    expect(retryAfterMs(null, 0)).toBeNull();
+    expect(retryAfterMs('soon', 0)).toBeNull();
+  });
+
+  it('treats a "server too busy" answer as a wait, and reads the error out of the HTML', async () => {
+    vi.useFakeTimers();
+    const html = '<html><body><p><strong style="color:#FF0000">Error</strong>: runtime error: Dispatcher_Client::request_read_and_idx::timeout, server too busy.</p></body></html>';
+    let n = 0;
+    const f = (() => (++n === 1 ? Promise.resolve(new Response(html, { status: 200 })) : ok(good))) as unknown as typeof fetch;
+    const reasons: string[] = [];
+    const p = overpass('q', {
+      endpoints: [A], fetchImpl: f, preferred: null, state: state(), random: () => 0,
+      onRetry: (_u, r, info) => reasons.push(`${r} @${info.retries}/${info.waitMs}`),
+    });
+    await vi.advanceTimersByTimeAsync(10_000);
+    await p;
+    expect(reasons).toEqual(['runtime error: Dispatcher_Client::request_read_and_idx::timeout, server too busy. @1/5000']);
+  });
+
+  it('gives up cleanly after the total budget, with the last reason', async () => {
+    vi.useFakeTimers();
     const f = (() => ok({ elements: [], remark: 'runtime error: Query timed out' })) as unknown as typeof fetch;
-    await expect(overpass('q', { fetchImpl: f, sleep: noSleep, attempts: 3 })).rejects.toThrow(/timed out/);
+    const p = overpass('q', { endpoints: mirrors, fetchImpl: f, preferred: null, state: state(), budgetMs: 20_000 });
+    const settled = expect(p).rejects.toThrow(/Overpass: gave up after \d+ s and \d+ failed attempts \(runtime error: Query timed out\)/);
+    await vi.advanceTimersByTimeAsync(120_000);
+    await settled;
+  });
+
+  it('does not retry a rejected query', async () => {
+    let n = 0;
+    const f = (() => { n++; return reply(400); }) as unknown as typeof fetch;
+    await expect(overpass('q', { endpoints: mirrors, fetchImpl: f, state: state() })).rejects.toThrow(/HTTP 400/);
+    expect(n).toBe(1);
+  });
+});
+
+describe('merged tile query', () => {
+  const A_URL = 'https://a.test/i';
+  const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  const frame = makeFrame([[[[-105.3, 40], [-105.28, 40], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40]]]], 100, 0);
+  const box = lonLatBox(frame);
+  const g = (pts: [number, number][]) => pts.map(([lon, lat]) => ({ lat, lon }));
+  const ring = g([[-105.295, 40.002], [-105.294, 40.002], [-105.294, 40.003], [-105.295, 40.003], [-105.295, 40.002]]);
+  const els: Record<TileLayer, OverpassElement[]> = {
+    buildings: [{ type: 'way', id: 1, tags: { building: 'yes' }, geometry: ring }],
+    land: [
+      { type: 'way', id: 2, tags: { leisure: 'park' }, geometry: ring },
+      { type: 'relation', id: 3, tags: { landuse: 'forest' }, members: [{ type: 'way', ref: 9, role: 'outer', geometry: ring }] },
+    ],
+    pois: [{ type: 'node', id: 4, lat: 40.004, lon: -105.29, tags: { shop: 'bakery' } }, { type: 'way', id: 5, tags: { office: 'yes' }, center: { lat: 40.005, lon: -105.29 } }],
+    // A school is both land and a service: it shows up in two sections of the merged answer, as in two queries.
+    services: [{ type: 'way', id: 6, tags: { amenity: 'school' }, geometry: ring }, { type: 'way', id: 2, tags: { leisure: 'park' }, geometry: ring }],
+    bus: [{ type: 'node', id: 7, lat: 40.006, lon: -105.29 }],
+  };
+  const count = (n: number): OverpassElement => ({ type: 'count' as 'node', id: 0, tags: { total: String(n) } });
+  const merged = (): OverpassElement[] => TILE_LAYERS.flatMap((l) => [...els[l], count(els[l].length)]);
+
+  it('asks for every layer once, each with the same selectors and output as its own query', () => {
+    const q = queries.tile(box);
+    for (const l of TILE_LAYERS) {
+      const own = queries[l](box);
+      const body = own.slice(own.indexOf('(') + 1, own.lastIndexOf(');'));
+      expect(q).toContain(`(${body})->.${l};`);
+      expect(q).toContain(`.${l} ${own.slice(own.lastIndexOf(');') + 2)}.${l} out count;`);
+    }
+  });
+
+  it('splits the merged answer into the same elements the separate queries return', () => {
+    const parts = splitTile(merged());
+    for (const l of TILE_LAYERS) expect(parts[l]).toEqual(els[l]);
+  });
+
+  it('parses to the same features as the separate answers, including empty layers', () => {
+    const parts = splitTile(merged());
+    for (const l of TILE_LAYERS) expect(parseElements(parts[l], frame)).toEqual(parseElements(els[l], frame));
+    const empty = splitTile(TILE_LAYERS.map(() => count(0)));
+    for (const l of TILE_LAYERS) expect(empty[l]).toEqual([]);
+  });
+
+  it('rejects a merged answer that was cut short', () => {
+    expect(() => splitTile(merged().slice(0, -3))).toThrow(/incomplete/);
+    expect(() => splitTile([...merged(), count(0)])).toThrow(/too many/);
+  });
+
+  it('builds the same OSM data from one merged request per tile as from the separate answers', async () => {
+    const calls: string[] = [];
+    const f = ((_url: string, init: { body: string }) => {
+      const q = decodeURIComponent(init.body.slice(5));
+      calls.push(q.includes('->.buildings') ? 'tile' : 'roads');
+      return ok({ elements: q.includes('->.buildings') ? merged() : [{ type: 'way', id: 8, tags: { highway: 'residential' }, nodes: [1, 2], geometry: g([[-105.29, 40.001], [-105.289, 40.001]]) }] });
+    }) as unknown as typeof fetch;
+    const messages: string[] = [];
+    const data = await fetchOsm(frame, (m) => messages.push(m), { endpoints: [A_URL], fetchImpl: f, preferred: null, state: new Map() }, 1);
+    expect(calls).toEqual(['tile', 'roads']);
+    expect(data.buildings).toEqual(parseElements(els.buildings, frame));
+    expect(data.land).toEqual(parseElements(els.land, frame));
+    expect(data.pois).toEqual(parseElements(els.pois, frame));
+    expect(data.services).toEqual(parseElements(els.services, frame));
+    expect(data.bus).toEqual(parseElements(els.bus, frame));
+    expect(data.roads).toHaveLength(1);
+    // Progress names the mirror.
+    expect(messages.some((m) => m.includes('via a.test'))).toBe(true);
+  });
+
+  it('shows the mirror and the retry count while a mirror is busy', async () => {
+    vi.useFakeTimers();
+    let n = 0;
+    const f = ((_url: string, init: { body: string }) => {
+      const q = decodeURIComponent(init.body.slice(5));
+      if (++n === 1) return Promise.resolve(new Response('', { status: 503 }));
+      return ok({ elements: q.includes('->.buildings') ? merged() : [] });
+    }) as unknown as typeof fetch;
+    const messages: string[] = [];
+    const p = fetchOsm(frame, (m) => messages.push(m), { endpoints: [A_URL], fetchImpl: f, preferred: null, state: new Map(), random: () => 1 }, 1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await p;
+    expect(messages).toContain('a.test: HTTP 503; retry 1 after 2 s');
+    expect(messages.some((m) => /via a\.test, retry 1$/.test(m))).toBe(true);
+    vi.useRealTimers();
   });
 });
 
