@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CityBundle } from '../data/load';
 import { baseName } from '../sim/centerNames';
 import {
-  allAnchors, bandFor, derivePieces, LABEL_HEIGHT, labelWidth, selectLabels, uprightAngle,
+  allAnchors, bandFor, derivePieces, LABEL_HEIGHT, labelWidth, piecesFromRoadNames, selectLabels, uprightAngle,
   type Anchor, type Obb, type Projected,
 } from './streetLabels';
 import type { Terrain } from './terrain';
@@ -30,10 +30,13 @@ export class StreetLabelLayer {
 
   constructor(private world: World, private terrain: Terrain, city: CityBundle, host: HTMLElement) {
     const m = city.manifest;
-    const pieces = derivePieces({
-      roads: city.layers.roads, cellSize: m.cellSize, nx: m.nx, ny: m.ny,
-      street: city.cells.fields.street, streetNames: m.streetNames?.map(baseName),
-    });
+    // The bundle's own named polylines when it has them; otherwise the names are voted from the street ids.
+    const pieces = city.layers.roadNames
+      ? piecesFromRoadNames(city.layers.roadNames)
+      : derivePieces({
+        roads: city.layers.roads, cellSize: m.cellSize, nx: m.nx, ny: m.ny,
+        street: city.cells.fields.street, streetNames: m.streetNames?.map(baseName),
+      });
     this.anchors = allAnchors(pieces);
     this.root.className = 'street-labels';
     this.root.setAttribute('aria-hidden', 'true');

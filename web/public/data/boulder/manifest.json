@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -928,6 +931,224 @@
   "Zamia Ave",
   "Zinger St"
  ],
+ "gateways": [
+  {
+   "name": "Denver",
+   "x": 16754.9,
+   "y": 0.0,
+   "weight": 44732.2,
+   "kind": "place",
+   "distanceKm": 39.0,
+   "inside": false
+  },
+  {
+   "name": "Louisville",
+   "x": 18200.0,
+   "y": 3124.7,
+   "weight": 21750.4,
+   "kind": "place",
+   "distanceKm": 10.3,
+   "inside": false
+  },
+  {
+   "name": "Longmont",
+   "x": 17858.5,
+   "y": 18300.0,
+   "weight": 15312.8,
+   "kind": "place",
+   "distanceKm": 20.4,
+   "inside": false
+  },
+  {
+   "name": "Thornton",
+   "x": 18200.0,
+   "y": 5542.3,
+   "weight": 12900.3,
+   "kind": "place",
+   "distanceKm": 30.3,
+   "inside": false
+  },
+  {
+   "name": "Broomfield",
+   "x": 18200.0,
+   "y": 4638.7,
+   "weight": 12849.1,
+   "kind": "place",
+   "distanceKm": 19.4,
+   "inside": false
+  },
+  {
+   "name": "Westminster",
+   "x": 18176.9,
+   "y": 0.0,
+   "weight": 11695.5,
+   "kind": "place",
+   "distanceKm": 27.7,
+   "inside": false
+  },
+  {
+   "name": "Arvada",
+   "x": 15551.2,
+   "y": 0.0,
+   "weight": 10952.9,
+   "kind": "place",
+   "distanceKm": 28.8,
+   "inside": false
+  },
+  {
+   "name": "Lakewood",
+   "x": 13944.7,
+   "y": 0.0,
+   "weight": 9188.6,
+   "kind": "place",
+   "distanceKm": 37.8,
+   "inside": false
+  },
+  {
+   "name": "Lafayette",
+   "x": 18200.0,
+   "y": 7380.9,
+   "weight": 9110.4,
+   "kind": "place",
+   "distanceKm": 12.4,
+   "inside": false
+  },
+  {
+   "name": "Erie",
+   "x": 18200.0,
+   "y": 10269.9,
+   "weight": 5972.1,
+   "kind": "place",
+   "distanceKm": 17.5,
+   "inside": false
+  },
+  {
+   "name": "Gunbarrel",
+   "x": 14987.6,
+   "y": 13705.5,
+   "weight": 4316.6,
+   "kind": "place",
+   "distanceKm": 6.7,
+   "inside": true
+  },
+  {
+   "name": "Superior",
+   "x": 17398.6,
+   "y": 1028.0,
+   "weight": 2820.4,
+   "kind": "place",
+   "distanceKm": 10.6,
+   "inside": true
+  },
+  {
+   "name": "Commerce City",
+   "x": 18200.0,
+   "y": 1982.9,
+   "weight": 2731.5,
+   "kind": "place",
+   "distanceKm": 36.2,
+   "inside": false
+  },
+  {
+   "name": "Rocky Mountain Metropolitan Airport",
+   "x": 17975.0,
+   "y": 0.0,
+   "weight": 2216.4,
+   "kind": "airport",
+   "distanceKm": 16.0,
+   "inside": false
+  },
+  {
+   "name": "Golden",
+   "x": 11086.4,
+   "y": 0.0,
+   "weight": 1911.4,
+   "kind": "place",
+   "distanceKm": 30.0,
+   "inside": false
+  },
+  {
+   "name": "Frederick",
+   "x": 18200.0,
+   "y": 12053.7,
+   "weight": 1695.5,
+   "kind": "place",
+   "distanceKm": 25.8,
+   "inside": false
+  },
+  {
+   "name": "Firestone",
+   "x": 18200.0,
+   "y": 13633.9,
+   "weight": 870.0,
+   "kind": "place",
+   "distanceKm": 27.1,
+   "inside": false
+  },
+  {
+   "name": "Mead",
+   "x": 18200.0,
+   "y": 15587.5,
+   "weight": 721.7,
+   "kind": "place",
+   "distanceKm": 30.8,
+   "inside": false
+  },
+  {
+   "name": "Berthoud",
+   "x": 15600.5,
+   "y": 18300.0,
+   "weight": 596.4,
+   "kind": "place",
+   "distanceKm": 34.9,
+   "inside": false
+  },
+  {
+   "name": "Leyden",
+   "x": 12887.3,
+   "y": 0.0,
+   "weight": 515.6,
+   "kind": "place",
+   "distanceKm": 20.7,
+   "inside": false
+  },
+  {
+   "name": "Regis University Thornton Campus",
+   "x": 18200.0,
+   "y": 2234.1,
+   "weight": 369.4,
+   "kind": "university",
+   "distanceKm": 30.3,
+   "inside": false
+  },
+  {
+   "name": "Colorado School of Mines",
+   "x": 10943.4,
+   "y": 0.0,
+   "weight": 344.2,
+   "kind": "university",
+   "distanceKm": 31.8,
+   "inside": false
+  },
+  {
+   "name": "Regis University",
+   "x": 16773.1,
+   "y": 0.0,
+   "weight": 338.4,
+   "kind": "university",
+   "distanceKm": 32.1,
+   "inside": false
+  },
+  {
+   "name": "West Pleasant View",
+   "x": 12039.5,
+   "y": 0.0,
+   "weight": 314.6,
+   "kind": "place",
+   "distanceKm": 32.8,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 607,
   "h": 610,
@@ -1050,6 +1271,12 @@
  "viewDirection": "W",
  "viewTargets": 51,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -1235,7 +1462,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"

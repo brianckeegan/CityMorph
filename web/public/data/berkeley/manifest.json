@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -491,6 +494,224 @@
   "Yolo Ave",
   "Yosemite Rd"
  ],
+ "gateways": [
+  {
+   "name": "San Francisco",
+   "x": 2184.8,
+   "y": 0.0,
+   "weight": 250288.5,
+   "kind": "place",
+   "distanceKm": 12.9,
+   "inside": false
+  },
+  {
+   "name": "Oakland",
+   "x": 9462.9,
+   "y": 0.0,
+   "weight": 216214.7,
+   "kind": "place",
+   "distanceKm": 7.3,
+   "inside": false
+  },
+  {
+   "name": "Richmond",
+   "x": 4203.8,
+   "y": 11100.0,
+   "weight": 47134.4,
+   "kind": "place",
+   "distanceKm": 8.8,
+   "inside": false
+  },
+  {
+   "name": "Albany",
+   "x": 7697.6,
+   "y": 7327.5,
+   "weight": 19568.9,
+   "kind": "place",
+   "distanceKm": 2.3,
+   "inside": true
+  },
+  {
+   "name": "El Cerrito",
+   "x": 7405.0,
+   "y": 10459.2,
+   "weight": 16092.8,
+   "kind": "place",
+   "distanceKm": 5.4,
+   "inside": true
+  },
+  {
+   "name": "Hayward",
+   "x": 12100.3,
+   "y": 0.0,
+   "weight": 15529.4,
+   "kind": "place",
+   "distanceKm": 29.2,
+   "inside": false
+  },
+  {
+   "name": "Concord",
+   "x": 16400.0,
+   "y": 9750.8,
+   "weight": 14633.5,
+   "kind": "place",
+   "distanceKm": 26.4,
+   "inside": false
+  },
+  {
+   "name": "Vallejo",
+   "x": 8412.3,
+   "y": 11100.0,
+   "weight": 13608.9,
+   "kind": "place",
+   "distanceKm": 26.6,
+   "inside": false
+  },
+  {
+   "name": "Daly City",
+   "x": 3712.6,
+   "y": 0.0,
+   "weight": 12531.9,
+   "kind": "place",
+   "distanceKm": 24.8,
+   "inside": false
+  },
+  {
+   "name": "Walnut Creek",
+   "x": 16400.0,
+   "y": 6781.7,
+   "weight": 10750.7,
+   "kind": "place",
+   "distanceKm": 21.3,
+   "inside": false
+  },
+  {
+   "name": "San Pablo",
+   "x": 5241.7,
+   "y": 11100.0,
+   "weight": 10207.0,
+   "kind": "place",
+   "distanceKm": 11.3,
+   "inside": false
+  },
+  {
+   "name": "Emeryville",
+   "x": 8784.6,
+   "y": 1149.5,
+   "weight": 9154.2,
+   "kind": "place",
+   "distanceKm": 4.1,
+   "inside": true
+  },
+  {
+   "name": "San Mateo",
+   "x": 7289.5,
+   "y": 0.0,
+   "weight": 8110.9,
+   "kind": "place",
+   "distanceKm": 33.8,
+   "inside": false
+  },
+  {
+   "name": "San Rafael",
+   "x": 0.0,
+   "y": 9449.4,
+   "weight": 7774.3,
+   "kind": "place",
+   "distanceKm": 23.7,
+   "inside": false
+  },
+  {
+   "name": "South San Francisco",
+   "x": 5430.0,
+   "y": 0.0,
+   "weight": 7451.7,
+   "kind": "place",
+   "distanceKm": 25.8,
+   "inside": false
+  },
+  {
+   "name": "San Ramon",
+   "x": 16400.0,
+   "y": 1863.1,
+   "weight": 6332.6,
+   "kind": "place",
+   "distanceKm": 32.4,
+   "inside": false
+  },
+  {
+   "name": "Martinez",
+   "x": 12901.2,
+   "y": 11100.0,
+   "weight": 5644.2,
+   "kind": "place",
+   "distanceKm": 21.9,
+   "inside": false
+  },
+  {
+   "name": "Piedmont",
+   "x": 13621.5,
+   "y": 407.0,
+   "weight": 5387.4,
+   "kind": "place",
+   "distanceKm": 7.6,
+   "inside": true
+  },
+  {
+   "name": "Danville",
+   "x": 16400.0,
+   "y": 3490.8,
+   "weight": 4942.7,
+   "kind": "place",
+   "distanceKm": 26.8,
+   "inside": false
+  },
+  {
+   "name": "Pleasant Hill",
+   "x": 16400.0,
+   "y": 8922.6,
+   "weight": 4837.2,
+   "kind": "place",
+   "distanceKm": 22.9,
+   "inside": false
+  },
+  {
+   "name": "Dublin",
+   "x": 16400.0,
+   "y": 137.5,
+   "weight": 4424.3,
+   "kind": "place",
+   "distanceKm": 36.9,
+   "inside": false
+  },
+  {
+   "name": "Gill Tract North",
+   "x": 7618.8,
+   "y": 7264.4,
+   "weight": 4016.9,
+   "kind": "university",
+   "distanceKm": 2.2,
+   "inside": true
+  },
+  {
+   "name": "Novato",
+   "x": 2154.8,
+   "y": 11100.0,
+   "weight": 3728.3,
+   "kind": "place",
+   "distanceKm": 35.5,
+   "inside": false
+  },
+  {
+   "name": "Benicia",
+   "x": 11225.6,
+   "y": 11100.0,
+   "weight": 3713.5,
+   "kind": "place",
+   "distanceKm": 23.8,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 547,
   "h": 370,
@@ -649,6 +870,12 @@
  "viewDirection": "E",
  "viewTargets": 27,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -836,7 +1063,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"

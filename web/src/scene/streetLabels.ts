@@ -1,11 +1,13 @@
 /**
  * Street-name labels for major thoroughfares: pure geometry (no WebGL, no DOM) so it can be tested.
  *
- * City bundles carry road geometry by class (layers.json) and, per cell, the index of the nearest
- * named street (cells.bin `street` + manifest `streetNames`), but not the name of each road.
- * `derivePieces` joins the two: it walks every arterial and collector polyline, reads the street id
- * of the cells it crosses, and cuts the line into named runs. `anchorsFor` picks where along a run
- * a label can sit, and `selectLabels` chooses which of the projected candidates to draw.
+ * Newer bundles carry a `roadNames` layer (merged, named polylines with OSM `name` and `ref`):
+ * `piecesFromRoadNames` turns it into pieces. Older bundles carry road geometry by class
+ * (layers.json) and, per cell, the index of the nearest named street (cells.bin `street` + manifest
+ * `streetNames`), but not the name of each road: `derivePieces` joins the two, walking every
+ * arterial and collector polyline, reading the street id of the cells it crosses, and cutting the
+ * line into named runs. `anchorsFor` picks where along a run a label can sit, and `selectLabels`
+ * chooses which of the projected candidates to draw.
  */
 
 export type RoadClass = 'arterial' | 'collector';
@@ -60,6 +62,32 @@ export function resample(p: number[], step: number): number[] {
   const n = out.length;
   if (out[n - 2] !== p[p.length - 2] || out[n - 1] !== p[p.length - 1]) out.push(p[p.length - 2], p[p.length - 1]);
   return out;
+}
+
+/** One entry of the bundle's `roadNames` layer: a merged polyline with its OSM name and/or route number. */
+export interface RoadName {
+  name: string | null;
+  ref: string | null;
+  cls: RoadClass;
+  xy: number[];
+}
+
+/** The label text of a road: "Name (REF)", the name alone, or the route number of an unnamed road. */
+export function roadLabel(name: string | null | undefined, ref: string | null | undefined): string {
+  if (name && ref && !name.includes(ref)) return `${name} (${ref})`;
+  return name || ref || '';
+}
+
+/** Label pieces from the bundle's `roadNames` layer, longest first. */
+export function piecesFromRoadNames(names: readonly RoadName[], minLength = MIN_PIECE): RoadPiece[] {
+  const out: RoadPiece[] = [];
+  for (const r of names) {
+    const name = roadLabel(r.name, r.ref);
+    if (!name || r.xy.length < 4) continue;
+    const length = polylineLength(r.xy);
+    if (length >= minLength) out.push({ name, cls: r.cls, pts: r.xy, length });
+  }
+  return out.sort((p, q) => q.length - p.length);
 }
 
 /** Cut each arterial and collector line into runs of one street name. */

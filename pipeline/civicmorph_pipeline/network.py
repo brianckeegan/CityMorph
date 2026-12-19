@@ -147,7 +147,10 @@ def road_layers(G_drive: nx.MultiDiGraph, G_walk: nx.MultiDiGraph) -> gpd.GeoDat
         e.get("lanes", pd.Series(index=e.index)).apply(lambda v: v[0] if isinstance(v, list) else v),
         errors="coerce",
     )
-    roads = e[e["cls"].notna()][["cls", "lanes_n", "geometry"]]
+    for tag in ("name", "ref"):  # kept for the street labels (see road_names)
+        if tag not in e:
+            e[tag] = None
+    roads = e[e["cls"].notna()][["cls", "lanes_n", "name", "ref", "geometry"]]
     w = ox.graph_to_gdfs(ox.convert.to_undirected(G_walk), nodes=False).reset_index(drop=True)
     whw = w["highway"].apply(lambda v: v[0] if isinstance(v, list) else v)
     paths = w[whw.isin(["cycleway", "path", "bridleway"])].copy()
@@ -247,3 +250,62 @@ def nearest_street(G_drive: nx.MultiDiGraph, pts: gpd.GeoSeries) -> tuple[list[s
 def cell_points(grid, idx: np.ndarray, crs) -> gpd.GeoSeries:
     X, Y = grid.cell_centers()
     return gpd.GeoSeries([Point(x, y) for x, y in zip(X[idx], Y[idx], strict=True)], crs=crs)
+
+
+MIN_NAME_RUN = 300.0  # meters: shorter named runs are not worth a label
+NAME_SIMPLIFY = 20.0  # meters
+
+
+def _first_tag(v) -> str | None:
+    """First value of an OSM tag that OSMnx may hold as a string, a list or a stringified list."""
+    if isinstance(v, str) and v.startswith("[") and v.endswith("]"):
+        try:
+            import ast
+
+            v = ast.literal_eval(v)
+        except (ValueError, SyntaxError):
+            pass
+    if isinstance(v, (list, tuple)):
+        v = next((x for x in v if isinstance(x, str) and x.strip()), None)
+    if not isinstance(v, str) or not v.strip():
+        return None
+    return v.split(";")[0].strip()
+
+
+def road_names(roads: gpd.GeoDataFrame, min_length: float = MIN_NAME_RUN,
+               simplify: float = NAME_SIMPLIFY, origin: tuple[float, float] = (0.0, 0.0)) -> list[dict]:
+    """Named arterials and collectors as merged polylines for map labels.
+
+    ``roads`` has ``cls``, ``name``, ``ref`` and ``geometry`` (``road_layers`` output). Segments
+    are grouped by street name (or, for unnamed roads, route number) and class, merged end to end,
+    simplified to ``simplify`` m and kept when at least ``min_length`` m long. Each entry is
+    ``{"name": str | None, "ref": str | None, "cls": "arterial" | "collector", "xy": [...]}``
+    with ``xy`` the polyline ``[x0, y0, x1, y1, ...]`` (meters east/north of ``origin``, rounded to
+    0.1 m); the same name comes back as several entries when the street is cut into disconnected
+    runs. ``ref`` is the route number most often seen on the street.
+    """
+    from collections import Counter
+
+    from shapely.geometry import LineString, MultiLineString
+    from shapely.ops import linemerge
+
+    r = roads[roads["cls"].isin(["arterial", "collector"])].copy()
+    r["nm"] = r["name"].apply(_first_tag) if "name" in r else None
+    r["rf"] = r["ref"].apply(_first_tag) if "ref" in r else None
+    r = r[r["nm"].notna() | r["rf"].notna()]
+    out: list[dict] = []
+    for (cls, key), grp in r.assign(key=r["nm"].fillna(r["rf"]).map(_short)).groupby(["cls", "key"]):
+        refs = Counter(grp["rf"].dropna())
+        merged = linemerge(list(grp.geometry))
+        lines = list(merged.geoms) if isinstance(merged, MultiLineString) else [merged]
+        for ln in lines:
+            if not isinstance(ln, LineString) or ln.length < min_length:
+                continue
+            s = ln.simplify(simplify)
+            if s.length < min_length * 0.9:
+                continue
+            xy = np.round(np.asarray(s.coords)[:, :2] - origin, 1)
+            has_name = bool(grp["nm"].notna().any())
+            out.append({"name": key if has_name else None, "ref": refs.most_common(1)[0][0] if refs else None,
+                        "cls": cls, "xy": xy.ravel().tolist()})
+    return out

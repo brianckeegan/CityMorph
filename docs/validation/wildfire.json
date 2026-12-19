@@ -1,0 +1,205 @@
+{
+ "Marshall (boulder, 2021)": {
+  "perimeter_records": 1,
+  "perimeter_category": [
+   "Wildfire Daily Fire Perimeter"
+  ],
+  "perimeter_acres": 6079.90368546172,
+  "discovery": "1640903880000",
+  "fraction_of_perimeter_inside_extent": 0.7534198553313006,
+  "zone_shares": {
+   "Direct exposure": {
+    "burned_share": 0.4301147361389049,
+    "extent_share": 0.42264488339424133
+   },
+   "Wildfire transmission zone": {
+    "burned_share": 0.47086362388924885,
+    "extent_share": 0.3841749131679535
+   },
+   "Indirect, minimal or water": {
+    "burned_share": 0.09902164124191022,
+    "extent_share": 0.19318018853664398
+   }
+  },
+  "fire_bp_percentile_classes": {
+   "Lowest 70% of cells": {
+    "burned_share": 0.9999999999999999,
+    "extent_share": 0.6999339458355852
+   },
+   "Next 20%": {
+    "burned_share": 0.0,
+    "extent_share": 0.20005404431633939
+   },
+   "Top 10% of cells": {
+    "burned_share": 0.0,
+    "extent_share": 0.10001200984807543
+   }
+  },
+  "fire_bp_mean_burned_vs_extent": [
+   58.4952771620245,
+   80.27167510986328
+  ],
+  "fire_rps_percentile_classes": {
+   "Lowest 70% of cells": {
+    "burned_share": 0.9999999999999999,
+    "extent_share": 0.6999939950759623
+   },
+   "Next 20%": {
+    "burned_share": 0.0,
+    "extent_share": 0.19996397045577374
+   },
+   "Top 10% of cells": {
+    "burned_share": 0.0,
+    "extent_share": 0.10004203446826397
+   }
+  },
+  "fire_rps_mean_burned_vs_extent": [
+   17.77707532388652,
+   44.980995178222656
+  ],
+  "structures": {
+   "all_structures_in_extent": 37638,
+   "structures_in_perimeter": 618,
+   "residential_in_perimeter": 471,
+   "burned_structures": {
+    "Direct exposure": 0.551779935275081,
+    "Wildfire transmission zone": 0.003236245954692557,
+    "Indirect, minimal or water": 0.4449838187702265
+   },
+   "burned_residential": {
+    "Direct exposure": 0.5074309978768577,
+    "Wildfire transmission zone": 0.0021231422505307855,
+    "Indirect, minimal or water": 0.49044585987261147
+   },
+   "all_structures": {
+    "Direct exposure": 0.21783835485413677,
+    "Wildfire transmission zone": 0.0006110845422179712,
+    "Indirect, minimal or water": 0.7815505606036453
+   },
+   "residential_all": {
+    "Direct exposure": 0.21713666578816362,
+    "Wildfire transmission zone": 0.0004978183841400919,
+    "Indirect, minimal or water": 0.7823655158276963
+   }
+  },
+  "baseline_residents_in_burned_cells": 2278.736733853668,
+  "raw_30m_zones": {
+   "burned_share": {
+    "Indirect exposure": 0.09407766990291262,
+    "Direct exposure": 0.4288349514563107,
+    "Wildfire transmission zone": 0.47398058252427183,
+    "Water / not applicable": 0.0031067961165048546
+   },
+   "bbox_share": {
+    "Minimal exposure": 0.00035377358490566035,
+    "Indirect exposure": 0.12815448113207548,
+    "Direct exposure": 0.407252358490566,
+    "Wildfire transmission zone": 0.4293926886792453,
+    "Water / not applicable": 0.03484669811320755
+   },
+   "burned_pixels": 20600
+  }
+ },
+ "Eaton (pasadena, 2025)": {
+  "perimeter_records": 1,
+  "perimeter_category": [
+   "Wildfire Final Fire Perimeter"
+  ],
+  "perimeter_acres": 14021.11,
+  "discovery": "1736302727000",
+  "fraction_of_perimeter_inside_extent": 0.9168070847197993,
+  "zone_shares": {
+   "Direct exposure": {
+    "burned_share": 0.16916921329932794,
+    "extent_share": 0.15094000101089478
+   },
+   "Wildfire transmission zone": {
+    "burned_share": 0.6583891596051186,
+    "extent_share": 0.45315271615982056
+   },
+   "Indirect, minimal or water": {
+    "burned_share": 0.17244162736854698,
+    "extent_share": 0.39590728282928467
+   }
+  },
+  "fire_bp_percentile_classes": {
+   "Lowest 70% of cells": {
+    "burned_share": 0.6037267032964919,
+    "extent_share": 0.7
+   },
+   "Next 20%": {
+    "burned_share": 0.2627731611205881,
+    "extent_share": 0.2
+   },
+   "Top 10% of cells": {
+    "burned_share": 0.13350013558292004,
+    "extent_share": 0.1
+   }
+  },
+  "fire_bp_mean_burned_vs_extent": [
+   262.2695673518617,
+   160.86126708984375
+  ],
+  "fire_rps_percentile_classes": {
+   "Lowest 70% of cells": {
+    "burned_share": 0.45861066931806604,
+    "extent_share": 0.7
+   },
+   "Next 20%": {
+    "burned_share": 0.3910192181577262,
+    "extent_share": 0.19997128911857595
+   },
+   "Top 10% of cells": {
+    "burned_share": 0.15037011252420782,
+    "extent_share": 0.10002871088142407
+   }
+  },
+  "fire_rps_mean_burned_vs_extent": [
+   189.5874609807611,
+   109.42264556884766
+  ],
+  "structures": {
+   "all_structures_in_extent": 151648,
+   "structures_in_perimeter": 4317,
+   "residential_in_perimeter": 4140,
+   "burned_structures": {
+    "Direct exposure": 0.20546675932360436,
+    "Wildfire transmission zone": 0.0006949270326615705,
+    "Indirect, minimal or water": 0.793838313643734
+   },
+   "burned_residential": {
+    "Direct exposure": 0.20676328502415459,
+    "Wildfire transmission zone": 0.0,
+    "Indirect, minimal or water": 0.7932367149758454
+   },
+   "all_structures": {
+    "Direct exposure": 0.0631923929098966,
+    "Wildfire transmission zone": 4.615952732644018e-05,
+    "Indirect, minimal or water": 0.9367614475627769
+   },
+   "residential_all": {
+    "Direct exposure": 0.06391366207446993,
+    "Wildfire transmission zone": 2.7761390845681368e-05,
+    "Indirect, minimal or water": 0.9360585765346844
+   }
+  },
+  "baseline_residents_in_burned_cells": 12826.892087831497,
+  "raw_30m_zones": {
+   "burned_share": {
+    "Minimal exposure": 0.017932252090076678,
+    "Indirect exposure": 0.13604971180309142,
+    "Direct exposure": 0.16923130181918888,
+    "Wildfire transmission zone": 0.658525608848424,
+    "Water / not applicable": 0.01826112543921901
+   },
+   "bbox_share": {
+    "Minimal exposure": 0.1246139819417076,
+    "Indirect exposure": 0.16750487730753016,
+    "Direct exposure": 0.15621109183063242,
+    "Wildfire transmission zone": 0.5406899797064793,
+    "Water / not applicable": 0.010980069213650578
+   },
+   "burned_pixels": 57773
+  }
+ }
+}

@@ -36,8 +36,11 @@
  * set by `regional` (0: the city alone, as before; 1: in full). The densest places outside the
  * city are regional hubs: attractors for the slime mold, extra origins for optimal transport,
  * and the places "time to the region" is measured to. Coverage still scores the city's
- * residents; the regional figure adds its neighbors. Neighbors beyond the study area itself
- * (gateways at the edge of the map) need data the pipeline does not yet produce.
+ * residents; the regional figure adds its neighbors. Neighbors beyond the study area itself are
+ * gateways (bundle manifest `gateways`: nearby cities, airports, universities, stations and
+ * park-and-rides, projected to the extent's edge and weighted by gravity). They are hubs too:
+ * external zones of the four-step model (the grid keeps a corridor of nodes out to each), attractors
+ * of the slime mold, extra sinks of optimal transport, and destinations of "time to the region".
  *
  * Pure functions over typed arrays, so it runs in the worker and in tests.
  */
@@ -176,7 +179,7 @@ export function regionalJobs(d: CellData, s: PlanSnapshot, i: number): number {
 /** Regional hubs: the densest places outside the city (homes and jobs together), at least
  *  1.5 km apart and each at least a tenth of the largest, six at most. Weights are scaled by
  *  `regional`; none at 0. */
-export function regionalHubs(d: CellData, s: PlanSnapshot, regional: number): { x: number; y: number; w: number }[] {
+export function regionalHubs(d: CellData, s: PlanSnapshot, regional: number): RegionalHub[] {
   if (!(regional > 0)) return [];
   const { nx, ny, cellSize } = d.manifest;
   const sm = new Float32Array(d.n);
@@ -192,14 +195,39 @@ export function regionalHubs(d: CellData, s: PlanSnapshot, regional: number): { 
       }
   }
   const order = [...sm.keys()].filter((i) => sm[i] > 0 && !isCityCell(d.fields.city[i])).sort((a, b) => sm[b] - sm[a]);
-  const out: { x: number; y: number; w: number }[] = [];
+  const out: RegionalHub[] = [];
   for (const i of order) {
     if (out.length >= 6 || sm[i] < 0.1 * sm[order[0]]) break;
     const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
     if (out.some((a) => Math.hypot(a.x - x, a.y - y) < 1500)) continue;
     out.push({ x, y, w: sm[i] * regional });
   }
+  for (const gw of gatewayHubs(d, regional))
+    if (!out.some((a) => !a.gateway && Math.hypot(a.x - gw.x, a.y - gw.y) < 1500 && gw.inside)) out.push(gw);
   return out;
+}
+
+export interface RegionalHub { x: number; y: number; w: number; gateway?: boolean; inside?: boolean; name?: string }
+
+/** Most gateways used as hubs, and the least weight (share of the heaviest) one needs. */
+const GATEWAY_HUBS = 8;
+const GATEWAY_MIN_SHARE = 0.05;
+
+/**
+ * Gateways of the bundle (destinations beyond the extent) as hubs, weights scaled by `regional`;
+ * none at 0 or in bundles without them. A gateway inside the extent that is a place is left out:
+ * its homes and jobs are cells already.
+ */
+export function gatewayHubs(d: CellData, regional: number): RegionalHub[] {
+  const gws = d.manifest.gateways;
+  if (!(regional > 0) || !gws?.length) return [];
+  const { nx, ny, cellSize } = d.manifest;
+  const keep = gws.filter((g) => !(g.inside && g.kind === 'place')).sort((a, b) => b.weight - a.weight);
+  const top = keep[0]?.weight ?? 0;
+  return keep.filter((g) => g.weight >= GATEWAY_MIN_SHARE * top).slice(0, GATEWAY_HUBS).map((g) => ({
+    x: Math.min(nx * cellSize - 1, Math.max(1, g.x)), y: Math.min(ny * cellSize - 1, Math.max(1, g.y)),
+    w: g.weight * regional, gateway: true, inside: g.inside, name: g.name,
+  }));
 }
 
 // ------------------------------------------------------------------- graphs
@@ -298,6 +326,28 @@ export function regionGrid(d: CellData, s: PlanSnapshot, regional = 1): RegionGr
       res[b] += regionalResidents(d, s, i) * regional;
       jobs[b] += regionalJobs(d, s, i) * regional;
       occupied[b] = 1;
+    }
+  }
+  // Gateways: external zones at the edge. Their weight is half homes, half jobs (they stand for
+  // whole towns), and a corridor of blocks runs from the city to each so lines can reach it.
+  if (regional > 0) {
+    let cx = 0, cy = 0, cw = 0;
+    for (let i = 0; i < d.n; i++)
+      if (isCityCell(f.city[i])) { cx += ((i % nx) + 0.5) * cellSize; cy += (((i / nx) | 0) + 0.5) * cellSize; cw++; }
+    for (const h of gatewayHubs(d, regional)) {
+      const c1 = Math.min(nx - 1, Math.floor(h.x / cellSize)), r1 = Math.min(ny - 1, Math.floor(h.y / cellSize));
+      const b1 = ((r1 / k) | 0) * bx + ((c1 / k) | 0);
+      res[b1] += h.w / 2;
+      jobs[b1] += h.w / 2;
+      occupied[b1] = 1;
+      if (!cw) continue;
+      const x0 = cx / cw, y0 = cy / cw;
+      const steps = Math.ceil(Math.hypot(h.x - x0, h.y - y0) / (k * cellSize * 0.5));
+      for (let t = 0; t <= steps; t++) {
+        const px = x0 + ((h.x - x0) * t) / steps, py = y0 + ((h.y - y0) * t) / steps;
+        const cc = Math.min(nx - 1, Math.max(0, Math.floor(px / cellSize))), rr = Math.min(ny - 1, Math.max(0, Math.floor(py / cellSize)));
+        occupied[((rr / k) | 0) * bx + ((cc / k) | 0)] = 1;
+      }
     }
   }
   // Beyond the city: the blocks with people or jobs, and a margin of one block around them (and
@@ -839,7 +889,8 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
   const tiers = { core: 0, town: 1, neighborhood: 2 };
   const others = s.centers.filter((c) => c !== dest).sort((a, b) => tiers[a.tier] - tiers[b.tier]);
   // Neighboring towns and job centers are hubs of their own (origins for the centers problem).
-  const outside = regionalHubs(d, s, regional).map((h, k): ChosenCenter => ({
+  const outsideHubs = regionalHubs(d, s, regional);
+  const outside = outsideHubs.map((h, k): ChosenCenter => ({
     id: `r${k}`, index: -1, name: 'Regional', tier: 'town', x: h.x, y: h.y, duPerAcre: 0, duPerAcreBefore: 0,
   }));
   const hubs = [dest, ...others, ...outside];
@@ -858,6 +909,8 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
     return w;
   };
   const hubW = catchment(hubs);
+  // A gateway has no homes of its own in the study area: its pull is its gravity weight.
+  outsideHubs.forEach((h, k) => { if (h.gateway) hubW[1 + others.length + k] += h.w; });
   const hubNode = hubs.map((c) => nearestNode(grid, c.x, c.y));
   let homeW = 0;
   for (let i = 0; i < g.n; i++) if (comp[i] && res[i] > 0) homeW += res[i];

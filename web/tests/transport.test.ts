@@ -291,3 +291,62 @@ describe('transport: regional networks (issue #40)', () => {
     for (const g of GENERATORS) expect(settingsKey(g, a.network)).not.toBe(settingsKey(g, b.network));
   });
 });
+
+/** The synthetic town with open, empty land east of column 26 (outside the city) and one gateway
+ *  (a big town 35 km away) at the eastern edge of the extent. */
+function withGateway(kind: 'place' | 'airport' = 'place', inside = false) {
+  const d = town(40);
+  const f = d.fields;
+  for (let i = 0; i < d.n; i++)
+    if (i % 40 >= 26) { f.city[i] = 0; f.jobs0[i] = 0; f.pop0[i] = 0; }
+  d.manifest.gateways = [{ name: 'Bigtown', x: 3999, y: 1950, weight: 60000, kind, distanceKm: 35, inside }];
+  return d;
+}
+const GATEWAY = { x: 3999, y: 1950 };
+
+describe('transport: gateways beyond the study area (issue #40)', () => {
+  const d = withGateway();
+  const s = snapshot(runSimulation(d, params()));
+  const reach = (segs: number[], at: { x: number; y: number }, within: number) => {
+    for (let j = 0; j < segs.length; j += 2) if (Math.hypot(segs[j] - at.x, segs[j + 1] - at.y) <= within) return true;
+    return false;
+  };
+  const run = (regional: number, gen: Generator, data = d) => {
+    const p = params((q) => { q.network.regional = regional; q.network.budgetKm = 40; });
+    return planNetwork(data, snapshot(runSimulation(data, p)), p, gen);
+  };
+
+  it('are hubs, scaled by the regional share, and none at 0 or without a manifest list', () => {
+    expect(regionalHubs(d, s, 0)).toHaveLength(0);
+    const hubs = regionalHubs(d, s, 1);
+    expect(hubs).toHaveLength(1);
+    expect(hubs[0]).toMatchObject({ gateway: true, name: 'Bigtown', w: 60000 });
+    expect(regionalHubs(d, s, 0.5)[0].w).toBeCloseTo(30000, 6);
+    const plain = town(40);
+    expect(regionalHubs(plain, snapshot(runSimulation(plain, params())), 1)).toHaveLength(0);
+  });
+
+  it('a place inside the extent is left to its own cells, an airport is not', () => {
+    expect(regionalHubs(withGateway('place', true), s, 1).filter((h) => h.gateway)).toHaveLength(0);
+    expect(regionalHubs(withGateway('airport', true), s, 1).filter((h) => h.gateway)).toHaveLength(1);
+  });
+
+  it('the grid runs a corridor out to the gateway, with its weight as an external zone', () => {
+    const grid = regionGrid(d, s, 1);
+    expect(Math.max(...grid.g.x)).toBeGreaterThan(3800);
+    let outsideJobs = 0;
+    for (let i = 0; i < grid.g.n; i++) if (grid.g.x[i] > 3000) outsideJobs += grid.jobs[i];
+    expect(outsideJobs).toBeCloseTo(30000, 0);
+    const city = regionGrid(d, s, 0);
+    expect(Math.max(...city.g.x)).toBeLessThan(2700);
+  });
+
+  it('every generator connects the gateway when regional trips count, and not at 0', () => {
+    for (const gen of GENERATORS) {
+      expect(reach(run(0, gen).segs, GATEWAY, 600), `${gen} at 0`).toBe(false);
+      const net = run(0.3, gen);
+      expect(reach(net.segs, GATEWAY, 600), `${gen} at 0.3`).toBe(true);
+      expect(net.metrics.regionMin, gen).toBeGreaterThan(0);
+    }
+  });
+});

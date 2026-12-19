@@ -22,6 +22,20 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   tiles and FEMA flood zones are processed in a Web Worker and cached in IndexedDB (#7).
 - Terrain-following and superblock street patterns, a block-size setting, blocks clipped
   at the built edge, and street measures taken on each city's own grid (#49).
+- New Haven, CT and Baton Rouge, LA presets (twelve prebuilt cities), the first with
+  seaports in their extents, so port retreat can be exercised (#19).
+- A terrain-derived flood estimate (height above the nearest OSM stream, from the DEM) where
+  FEMA has not mapped: stored as `flood_est`, counted as 100-year land in the model, and
+  labeled as an estimate in the inspector, the hazards legend and the flood layer (#11).
+- A `roadNames` layer: merged named arterial and collector polylines with their OSM route
+  numbers; street labels read it and show "Name (REF)", with the old derivation as a
+  fallback for older bundles (#55).
+- Regional gateways in the manifest (nearby places, airports, universities, rail stations
+  and park-and-rides within 40 km, projected to the extent edge and gravity weighted), used
+  as hubs by all three transit generators, in "time to the region", and drawn on the map
+  with their distance (#40).
+- `docs/validation.md`: wildfire perimeters, FEMA coverage, the terrain flood estimate,
+  aviation noise and seaports checked against outside sources (#19, #54).
 - Sprawl-repair transit lines follow today's arterials and collectors; the walk graph
   carries street classes (#51).
 - Hospitals, fire and police stations as quasi-nuisances: a weight-only penalty nearby,
@@ -47,6 +61,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - Neighborhood bus routes in the clean slate (#6).
 
 ### Fixed
+- The FEMA fetch kept only part of the shaded Zone X: levee-reduced risk and shallow 1%
+  flooding are now included, polygons repeated across tiles are de-duplicated, and the
+  minimal-hazard zones are read to know where FEMA has mapped at all (#54).
 - Choosing a profile no longer cuts the transit and Step 2 penalty controls off from the
   model (#50).
 

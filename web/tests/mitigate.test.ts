@@ -356,7 +356,8 @@ describe('fill trade-off (issue #57)', () => {
     expect(hazardCell(m.fields, i, p, 0, undefined, mit.residual)?.cls).toBe('flood100');
     const lines = exposureLines(m.fields, i, p, undefined, mit);
     expect(lines.some((l) => /displaced by fill/.test(l.label))).toBe(true);
-    const colors = Object.values(HAZARD_FLOOD).map((c) => c.join());
+    // The terrain estimate deliberately shares the 100-year blue and is told apart by its stripes.
+    const colors = Object.entries(HAZARD_FLOOD).filter(([k]) => k !== 'floodEst').map(([, c]) => c.join());
     expect(new Set(colors).size).toBe(colors.length);
     expect(HAZARD_FLOOD_LABELS.displaced).toMatch(/displaced by fill/);
   });

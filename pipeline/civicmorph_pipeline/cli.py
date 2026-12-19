@@ -54,6 +54,15 @@ PRESETS: dict[str, dict] = {
     "eugene": {"place": "Eugene, Oregon, USA", "state": "Oregon", "fips": "4123850", "census2020": 176654,
                "msa": "Eugene, OR MSA", "view": "S", "backdrop": "Spencer Butte & South Hills",
                "margins": (2000, 4000, 2000, 2000)},
+    # Port cities, so seaport retreat can be exercised (none of the ten above has a port in OSM):
+    # New Haven's harbor and the Port of New Haven; Baton Rouge's industrial Mississippi frontage
+    # and the Port of Greater Baton Rouge (the west bank is across the river, hence the margin).
+    "new-haven": {"place": "New Haven, Connecticut, USA", "state": "Connecticut", "fips": "0952000",
+                  "census2020": 134023, "msa": "New Haven–Milford, CT MSA", "view": None,
+                  "margins": (1500, 2500, 1500, 1500)},
+    "baton-rouge": {"place": "Baton Rouge, Louisiana, USA", "state": "Louisiana", "fips": "2205000",
+                    "census2020": 227470, "msa": "Baton Rouge, LA MSA", "view": None,
+                    "margins": (3000, 1500, 1500, 3000)},
 }
 
 

@@ -110,6 +110,28 @@
    "jobs": 119805,
    "cells": 41070,
    "backdrop": "Spencer Butte & South Hills"
+  },
+  {
+   "slug": "new-haven",
+   "name": "New Haven",
+   "state": "Connecticut",
+   "msa": "New Haven\u2013Milford, CT MSA",
+   "population": 55777,
+   "census2020": 134023,
+   "jobs": 78965,
+   "cells": 22475,
+   "backdrop": null
+  },
+  {
+   "slug": "baton-rouge",
+   "name": "Baton Rouge",
+   "state": "Louisiana",
+   "msa": "Baton Rouge, LA MSA",
+   "population": 51896,
+   "census2020": 227470,
+   "jobs": 143376,
+   "cells": 78590,
+   "backdrop": null
   }
  ]
 }
