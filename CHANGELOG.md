@@ -29,6 +29,20 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   stays today's plus the target in every case, and defaults give identical results. `targetResidents` and
   `consolidation` accept negative values in share links, `clampParams` and the sensitivity inventory; the
   settings reference and the FAQ are updated.
+- Block-scale redevelopment and a concentration slider (#119). Zoomed in, new floor area is no longer all
+  courtyard-compatible liners. A new *Concentrate new building* slider (Step 5, from Intermediate, default 0)
+  moves the drawing from every eligible block (0, today's look) to the fewest blocks that can hold the floor
+  area (1), inside neighborhoods of three by three cells. The best-ranked sites (surface parking, thin footprint,
+  single-story or dated buildings, commercial and industrial land) are redeveloped as one large building at a
+  lower floor-area ratio that replaces what stands on the block: the existing buildings turn into red ghosts
+  (#109) and the new block is green. It is a drawing choice, so no model result changes at any value, and it is
+  a new `concentration` setting in links, the sensitivity inventory and the settings reference.
+- New buildings follow land use (#120). Each new building is residential, mixed use, commercial or office, or
+  industrial, from its cell's repair domain, sector and zone residential share. Residential keeps the liners,
+  courtyards and towers; mixed use gets liners with a taller ground floor; commercial and office land gets
+  large two- to four-story buildings at a lower floor-area ratio; industrial and special-district land gets
+  low, wide sheds. The uses are lightness shades of the new-building green (color-blind safe), named in the
+  legend and the inspector. Homes and jobs are unchanged. See *Building forms and land use* in the concepts docs.
 - Move people out of hazard zones (#117). A third slider under *New residents to welcome* and the consolidation
   slider, at every level including Beginner and in sprawl repair only, sets one share (0 to 100%) for flood,
   wildfire and nuisance retreat. It adds no setting: it writes the three existing `retreat` shares, so shared

@@ -283,6 +283,10 @@ export interface Params {
    *  placed on flood, wildfire and nuisance land first. The "Move people out of hazard zones" slider reads
    *  it as a negative value. 0 = off. Sprawl repair only. */
   hazardInto: number;
+  /** Step 5, "concentrate new building" (issue #119): 0-1. A drawing choice for the zoomed-in view only, so no model
+   *  result reads it. 0 draws new buildings on every block that gains floor area; 1 puts the same floor area on the
+   *  fewest blocks in each neighborhood, redeveloped as block-scale buildings that replace what stands there. */
+  concentration: number;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)

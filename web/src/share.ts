@@ -95,6 +95,7 @@ export const SETTINGS: Record<string, Spec> = {
   calibrateCensus: bool,
   consolidation: num(CONSOLIDATION_MIN, CONSOLIDATION_MAX),
   hazardInto: num(0, 1),
+  concentration: num(0, 1),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

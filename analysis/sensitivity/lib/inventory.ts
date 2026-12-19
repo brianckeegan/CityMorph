@@ -151,6 +151,8 @@ export const SETTINGS: Setting[] = [
   // --- 5 targets and form -------------------------------------------------------------------------------
   num('profile.intensity', 'Intensity', '5', 0.3, 1.3, 0.05, 'slider:Intensity', { beyond: [0.15, 2.2] }),
   num('maxStories', 'Height limit (stories)', '5', 2, 10, 1, 'slider:Height limit', { beyond: [1, 16, 24] }),
+  // A drawing choice for the zoomed-in view (#119): it changes no model result, so a sweep should find no effect.
+  num('concentration', 'Concentrate new building (share)', '5', 0, 1, 0.05, 'slider:Concentrate new building', { plans: ALL }),
   num('profile.green', 'Green budget', '5', 0.5, 2, 0.05, 'slider:Green budget', { beyond: [0.25, 3] }),
   num('profile.streetConversion', 'Street conversion', '5', 0.6, 1.6, 0.05, 'slider:Street conversion', { beyond: [0.3, 2.2], hiddenIn: ['clean', 'growth'] }),
   num('profile.terrainSensitivity', 'Terrain sensitivity', '5', 0.5, 1.5, 0.05, 'slider:Terrain sensitivity', { beyond: [0.2, 2.5] }),

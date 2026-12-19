@@ -170,6 +170,10 @@ export const HELP = {
   green: {
     text: 'Share of each repaired cell set aside for plazas, courtyards and pocket parks. More green means less floor area per cell.',
   },
+  concentration: {
+    text: 'A drawing choice for the zoomed-in view; it changes no homes, jobs or floor area. At 0, new buildings are drawn on every block that gains floor area, as liners and courtyards, or as large buildings on commercial and industrial land. Higher values put the same floor area on fewer blocks in each neighborhood, the best sites first (surface parking, strip commercial, dated single-story buildings), as one or a few large buildings at a lower floor-area ratio that replace what stands there; the replaced buildings show as red ghosts. At 1 it uses the fewest blocks that can hold the floor area.',
+    beginner: 'Choose how the new buildings are drawn when you zoom in: spread over every block, or gathered onto a few whole blocks that are rebuilt. The number of homes and jobs does not change.',
+  },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
     source: TACHIEVA,

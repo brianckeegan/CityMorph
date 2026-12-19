@@ -4,6 +4,8 @@
  * each other. `Massings` turns the resulting rectangles into instances.
  */
 
+import { BLOCK_FORM, formHeight, linerHeight, nativeForm, type Form, type Use } from './landUse';
+
 export const DEPTH: Record<number, number> = { 3: 10, 4: 12, 5: 14, 6: 16 };
 /** Setback from the curb (the transect's front yard / build-to line). */
 export const SETBACK: Record<number, number> = { 3: 6, 4: 3, 5: 1.5, 6: 1 };
@@ -29,6 +31,16 @@ export interface BlockInput {
   stories: number;
   /** Stable index, used for deterministic height variation. */
   id: number;
+  /** Land use of the new building (issue #120); residential when omitted. */
+  use?: Use;
+  /** 'liner' lines the block edges; 'block' puts one or a few large buildings in the block (issue #119). Default: the use's own form (liners for residential and mixed use, large buildings for commercial and industrial). */
+  form?: 'liner' | 'block';
+  /** Block form only: place over the existing buildings, which the plan removes. */
+  replace?: boolean;
+  /** Liners: multiplier on the stories (a concentrated block holds more floor). Default 1. */
+  storiesScale?: number;
+  /** Block form: the floor area (m2) this block should hold; the storeys follow within the use's range. */
+  targetFloor?: number;
 }
 
 export interface Rect {
@@ -41,6 +53,11 @@ export interface Rect {
   h: number;
   tower: boolean;
   block: number;
+  use: Use;
+  form: Form;
+  /** Storeys drawn, and the floor area (m2) they hold: footprint times storeys. */
+  stories: number;
+  floor: number;
 }
 
 /** Existing footprints near a box; `hit` gets a polygon's vertex range in `coords` and returns true to stop. */
@@ -175,9 +192,11 @@ function hitsExisting(f: Frame, obstacles: Obstacles | null, clearance: number):
   });
 }
 
-/** Place liners along a block's edges, then a tower where one clears them. */
+/** Place liners along a block's edges, then a tower where one clears them; or, for the block form, large buildings. */
 export function placeBlock(b: BlockInput, obstacles: Obstacles | null, out: Rect[]): void {
+  if ((b.form ?? nativeForm(b.use ?? 'residential')) === 'block') return placeBlockForm(b, b.replace ? null : obstacles, out);
   const { ring, inset, zone: z, stories } = b;
+  const use = b.use ?? 'residential', mult = b.storiesScale ?? 1;
   const m = ring.length / 2 - 1;
   if (m < 3) return;
   let cx = 0, cy = 0, area2 = 0;
@@ -218,24 +237,99 @@ export function placeBlock(b: BlockInput, obstacles: Obstacles | null, out: Rect
         if (hitsExisting(f, obstacles, EXISTING_CLEARANCE)) continue;
         if (placed.some((o) => rectsOverlap(f, o, LINER_CLEARANCE))) continue;
         const variation = ((b.id * 31 + v * 7 + s * 13) % 3) - 1; // -1..1 stories, deterministic
-        const h = Math.max(2, stories + (z >= 4 ? variation : 0)) * 3.3;
+        const st = Math.max(2, Math.round((stories + (z >= 4 ? variation : 0)) * mult));
         placed.push(f);
-        out.push({ cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h, tower: false, block: b.id });
+        out.push({ cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h: linerHeight(use, st), tower: false, block: b.id, use, form: 'liner', stories: st, floor: w * depth * st });
         break;
       }
     }
   }
 
   // Urban-core blocks get a slender tower over the podium, where it clears the liners.
-  if (z === 6 && Math.abs(area2) / 2 > 6000) {
+  if (z === 6 && Math.abs(area2) / 2 > 6000 && (use === 'residential' || use === 'mixed')) {
     for (const [ox, oy] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15], [15, 15], [-15, -15], [15, -15], [-15, 15]]) {
       const f = frame(cx + ox, cy + oy, 1, 0, TOWER_SIZE, TOWER_SIZE);
       if (!fitsInBlock(f, ring, inset, setback)) continue;
       if (hitsExisting(f, obstacles, EXISTING_CLEARANCE)) continue;
       if (placed.some((o) => rectsOverlap(f, o, TOWER_CLEARANCE))) continue;
-      out.push({ cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: stories * 3.3 * 1.25, tower: true, block: b.id });
+      const ts = stories * 1.25;
+      out.push({ cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: ts * 3.3, tower: true, block: b.id, use, form: 'tower', stories: ts, floor: TOWER_SIZE * TOWER_SIZE * ts });
       break;
     }
+  }
+}
+
+/** Where the block form may sit, as shares of the room left around it, nearest the block's center first. */
+const OFFSETS: [number, number][] = (() => {
+  const steps = [0, -1 / 3, 1 / 3, -2 / 3, 2 / 3, -1, 1];
+  const list: [number, number][] = [];
+  for (const a of steps) for (const b of steps) list.push([a, b]);
+  return list.sort((p, q) => Math.abs(p[0]) + Math.abs(p[1]) - Math.abs(q[0]) - Math.abs(q[1]));
+})();
+
+/**
+ * The block form (issues #119, #120): one large building, or a few in a row with fire gaps, set
+ * back from the curb and filling at most the use's share of the block, over the largest clear
+ * ground. `obstacles` null places it over whatever stands there (the existing buildings are replaced).
+ */
+export function placeBlockForm(b: BlockInput, obstacles: Obstacles | null, out: Rect[]): void {
+  const { ring, inset, zone: z } = b;
+  const use = b.use ?? 'residential';
+  const form = BLOCK_FORM[use];
+  const m = ring.length / 2 - 1;
+  if (m < 3) return;
+  let area2 = 0, longest = -1, ux = 1, uy = 0;
+  for (let v = 0; v < m; v++) {
+    const x0 = ring[v * 2], y0 = ring[v * 2 + 1], x1 = ring[v * 2 + 2], y1 = ring[v * 2 + 3];
+    area2 += x0 * y1 - x1 * y0;
+    const L = Math.hypot(x1 - x0, y1 - y0);
+    if (L > longest + 1e-9) { longest = L; ux = (x1 - x0) / L; uy = (y1 - y0) / L; }
+  }
+  const area = Math.abs(area2) / 2;
+  const extents = () => {
+    let u0 = Infinity, u1 = -Infinity, n0 = Infinity, n1 = -Infinity;
+    for (let v = 0; v < m; v++) {
+      const x = ring[v * 2], y = ring[v * 2 + 1];
+      const pu = x * ux + y * uy, pn = -x * uy + y * ux;
+      u0 = Math.min(u0, pu); u1 = Math.max(u1, pu); n0 = Math.min(n0, pn); n1 = Math.max(n1, pn);
+    }
+    return { u0, u1, n0, n1 };
+  };
+  let e = extents();
+  // Long axis first, so the footprint is wide and the split into a few buildings runs along it.
+  if (e.n1 - e.n0 > e.u1 - e.u0) { [ux, uy] = [-uy, ux]; e = extents(); }
+  const W = e.u1 - e.u0, D = e.n1 - e.n0, cu = (e.u0 + e.u1) / 2, cn = (e.n0 + e.n1) / 2;
+  if (W < 20 || D < 20) return;
+  const setback = SETBACK[z] + form.extraSetback;
+  const s0 = Math.min(1, Math.sqrt((form.coverage * area) / (W * D)));
+  let found: Frame | null = null;
+  search: for (let k = 0; k < 16; k++) {
+    const s = s0 * (1 - 0.05 * k);
+    const w = W * s, d = D * s;
+    if (Math.min(w, d) < 14) break;
+    for (const [du, dn] of OFFSETS) {
+      const pu = cu + (du * (W - w)) / 2, pn = cn + (dn * (D - d)) / 2;
+      const f = frame(pu * ux - pn * uy, pu * uy + pn * ux, ux, uy, w, d);
+      if (!fitsInBlock(f, ring, inset, setback)) continue;
+      if (hitsExisting(f, obstacles, EXISTING_CLEARANCE)) continue;
+      found = f;
+      break search;
+    }
+  }
+  if (!found) return;
+  const w = found.hw * 2, d = found.hd * 2;
+  const parts = Math.max(1, Math.ceil((w + form.gap) / (form.maxLength + form.gap)));
+  const partW = (w - form.gap * (parts - 1)) / parts;
+  const footprint = partW * d * parts;
+  const wanted = b.targetFloor != null && b.targetFloor > 0 ? b.targetFloor / footprint : b.stories;
+  const stories = Math.max(form.minStories, Math.min(form.maxStories, Math.round(wanted)));
+  const angle = Math.atan2(uy, ux);
+  for (let p = 0; p < parts; p++) {
+    const t = -w / 2 + partW / 2 + p * (partW + form.gap);
+    out.push({
+      cx: found.cx + ux * t, cy: found.cy + uy * t, angle, w: partW, d, h: formHeight(use, stories), tower: false,
+      block: b.id, use, form: 'block', stories, floor: partW * d * stories,
+    });
   }
 }
 
