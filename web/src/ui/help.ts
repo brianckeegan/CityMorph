@@ -240,6 +240,13 @@ export const HELP = {
     text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about {len:400}, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
     source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
   },
+  'penalty.fire': {
+    text: 'How strongly wildfire-exposed land (the extent and buffer above) repels new homes, whatever the retreat switch says. 0 ignores wildfire when siting growth; 100% keeps new homes off it. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  'penalty.nuisance': {
+    text: 'How strongly land inside the nuisance buffers and the aviation noise contour repels new homes, whatever the retreat switch says. 0 ignores them when siting growth; 100% keeps new homes out. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+  },
   'buffer.industry': {
     text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
     source: 'OpenStreetMap landuse=industrial',

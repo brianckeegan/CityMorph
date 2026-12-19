@@ -611,6 +611,11 @@ export class ControlPanel {
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
     fire.append(lv('retreat.fire.more', fireBuf.root));
+    // The two hazard weights have no retreat switch of their own: they steer where growth goes (issue #102).
+    const fireW = slider({ label: 'Avoid wildfire land', min: 0, max: 1, step: 0.05, value: p.penalties.fire.weight, format: fmt.weight,
+      help: HELP['penalty.fire'], onInput: (v) => { p.penalties.fire.weight = v; this.change(); } });
+    this.sliders['fire.w'] = fireW;
+    fire.append(lv('fire.w', fireW.root));
     const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
     const found = this.manifest.hazards?.nuisances;
     for (const k of NUISANCES) {
@@ -628,6 +633,10 @@ export class ControlPanel {
       onInput: (v) => { p.exposure.noise = v; this.change(); } });
     this.sliders.noise = noise;
     nuis.append(lv('retreat.nuisance.more', noise.root));
+    const nuisW = slider({ label: 'Avoid nuisance land', min: 0, max: 1, step: 0.05, value: p.penalties.nuisance.weight, format: fmt.weight,
+      help: HELP['penalty.nuisance'], onInput: (v) => { p.penalties.nuisance.weight = v; this.change(); } });
+    this.sliders['nuisance.w'] = nuisW;
+    nuis.append(lv('nuisance.w', nuisW.root));
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
@@ -841,7 +850,7 @@ export class ControlPanel {
     set('target', Math.max(this.targetNone, p.targetResidents));
     this.toggles.calibrate?.set(p.calibrateCensus);
     this.paintCalibrateNote();
-    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school'] as const) {
+    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school', 'fire', 'nuisance'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
     }

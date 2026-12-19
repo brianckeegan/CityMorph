@@ -19,6 +19,10 @@ once at least 15% of it is exposed (`RETREAT_MIN_EXPOSURE`).
 | Aviation noise | DOT National Transportation Noise Map, 2020 aviation | Threshold, default 60 dB (24-hour average, LAeq) | 60 dB |
 | Hospitals, fire and police stations | OSM | A softer, never-barred nuisance: hospital 150 m (helipad 300 m), fire station 100 m, police 75 m, Step 2 weight 0.3 | n/a |
 
+How hard wildfire and nuisance land repels new homes is set by two Advanced sliders, **Avoid wildfire land** and
+**Avoid nuisance land** (the Step 2 weights for those hazards, default 60%; Safe ground uses 100%). They act in all
+three plans, whether or not a retreat switch is on.
+
 Industrial land is not a nuisance by default, because retrofitting it is a core sprawl-repair move and OSM
 does not tell light industry from heavy.
 
