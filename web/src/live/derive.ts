@@ -14,6 +14,7 @@ import { type Frame, type Ring, epsgOf, simplifyLine } from './geo';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
 import type { Feature, OsmData } from './osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from './raster';
+import { floodEstimate } from './hydro';
 import type { FloodPolys } from './sources';
 import { maskBlocks, maskPolygons } from './trace';
 
@@ -136,11 +137,19 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   fields.flood_fw = agg(g, is(3));
   fields.flood_100 = agg(g, is(2));
   fields.flood_500 = agg(g, is(1));
-  // The terrain flood estimate (#11) is not computed for live builds yet: no estimate, FEMA counted as
-  // covering the extent when its query answered, and no height above the nearest stream.
-  fields.flood_est = new Float32Array(fields.flood_100.length);
-  fields.fema_cov = new Float32Array(fields.flood_100.length).fill(inp.flood ? 1 : 0);
-  fields.hand = new Float32Array(fields.flood_100.length);
+  // Where FEMA has not mapped (Zone D, or no polygon of any kind), estimate the floodplain from the
+  // terrain: low ground close to a stream, as the pipeline does (hydro.flood_estimate, #11, #68).
+  // Mapped is every FEMA polygon, hazard or not; with FEMA unreachable nothing counts as mapped.
+  const mapped = new Uint8Array(g.size);
+  if (inp.flood) {
+    fillPolygons(g, inp.flood.mapped, mapped);
+    for (const c of [1, 2, 3] as const) fillPolygons(g, inp.flood.byClass[c], mapped);
+  }
+  const unmapped = mapped.map((v) => 1 - v) as Uint8Array;
+  const { hand: handPx, est: estMask } = floodEstimate(dem, streamMask, g, unmapped, lakeMask);
+  fields.fema_cov = agg(g, mapped);
+  fields.hand = agg(g, handPx);
+  fields.flood_est = agg(g, estMask);
   const d100 = distance(g, ge2);
   fields.d_flood_min = agg(g, d100, 'min');
   fields.d_flood_max = agg(g, d100, 'max');
@@ -288,6 +297,9 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   if (inp.flood)
     for (const c of [1, 2, 3] as const)
       floodLayer[String(c)] = maskPolygons(floodMasks[c], g.w, g.h, FINE, 400, FINE * 0.6).map((p) => p.map((r) => r.map(num)));
+  // Class 4 is the terrain-derived estimate where FEMA is unmapped, as in the pipeline.
+  const estPolys = maskPolygons(estMask, g.w, g.h, FINE, 400, FINE * 0.6).map((p) => p.map((r) => r.map(num)));
+  if (estPolys.length) floodLayer['4'] = estPolys;
   const layers: Layers = {
     boundary: layerPolys(inp.boundary, 5),
     roads: { arterial: roadLines('arterial'), collector: roadLines('collector'), local: roadLines('local'), path: roadLines('path') },

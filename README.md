@@ -575,8 +575,15 @@ browser", and the same window lists them with a Remove button. Open one directly
 What a browser-built city lacks, compared with a prebuilt one: wildfire risk and aviation
 noise (no CORS-friendly source), mountain view corridors and the Blue Line (no backdrop is
 assumed), the Census calibration and metro area, and a 20 m raster, where the pipeline uses
-10 m, for the derived fields. If FEMA cannot be reached the build still succeeds, with no
-floodplains, and the app says so. The map and the model otherwise run unchanged.
+10 m, for the derived fields. Where FEMA has not mapped (Zone D or no polygon), a live build
+estimates the floodplain from the terrain exactly as the pipeline does (#68): the live FEMA
+fetch also reads the non-hazard polygons (minimal-hazard Zone X, open water) as the
+coverage mask (`fema_cov`), and height above the nearest OSM river or stream (`hand`,
+`web/src/live/hydro.ts`, a port of `pipeline/civicmorph_pipeline/hydro.py`) marks low ground
+(within 2.5 m of the stream and 300 m of it, never over water) as `flood_est`. The test
+`terrain flood estimate (#68)` matches the Python on the same synthetic valley. If FEMA cannot
+be reached the build still succeeds, with no FEMA zones (the whole extent then counts as
+unmapped, so the estimate covers every stream), and the app says so. The map and the model otherwise run unchanged.
 `web/tests/live.test.ts` covers the rasterization and derivation steps on synthetic input.
 
 Each tile asks Overpass for buildings, land, shops and offices, services and bus stops in

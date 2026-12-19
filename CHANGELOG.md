@@ -9,6 +9,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Live city builds compute the terrain flood estimate (`flood_est`, `hand`, `fema_cov`)
+  where FEMA is unmapped, with the pipeline's method and thresholds: the FEMA fetch reads
+  the non-hazard polygons as the coverage mask (Zone D counts as unmapped), and height above
+  the nearest OSM stream comes from the build's DEM (#68).
 - Live city builds fall back to the separate per-layer Overpass queries when a mirror
   returns a complete merged answer in the wrong format, instead of spending the retry
   budget; truncated answers are still retried (#66).

@@ -96,7 +96,7 @@ export function orMasks(a: Uint8Array, b: Uint8Array): Uint8Array {
 const INF = 1e20;
 
 /** Squared 1D distance transform (Felzenszwalb & Huttenlocher). */
-function edt1d(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Float64Array): void {
+function edt1d(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Float64Array, arg?: Int32Array): void {
   let k = 0;
   v[0] = 0;
   z[0] = -INF;
@@ -116,6 +116,7 @@ function edt1d(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Fl
   for (let q = 0; q < n; q++) {
     while (z[k + 1] < q) k++;
     d[q] = (q - v[k]) ** 2 + f[v[k]];
+    if (arg) arg[q] = v[k];
   }
 }
 
@@ -141,6 +142,37 @@ export function distance(g: Grid, mask: Uint8Array): Float32Array {
     for (let c = 0; c < w; c++) out[r * w + c] = Math.sqrt(d[c]) * g.res;
   }
   return out;
+}
+
+/**
+ * Like `distance`, plus the index (row * w + col) of the nearest set pixel for every pixel, as
+ * scipy's `distance_transform_edt(..., return_indices=True)`. Ties may resolve to a different but
+ * equally near pixel. Returns null when no pixel is set.
+ */
+export function nearest(g: Grid, mask: Uint8Array): { dist: Float32Array; idx: Int32Array } | null {
+  let any = false;
+  for (let i = 0; i < mask.length && !any; i++) if (mask[i]) any = true;
+  if (!any) return null;
+  const { w, h } = g;
+  const grid = new Float64Array(w * h), rowOf = new Int32Array(w * h);
+  for (let i = 0; i < grid.length; i++) grid[i] = mask[i] ? 0 : INF;
+  const m = Math.max(w, h);
+  const f = new Float64Array(m), d = new Float64Array(m), v = new Int32Array(m), z = new Float64Array(m + 1), arg = new Int32Array(m);
+  for (let c = 0; c < w; c++) {
+    for (let r = 0; r < h; r++) f[r] = grid[r * w + c];
+    edt1d(f, h, d, v, z, arg);
+    for (let r = 0; r < h; r++) { grid[r * w + c] = d[r]; rowOf[r * w + c] = arg[r]; }
+  }
+  const dist = new Float32Array(w * h), idx = new Int32Array(w * h);
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) f[c] = grid[r * w + c];
+    edt1d(f, w, d, v, z, arg);
+    for (let c = 0; c < w; c++) {
+      dist[r * w + c] = Math.sqrt(d[c]) * g.res;
+      idx[r * w + c] = rowOf[r * w + arg[c]] * w + arg[c];
+    }
+  }
+  return { dist, idx };
 }
 
 export type Agg = 'mean' | 'min' | 'max' | 'sum' | { q: number; lower?: boolean };
