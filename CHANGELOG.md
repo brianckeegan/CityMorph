@@ -9,6 +9,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Parking reform (#130): a new Step 5 slider, *Parking reform* (`parkingReform`, 0 to 1, default 0), at Intermediate
+  and Advanced, for sprawl repair. It redevelops up to 80% of each cell's surface parking: where the cell takes
+  new homes, 70% of the released land is built on and 30% becomes green and stormwater land, and elsewhere all of it
+  becomes green. Capacity rises (the built land counts as buildable and the floor-area ratio rises by up to 15%
+  where parking is common), the parking term in suitability and block-scale redevelopment score weigh parking
+  more, and green space rises and impervious cover falls (Shoup 2005; Gabbe et al. 2020). The note under the
+  slider reports the hectares recovered and where they went; the change map shows recovered lots in teal. At 0
+  results are identical. It is in share links, the sensitivity inventory, the help and the settings reference.
 - Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
   fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
   development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,

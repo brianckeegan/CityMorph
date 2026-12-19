@@ -194,6 +194,30 @@ unchanged.
   walk shed falls.
 - **Into hazard zones.** See [Hazards](hazards.md#provocation-into-hazard-zones).
 
+**Parking reform (Intermediate and Advanced; sprawl repair).** *Parking reform* (0 to 1, default 0) sets how much of
+today's surface parking the plan may redevelop, and how far parking minimums are relaxed (Shoup 2005; Gabbe et
+al. 2020). At 0 nothing changes: results are identical to a plan without it. Each cell's `parking` field is the
+share of its area that is surface parking. At the setting *s*:
+
+- **Land released.** *s* x 80% of each cell's parking share (the rest stays for access, accessible spaces and
+  loading) is redeveloped. The split is fixed, not a second setting: in a cell that takes new homes, 70% of the
+  released land is built on and 30% becomes green and stormwater land; in any other cell (it takes no homes, or
+  the target is met before it is used) all of it becomes green. The green land adds to the green space and
+  nearby-green measures and takes the same area off impervious cover. A fixed split keeps the control to one
+  slider; the Green budget (above) is the place to tune the green share of new building.
+- **Capacity.** The built part counts as buildable land (it adds to the share of the cell a building may cover), and
+  the floor-area ratio rises by up to 15% where a quarter of the cell or more is parking, because the plan no longer
+  has to provide a minimum number of spaces for each home. Capacity and the new floor area placed rise with *s*.
+- **Suitability and the block-scale view.** The parking term in a cell's suitability (0.5 x its parking share) rises to
+  0.75 at *s* = 1, and the redevelopment score that picks the best blocks (see
+  [Building forms](building-forms.md)) weighs parking 50% more at *s* = 1, so the two agree.
+- **Report and map.** The note under the slider gives the land area redeveloped, and how much was built on and how much
+  became green land. On the change map, cells with at least 5% of their area recovered show in teal, striped where new
+  floor area also goes there; the inspector gives the share.
+
+This is a model of the land and a simple allowance, not a count of spaces: the data hold parking area, not stalls or
+curb parking.
+
 ## 6. Transfer of development rights
 
 See [Hazards, retreat and mitigation](hazards.md). Residents who move are rehoused first, in the T4

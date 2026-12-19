@@ -448,7 +448,7 @@ export class Massings {
       if (!clean) {
         const info = this.siteInfo(c.id, c.area);
         const d = r.domain[c.cell];
-        score = siteScore(f.parking[c.cell], info.coverage, info.height, d === Domain.Commercial || d === Domain.Campus || d === Domain.Industrial ? 1 : 0);
+        score = siteScore(f.parking[c.cell], info.coverage, info.height, d === Domain.Commercial || d === Domain.Campus || d === Domain.Industrial ? 1 : 0, r.parkingReform ?? 0);
       }
       return {
         id: c.id, district: Math.floor(c.row / DISTRICT_CELLS) * 4096 + Math.floor(c.col / DISTRICT_CELLS), area: c.area, use: c.use, score,

@@ -54,6 +54,7 @@ export class ControlPanel {
   private paintRetreat: () => void = () => {};
   /** Repaints the two moving sliders under the target from the settings and the latest result. */
   private paintMoves: () => void = () => {};
+  private parkingNote = el('p', { class: 'move-note muted', 'data-move': 'parking' });
   private paintMix: () => void = () => {};
   /** Proportions of regional, town and neighborhood centers that the number-of-centers slider keeps. */
   private mixRatio: Tiers = MIXES[1].ratio;
@@ -544,6 +545,13 @@ export class ControlPanel {
       onInput: (v) => { p.profile.streetConversion = v; this.change(); } });
     onlyIn(streets.root, 'repair');
     add('streets', streets);
+    const parking = slider({ label: 'Parking reform', min: 0, max: 1, step: 0.05, value: p.parkingReform,
+      format: (v) => (v <= 0 ? 'Keep parking as is' : fmt.pct(v)),
+      help: HELP.parkingReform,
+      onInput: (v) => { p.parkingReform = v; this.change(); } });
+    onlyIn(parking.root, 'repair');
+    parking.root.append(this.parkingNote);
+    add('parkingReform', parking);
     add('concentration', slider({ label: 'Concentrate new building', min: 0, max: 1, step: 0.05, value: p.concentration,
       format: (v) => (v <= 0 ? 'Spread over every block' : v >= 1 ? 'Fewest blocks' : fmt.pct(v)),
       help: HELP.concentration,
@@ -1021,6 +1029,7 @@ export class ControlPanel {
     set('intensity', p.profile.intensity);
     set('maxStories', p.maxStories);
     set('concentration', p.concentration);
+    set('parkingReform', p.parkingReform);
     set('green', p.profile.green);
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
@@ -1052,6 +1061,10 @@ export class ControlPanel {
       hazard: this.params.hazardInto > 0 ? -this.params.hazardInto : hazardMove(this.params.retreat).value,
     };
     this.paintMoves();
+    const pr = r.plan === 'repair' && this.params.parkingReform > 0 ? r : null;
+    this.parkingNote.textContent = pr && (pr.parkingRecoveredHa ?? 0) >= 0.05
+      ? `${fmt.area(pr.parkingRecoveredHa!)} of surface parking redeveloped: ${fmt.area(pr.parkingToBuildHa ?? 0)} built on, ${fmt.area(pr.parkingToGreenHa ?? 0)} green and stormwater land.`
+      : '';
     const counts = new Map<number, number>();
     for (let i = 0; i < r.domain.length; i++) if (r.domain[i]) counts.set(r.domain[i], (counts.get(r.domain[i]) ?? 0) + 1);
     const ha = (d: number) => fmt.area(counts.get(d) ?? 0);
