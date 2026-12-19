@@ -642,7 +642,8 @@ export function metrics(
     if (domain[i] !== Domain.Preserve) devLand += a * (1 - f.open[i] - f.water[i]);
     if (isDeveloped(f, i) || newF > 0) developed += a;
   }
-  const mit = mitigationMetrics(d, (i) => residentsAt(d, i, prop), (i) => domain[i] !== Domain.Outside);
+  const mit = mitigationMetrics(d, (i) => residentsAt(d, i, prop), (i) => domain[i] !== Domain.Outside,
+    (i) => (prop && prop.newFloor[i] > 0 ? (prop.newFloor[i] * ZONE_STANDARDS[prop.zone[i]].resShare) / HOUSING.unitSize : 0));
   // Residents within a 400 m (5-minute) reach of green space.
   const gd = greenDistance(d, green);
   let nearGreen = 0;
@@ -669,6 +670,11 @@ export function metrics(
     detentionHa: mit.detentionHa,
     fillM3: mit.fillM3,
     leveeAgainResidents: mit.againResidents,
+    mitigatedProtected: mit.protectedResidents,
+    fillExposedResidents: mit.exposedResidents,
+    fillExposedHa: mit.exposedHa,
+    greenwayHa: mit.greenwayHa,
+    mitigatedNewHomes: mit.newHomes,
     fireResidents: fireRes,
     fireBufferedResidents: fireBufRes,
     nuisanceResidents: nuisanceRes,

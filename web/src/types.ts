@@ -120,7 +120,10 @@ export interface CellData {
 }
 
 /** Flood mitigation (issue #44): engineered measures that shrink the mapped floodplain. */
-export type MitigationMeasure = 'channel' | 'levee' | 'detention' | 'fill';
+export type MitigationMeasure = 'channel' | 'levee' | 'detention' | 'fill' | 'restoration';
+
+/** Which 100-year land fill raises first: where most residents live, or the cells farthest from the channel. */
+export type FillOrder = 'populated' | 'farthest';
 
 /** Per-cell share of the cell taken out of each flood extent by mitigation; the land stays a residual risk. */
 export interface Mitigation {
@@ -132,7 +135,7 @@ export interface Mitigation {
   residual: Float32Array;
   /** Share of a cell (0-1) the fill measure pushed from the 500-year into the 100-year extent. */
   added100: Float32Array;
-  /** Detention basins: 1 on whole cells given up to open space (sector O-2), else 0. */
+  /** Whole cells given up to open space (sector O-2), else 0: detention basins, or the widened riparian corridor of stream restoration. */
   basin: Float32Array;
   /** Levee failure: the mapped extents are restored; `again` is the land the levee was protecting. */
   failed: boolean;
@@ -142,6 +145,8 @@ export interface Mitigation {
   /** Channel or levee length (km), basin land (ha), fill volume (m3) and the relative cost index (points). */
   channelKm: number;
   basinHa: number;
+  /** Stream restoration: the greenway land gained along the channel (ha). */
+  greenwayHa: number;
   fillM3: number;
   cost: number;
   /** The city as mapped, before mitigation (the baseline "today" is measured on it). */
@@ -219,7 +224,7 @@ export interface Params {
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
    *  restores the mapped extents for exposure. `penalty` is the Step 2-style weight on residual-risk land. */
-  mitigation: { measure: MitigationMeasure; reduction: number; leveeFails: boolean; penalty: number };
+  mitigation: { measure: MitigationMeasure; reduction: number; leveeFails: boolean; penalty: number; fillOrder: FillOrder };
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
   clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number } & StreetSetting;
@@ -355,6 +360,13 @@ export interface Metrics {
   detentionHa: number;
   fillM3: number;
   leveeAgainResidents: number;
+  /** Fill: residents (and land, ha) newly in the 100-year floodplain because fill displaced storage; stream
+   *  restoration: greenway land gained (ha); and new homes the plan put on mitigated land. */
+  mitigatedProtected: number;
+  fillExposedResidents: number;
+  fillExposedHa: number;
+  greenwayHa: number;
+  mitigatedNewHomes: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
   /** Residents on core wildfire land or within the fire buffer of it (equals fireResidents at 0 m). */

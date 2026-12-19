@@ -114,7 +114,7 @@ export class CellPrisms {
       // The hazard map describes land, so it colors today's buildings too.
       this.fireBuf ??= exposureMaps(this.city.cells, params).fireBuffered;
       const mc = mitigatedCells(this.city.cells, params);
-      const h = hazardCell(mc.fields, i, params, r.flags[i], this.fireBuf, mc.mitigation?.residual);
+      const h = hazardCell(mc.fields, i, params, r.flags[i], this.fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
       if (!h) return c.set('#e4ded0');
       const [R, G, B] = hazardColor(h.cls, h.strength);
       return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);

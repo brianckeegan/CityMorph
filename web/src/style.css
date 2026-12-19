@@ -180,6 +180,12 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .risks th[scope='row'] { text-align: left; font-weight: 400; color: var(--ink-2); padding-right: 8px; }
 .risks thead th { color: var(--ink-3); font-weight: 600; font-size: 11px; }
 .risks td, .risks thead th:not(:first-child) { white-space: nowrap; padding-left: 10px; }
+.compare-block { margin-top: 4px; }
+.compare-block.stale .compare-table { opacity: 0.55; }
+.compare-table { table-layout: fixed; }
+.compare-table thead th { white-space: normal; text-align: right; padding-left: 4px; line-height: 1.25; vertical-align: bottom; }
+.compare-table thead th:first-child { width: 34%; }
+.compare-table td { white-space: normal; padding-left: 4px; }
 .footnote { color: var(--ink-3); font-size: 11px; margin: 14px 0 4px; }
 .run-status { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 .run-status.warn { color: #8a3b0c; }

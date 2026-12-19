@@ -5,6 +5,8 @@ import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
 import { onUnits, perLand } from './units';
 import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
+import type { CompareColumn, CompareFigures, FloodComparison } from '../sim/compare';
+import { MEASURE_LABELS } from '../sim/mitigate';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -49,9 +51,14 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'floodResidentsBefore', label: 'Before mitigation: in 100-yr floodplain', format: fmt.int, better: 'down', when: mitigating },
   { key: 'mitigatedResidents', label: 'Residents on mitigated land (residual risk)', format: fmt.int, better: 'down', when: mitigating },
+  { key: 'mitigatedProtected', label: 'Residents protected (left the 100-yr floodplain)', format: fmt.int, better: 'up', when: mitigating },
+  { key: 'fillExposedResidents', label: 'Residents newly exposed (displaced by fill)', format: fmt.int, better: 'down', when: (p) => p.fillM3 > 0 },
+  { key: 'fillExposedHa', label: 'Land pushed into the 100-yr floodplain by fill', format: (v) => fmt.area(v), better: 'down', when: (p) => p.fillM3 > 0 },
+  { key: 'mitigatedNewHomes', label: 'New homes on mitigated land', format: fmt.int, better: 'down', when: mitigating },
   { key: 'mitigatedHa', label: 'Land mitigated', format: (v) => fmt.area(v), better: 'neutral', when: mitigating },
   { key: 'mitigationAchieved', label: 'Reduction achieved (of the amount asked)', format: fmt.pct, better: 'up', when: (p) => p.mitigationCost > 0 },
   { key: 'detentionHa', label: 'Land given to detention basins', format: (v) => fmt.area(v), better: 'neutral', when: (p) => p.detentionHa > 0 },
+  { key: 'greenwayHa', label: 'Greenway gained (stream restoration)', format: (v) => fmt.area(v), better: 'up', when: (p) => p.greenwayHa > 0 },
   { key: 'fillM3', label: 'Fill placed', format: (v) => fmt.volume(v), better: 'neutral', when: (p) => p.fillM3 > 0 },
   { key: 'mitigationCost', label: 'Mitigation cost index (points, indicative)', format: fmt.int, better: 'down', when: (p) => p.mitigationCost > 0 },
   { key: 'leveeAgainResidents', label: 'Residents exposed again (levee failure)', format: fmt.int, better: 'down', when: (p) => p.leveeAgainResidents > 0 },
@@ -93,6 +100,8 @@ export class MetricsPanel {
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
+  private compare = el('div', { class: 'compare-block' });
+  private lastCompare: FloodComparison | null = null;
   private network = el('div', { class: 'network' });
   private streetHead = el('div', { class: 'section-label' }, 'Street network');
   private streets = el('table', { class: 'risks street-stats' });
@@ -124,6 +133,7 @@ export class MetricsPanel {
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
       this.retreated,
+      this.compare,
       this.footnote,
       this.status,
     );
@@ -194,10 +204,54 @@ export class MetricsPanel {
       })),
     );
     this.paintStreets(r);
+    // The retreat versus mitigation table comes from extra runs that follow this result.
+    const comparing = mitigating(p);
+    this.compare.hidden = !comparing;
+    if (comparing && !this.lastCompare) this.compare.replaceChildren(el('div', { class: 'section-label' }, 'Retreat vs. mitigation'), el('p', { class: 'muted' }, 'Comparing\u2026'));
+    else if (comparing) this.compare.classList.add('stale');
+    else this.lastCompare = null;
     this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
     const fit = planFitNote(r);
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);
+  }
+
+  /** The comparison of retreat alone, the measure alone and both, from the worker's extra runs. */
+  showComparison(c: FloodComparison | null): void {
+    this.lastCompare = c;
+    this.compare.classList.remove('stale');
+    if (!c) { this.compare.hidden = true; return; }
+    this.compare.hidden = false;
+    const cols: { key: CompareColumn; label: string; amount?: string }[] = [
+      { key: 'retreat', label: 'Retreat', amount: fmt.pct(c.share) },
+      { key: 'measure', label: MEASURE_LABELS[c.measure], amount: fmt.pct(c.reduction) },
+      { key: 'both', label: 'Both' },
+    ];
+    const rows: { label: string; help: keyof typeof HELP; value: (f: CompareFigures) => string }[] = [
+      { label: 'Residents protected (net)', help: 'mitigatedProtected', value: (f) => fmt.int(f.protectedNet) },
+      { label: 'Residents relocated', help: 'retreated', value: (f) => fmt.int(f.relocated) },
+      { label: 'Land given up', help: 'compare.table', value: (f) => fmt.area(f.landHa) },
+      { label: 'Cost index', help: 'mitigationCost', value: (f) => (f.cost === null ? '\u2013' : fmt.int(f.cost)) },
+      { label: 'Residual risk (on mitigated land)', help: 'mitigatedResidents', value: (f) => fmt.int(f.residual) },
+      { label: 'Still in 100-yr floodplain', help: 'floodResidents', value: (f) => fmt.int(f.stillExposed) },
+    ];
+    const head = el('div', { class: 'section-label label-with-info' }, 'Retreat vs. mitigation', infoButton(HELP['compare.table'], 'Retreat versus mitigation'));
+    attachTip(head, HELP['compare.table']);
+    this.compare.replaceChildren(
+      head,
+      el('table', { class: 'risks compare-table' },
+        el('thead', {}, el('tr', {}, el('th', {}, ''), ...cols.map((k) => el('th', { scope: 'col' }, k.label, k.amount ? el('br') : '', k.amount ? el('span', { class: 'muted' }, k.amount) : '')))),
+        el('tbody', {}, ...rows.map((row) => {
+          const info = infoButton(HELP[row.help], row.label);
+          const tr = el('tr', {}, el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, row.label, info), explainBlock(HELP[row.help])),
+            ...cols.map((k) => el('td', {}, row.value(c.columns[k.key]))));
+          attachTip(tr, HELP[row.help], info);
+          return tr;
+        }))),
+      el('p', { class: 'net-note' }, c.shareAssumed
+        ? `Flood retreat is off in Step 6, so retreat is shown at ${fmt.pct(c.share)} of residents on exposed land.`
+        : 'Each column changes only flood retreat and the measure; wildfire and nuisance retreat are left out.'),
+    );
   }
 
   /** Clean slate and growth: how the street pattern performs. */

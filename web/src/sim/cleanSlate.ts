@@ -831,7 +831,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     }
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
   }
-  const mit = mitigationMetrics(d, (i) => c.residents[i], (i) => f.city[i] >= 0.5);
+  const mit = mitigationMetrics(d, (i) => c.residents[i], (i) => f.city[i] >= 0.5, (i) => c.residents[i] / HOUSING.householdSize);
   const gd = greenDistance(d, green);
   let nearGreen = 0;
   for (let i = 0; i < n; i++) if (c.residents[i] > 0 && gd[i] <= 400) nearGreen += c.residents[i];
@@ -841,7 +841,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     ...civicM,
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, mitigatedProtected: mit.protectedResidents, fillExposedResidents: mit.exposedResidents, fillExposedHa: mit.exposedHa, greenwayHa: mit.greenwayHa, mitigatedNewHomes: mit.newHomes, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,

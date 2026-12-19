@@ -172,7 +172,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     retreat: { ...DEFAULT_RETREAT },
-    mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25 },
+    mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },
     growth: {
       model: 'dla', stick: 0.35, eta: 1, alpha: 0.6, lambda: 3, seeds: 3, seed: 1,

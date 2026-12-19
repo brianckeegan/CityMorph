@@ -47,6 +47,8 @@ function hazardKey(): HTMLElement[] {
   for (const k of ['floodway', 'flood100', 'flood500'] as const)
     out.push(row(rgb(HAZARD_FLOOD[k]), HAZARD_FLOOD_LABELS[k], HAZARD_HELP[k]));
   out.push(row(rgb(HAZARD_FLOOD.mitigated), HAZARD_FLOOD_LABELS.mitigated, HAZARD_HELP.mitigated, stripes(HAZARD_FLOOD.mitigated)));
+  // Fill's displaced land only exists while the fill measure is on, but the key always lists it.
+  out.push(row(rgb(HAZARD_FLOOD.displaced), HAZARD_FLOOD_LABELS.displaced, HAZARD_HELP.displaced, stripes(HAZARD_FLOOD.displaced)));
   out.push(el('div', { class: 'lg-sub' }, 'Wildfire'), ...gradient(HAZARD_FIRE_RAMP, 'less exposed', 'more exposed'));
   out.push(el('div', { class: 'lg-sub' }, 'Nuisances'));
   out.push(row(rgb(HAZARD_NUISANCE), 'Buffer around a nuisance', HAZARD_HELP.buffer));

@@ -124,7 +124,7 @@ class App {
     document.getElementById('city-name')!.textContent = manifest.name;
     void cityPicker(manifest.slug);
 
-    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net));
+    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net), (c) => this.metrics.showComparison(c));
     this.run();
     this.refocus();
     this.world.onFrame(() => this.checkScale());

@@ -506,17 +506,22 @@ export class ControlPanel {
     this.sliders['mitigation.penalty'] = mitPenalty;
     const leveeFail = toggle('Levee fails', p.mitigation.leveeFails, (on) => { p.mitigation.leveeFails = on; this.change(); }, HELP['mitigation.leveeFails']);
     this.toggles['mitigation.leveeFails'] = leveeFail;
+    // Fill only: which 100-year land to raise first. The paint hook keeps the buttons in step after a preset or reset.
+    const fillOrder = extent('Which land to raise', HELP['mitigation.fillOrder'],
+      [['populated', 'Most populated first'], ['farthest', 'Farthest first']],
+      () => p.mitigation.fillOrder, (v) => { p.mitigation.fillOrder = v; });
     const paintLevee = () => {
       leveeFail.set(p.mitigation.leveeFails);
       leveeFail.root.style.display = p.mitigation.measure === 'levee' ? '' : 'none';
+      fillOrder.style.display = p.mitigation.measure === 'fill' ? '' : 'none';
       mitPenalty.set(p.mitigation.penalty);
     };
     paints.push(paintLevee);
     mitBox.append(mitSwitch.root,
       extent('Measure', HELP['mitigation.measure'],
-        [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill']],
+        [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill'], ['restoration', 'Stream restoration']],
         () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
-      mitShare.root, mitPenalty.root, leveeFail.root);
+      fillOrder, mitShare.root, mitPenalty.root, leveeFail.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
