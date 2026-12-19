@@ -34,8 +34,12 @@ chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 | Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
 | Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 |
 
-The model's baseline is always the OSM estimate, which uses Boulder-calibrated floor
-area per resident. Census counts are shown in the app for reference. Six cities fall
+The model's baseline is the OSM estimate by default, which uses Boulder-calibrated floor
+area per resident. "Today's population" means one thing everywhere in the app (the
+metrics panel, the growth slider, and the manifest): the residents in cells whose city
+share is above one half. Turning on **Calibrate to Census** (next to "New residents to
+welcome") scales every cell's residents by one factor so that total matches the 2020
+Census count; the header note, the metrics and the slider percentages then use it. Six cities fall
 within 10% of the Census count. Berkeley is 25% low, and Pasadena, Eugene and Tempe are
 21-35% high, where homes are larger per resident than in Boulder. The default growth
 target is about a quarter of each city's estimated population.
@@ -66,7 +70,17 @@ target is about a quarter of each city's estimated population.
   nuisance land to the core and town centers (managed retreat, through transfer of
   development rights). Floodway and wildland become open space; land near nuisances keeps
   its jobs as a special district but takes no new homes. Floodway retreat starts at 25%;
-  wildfire and nuisance retreat start off.
+  wildfire and nuisance retreat start off. Each hazard has its own block in Step 6: a
+  switch, the share who move, and an extent (flood: floodway, 100-year or 500-year;
+  wildfire: transmission zone, or that plus directly exposed land). Nuisances get a buffer
+  slider for each kind the city has (industry, airports, ports, landfills, wastewater and
+  power plants) and a threshold for aviation noise.
+- **See the hazards.** The map's "Hazards & nuisances" colors flood classes in blues,
+  wildfire in its own magenta ramp, nuisance buffers in ochre, and aviation noise in
+  striped ochre. Land under retreat is drawn solid and exposed land that stays is faint; the
+  hue gives the reason. Hovering a cell lists its exposure to each hazard and why it
+  retreated. The metrics panel adds rows for wildfire, nuisance and aviation-noise
+  residents, and a line with the residents retreated from each hazard.
 - **Keep floodways and prominences natural.** By default, cells mostly in the regulatory
   floodway and prominences above the threshold are zoned T1 natural (sector O-1), with no
   new growth. Existing homes stay; Step 6 can still move floodway residents. Turn either
@@ -120,6 +134,25 @@ It keeps only the landform and its hazards, and it uses the same Step 2 sliders:
   whole at the zone's planned intensity, in order outward from the core, until everyone is
   housed. Centers are mixed use. Workplaces for today's jobs go into spare floor area in the
   busiest zones first. Everything not built stays greenbelt.
+- **Exposed land (Step 6).** A retreat slider above 0 turns that hazard "on" for the clean
+  slate, and no homes are built on its extent: the floodway, 100-year or 500-year floodplain
+  (per the Step 2 exposure setting), wildfire land, or land inside the nuisance buffers.
+  Floodplain and wildfire land stays unbuilt as greenway or fuel break. Nuisance buffers may
+  still hold jobs (they become a special district). Sprawl repair's retreat share does not
+  matter here, only whether it is above 0.
+- **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and
+  seaports"), because a new city would still need them. Their footprints stay unbuilt and
+  their Step 2 buffers keep homes out, even with nuisance retreat at 0. Turn the toggle off
+  and they are treated as ordinary land. The fit loop (infill, then intensity) runs on what
+  is left, so the plan still houses everyone if the land allows, and says how much land it
+  kept clear.
+- **Jobs to plan.** "Today's jobs" (the default) plans workplaces for the city's current
+  jobs. Or set a target of 0.8 to 2.0 jobs per home (about 1.5 is a balanced community).
+  Below what mixed-use blocks hold anyway, their workplace share is thinned; above it, the
+  extra jobs go into spare floor area and then whole employment neighborhoods. The metrics
+  panel shows the resulting jobs, jobs per home and developed land. For Boulder, 1.5 jobs
+  per home plans about 103,000 jobs on about 2,180 ha, against 125,000 jobs and 2,380 ha
+  for today's jobs.
 
 If the first plan cannot house everyone, the clean slate adapts before it gives up. It adds
 infill neighborhoods on pockets of buildable land the lattice skipped. Then it raises
@@ -245,7 +278,7 @@ Each time the model runs, the worker designs a transit network for the new plan:
 people live and work once growth, retreat and the clean slate's new neighborhoods are in
 place. The map draws the active network: lines in the method's color, wider where they carry
 more; stops; and what the method was built from. The other two are built in the background
-for the comparison table. Each method has two settings in Step 4. Changing one rebuilds
+for the comparison table. Each method has two settings in Step 4, plus the shared topology. Changing one rebuilds
 only the network, not the plan.
 
 | Method | How it works | Settings |
@@ -254,31 +287,68 @@ only the network, not the plan.
 | **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
+All three also share a **topology** setting (issue #29), from **via the core** (hub and
+spoke: lines radiate from downtown, and town-to-town trips transfer there) to **hub to hub**
+(a wheel: a ring links the town centers directly, plus spokes to the core). Each method
+honors it in its own way:
+
+| Method | Via the core (0) | Blend | Hub to hub (1) |
+|---|---|---|---|
+| Four-step | Every trip transfers at the core: origin → core → destination | That share of trips rides directly; the rest transfers | Shortest paths |
+| Slime mold | Every attractor joins the core (a star) | Adds that share of the ring and nearest-neighbor links, shortest first | Star, plus a ring through the towns in angular order around the core, plus *p* nearest neighbors |
+| Optimal transport | Trips to the main center, as in the paper | Mixes the two kinds of trips | Trips to every hub (core and towns, up to 8), each weighted by its catchment: one commodity per hub, sharing conductivities, with each link growing with the 2-norm of its fluxes (Lonardi et al. 2021) |
+
+On the map, crosstown (ring) links are drawn in a lighter shade of the method's color. When
+crosstown trips ride through the core, the core is marked as their transfer point. With a
+strong economy of scale (β well above 1), optimal transport merges even hub-to-hub flows
+into trunks through the core, so the hub and spoke is its optimum.
+
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
 - line length;
 - stops;
 - residents within 400 m of a stop;
 - mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
-- Kay et al.'s vulnerability: the mean rise in that time when one link is cut;
+- crosstown time: the same, between hubs more than 1.5 km from the core;
+- the share of crosstown trips whose ride passes within 1 km of the core (each a transfer there);
+- Kay et al.'s vulnerability: the mean rise in center-to-center time when one link is cut,
+  over all links and over the busiest links at the core;
 - the Gini coefficient of line loads;
 - the share of branch points.
 
 Building one network takes about 50–700 ms in the worker. A newer slider move cancels the
 rest.
 
-Boulder repaired at the defaults (+30,000 residents):
+Boulder repaired at the defaults (+30,000 residents, topology 0.5):
 
 | | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 55 km | 43 km | 35 km |
-| Residents near a stop | 60% | 46% | 45% |
-| Center to center | 39 min | 19 min | 32 min |
-| Slowdown if a link fails | +2% | +11% | +38% |
+| Line length | 55 km | 40 km | 33 km |
+| Residents near a stop | 61% | 48% | 47% |
+| Center to center | 27 min | 19 min | 23 min |
+| Crosstown (hub to hub) | 31 min | 22 min | 26 min |
+| Crosstown trips via the core | 86% | 36% | 71% |
+| Slowdown if a link fails | +30% | +34% | +48% |
+| Slowdown if a core link fails | +48% | +5% | +34% |
 
 The four-step network spreads a fixed budget over the busiest corridors. The slime mold
 links centers directly, so it is quickest between them. Optimal transport builds the
 least line, on a few trunks to the core, and is the most fragile.
+
+Across the topology, from via the core to hub to hub:
+
+| Slime mold, Boulder | Via the core | Blend (0.5) | Hub to hub |
+|---|---|---|---|
+| Line length | 33 km | 40 km | 55 km |
+| Crosstown time | 25 min | 22 min | 19 min |
+| Crosstown trips via the core | 87% | 36% | 9% |
+| Slowdown if a core link fails | +121% | +5% | +3% |
+
+Optimal transport goes from 89% of crosstown trips through the core to 14%. Its line length
+changes little (35 to 29 km), because at the default β its trunks consolidate either way.
+The four-step model spends the same budget at every setting. Hub to hub moves its lines off
+the core (0% of crosstown trips through it), but spreads them over local corridors, so its
+crosstown time rises.
 
 ## The model: seven regional steps
 
@@ -289,7 +359,7 @@ least line, on a few trunks to the core, and is the most fragile.
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. A transit network is then designed for the plan by one of three methods (see above). |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
-| 6. Transfer development rights | Managed retreat: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
+| 6. Transfer development rights | Managed retreat, with a switch, share and extent for each hazard: a share of the residents on flood, wildfire and nuisance land moves to the walk sheds of the core and town centers first. Exposed land takes no new homes. Flood and fire land becomes open space (O-2); nuisance buffers become a special district (SD) that keeps its jobs. |
 | 7. Assemble the sector map | Cells become SmartCode sectors O-1, O-2, G-1 ... G-4, the G-5 sprawl-repair sector, and SD special districts around nuisances. |
 
 The model is plain TypeScript over typed arrays (`web/src/sim/model.ts`; the clean slate
@@ -387,9 +457,9 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   default, because retrofitting it is a core sprawl-repair move and OSM does not tell
   light industry from heavy. Aviation noise is a 24-hour average (LAeq), not the
   day-night level (DNL) the FAA uses for its 65 dB guideline.
-- The controls for exposure extents, buffers and the hazard map are still to come
-  ([#18](https://github.com/brianckeegan/CivicMorph/issues/18)); so is retreat on a clean
-  slate ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
+- A cell exposed to several hazards splits its retreat among them. The metrics panel
+  reports aviation-noise retreat together with nuisance retreat. Retreat on a clean
+  slate is still to come ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.
@@ -424,6 +494,8 @@ system", *Science* 261:189 (1993); S. Kirkpatrick, C. D. Gelatt & M. P. Vecchi,
 "Optimization by simulated annealing", *Science* 220:671 (1983); and M. Batty &
 P. Longley, *Fractal Cities* (Academic Press, 1994). Transit network methods after
 R. Kay, A. Mattacchione, C. Katrycz & B. D. Hatton, "Stepwise slime mould growth as a
-template for urban design", *Scientific Reports* 12:1322 (2022), and D. Leite & C. De
+template for urban design", *Scientific Reports* 12:1322 (2022), D. Leite & C. De
 Bacco, "Similarity and economy of scale in urban transportation networks and optimal
-transport-based infrastructures", *Nature Communications* 15:7981 (2024).
+transport-based infrastructures", *Nature Communications* 15:7981 (2024), and, for the
+multi-commodity dynamics, A. Lonardi, E. Facca, M. Putti & C. De Bacco, "Designing optimal
+networks for multicommodity transport problem", *Physical Review Research* 3:043010 (2021).

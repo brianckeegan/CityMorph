@@ -3,7 +3,7 @@ import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } 
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
 import { HELP, type HelpKey } from './help';
-import { planFitNote } from './fit';
+import { planFitNote, retreatedLine } from './fit';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -45,6 +45,7 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'fireResidents', label: 'Residents on wildfire-exposed land', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },
+  { key: 'noiseResidents', label: 'Residents in aviation noise', format: fmt.int, better: 'down' },
   { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => `${fmt.int(v)} m\u00b2`, better: 'down' },
   { key: 'viewConflicts', label: 'Cells breaking a view corridor', format: fmt.int, better: 'down' },
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
@@ -56,7 +57,10 @@ const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) 
   { key: 'stops', label: 'Stops', format: fmt.int, better: 'neutral' },
   { key: 'coverage', label: 'Residents near a stop', format: fmt.pct, better: 'up' },
   { key: 'travelMin', label: 'Center to center', format: (v) => `${v.toFixed(0)} min`, better: 'down' },
+  { key: 'crosstownMin', label: 'Crosstown (hub to hub)', format: (v) => (v > 0 ? `${v.toFixed(0)} min` : '\u2013'), better: 'down' },
+  { key: 'throughCore', label: 'Crosstown trips via the core', format: fmt.pct, better: 'neutral' },
   { key: 'vulnerability', label: 'Slowdown if a link fails', format: (v) => `+${(v * 100).toFixed(0)}%`, better: 'down' },
+  { key: 'coreVulnerability', label: 'Slowdown if a core link fails', format: (v) => `+${(v * 100).toFixed(0)}%`, better: 'down' },
   { key: 'gini', label: 'Traffic concentration', format: (v) => v.toFixed(2), better: 'neutral' },
   { key: 'branching', label: 'Branch points', format: fmt.pct, better: 'neutral' },
 ];
@@ -70,6 +74,7 @@ export class MetricsPanel {
   private meters = el('div', { class: 'meters' });
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
+  private retreated = el('p', { class: 'retreat-line' });
   private network = el('div', { class: 'network' });
   /** Choose a generator from the comparison table. */
   onPickGenerator: (g: Generator) => void = () => {};
@@ -78,7 +83,9 @@ export class MetricsPanel {
   /** The title row, where the minimize button goes. */
   readonly head = el('div', { class: 'panel-head' }, this.title);
 
-  constructor(private baselineNote: string) {
+  private footnote = el('p', { class: 'footnote' });
+
+  constructor(baselineNote: string) {
     this.root = el('aside', { class: 'panel metrics', 'aria-live': 'polite' },
       this.head,
       el('div', { class: 'hero' },
@@ -92,9 +99,15 @@ export class MetricsPanel {
       this.network,
       el('div', { class: 'section-label' }, 'Hazard & landscape exposure'),
       this.risks,
-      el('p', { class: 'footnote' }, this.baselineNote),
+      this.retreated,
+      this.footnote,
       this.status,
     );
+    this.setNote(baselineNote);
+  }
+
+  setNote(text: string): void {
+    this.footnote.textContent = text;
   }
 
   update(r: SimResult): void {
@@ -150,6 +163,7 @@ export class MetricsPanel {
         return row;
       })),
     );
+    this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
     const fit = planFitNote(r);
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
     this.status.classList.toggle('warn', r.shortfall > 1);

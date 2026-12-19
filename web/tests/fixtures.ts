@@ -84,6 +84,10 @@ export function town(size = 30): CellData {
     xy, offsets, targets: Uint32Array.from(targets), lengths: Float32Array.from(lengths),
     cellNode: Int32Array.from({ length: n }, (_, i) => i),
   };
+  // Today's population and jobs as the pipeline writes them: pop0 and jobs0 over cells with city > 0.5.
+  let pop = 0, jobs = 0;
+  for (let i = 0; i < n; i++) if (fields.city[i] > 0.5) { pop += fields.pop0[i]; jobs += fields.jobs0[i]; }
+  manifest.baseline = { population: Math.round(pop), jobs: Math.round(jobs), buildings: 0 };
   manifest.walkGraph = { nodes: n, arcs: targets.length };
   return { manifest, n, fields, centerDist, walk };
 }
@@ -98,3 +102,23 @@ export function params(over: (p: Params) => void = () => {}): Params {
   over(p);
   return p;
 }
+
+/** The synthetic town plus wildland in the north-east, an airport in the south-east corner,
+ *  and a 70 dB aviation noise contour along row 20. */
+export function hazardTown(): CellData {
+  const d = town();
+  const { nx, n } = { nx: d.manifest.nx, n: d.n };
+  const extra = ['fire_wild', 'fire_direct', 'noise_av', 'd_airport_min', 'd_airport_max'] as const;
+  const fields = { ...d.fields } as Record<FieldName, Float32Array>;
+  for (const k of extra) fields[k] = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const c = i % nx, r = Math.floor(i / nx);
+    fields.fire_wild[i] = (c >= 25 && r < 10) || (c === 5 && r < 3) ? 1 : 0;
+    fields.noise_av[i] = r === 20 && c >= 20 && c < 25 ? 70 : 0;
+    const g = Math.hypot(Math.max(0, 25 - c), Math.max(0, 25 - r)) * 100;
+    fields.d_airport_min[i] = g > 0 ? Math.max(0, g - 50) : 0;
+    fields.d_airport_max[i] = g > 0 ? g + 50 : 0;
+  }
+  return { ...d, fields, manifest: { ...d.manifest, fields: [...d.manifest.fields, ...extra] } };
+}
+

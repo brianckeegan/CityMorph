@@ -23,6 +23,13 @@
  *   fewer, busier, branched trunks. Origins and destinations are either few (the centers to
  *   the core, as in the paper) or distributed (residents to jobs).
  *
+ * One more setting is shared by all three (issue #29): the network's topology, from 0 (every
+ * crosstown trip goes through the core: hub and spoke) to 1 (hubs linked directly to each
+ * other: a wheel of ring links and spokes). The four-step model routes a share 1 - t of each
+ * trip through the core; the slime mold joins every attractor to the core and adds ring and
+ * nearest-neighbor links up to a length that grows with t; optimal transport mixes flow to the
+ * core with flows to every hub (a multi-commodity problem with shared conductivities).
+ *
  * Pure functions over typed arrays, so it runs in the worker and in tests.
  */
 
@@ -66,6 +73,12 @@ export interface TransitMetrics {
   gini: number;
   /** Share of network nodes that are branch points (degree 3 or more). */
   branching: number;
+  /** Mean door-to-door time between hubs away from the core (minutes): the trips a wheel speeds up. */
+  crosstownMin: number;
+  /** Share of crosstown trips that ride through the core: each is a transfer there. */
+  throughCore: number;
+  /** Mean rise in center-to-center time when one of the links at the core fails. */
+  coreVulnerability: number;
   /** Optimal transport only: flow-weighted path length l = sum_e l_e |F_e| (km, unit flow),
    *  and the DMK iterations run. */
   pathLength?: number;
@@ -84,6 +97,10 @@ export interface TransitNetwork {
   load: number[];
   /** Stops as flat [x, y, ...]. */
   stops: number[];
+  /** 1 for a segment on a crosstown (ring) link, 0 for a spoke or a line at the core. */
+  ring: number[];
+  /** The core: where trips routed through the center transfer. */
+  core: { x: number; y: number } | null;
   /** What the generator was built from, for the map. */
   inputs: { x: number; y: number; kind: InputKind; weight: number }[];
   metrics: TransitMetrics;
@@ -340,7 +357,8 @@ function zones(grid: RegionGrid) {
  * paths, then lines on the most heavily loaded links up to `budgetKm`. Returns the edge loads
  * too, for tests.
  */
-export function fourStep(grid: RegionGrid, decay: number, budgetKm: number): Lines & { edgeLoad: Float64Array; trips: number } {
+export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topology = 1, hub = -1):
+  Lines & { edgeLoad: Float64Array; trips: number } {
   const { g } = grid;
   const csr = toCsr(g);
   const from = arcSources(csr);
@@ -348,6 +366,11 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number): Lin
   const nz = R.length;
   const edgeLoad = new Float64Array(g.ea.length);
   const acc = new Float64Array(g.n);
+  // Topology: a share 1 - t of each trip transfers at the core, riding origin -> core on the
+  // origin's tree and core -> destination on the core's own tree (pushed up once, at the end).
+  const via = hub >= 0 && topology < 1 ? 1 - Math.max(0, topology) : 0;
+  const hubTree = via > 0 ? shortestTree(csr, hub) : null;
+  const accHub = new Float64Array(g.n);
   const minD = Z / 2; // intrazonal and very short trips: no closer than half a zone
   let trips = 0;
   for (let o = 0; o < nz; o++) {
@@ -361,7 +384,12 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number): Lin
       if (!(J[j] > 0) || !Number.isFinite(dist[node[j]])) continue;
       const T = (R[o] * J[j] * Math.max(dist[node[j]], minD) ** -decay) / A;
       trips += T;
-      if (j !== o) acc[node[j]] += T; // trips within a zone stay off the lines
+      if (j === o) continue; // trips within a zone stay off the lines
+      if (hubTree && node[o] !== hub && node[j] !== hub && Number.isFinite(dist[hub]) && Number.isFinite(hubTree.dist[node[j]])) {
+        acc[hub] += via * T;
+        accHub[node[j]] += via * T;
+        acc[node[j]] += (1 - via) * T;
+      } else acc[node[j]] += T;
     }
     // Push trips back up the shortest-path tree: each node's load rides the arc that reached it.
     for (let t = order.length - 1; t > 0; t--) {
@@ -372,6 +400,14 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number): Lin
       acc[from[k]] += acc[v];
     }
   }
+  if (hubTree)
+    for (let t = hubTree.order.length - 1; t > 0; t--) {
+      const v = hubTree.order[t];
+      if (!(accHub[v] > 0)) continue;
+      const k = hubTree.predArc[v];
+      edgeLoad[csr.edge![k]] += accHub[v];
+      accHub[from[k]] += accHub[v];
+    }
   // Lines grow from the busiest link, always onto the busiest link that touches the network
   // so far, until the budget is spent: one continuous network, as a planner would draw it.
   let max = 0, first = -1;
@@ -471,10 +507,20 @@ export function densityAttractors(d: CellData, s: PlanSnapshot): { x: number; y:
   return out;
 }
 
-export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density'): Lines {
+/** Ring members at most this many; attractors this close to the core are not on the ring. */
+const RING_MAX = 8;
+const CORE_REACH = 1500;
+
+/**
+ * Kay et al.'s refinement, with a topology t: every attractor is joined to the core (the
+ * spokes); then ring links through the outer hubs in angular order around the core, and links
+ * to each attractor's p nearest neighbors, are added shortest first: a share t of them (all at
+ * t = 1; none at t = 0, a star).
+ */
+export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density', topology = 1): Lines {
   const pts = attractors === 'density'
     ? densityAttractors(d, s)
-    : s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1 }));
+    : s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1, town: c.tier === 'town' }));
   const inputs = pts.map((a) => ({ x: a.x, y: a.y, kind: 'attractor' as const, weight: a.w }));
   const K = pts.length;
   if (K < 2 || p < 1) return { segs: [], load: [], inputs };
@@ -496,29 +542,52 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
   }
   const from = arcSources(csr);
   const src = pts.map((a) => nodeOf(cellOf(a.x, a.y)));
-  const trees = src.map((v) => (v >= 0 ? shortestTree(csr, v, 12_000) : null));
-  const D = (a: number, b: number) => (trees[a] && src[b] >= 0 ? trees[a]!.dist[src[b]] : Infinity);
+  // The core is the heaviest attractor (the core center, or the densest peak). The ring runs
+  // through the towns (or the heaviest outer peaks) in angular order around it.
+  let core = 0;
+  pts.forEach((a, k) => { if (a.w > pts[core].w) core = k; });
+  const outer = [...Array(K).keys()].filter((k) => k !== core
+    && Math.hypot(pts[k].x - pts[core].x, pts[k].y - pts[core].y) > CORE_REACH);
+  const towns = outer.filter((k) => (pts[k] as { town?: boolean }).town);
+  const ring = (towns.length >= 2 ? towns : outer.sort((a, b) => pts[b].w - pts[a].w)).slice(0, RING_MAX)
+    .sort((a, b) => Math.atan2(pts[a].y - pts[core].y, pts[a].x - pts[core].x) - Math.atan2(pts[b].y - pts[core].y, pts[b].x - pts[core].x));
+  // The core's and the ring's trees reach the whole mesh; the others stop at 12 km.
+  const far = new Set([core, ...ring]);
+  const trees = src.map((v, k) => (v >= 0 ? shortestTree(csr, v, far.has(k) ? Infinity : 12_000) : null));
+  const D = (a: number, b: number) => Math.min(
+    trees[a] && src[b] >= 0 ? trees[a]!.dist[src[b]] : Infinity, trees[b] && src[a] >= 0 ? trees[b]!.dist[src[a]] : Infinity);
+  const key = (a: number, b: number) => Math.min(a, b) * K + Math.max(a, b);
   const pairs = new Set<number>();
+  for (let k = 0; k < K; k++) if (k !== core && Number.isFinite(D(core, k))) pairs.add(key(core, k));
+  const extra: [number, number][] = [];
+  // A closed ring through three or more hubs; with two, one link between them.
+  for (let j = 0; j < (ring.length > 2 ? ring.length : ring.length - 1); j++) extra.push([ring[j], ring[(j + 1) % ring.length]]);
   for (let a = 0; a < K; a++) {
     const near = [...Array(K).keys()].filter((b) => b !== a && Number.isFinite(D(a, b))).sort((u, v) => D(a, u) - D(a, v));
-    for (const b of near.slice(0, Math.round(p))) pairs.add(Math.min(a, b) * K + Math.max(a, b));
+    for (const b of near.slice(0, Math.round(p))) extra.push([a, b]);
   }
+  // The blend keeps the shortest share t of these links: crosstown links only between near neighbors.
+  const reachable = extra.filter(([a, b]) => Number.isFinite(D(a, b))).sort((u, v) => D(u[0], u[1]) - D(v[0], v[1]));
+  const keep = Math.round(Math.min(1, Math.max(0, topology)) * reachable.length);
+  for (const [a, b] of reachable.slice(0, keep)) pairs.add(key(a, b));
   // Nearest-neighbor links can leave islands of attractors; a minimum spanning tree over the
   // reachable pairs (Kruskal) joins them, so every attractor is on one network.
   const parent = Int32Array.from({ length: K }, (_, i) => i);
   const find = (a: number): number => { while (parent[a] !== a) a = parent[a] = parent[parent[a]]; return a; };
-  for (const key of pairs) parent[find(Math.floor(key / K))] = find(key % K);
+  for (const k of pairs) parent[find(Math.floor(k / K))] = find(k % K);
   const cand: [number, number, number][] = [];
   for (let a = 0; a < K; a++) for (let b = a + 1; b < K; b++) { const L = Math.min(D(a, b), D(b, a)); if (Number.isFinite(L)) cand.push([L, a, b]); }
   cand.sort((u, v) => u[0] - v[0]);
   for (const [, a, b] of cand) {
     const ra = find(a), rb = find(b);
-    if (ra !== rb) { parent[ra] = rb; pairs.add(a * K + b); }
+    if (ra !== rb) { parent[ra] = rb; pairs.add(key(a, b)); }
   }
   // Each mesh edge once, loaded by the number of attractor pairs whose walk uses it.
   const use = new Map<number, number>();
-  for (const key of pairs) {
-    const a = Math.floor(key / K), b = key % K;
+  for (const k of pairs) {
+    // Walk the pair's path on whichever end's tree reaches the other.
+    let a = Math.floor(k / K), b = k % K;
+    if (!(trees[a] && Number.isFinite(trees[a]!.dist[src[b]]))) [a, b] = [b, a];
     const tree = trees[a]!;
     for (let v = src[b]; v !== src[a] && tree.predArc[v] >= 0; v = from[tree.predArc[v]]) {
       const u = from[tree.predArc[v]];
@@ -592,20 +661,32 @@ function solve(g: EdgeGraph, w: Float64Array, f: Float64Array, u: Float64Array, 
  * exceeds them and decay elsewhere, toward mu_e = |F_e|^beta. `f` must sum to zero (sources
  * positive, sinks negative). The network has settled by about 40 steps of 0.5.
  */
-export function dmk(g: EdgeGraph, f: Float64Array, beta: number, maxIt = 40, tau = 0.5): DmkResult {
+export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5): DmkResult {
+  // Several commodities (one per destination) share the conductivities: each is solved on its
+  // own, and an edge grows with the 2-norm of its fluxes (the multi-commodity dynamics of
+  // Lonardi, Facca, Putti & De Bacco 2021). With one commodity the flux keeps its sign.
+  const fs = Array.isArray(f) ? f : [f];
   const E = g.ea.length;
   const mu = new Float64Array(E).fill(1);
   const w = new Float64Array(E);
   const flux = new Float64Array(E);
-  const u = new Float64Array(g.n);
+  const us = fs.map(() => new Float64Array(g.n));
   let it = 0;
   for (; it < maxIt; it++) {
     let muMax = 0;
     for (let e = 0; e < E; e++) { w[e] = Math.max(mu[e], 1e-12) / g.len[e]; muMax = Math.max(muMax, mu[e]); }
-    solve(g, w, f, u, 1e-6, 300);
+    flux.fill(0);
+    fs.forEach((fk, k) => {
+      const u = us[k];
+      solve(g, w, fk, u, 1e-6, 300);
+      for (let e = 0; e < E; e++) {
+        const F = w[e] * (u[g.ea[e]] - u[g.eb[e]]);
+        flux[e] = fs.length === 1 ? F : flux[e] + F * F;
+      }
+    });
+    if (fs.length > 1) for (let e = 0; e < E; e++) flux[e] = Math.sqrt(flux[e]);
     let change = 0;
     for (let e = 0; e < E; e++) {
-      flux[e] = w[e] * (u[g.ea[e]] - u[g.eb[e]]);
       const next = mu[e] + tau * (Math.abs(flux[e]) ** beta - mu[e]);
       change = Math.max(change, Math.abs(next - mu[e]));
       mu[e] = next;
@@ -633,53 +714,84 @@ function hubCenter(d: CellData, s: PlanSnapshot): ChosenCenter | null {
   return best;
 }
 
+/** At most this many hubs exchange trips in a wheel (the core and towns first). */
+const OT_HUBS = 8;
+
 /**
  * As in the paper, trips run from many origins to one destination, the main center: from the
  * other centers (each weighted by the residents nearer to it than to any other center), or
- * from every home on the grid.
+ * from every home on the grid. With topology t > 0, a share t of the trips instead goes to
+ * every hub in proportion to its catchment, one commodity per hub.
  */
-export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed'): Lines {
+export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed', topology = 0): Lines {
   const { g, res, comp } = grid;
-  const f = new Float64Array(g.n);
   const inputs: TransitNetwork['inputs'] = [];
   const dest = hubCenter(d, s);
   if (!dest) return { segs: [], load: [], inputs };
   const dn = nearestNode(grid, dest.x, dest.y);
   if (dn < 0) return { segs: [], load: [], inputs };
-  let W = 0;
-  if (od === 'distributed') {
-    for (let i = 0; i < g.n; i++) if (comp[i] && i !== dn && res[i] > 0) W += res[i];
-    if (!(W > 0)) return { segs: [], load: [], inputs };
-    for (let i = 0; i < g.n; i++)
-      if (comp[i] && i !== dn && res[i] > 0) {
-        f[i] = res[i] / W;
-        inputs.push({ x: g.x[i], y: g.y[i], kind: 'origin', weight: res[i] });
-      }
-  } else {
-    const origins = s.centers.filter((c) => c !== dest);
-    if (!origins.length) return { segs: [], load: [], inputs };
-    const { nx, cellSize } = d.manifest;
-    const w = new Float64Array(origins.length);
+  const t = Math.min(1, Math.max(0, topology));
+  // The hubs: the destination first, then the other centers by tier (all of them, for the
+  // single-destination problem; up to OT_HUBS when trips also go hub to hub).
+  const tiers = { core: 0, town: 1, neighborhood: 2 };
+  const others = s.centers.filter((c) => c !== dest).sort((a, b) => tiers[a.tier] - tiers[b.tier]);
+  const hubs = [dest, ...others];
+  const { nx, cellSize } = d.manifest;
+  // Each hub's catchment: the residents nearer to it than to any other hub.
+  const catchment = (list: ChosenCenter[]) => {
+    const w = new Float64Array(list.length);
     for (let i = 0; i < d.n; i++) {
       if (!(s.residents[i] > 0) || d.fields.city[i] < 0.5) continue;
       const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
-      let best = -1, bd = Math.hypot(x - dest.x, y - dest.y);
-      origins.forEach((c, k) => { const dd = Math.hypot(x - c.x, y - c.y); if (dd < bd) { bd = dd; best = k; } });
-      if (best >= 0) w[best] += s.residents[i];
+      let best = 0, bd = Infinity;
+      list.forEach((c, k) => { const dd = Math.hypot(x - c.x, y - c.y); if (dd < bd) { bd = dd; best = k; } });
+      w[best] += s.residents[i];
     }
-    W = w.reduce((a, b) => a + b, 0);
-    if (!(W > 0)) return { segs: [], load: [], inputs };
-    origins.forEach((c, k) => {
-      const v = nearestNode(grid, c.x, c.y);
-      if (v >= 0 && v !== dn) f[v] += w[k] / W;
-      inputs.push({ x: c.x, y: c.y, kind: 'origin', weight: w[k] });
+    return w;
+  };
+  const hubW = catchment(hubs);
+  const hubNode = hubs.map((c) => nearestNode(grid, c.x, c.y));
+  let homeW = 0;
+  for (let i = 0; i < g.n; i++) if (comp[i] && res[i] > 0) homeW += res[i];
+  /** One commodity: unit mass from the origins (other hubs, or every home) to hub h's node. */
+  const commodity = (h: number): Float64Array | null => {
+    const f = new Float64Array(g.n);
+    const sink = hubNode[h];
+    if (sink < 0) return null;
+    if (od === 'distributed') {
+      let W = 0;
+      for (let i = 0; i < g.n; i++) if (comp[i] && i !== sink && res[i] > 0) W += res[i];
+      if (!(W > 0)) return null;
+      for (let i = 0; i < g.n; i++) if (comp[i] && i !== sink && res[i] > 0) f[i] = res[i] / W;
+    } else {
+      let W = 0;
+      hubs.forEach((_, k) => { if (k !== h && hubNode[k] >= 0 && hubNode[k] !== sink) W += hubW[k]; });
+      if (!(W > 0)) return null;
+      hubs.forEach((_, k) => { if (k !== h && hubNode[k] >= 0 && hubNode[k] !== sink) f[hubNode[k]] += hubW[k] / W; });
+    }
+    let sum = 0;
+    for (let i = 0; i < g.n; i++) sum += f[i];
+    f[sink] -= sum;
+    return f;
+  };
+  // Via the core: one commodity, today's. Hub to hub: one per hub, weighted by its catchment.
+  const fs: Float64Array[] = [];
+  const toCore = commodity(0);
+  if (!toCore) return { segs: [], load: [], inputs };
+  if (t < 1) fs.push(toCore.map((v) => v * (1 - t)));
+  if (t > 0) {
+    const wheel = hubs.slice(0, OT_HUBS);
+    const total = hubW.slice(0, wheel.length).reduce((a, b) => a + b, 0) || 1;
+    wheel.forEach((_, h) => {
+      const f = h === 0 ? toCore : commodity(h);
+      if (f && hubW[h] > 0) fs.push(f.map((v) => v * t * (hubW[h] / total)));
     });
   }
-  let sum = 0;
-  for (let i = 0; i < g.n; i++) sum += f[i];
-  f[dn] -= sum;
-  inputs.push({ x: dest.x, y: dest.y, kind: 'destination', weight: W });
-  const { mu, flux, iterations } = dmk(g, f, beta);
+  if (od === 'distributed') {
+    for (let i = 0; i < g.n; i++) if (comp[i] && i !== dn && res[i] > 0) inputs.push({ x: g.x[i], y: g.y[i], kind: 'origin', weight: res[i] });
+  } else hubs.forEach((c, k) => { if (k > 0) inputs.push({ x: c.x, y: c.y, kind: 'origin', weight: hubW[k] }); });
+  inputs.push({ x: dest.x, y: dest.y, kind: 'destination', weight: od === 'distributed' ? homeW : hubW.reduce((a, b) => a + b, 0) - hubW[0] });
+  const { mu, flux, iterations } = dmk(g, fs, beta);
   let fmax = 0, mumax = 0;
   for (let e = 0; e < flux.length; e++) { fmax = Math.max(fmax, Math.abs(flux[e])); mumax = Math.max(mumax, mu[e]); }
   const segs: number[] = [], load: number[] = [];
@@ -776,27 +888,41 @@ function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): n
   return all > 0 ? near / all : 0;
 }
 
+/** Hubs within this distance of the core count as the core: no crosstown trips to them, and
+ *  line nodes this close to it are where trips through the center transfer. */
+const CORE_RADIUS = 1000;
+/** Links at the core tried for its vulnerability. */
+const CORE_LINKS = 12;
+
 /**
  * Door-to-door time between the main centers (walk to the nearest line node, ride, walk off;
  * or walk the whole way, if that is quicker or the network does not join them), the share of
  * center pairs the network joins, and the mean relative rise in that time when one link
- * fails (Kay et al.'s vulnerability; a pair cut off falls back to walking).
+ * fails (Kay et al.'s vulnerability; a pair cut off falls back to walking). Also, for the
+ * topology (issue #29): the time between hubs away from the core, the share of those trips
+ * whose ride passes through the core, and the vulnerability of the links at the core.
  */
-function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph>, loads: number[]) {
+function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph>, loads: number[], core: { x: number; y: number } | null) {
   const { g, csr } = lg;
   const tiers = { core: 0, town: 1, neighborhood: 2 };
   const hubs = [...s.centers].sort((a, b) => tiers[a.tier] - tiers[b.tier]).slice(0, HUBS);
-  if (hubs.length < 2 || g.n < 2) return { travelMin: 0, vulnerability: 0, connected: 0 };
+  const none = { travelMin: 0, vulnerability: 0, connected: 0, crosstownMin: 0, throughCore: 0, coreVulnerability: 0 };
+  if (hubs.length < 2 || g.n < 2) return none;
   const attach = hubs.map((h) => {
     let best = 0, bd = Infinity;
     for (let v = 0; v < g.n; v++) { const dd = Math.hypot(g.x[v] - h.x, g.y[v] - h.y); if (dd < bd) { bd = dd; best = v; } }
     return { node: best, walk: bd };
   });
+  const nearCore = (x: number, y: number) => !!core && Math.hypot(x - core.x, y - core.y) <= CORE_RADIUS;
+  const atCore = Uint8Array.from({ length: g.n }, (_, v) => Number(nearCore(g.x[v], g.y[v])));
+  const outer = hubs.map((h) => !!core && Math.hypot(h.x - core.x, h.y - core.y) > 1.5 * CORE_RADIUS);
   const walkMin = (m: number) => (m / 1000 / WALK_KMH) * 60;
   const meanTime = (skipEdge: number) => {
-    let sum = 0, pairs = 0, joined = 0;
+    let sum = 0, pairs = 0, joined = 0, cross = 0, crossN = 0, rides = 0, via = 0;
+    const dist = new Float64Array(g.n), pred = new Int32Array(g.n);
     for (let a = 0; a < hubs.length; a++) {
-      const dist = new Float64Array(g.n).fill(Infinity);
+      dist.fill(Infinity);
+      pred.fill(-1);
       const heap = new Heap();
       dist[attach[a].node] = 0;
       heap.push(attach[a].node, 0);
@@ -806,31 +932,87 @@ function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph
         for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) {
           if (csr.edge![k] === skipEdge) continue;
           const t = csr.targets[k], nd = dv + csr.lengths[k];
-          if (nd < dist[t]) { dist[t] = nd; heap.push(t, nd); }
+          if (nd < dist[t]) { dist[t] = nd; pred[t] = v; heap.push(t, nd); }
         }
       }
       for (let b = a + 1; b < hubs.length; b++) {
         const ride = dist[attach[b].node];
         const walk = walkMin(CIRCUITY * Math.hypot(hubs[a].x - hubs[b].x, hubs[a].y - hubs[b].y));
-        let t = walk;
+        let t = walk, rode = false;
         if (Number.isFinite(ride)) {
           joined++;
-          t = Math.min(walk, (ride / 1000 / TRANSIT_KMH) * 60 + walkMin(CIRCUITY * (attach[a].walk + attach[b].walk)));
+          const byLine = (ride / 1000 / TRANSIT_KMH) * 60 + walkMin(CIRCUITY * (attach[a].walk + attach[b].walk));
+          if (byLine < walk) { t = byLine; rode = true; }
         }
         sum += t;
         pairs++;
+        if (outer[a] && outer[b]) {
+          cross += t;
+          crossN++;
+          if (rode) {
+            rides++;
+            for (let v = attach[b].node; v >= 0; v = pred[v]) if (atCore[v]) { via++; break; }
+          }
+        }
       }
     }
-    return { mean: sum / pairs, joined: joined / pairs };
+    return { mean: sum / pairs, joined: joined / pairs, cross: crossN ? cross / crossN : 0, through: rides ? via / rides : 0 };
   };
   const base = meanTime(-1);
-  if (!(base.mean > 0) || !g.ea.length) return { travelMin: base.mean, vulnerability: 0, connected: base.joined };
-  // Fail links spread across the load ranking, busiest to quietest.
+  const out = { ...none, travelMin: base.mean, connected: base.joined, crosstownMin: base.cross, throughCore: base.through };
+  if (!(base.mean > 0) || !g.ea.length) return out;
+  const rise = (edges: number[]) => {
+    let r = 0;
+    for (const e of edges) r += meanTime(e).mean / base.mean - 1;
+    return edges.length ? r / edges.length : 0;
+  };
+  // Fail links spread across the load ranking, busiest to quietest; then the core's busiest.
   const ranked = [...Array(g.ea.length).keys()].sort((a, b) => loads[b] - loads[a]);
   const step = Math.max(1, ranked.length / VULN_LINKS);
-  let rise = 0, tried = 0;
-  for (let t = 0; t < ranked.length; t += step) { rise += meanTime(ranked[Math.floor(t)]).mean / base.mean - 1; tried++; }
-  return { travelMin: base.mean, vulnerability: tried ? rise / tried : 0, connected: base.joined };
+  const spread: number[] = [];
+  for (let t = 0; t < ranked.length; t += step) spread.push(ranked[Math.floor(t)]);
+  out.vulnerability = rise(spread);
+  out.coreVulnerability = rise(ranked.filter((e) => atCore[g.ea[e]] || atCore[g.eb[e]]).slice(0, CORE_LINKS));
+  return out;
+}
+
+/**
+ * Marks each segment as a ring (crosstown) link or not. The lines split into chains between
+ * ends and junctions; a chain that turns around the core more than it runs toward it, and
+ * stays clear of the core, is a ring link. Spokes, and everything at the core, are not.
+ */
+function ringLinks(lg: ReturnType<typeof lineGraph>, core: { x: number; y: number } | null): number[] {
+  const { g, csr, degree } = lg;
+  const out = new Array<number>(g.ea.length).fill(0);
+  if (!core) return out;
+  const r = (v: number) => Math.hypot(g.x[v] - core.x, g.y[v] - core.y);
+  const th = (v: number) => Math.atan2(g.y[v] - core.y, g.x[v] - core.x);
+  const seen = new Uint8Array(g.ea.length);
+  const chain = (start: number, k0: number) => {
+    const edges: number[] = [];
+    let v = start, k = k0, minR = r(start);
+    for (;;) {
+      const e = csr.edge![k];
+      if (seen[e]) break;
+      seen[e] = 1;
+      edges.push(e);
+      v = csr.targets[k];
+      minR = Math.min(minR, r(v));
+      if (degree[v] !== 2 || v === start) break;
+      let next = -1;
+      for (let j = csr.offsets[v]; j < csr.offsets[v + 1]; j++) if (!seen[csr.edge![j]]) { next = j; break; }
+      if (next < 0) break;
+      k = next;
+    }
+    let dth = Math.abs(th(v) - th(start));
+    if (dth > Math.PI) dth = 2 * Math.PI - dth;
+    const around = Math.min(r(start), r(v)) * dth, toward = Math.abs(r(v) - r(start));
+    if (minR > CORE_RADIUS && around > toward) for (const e of edges) out[e] = 1;
+  };
+  for (let v = 0; v < g.n; v++) if (degree[v] && degree[v] !== 2) for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) chain(v, k);
+  // Closed loops with no junction: a ring of their own, if clear of the core.
+  for (let v = 0; v < g.n; v++) for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) if (!seen[csr.edge![k]]) chain(v, k);
+  return out;
 }
 
 function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lines, t0: number): Omit<TransitNetwork, 'settings'> {
@@ -845,12 +1027,15 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   for (let e = 0; e < lg.g.len.length; e++) km += lg.g.len[e] / 1000;
   let branch = 0, nodes = 0;
   for (let v = 0; v < lg.g.n; v++) if (lg.degree[v]) { nodes++; if (lg.degree[v] >= 3) branch++; }
-  const tv = travelAndVulnerability(s, lg, lines.load);
+  const hub = hubCenter(d, s);
+  const core = hub ? { x: hub.x, y: hub.y } : null;
+  const tv = travelAndVulnerability(s, lg, lines.load, core);
   return {
-    generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs,
+    generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs, ring: ringLinks(lg, core), core,
     metrics: {
       km, stops: stops.length / 2, coverage: coverage(d, s, stops, 400), travelMin: tv.travelMin,
       vulnerability: tv.vulnerability, connected: tv.connected, gini: gini(lines.load), branching: nodes ? branch / nodes : 0,
+      crosstownMin: tv.crosstownMin, throughCore: tv.throughCore, coreVulnerability: tv.coreVulnerability,
       pathLength: lines.pathLength, iterations: lines.iterations,
     },
     ms: performance.now() - t0,
@@ -859,9 +1044,9 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
 
 /** The settings a generator reads, as a key: a network is current while this is unchanged. */
 export function settingsKey(g: Generator, n: Params['network']): string {
-  if (g === 'fourstep') return `${n.decay}|${n.budgetKm}`;
-  if (g === 'slime') return `${n.proximity}|${n.attractors}`;
-  return `${n.beta}|${n.od}`;
+  if (g === 'fourstep') return `${n.decay}|${n.budgetKm}|${n.topology}`;
+  if (g === 'slime') return `${n.proximity}|${n.attractors}|${n.topology}`;
+  return `${n.beta}|${n.od}|${n.topology}`;
 }
 
 /** One generator's network for a plan. */
@@ -869,10 +1054,13 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   const t0 = performance.now();
   const n = p.network;
   let lines: Lines;
-  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors);
+  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology);
   else {
     grid ??= regionGrid(d, s);
-    lines = generator === 'fourstep' ? fourStep(grid, n.decay, n.budgetKm) : optimalTransport(d, s, grid, n.beta, n.od);
+    if (generator === 'fourstep') {
+      const hub = hubCenter(d, s);
+      lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1);
+    } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
   }
   return { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n) };
 }

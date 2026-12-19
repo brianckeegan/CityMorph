@@ -6,7 +6,7 @@ import { SPACING } from '../src/sim/siting';
 import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceExposure } from '../src/sim/hazards';
 import { defaultTarget, targetRange } from '../src/sim/presets';
 import { planFitNote } from '../src/ui/fit';
-import { params, town } from './fixtures';
+import { hazardTown, params, town } from './fixtures';
 import {
   type CellData, type FieldName, type Params,
   FLAG_FIRE, FLAG_FLOOD, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, Sector,
@@ -238,7 +238,7 @@ describe('runSimulation', () => {
 
     it('fits a city that outgrows its first plan: infill, then intensity at centers first', () => {
       const small = clean();
-      expect(small.cleanFit).toEqual({ infillCenters: 0, intensity: { hi: 1, lo: 1 }, jobsShortfall: 0 });
+      expect(small.cleanFit).toMatchObject({ infillCenters: 0, intensity: { hi: 1, lo: 1 }, jobsShortfall: 0 });
       // The most the land can hold at the top intensity step...
       const max = clean((p) => (p.targetResidents = 10_000_000));
       expect(max.shortfall).toBeGreaterThan(0);
@@ -264,6 +264,103 @@ describe('runSimulation', () => {
       for (let i = 0; i < d.n; i++) if (wet.fields.water[i] > 0.6) expect(r.newFloor[i]).toBe(0);
     });
 
+    describe('exposed land and kept infrastructure', () => {
+      // Wildfire land in the three northern rows, an airport on a 2 x 2 block in the south-east,
+      // and a landfill in the south-west (cols 8-9, rows 3-4).
+      const exposed: CellData = { ...d, fields: { ...d.fields } };
+      const mk = (name: FieldName) => (exposed.fields[name] = new Float32Array(d.n));
+      for (const k of ['fire_wild', 'fire_direct', 'noise_av', 'd_airport_min', 'd_airport_max', 'd_landfill_min', 'd_landfill_max'] as const) mk(k);
+      for (let i = 0; i < d.n; i++) {
+        const c = i % 30, r = Math.floor(i / 30);
+        if (r >= 27) exposed.fields.fire_wild[i] = 1;
+        const da = Math.max(0, Math.hypot(Math.max(0, 24 - c, c - 25), Math.max(0, 3 - r, r - 4)) * 100 - 50);
+        exposed.fields.d_airport_min[i] = da;
+        exposed.fields.d_airport_max[i] = da + 100;
+        const dl = Math.max(0, Math.hypot(Math.max(0, 8 - c, c - 9), Math.max(0, 3 - r, r - 4)) * 100 - 50);
+        exposed.fields.d_landfill_min[i] = dl;
+        exposed.fields.d_landfill_max[i] = dl + 100;
+      }
+      const run = (over: (p: Params) => void = () => {}) =>
+        runSimulation(exposed, params((p) => {
+          p.plan = 'clean'; p.targetResidents = 30000;
+          // Isolate the retreat rule: with these penalties off, only it keeps homes off exposed land.
+          p.penalties.fire.weight = 0; p.penalties.nuisance.weight = 0;
+          p.exposure.nuisance = { industry: 0, airport: 300, port: 300, landfill: 500, wastewater: 300, power: 300 };
+          over(p);
+        }));
+      const homesIn = (r: ReturnType<typeof run>, pick: (i: number) => boolean) => sum(r.residents, pick);
+      const nearAirport = (i: number) => exposed.fields.d_airport_min[i] < 285;
+      const nearLandfill = (i: number) => exposed.fields.d_landfill_min[i] < 485;
+
+      it('keeps airports unbuilt and their buffers free of homes by default', () => {
+        const r = run();
+        expect(r.shortfall).toBe(0);
+        expect(r.cleanFit!.keptInfrastructure).toBe(true);
+        for (let i = 0; i < d.n; i++) {
+          if (exposed.fields.d_airport_min[i] <= 0) expect(r.newFloor[i]).toBe(0);
+          if (nearAirport(i)) expect(r.residents[i]).toBe(0);
+        }
+        expect(homesIn(run((p) => (p.clean.keepInfrastructure = false)), nearAirport)).toBeGreaterThan(0);
+      });
+
+      it('keeps homes out of every enabled hazard extent, and sizes the plan around the lost land', () => {
+        const none = run((p) => (p.clean.keepInfrastructure = false));
+        const all = run((p) => { p.retreat = { flood: 0.5, fire: 0.5, nuisance: 0.5 }; });
+        expect(all.shortfall).toBe(0);
+        expect(all.cleanFit!.jobsShortfall).toBe(0);
+        expect(all.proposed.population).toBeCloseTo(none.proposed.population, 0);
+        for (let i = 0; i < d.n; i++) {
+          const fire = exposed.fields.fire_wild[i] >= RETREAT_MIN_EXPOSURE;
+          const flood = d.fields.flood_fw[i] + d.fields.flood_100[i] >= RETREAT_MIN_EXPOSURE;
+          if (fire || flood) expect(all.newFloor[i]).toBe(0); // greenway or fuel break
+          if (nearAirport(i) || nearLandfill(i)) expect(all.residents[i]).toBe(0);
+        }
+        // The landfill buffer is free of homes with nuisance retreat on, but not with it off.
+        expect(homesIn(none, nearLandfill)).toBeGreaterThan(0);
+        expect(all.cleanFit!.withheldHa).toBeGreaterThan(none.cleanFit!.withheldHa);
+        // Jobs may stay in nuisance buffers; the land is otherwise a special district or greenbelt.
+        for (let i = 0; i < d.n; i++) if (all.newFloor[i] > 0 && nearLandfill(i)) expect(all.sector[i]).toBe(Sector.SD);
+      });
+
+      it('leaves hazard land alone when its retreat is off', () => {
+        const r = run((p) => { p.retreat = { flood: 0, fire: 0, nuisance: 0 }; p.clean.keepInfrastructure = false; });
+        expect(homesIn(r, (i) => exposed.fields.fire_wild[i] > 0)).toBeGreaterThan(0);
+        expect(homesIn(r, nearLandfill)).toBeGreaterThan(0);
+      });
+    });
+
+    describe('jobs balance', () => {
+      let jobs0 = 0;
+      for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) jobs0 += d.fields.jobs0[i];
+
+      it('plans today\'s jobs by default', () => {
+        const r = clean();
+        expect(r.cleanFit!.jobsPerHomeTarget).toBeNull();
+        expect(r.cleanFit!.jobsTarget).toBeCloseTo(jobs0, 0);
+        expect(r.proposed.jobs).toBeGreaterThanOrEqual(jobs0 * 0.999);
+      });
+
+      it('plans a jobs-per-home target, high or low', () => {
+        for (const ratio of [0.8, 1.5, 2]) {
+          const r = clean((p) => (p.clean.jobsPerHome = ratio));
+          expect(r.shortfall).toBe(0);
+          expect(r.cleanFit!.jobsShortfall).toBe(0);
+          expect(r.proposed.jobsPerHome).toBeGreaterThanOrEqual(ratio * 0.99);
+          expect(r.proposed.jobsPerHome).toBeLessThan(ratio * 1.1 + 0.05);
+          expect(r.proposed.population).toBeCloseTo(basePop + 5000, 0);
+        }
+        const lo = clean((p) => (p.clean.jobsPerHome = 0.8));
+        const hi = clean((p) => (p.clean.jobsPerHome = 2));
+        expect(hi.proposed.jobs).toBeGreaterThan(lo.proposed.jobs);
+        expect(hi.proposed.developedHa).toBeGreaterThan(lo.proposed.developedHa);
+      });
+
+      it('mentions a set ratio in the fit note', () => {
+        const r = clean((p) => (p.clean.jobsPerHome = 1.5));
+        expect(planFitNote(r)).toContain('1.5 per home');
+      });
+    });
+
     it('lays a street grid on every built cell and no sprawl-repair sector', () => {
       const r = clean();
       for (let i = 0; i < d.n; i++) {
@@ -273,25 +370,6 @@ describe('runSimulation', () => {
     });
   });
 });
-
-/** The synthetic town plus wildland in the north-east, an airport in the south-east corner,
- *  and a 70 dB aviation noise contour along row 20. */
-function hazardTown(): CellData {
-  const d = town();
-  const { nx, n } = { nx: d.manifest.nx, n: d.n };
-  const extra = ['fire_wild', 'fire_direct', 'noise_av', 'd_airport_min', 'd_airport_max'] as const;
-  const fields = { ...d.fields } as Record<FieldName, Float32Array>;
-  for (const k of extra) fields[k] = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const c = i % nx, r = Math.floor(i / nx);
-    fields.fire_wild[i] = (c >= 25 && r < 10) || (c === 5 && r < 3) ? 1 : 0;
-    fields.noise_av[i] = r === 20 && c >= 20 && c < 25 ? 70 : 0;
-    const g = Math.hypot(Math.max(0, 25 - c), Math.max(0, 25 - r)) * 100;
-    fields.d_airport_min[i] = g > 0 ? Math.max(0, g - 50) : 0;
-    fields.d_airport_max[i] = g > 0 ? g + 50 : 0;
-  }
-  return { ...d, fields, manifest: { ...d.manifest, fields: [...d.manifest.fields, ...extra] } };
-}
 
 describe('managed retreat', () => {
   const d = hazardTown();

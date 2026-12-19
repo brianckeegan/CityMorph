@@ -123,6 +123,8 @@ export interface Params {
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;
+  /** Opt-in: scale today's residents so the city total matches the 2020 Census (when the city has one). */
+  calibrateCensus: boolean;
   profile: ProfileScalars;
   regionalCores: number;
   townCenters: number;
@@ -150,6 +152,9 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
+  /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
+   *  jobs to plan for, as jobs per home, or null for today's jobs. */
+  clean: { keepInfrastructure: boolean; jobsPerHome: number | null };
   /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
    *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
    *  and density gradient length lambda in km); the number of seed centers; and the random
@@ -186,6 +191,9 @@ export interface NetworkParams {
   attractors: 'centers' | 'density';
   beta: number;
   od: 'centers' | 'distributed';
+  /** Shared by all three (issue #29): 0 routes crosstown trips through the core (hub and
+   *  spoke), 1 links the hubs directly (a wheel), between them a blend. */
+  topology: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */
@@ -261,7 +269,10 @@ export interface Metrics {
   floodResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
+  /** Residents inside the nuisance buffers (not counting aviation noise). */
   nuisanceResidents: number;
+  /** Residents on land at or above the aviation noise threshold. */
+  noiseResidents: number;
   bufferFloorArea: number;
   viewConflicts: number;
   hilltopHomes: number;
@@ -315,7 +326,12 @@ export interface SimResult {
    *  the lattice left unclaimed, and the intensity multipliers applied to the planned
    *  FAR of T4-T6 (hi) and T3 (lo), 1 and 1 when the first plan fit; and the jobs that
    *  still did not fit. */
-  cleanFit?: { infillCenters: number; intensity: { hi: number; lo: number }; jobsShortfall: number };
+  cleanFit?: {
+    infillCenters: number; intensity: { hi: number; lo: number }; jobsShortfall: number;
+    /** Jobs the plan aimed for, and the jobs-per-home setting behind it (null: today's jobs); hectares of flood, wildfire and kept-infrastructure land left unbuilt; hectares of
+     *  nuisance buffer open to jobs only; and whether airports and seaports were kept. */
+    jobsTarget: number; jobsPerHomeTarget: number | null; withheldHa: number; bufferHa: number; keptInfrastructure: boolean;
+  };
   /** Growth only: the city's box-counting fractal dimension (about 1.7 for classic DLA, 2 for
    *  compact growth); the walkers released; the cells that joined the city, and how many of
    *  those joined once growth turned to infill; and the intensity multipliers needed (as on

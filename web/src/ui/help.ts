@@ -167,6 +167,9 @@ export const HELP = {
     text: 'Where trips start: at the centers, or at every home. Every home spreads the network over the whole city; centers give a leaner one.',
     source: 'Leite & De Bacco (2024)',
   },
+  topology: {
+    text: 'Via the core: lines radiate from downtown and town-to-town trips transfer there (least line, strongest core, slow crosstown trips, and one failure at the core cuts much of the network). Hub to hub: a ring links the towns directly, plus spokes to the core (faster crosstown trips and a sturdier network, for more line). Between them, a blend: four-step routes that share of trips directly, the slime mold adds the shortest crosstown links first, and optimal transport sends that share of trips to every hub. With a strong economy of scale (\u03b2 well above 1), optimal transport still merges hub-to-hub flows into trunks through the core.',
+  },
 
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
@@ -188,21 +191,58 @@ export const HELP = {
 
   // ---- step 6: retreat ---------------------------------------------------------------------
   'retreat.flood': {
-    text: 'Share of residents in the regulatory floodway who move to the core and town centers. Their land becomes open space.',
+    text: 'Share of residents on flood land who move to the core and town centers. Their land becomes open space. A cell joins the retreat once 15% of it is flood land.',
     source: 'FEMA National Flood Hazard Layer',
   },
   'retreat.fire': {
-    text: 'Share of residents in the wildfire transmission zone (wildland vegetation near homes) who move. Their land becomes open space.',
+    text: 'Share of residents on wildfire-exposed land who move. Their land becomes open space. A cell joins the retreat once 15% of it is exposed.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   'retreat.nuisance': {
-    text: 'Share of residents near airports, ports, landfills, wastewater plants and power plants who move. The land keeps its jobs but takes no new homes.',
+    text: 'Share of residents near nuisances (airports, ports, landfills, wastewater plants, power plants, industry) or inside the aviation noise contour who move. The land keeps its jobs but takes no new homes.',
+  },
+  'retreat.on.flood': {
+    text: 'Turns flood retreat on or off. Off keeps every home where it is; the Step 2 flood penalty still applies. Turning it back on restores the last share you chose.',
+  },
+  'retreat.on.fire': {
+    text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
+  },
+  'retreat.on.nuisance': {
+    text: 'Turns nuisance retreat on or off, for the buffers and the aviation noise contour together. Off keeps every home where it is; the Step 2 nuisance penalty still applies.',
+  },
+  'extent.flood': {
+    text: 'How much flood land counts as exposed: the regulatory floodway alone, that plus the 100-year floodplain, or both plus the 500-year floodplain. The wider the extent, the more land and residents the retreat and the Step 2 penalties cover.',
+    source: 'FEMA National Flood Hazard Layer',
+  },
+  'extent.fire': {
+    text: 'Which land counts as wildfire-exposed. Transmission zone is wildland vegetation near homes that carries fire to them. Plus directly exposed adds land the vegetation can reach, which takes in many foothill neighborhoods.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  'buffer.industry': {
+    text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
+    source: 'OpenStreetMap landuse=industrial',
+  },
+  'buffer.airport': { text: 'Distance from an airport within which homes count as exposed. Zero means airports are not a nuisance.', source: 'OpenStreetMap aeroway' },
+  'buffer.port': { text: 'Distance from a port or harbor within which homes count as exposed. Zero means ports are not a nuisance.', source: 'OpenStreetMap landuse=port' },
+  'buffer.landfill': { text: 'Distance from a landfill within which homes count as exposed. Zero means landfills are not a nuisance.', source: 'OpenStreetMap landuse=landfill' },
+  'buffer.wastewater': { text: 'Distance from a wastewater plant within which homes count as exposed. Zero means wastewater plants are not a nuisance.', source: 'OpenStreetMap man_made=wastewater_plant' },
+  'buffer.power': { text: 'Distance from a power plant (rooftop and solar arrays excluded) within which homes count as exposed. Zero means power plants are not a nuisance.', source: 'OpenStreetMap power=plant' },
+  noise: {
+    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). Off ignores noise; 65 dB is near the level at which federal guidance discourages homes.',
+    source: 'U.S. DOT National Transportation Noise Map',
+  },
+  keepInfrastructure: {
+    text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
+  },
+  cleanJobs: {
+    text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
   },
 
   // ---- toolbar -----------------------------------------------------------------------------
   epoch: { text: 'Switch the map between today\u2019s city and the plan.' },
+  retreatShow: { text: 'Open the Hazards & nuisances map: flood classes, wildfire exposure, nuisance buffers and aviation noise, with the land under retreat drawn solid.' },
   mapColors: {
-    text: 'What the map\u2019s colors show. Repair domains, development penalty and center siting describe today, so the map stays on today for them.',
+    text: 'What the map\u2019s colors show. Repair domains, development penalty, center siting and hazards describe today, so the map stays on today for them.',
   },
   relief: {
     text: 'Exaggerates terrain height so landforms read at regional scale. It changes the view only, not the plan.',
@@ -214,6 +254,11 @@ export const HELP = {
   'layer.walksheds': { text: 'Land within a 5-minute (400 m) walk of each center, measured on the street network.' },
   'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
+
+  calibrateCensus: {
+    text: 'Scales today\u2019s residents in every hectare by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
+    source: 'U.S. Census Bureau, 2020 Census',
+  },
 
   // ---- metrics -----------------------------------------------------------------------------
   population: { text: 'Residents after the plan, and the change from today\u2019s estimate.' },
@@ -242,6 +287,16 @@ export const HELP = {
   'net.travelMin': {
     text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
   },
+  'net.crosstownMin': {
+    text: 'Mean door-to-door time between hubs away from the core (more than 1.5 km out): the trips a ring speeds up.',
+  },
+  'net.throughCore': {
+    text: 'Share of crosstown trips whose ride passes within 1 km of the core: each is a transfer downtown. 100% is a pure hub and spoke.',
+  },
+  'net.coreVulnerability': {
+    text: 'The mean rise in center-to-center time when one of the busiest links within 1 km of the core is cut. A hub and spoke depends most on them.',
+    source: 'Kay et al. (2022)',
+  },
   'net.vulnerability': {
     text: 'The mean rise in center-to-center time when one link is cut, over links from busiest to quietest. Lower means a sturdier network.',
     source: 'Kay et al. (2022)',
@@ -259,11 +314,52 @@ export const HELP = {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
-  nuisanceResidents: { text: 'Residents within the Step 2 buffers around airports, ports, landfills, wastewater and power plants.' },
+  nuisanceResidents: { text: 'Residents within the Step 6 buffers around industry, airports, ports, landfills, wastewater and power plants. Aviation noise is counted separately.' },
+  noiseResidents: {
+    text: 'Residents on land at or above the aviation noise level set in Step 6.',
+    source: 'U.S. DOT National Transportation Noise Map',
+  },
+  retreated: {
+    text: 'Residents who move to the core and town centers under managed retreat, by the hazard that moved them. A cell exposed to several hazards splits its share among them.',
+  },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
   viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
 } satisfies Record<string, Help>;
+
+/** One plain-language entry per profile: what it does, the goal it aims at, and what it costs. */
+export const PROFILE_HELP: Record<string, Help> = {
+  optimistic_courtyard_city: {
+    text: 'A middle path: moderate heights, a regional core, a few town centers and many neighborhood centers. Aims for a balance rather than one goal, so nothing is pushed hard and nothing is given up.',
+  },
+  transit_corridor_city: {
+    text: 'Aims to raise the share of residents near frequent transit. Packs growth into two regional cores and up to seven stories along bus corridors, with a bit less green space to pay for it.',
+  },
+  bike_supergrid_city: {
+    text: 'Aims to raise the share of residents within a 5-minute walk of a center. Spreads many small centers over a reconnected street grid instead of building a big core.',
+  },
+  green_weave_first: {
+    text: 'Aims to raise green space per resident. Gives more land to parks, keeps wide creek setbacks, adds view parks and moves some homes out of the floodway, at the cost of lower intensity and less transit.',
+  },
+  park_city: {
+    text: 'Aims to raise green acreage, green space per resident and the share of residents near a park. Builds taller and tighter (up to seven stories) to free land, then keeps twice the usual green share and 20 view parks. The cost is bigger buildings in the centers.',
+  },
+  safe_ground: {
+    text: 'Aims to lower the number of residents in the floodplain, on wildfire-exposed land and near nuisances. Bars building on those lands (with a 100 m margin around the floodplain) and moves residents out of harm\u2019s way: all of the floodway, three quarters of the fire zone and half of the nuisance zones. The cost is less room to build, so growth goes up in height or out to other land.',
+  },
+  transit_first: {
+    text: 'Aims to raise the share of residents near a bus stop and the number of centers big enough to support frequent service. Builds up to eight stories around two regional cores and six town centers, and funds a larger bus network, designed with the four-step method. The cost is taller buildings and less green space.',
+  },
+  fifteen_minute_city: {
+    text: 'Aims to raise the share of residents within a 5-minute walk of a center. Sites 16 neighborhood centers and six town centers, with no regional core, and cuts new streets more readily to link them. The cost is more small centers, each with fewer jobs and shops.',
+  },
+  missing_middle: {
+    text: 'Aims to raise homes per acre and the number of homes while keeping to four stories: duplexes, courtyard apartments and small mid-rise buildings. Spreads them over 14 neighborhood centers, with no regional core. The cost is more land used than a taller plan would need.',
+  },
+  compact_low_carbon: {
+    text: 'Aims to lower developed land and paved-over cover per resident. Builds up to ten stories at high intensity around two regional cores and frequent transit, so the same people need less land. The cost is tall buildings and less room for yards.',
+  },
+};
 
 export type HelpKey = keyof typeof HELP;
 
@@ -309,4 +405,15 @@ export const DOMAIN_HELP: Record<number, string> = {
   5: 'Campuses, hospitals, schools and other institutions.',
   6: 'Industrial land.',
   7: 'Vacant or agricultural land.',
+};
+
+/** Legend explainers for the Hazards & nuisances map. */
+export const HAZARD_HELP: Record<string, string> = {
+  floodway: 'The regulatory floodway: the channel and the land that must stay clear to carry the 100-year flood.',
+  flood100: 'The 100-year floodplain: land with a 1% chance of flooding in any year.',
+  flood500: 'The 500-year floodplain: land with a 0.2% chance of flooding in any year.',
+  buffer: 'Land within the Step 6 buffer of industry, an airport, a port, a landfill, a wastewater plant or a power plant.',
+  noise: 'Land at or above the aviation noise level set in Step 6. The stripes keep it distinct from buffers without relying on color.',
+  solid: 'Retreat covers this land. Residents move to the centers, or the land takes no new homes. The hue tells which hazard caused it.',
+  faint: 'Exposed land that no retreat covers: retreat is off for that hazard, or too little of the cell is exposed.',
 };

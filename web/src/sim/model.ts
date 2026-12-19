@@ -25,6 +25,7 @@ import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
+import { calibratedCells, isCityCell } from './calibrate';
 
 export const UNREACHABLE = 65535;
 
@@ -60,7 +61,7 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
   const f = d.fields;
   const out = new Uint8Array(d.n);
   for (let i = 0; i < d.n; i++) {
-    if (f.city[i] < 0.5) continue;
+    if (!isCityCell(f.city[i])) continue;
     const blue = p.blueLine.enabled && f.elev[i] > p.blueLine.elevation;
     const floor = f.floor_res[i] + f.floor_nonres[i];
     if (f.open[i] + f.water[i] > 0.6 || (blue && floor < 500)) out[i] = Domain.Preserve;
@@ -235,6 +236,7 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
+  d = calibratedCells(d, p);
   if (p.plan === 'clean') return runCleanSlate(d, p);
   if (p.plan === 'growth') return runGrowth(d, p);
   const t0 = performance.now();
@@ -512,7 +514,7 @@ function shedDensity(d: CellData, c: ChosenCenter, prop: Proposal | null): numbe
   let homes = 0, area = 0;
   const cellArea = d.manifest.cellSize ** 2;
   for (let i = 0; i < d.n; i++) {
-    if (d.fields.city[i] < 0.5) continue;
+    if (!isCityCell(d.fields.city[i])) continue;
     if (d.centerDist[c.index * d.n + i] > 400) continue;
     homes += homesAt(d, i, prop);
     area += cellArea * d.fields.city[i] * (1 - d.fields.open[i] - d.fields.water[i]);
@@ -566,7 +568,7 @@ export function metrics(
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
-  let fireRes = 0, nuisanceRes = 0;
+  let fireRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
   const greenShare = 0.06 * p.profile.green;
@@ -608,7 +610,8 @@ export function metrics(
     if (f.d_bus[i] <= 400) nearTransit += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     fireRes += r * counted(ex.fire[i]);
-    nuisanceRes += r * counted(ex.nuisance[i]);
+    nuisanceRes += r * counted(ex.buffer[i]);
+    noiseRes += r * counted(ex.noise[i]);
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
     impervious += Math.min(Math.max(imp, 0), a);
     land += a;
@@ -631,6 +634,7 @@ export function metrics(
     floodResidents: flood,
     fireResidents: fireRes,
     nuisanceResidents: nuisanceRes,
+    noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts,
     hilltopHomes: hilltop,

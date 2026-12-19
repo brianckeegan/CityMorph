@@ -1,36 +1,113 @@
-import type { Params, ProfileScalars } from '../types';
+import type { NetworkParams, Params, ProfileScalars } from '../types';
+
+/** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
+export interface ProfileTweak {
+  regionalCores?: number; townCenters?: number; neighborhoodCenters?: number; maxStories?: number; viewParks?: number;
+  penalties?: { [K in keyof Params['penalties']]?: Partial<Params['penalties'][K]> };
+  exposure?: Partial<Omit<Params['exposure'], 'nuisance'>> & { nuisance?: Partial<Params['exposure']['nuisance']> };
+  retreat?: Partial<Params['retreat']>;
+  natural?: Partial<Params['natural']>;
+  network?: Partial<NetworkParams>;
+  /** Multiplies the default four-step line budget. */
+  budget?: number;
+}
+
+export type ProfileGroup = 'Balanced' | 'Landscape & safety' | 'Getting around' | 'Housing & land';
+
+export interface Profile {
+  label: string;
+  group: ProfileGroup;
+  blurb: string;
+  /** The dashboard measure this profile is built to improve, in plain words ("Aims to raise ..."). */
+  goal: string;
+  scalars: ProfileScalars;
+  tweak: ProfileTweak;
+}
 
 /**
- * The four CivicMorph profiles, carried over from the original Python package, now
- * expressed as presets for the regional sliders.
+ * The CivicMorph profiles: the four from the original Python package, plus six built around one
+ * goal each. A profile names only what it changes; everything else returns to the defaults.
  */
-export const PROFILES: Record<string, { label: string; blurb: string; scalars: ProfileScalars; tweak: Partial<Params> }> = {
+export const PROFILES: Record<string, Profile> = {
   optimistic_courtyard_city: {
-    label: 'Courtyard city',
+    label: 'Courtyard city', group: 'Balanced',
     blurb: 'Balanced intensification: perimeter-block courtyards around every center.',
+    goal: 'Aims for a balance: no single measure is pushed at the others\u2019 expense.',
     scalars: { intensity: 1.1, green: 1.05, transit: 1.1, streetConversion: 1.0, terrainSensitivity: 1.0 },
     tweak: { regionalCores: 1, townCenters: 3, neighborhoodCenters: 8, maxStories: 5 },
   },
   transit_corridor_city: {
-    label: 'Transit corridors',
+    label: 'Transit corridors', group: 'Getting around',
     blurb: 'Concentrates growth at a regional core and along frequent bus corridors.',
+    goal: 'Aims to raise the share of residents near frequent transit.',
     scalars: { intensity: 1.2, green: 0.95, transit: 1.3, streetConversion: 1.15, terrainSensitivity: 0.95 },
     tweak: { regionalCores: 2, townCenters: 3, neighborhoodCenters: 5, maxStories: 7 },
   },
   bike_supergrid_city: {
-    label: 'Bike supergrid',
+    label: 'Bike supergrid', group: 'Getting around',
     blurb: 'Many small neighborhood centers on a reconnected street grid.',
+    goal: 'Aims to raise the share of residents within a 5-minute walk of a center.',
     scalars: { intensity: 1.0, green: 1.1, transit: 1.0, streetConversion: 1.3, terrainSensitivity: 1.05 },
     tweak: { regionalCores: 0, townCenters: 3, neighborhoodCenters: 14, maxStories: 4 },
   },
   green_weave_first: {
-    label: 'Green weave',
+    label: 'Green weave', group: 'Landscape & safety',
     blurb: 'Landscape first: wide creek setbacks, view parks, floodway retreat.',
+    goal: 'Aims to raise green space per resident.',
     scalars: { intensity: 0.95, green: 1.3, transit: 0.9, streetConversion: 1.0, terrainSensitivity: 1.2 },
     tweak: { regionalCores: 1, townCenters: 2, neighborhoodCenters: 8, maxStories: 4, viewParks: 10,
       retreat: { flood: 0.5, fire: 0.25, nuisance: 0 } },
   },
+  park_city: {
+    label: 'Park city', group: 'Landscape & safety',
+    blurb: 'Maximum green space: build compactly and taller to free land, then keep the freed land open.',
+    goal: 'Aims to raise green acreage, green space per resident and the share of residents near a park.',
+    scalars: { intensity: 1.3, green: 2.0, transit: 1.0, streetConversion: 1.0, terrainSensitivity: 1.4 },
+    tweak: { regionalCores: 1, townCenters: 3, neighborhoodCenters: 8, maxStories: 7, viewParks: 20,
+      natural: { floodway: true, prominence: true }, retreat: { flood: 0.5 } },
+  },
+  safe_ground: {
+    label: 'Safe ground', group: 'Landscape & safety',
+    blurb: 'Keeps homes off floodplains, wildfire-exposed land and land near nuisances, and moves some existing homes out of harm\u2019s way.',
+    goal: 'Aims to lower the number of residents in the floodplain, on wildfire-exposed land and near nuisances.',
+    scalars: { intensity: 1.1, green: 1.05, transit: 1.0, streetConversion: 1.0, terrainSensitivity: 1.2 },
+    tweak: {
+      penalties: { flood: { weight: 1, buffer: 100 }, fire: { weight: 1 }, nuisance: { weight: 1 } },
+      retreat: { flood: 1, fire: 0.75, nuisance: 0.5 },
+    },
+  },
+  transit_first: {
+    label: 'Transit first', group: 'Getting around',
+    blurb: 'Dense centers on a bigger, better-connected bus network, so most residents live near a stop.',
+    goal: 'Aims to raise the share of residents near a bus stop and the number of centers big enough to support transit.',
+    scalars: { intensity: 1.3, green: 1.0, transit: 1.6, streetConversion: 1.0, terrainSensitivity: 1.0 },
+    tweak: { regionalCores: 2, townCenters: 6, neighborhoodCenters: 8, maxStories: 8,
+      network: { generator: 'fourstep' }, budget: 1.6 },
+  },
+  fifteen_minute_city: {
+    label: '15-minute city', group: 'Getting around',
+    blurb: 'Daily needs within a short walk: many neighborhood centers, with streets reconnected to reach them.',
+    goal: 'Aims to raise the share of residents within a 5-minute walk of a center.',
+    scalars: { intensity: 1.1, green: 1.05, transit: 1.1, streetConversion: 1.4, terrainSensitivity: 1.0 },
+    tweak: { regionalCores: 0, townCenters: 6, neighborhoodCenters: 16, maxStories: 5 },
+  },
+  missing_middle: {
+    label: 'Missing middle', group: 'Housing & land',
+    blurb: 'Duplexes, courtyard apartments and small mid-rise buildings spread across many centers, with no towers.',
+    goal: 'Aims to raise homes per acre and the number of homes without building towers.',
+    scalars: { intensity: 1.15, green: 1.0, transit: 1.0, streetConversion: 1.0, terrainSensitivity: 1.0 },
+    tweak: { regionalCores: 0, townCenters: 3, neighborhoodCenters: 14, maxStories: 4 },
+  },
+  compact_low_carbon: {
+    label: 'Compact & low-carbon', group: 'Housing & land',
+    blurb: 'Tall, tight centers on frequent transit, so people need less land, pavement and driving.',
+    goal: 'Aims to lower developed land and paved-over (impervious) cover per resident.',
+    scalars: { intensity: 1.6, green: 1.0, transit: 1.4, streetConversion: 1.2, terrainSensitivity: 1.0 },
+    tweak: { regionalCores: 2, townCenters: 3, neighborhoodCenters: 5, maxStories: 10 },
+  },
 };
+
+export const PROFILE_GROUPS: ProfileGroup[] = ['Balanced', 'Landscape & safety', 'Getting around', 'Housing & land'];
 
 /** Slider step for the growth target: 1,000 under 50,000 residents, 5,000 under 500,000, then 10,000. */
 export function targetStep(baselinePopulation: number): number {
@@ -62,6 +139,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
   return {
     plan: 'repair',
     targetResidents: defaultTarget(baselinePopulation),
+    calibrateCensus: false,
     profile: { ...prof.scalars },
     regionalCores: 1,
     townCenters: 3,
@@ -90,21 +168,45 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     retreat: { ...DEFAULT_RETREAT },
+    clean: { keepInfrastructure: true, jobsPerHome: null },
     growth: {
       model: 'dla', stick: 0.35, eta: 1, alpha: 0.6, lambda: 3, seeds: 3, seed: 1,
       aim: 0.3, mobility: 0.5, merge: 1, pattern: 'spots', spacing: 3, coupling: 1, temperature: 0.3,
     },
     network: {
       generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),
-      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers',
+      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers', topology: 0.5,
     },
     natural: { floodway: true, prominence: true },
   };
 }
 
-export function applyProfile(p: Params, key: string): Params {
+/**
+ * Applies a profile over the default settings, so switching from any profile to any other leaves
+ * exactly the second profile's settings. Kept as the user set them: the plan, the growth target,
+ * the growth model, and how centers are sited and which are dropped.
+ */
+export function applyProfile(p: Params, key: string, baselinePopulation = 120_000): Params {
   const prof = PROFILES[key];
-  return { ...p, retreat: { ...DEFAULT_RETREAT }, ...prof.tweak, profile: { ...prof.scalars } };
+  const t = prof.tweak;
+  const d = defaultParams(p.blueLine.enabled ? p.blueLine.elevation : null, baselinePopulation);
+  const pen = { ...d.penalties };
+  for (const k of Object.keys(t.penalties ?? {}) as (keyof Params['penalties'])[]) pen[k] = { ...pen[k], ...t.penalties![k] };
+  return {
+    ...p,
+    profile: { ...prof.scalars },
+    regionalCores: t.regionalCores ?? d.regionalCores,
+    townCenters: t.townCenters ?? d.townCenters,
+    neighborhoodCenters: t.neighborhoodCenters ?? d.neighborhoodCenters,
+    maxStories: t.maxStories ?? d.maxStories,
+    viewParks: t.viewParks ?? d.viewParks,
+    penalties: pen,
+    exposure: { ...d.exposure, ...t.exposure, nuisance: { ...d.exposure.nuisance, ...t.exposure?.nuisance } },
+    retreat: { ...d.retreat, ...t.retreat },
+    natural: { ...d.natural, ...t.natural },
+    network: { ...d.network, ...t.network, budgetKm: Math.round(d.network.budgetKm * (t.budget ?? 1)) },
+    blueLine: { ...p.blueLine },
+  };
 }
 
 const DEFAULT_RETREAT: Params['retreat'] = { flood: 0.25, fire: 0, nuisance: 0 };

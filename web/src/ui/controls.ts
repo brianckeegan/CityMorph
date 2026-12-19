@@ -1,12 +1,13 @@
 import { GENERATOR_LABELS } from '../scene/palette';
-import { PROFILES, applyProfile, targetRange } from '../sim/presets';
+import { hasCensus, todayPopulation } from '../sim/calibrate';
+import { PROFILES, PROFILE_GROUPS, applyProfile, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, RdPattern, SimResult } from '../types';
+import { NUISANCES, type CenterSiting, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
-import { HELP, type Help, type HelpKey, targetHelp } from './help';
+import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 
-type Section = { body: HTMLElement; summary: HTMLElement };
+type Section = { body: HTMLElement; summary: HTMLElement; root: HTMLElement };
 
 /**
  * Left-hand panel: the manual's seven regional steps, each with its controls.
@@ -26,12 +27,13 @@ export class ControlPanel {
   private targetNone = 0;
   private paintNetwork: () => void = () => {};
   private paintGrowth: () => void = () => {};
+  private paintRetreat: () => void = () => {};
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
-    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting') => void,
+    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards') => void,
   ) {
     this.root = el('aside', { class: 'panel controls' });
     this.build();
@@ -56,34 +58,52 @@ export class ControlPanel {
     );
     this.root.append(det);
     this.summaries[step] = summary;
-    return { body, summary };
+    return { body, summary, root: det };
   }
 
   private build(): void {
     const p = this.params;
     // --- scenario --------------------------------------------------------------------------
     this.profileSelect = el('select', { id: 'profile' });
-    for (const [key, prof] of Object.entries(PROFILES)) this.profileSelect.append(el('option', { value: key }, prof.label));
-    this.profileBlurb = el('p', { class: 'intro' }, PROFILES.optimistic_courtyard_city.blurb);
+    for (const group of PROFILE_GROUPS) {
+      const og = el('optgroup', { label: group });
+      for (const [key, prof] of Object.entries(PROFILES))
+        if (prof.group === group) og.append(el('option', { value: key }, prof.label));
+      this.profileSelect.append(og);
+    }
+    const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
+    this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value));
-      this.profileBlurb.textContent = PROFILES[this.profileSelect.value].blurb;
+      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
+      this.profileBlurb.textContent = describe(this.profileSelect.value);
+      this.profileSelect.title = PROFILE_HELP[this.profileSelect.value].text;
       this.sync();
       this.change();
     });
     // 20% to 200% of today's residents, with a "none" stop one step below the minimum.
     const today = this.manifest.baseline.population;
+    const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
     const range = targetRange(today);
     const none = range.min - range.step;
     const target = slider({
       label: 'New residents to welcome', min: none, max: range.max, step: range.step,
       value: Math.max(none, p.targetResidents),
-      format: (v) => (v <= none ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / today)}%)`),
+      format: (v) => (v <= none ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / todayNow())}%)`),
       help: targetHelp(p.plan, today),
       onInput: (v) => { p.targetResidents = v <= none ? 0 : v; this.change(); },
     });
     this.targetNone = none;
     this.sliders.target = target;
+    const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
+      p.calibrateCensus = v;
+      // Show the new baseline at once; the next result confirms it.
+      this.baselinePop = todayPopulation(this.manifest, p);
+      this.paintPlan();
+      this.sliders.target.set(Math.max(none, p.targetResidents));
+      this.change();
+    }, HELP.calibrateCensus);
+    this.toggles.calibrate = calibrate;
+    calibrate.root.hidden = !hasCensus(this.manifest);
     const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
     const planHint = el('p', { class: 'intro' });
     const plans: [PlanMode, string, string][] = [
@@ -110,14 +130,14 @@ export class ControlPanel {
       const plan = this.params.plan;
       this.root.classList.toggle('plan-clean', plan !== 'repair');
       this.root.classList.toggle('plan-growth', plan === 'growth');
-      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? this.manifest.baseline.population));
+      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
     };
     planSeg.append(...planButtons.map((x) => x.b));
     this.root.append(
       el('div', { class: 'scenario' },
         fieldHead('Plan', HELP.plan), planSeg, planHint, this.growthControls(),
         fieldHead('Profile', HELP.profile, { for: 'profile' }),
-        this.profileSelect, this.profileBlurb, target.root),
+        this.profileSelect, this.profileBlurb, target.root, calibrate.root),
     );
     this.paintPlan();
 
@@ -257,22 +277,115 @@ export class ControlPanel {
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Managed retreat & transfer of development rights',
       'A share of the homes on hazard land moves to the core and town centers. Floodway and wildland become open space; land near airports, landfills and similar nuisances keeps its jobs but takes no new homes.',
-      undefined, 'Clean slate: nothing to transfer. The floodway and any land more than 60% penalized are never built; they become greenways and natural land.');
-    s6.body.classList.add('repair-only');
-    const retreatSlider = (key: keyof Params['retreat'], label: string) => {
-      const s = slider({ label, min: 0, max: 1, step: 0.05, value: p.retreat[key], format: fmt.pct, help: HELP[`retreat.${key}`],
-        onInput: (v) => { p.retreat[key] = v; this.change(); } });
-      this.sliders[`retreat.${key}`] = s;
-      s6.body.append(s.root);
-    };
-    retreatSlider('flood', 'Floodway retreat');
-    retreatSlider('fire', 'Wildfire retreat');
-    retreatSlider('nuisance', 'Nuisance retreat');
+      undefined, 'Clean slate: nothing to transfer. A retreat slider above 0 keeps new homes off that hazard\u2019s land. Floodplain and wildfire land becomes greenway or fuel break; nuisance buffers take jobs but no homes. Land more than 60% penalized is never built.');
+    s6.root.classList.add('not-growth');
+    this.buildRetreat(s6.body);
+    const keep = toggle('Keep airports and seaports', p.clean.keepInfrastructure,
+      (v) => { p.clean.keepInfrastructure = v; this.change(); }, HELP.keepInfrastructure);
+    keep.root.classList.add('clean-only', 'clean-slate-only');
+    this.toggles.keepInfrastructure = keep;
+    s6.body.append(keep.root);
+    // Jobs for the clean slate (Step 6 sets what land is left): today's jobs, or a jobs-per-home target.
+    const jobsNone = 0.7;
+    const jobsSlider = slider({
+      label: 'Jobs to plan', min: jobsNone, max: 2, step: 0.1, value: p.clean.jobsPerHome ?? jobsNone,
+      format: (v) => (v < 0.75 ? 'Today\u2019s jobs' : `${v.toFixed(1)} per home`),
+      help: HELP.cleanJobs,
+      onInput: (v) => { p.clean.jobsPerHome = v < 0.75 ? null : Math.round(v * 10) / 10; this.change(); },
+    });
+    jobsSlider.root.classList.add('clean-only', 'clean-slate-only');
+    this.sliders.cleanJobs = jobsSlider;
+    s6.body.append(jobsSlider.root);
 
     // --- 7 sector map --------------------------------------------------------------------------
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
+  }
+
+  /** Step 6: one block per hazard (switch, retreat share, extent), then a block for nuisances with a buffer slider per type. */
+  private buildRetreat(body: HTMLElement): void {
+    const p = this.params;
+    const lastShare: Record<keyof Params['retreat'], number> = { flood: 0.25, fire: 0.25, nuisance: 0.25 };
+    const paints: (() => void)[] = [];
+    const block = (key: keyof Params['retreat'], name: string, switchLabel: string, shareLabel: string): HTMLElement => {
+      const box = el('div', { class: 'feature retreat-block' }, el('div', { class: 'feature-name' }, name));
+      const share = slider({ label: shareLabel, min: 0.05, max: 1, step: 0.05, value: Math.max(p.retreat[key], 0.05), format: fmt.pct,
+        help: HELP[`retreat.${key}`], onInput: (v) => { lastShare[key] = v; p.retreat[key] = v; this.change(); } });
+      this.sliders[`retreat.${key}`] = share;
+      const sw = toggle(switchLabel, p.retreat[key] > 0, (on) => {
+        p.retreat[key] = on ? lastShare[key] : 0;
+        paint();
+        this.change();
+      }, HELP[`retreat.on.${key}`]);
+      this.toggles[`retreat.${key}`] = sw;
+      const paint = () => {
+        const on = p.retreat[key] > 0;
+        sw.set(on);
+        if (on) { lastShare[key] = p.retreat[key]; share.set(p.retreat[key]); }
+        share.root.classList.toggle('disabled', !on);
+        share.root.querySelector('input')!.disabled = !on;
+      };
+      paints.push(paint);
+      share.root.classList.add('repair-only'); // a clean slate keeps homes off the land outright
+      box.append(sw.root, share.root);
+      return box;
+    };
+    const extent = <T extends string>(label: string, help: Help, options: [T, string][], get: () => T, set: (v: T) => void): HTMLElement => {
+      const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': label });
+      const buttons = options.map(([value, text]) => {
+        const b = el('button', { type: 'button', role: 'radio' }, text);
+        b.addEventListener('click', () => { set(value); paint(); this.change(); });
+        return { b, value };
+      });
+      const paint = () => {
+        for (const x of buttons) {
+          x.b.classList.toggle('on', x.value === get());
+          x.b.setAttribute('aria-checked', String(x.value === get()));
+        }
+      };
+      paints.push(paint);
+      paint();
+      seg.append(...buttons.map((x) => x.b));
+      return el('div', {}, fieldHead(label, help), seg);
+    };
+
+    const flood = block('flood', 'Floodplains', 'Retreat from flooding', 'Share who move');
+    flood.append(extent('Flood extent', HELP['extent.flood'],
+      [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
+      () => p.exposure.flood, (v) => { p.exposure.flood = v; }));
+    const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
+    fire.append(extent('Wildfire extent', HELP['extent.fire'],
+      [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
+      () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
+    const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
+    const found = this.manifest.hazards?.nuisances;
+    for (const k of NUISANCES) {
+      // A buffer slider only for the kinds this city has; a city with none of a kind has nothing to buffer.
+      if (found && !(found[k]?.count > 0)) continue;
+      const label = (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
+      const s = slider({ label: `${label} buffer`, min: 0, max: 1000, step: 50, value: p.exposure.nuisance[k],
+        format: (v) => (v === 0 ? 'off' : fmt.m(v)), help: HELP[`buffer.${k}`],
+        onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
+      this.sliders[`buffer.${k}`] = s;
+      nuis.append(s.root);
+    }
+    const noise = slider({ label: 'Aviation noise at or above', min: 0, max: 80, step: 5, value: p.exposure.noise,
+      format: (v) => (v === 0 ? 'off' : `${v} dB`), help: HELP.noise,
+      onInput: (v) => { p.exposure.noise = v; this.change(); } });
+    this.sliders.noise = noise;
+    nuis.append(noise.root);
+    this.paintRetreat = () => {
+      for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
+      for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
+      this.sliders.noise.set(p.exposure.noise);
+      for (const paint of paints) paint();
+    };
+    this.paintRetreat();
+    body.append(flood, fire, nuis);
+    const show = el('button', { class: 'link', type: 'button' }, 'Show hazards & nuisances on map');
+    show.addEventListener('click', () => this.onFocusMode('hazards'));
+    body.append(el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map')));
   }
 
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
@@ -384,7 +497,7 @@ export class ControlPanel {
       seg.append(...buttons.map((x) => x.b));
       return { root: el('div', {}, fieldHead(label, help), seg), paint };
     };
-    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta'), label: string, min: number, max: number, step: number,
+    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
       const s = slider({ label, min, max, step, value: n[key], format, help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
@@ -414,7 +527,10 @@ export class ControlPanel {
     };
     this.paintNetwork();
     this.summaries.network = el('div', { class: 'step-summary' });
-    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), this.summaries.network));
+    // Shared by all three generators (issue #29).
+    const topology = num('topology', 'Topology', 0, 1, 0.05,
+      (v) => (v < 0.025 ? 'Via the core' : v > 0.975 ? 'Hub to hub' : `Blend, ${Math.round(v * 100)}% hub to hub`));
+    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network));
   }
 
   /** The active network's headline numbers, under the generator. */
@@ -430,6 +546,7 @@ export class ControlPanel {
     const p = this.params;
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
+    this.toggles.calibrate?.set(p.calibrateCensus);
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
@@ -444,11 +561,13 @@ export class ControlPanel {
     set('green', p.profile.green);
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
-    for (const k of ['flood', 'fire', 'nuisance'] as const) set(`retreat.${k}`, p.retreat[k]);
+    this.paintRetreat();
+    set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
+    this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
-    for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
+    for (const k of ['decay', 'budgetKm', 'proximity', 'beta', 'topology'] as const) set(`network.${k}`, p.network[k]);
     for (const [name, sl] of Object.entries(this.sliders)) {
       if (!name.startsWith('growth.')) continue;
       const key = name.slice(7).split('@')[0] as keyof Params['growth'];
@@ -479,6 +598,7 @@ export class ControlPanel {
     if (this.baselinePop !== r.baseline.population) {
       this.baselinePop = r.baseline.population;
       this.paintPlan();
+      this.sliders.target?.set(Math.max(this.targetNone, this.params.targetResidents));
     }
     if (r.plan === 'growth') {
       this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;
