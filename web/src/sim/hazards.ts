@@ -235,13 +235,13 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
   const widened = fireBuffered ? fireBuffered[i] : 0;
   const coreNow = fireExposure(f, i, p);
   if (widened > coreNow + 0.01) {
-    out.push({ hazard: 'fire', label: `Wildfire: within ${Math.round(p.exposure.fireBuffer)} m of exposed land`, share: clamp01(widened), inExtent: true, counts: widened >= RETREAT_MIN_EXPOSURE });
+    out.push({ hazard: 'fire', label: `Wildfire: within {len:${Math.round(p.exposure.fireBuffer)}} of exposed land`, share: clamp01(widened), inExtent: true, counts: widened >= RETREAT_MIN_EXPOSURE });
   }
   for (const k of NUISANCES) {
     const buffer = p.exposure.nuisance[k];
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
     if (!(buffer > 0) || !dmin || !dmax) continue;
-    add('nuisance', `Within ${Math.round(buffer)} m of ${NUISANCE_NAMES[k]}`, withinShare(buffer, dmin[i], dmax[i]));
+    add('nuisance', `Within {len:${Math.round(buffer)}} of ${NUISANCE_NAMES[k]}`, withinShare(buffer, dmin[i], dmax[i]));
   }
   const db = f.noise_av?.[i] ?? 0;
   if (db > 0) out.push({ hazard: 'noise', label: `Aviation noise ${Math.round(db)}+ dB`, share: 1, inExtent: p.exposure.noise > 0 && db >= p.exposure.noise, counts: p.exposure.noise > 0 && db >= p.exposure.noise });

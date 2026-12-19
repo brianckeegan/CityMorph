@@ -8,6 +8,7 @@ import {
   type Params, type SimResult,
 } from '../types';
 import { el, fmt } from './dom';
+import { onUnits, tpl } from './units';
 
 const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise' };
 
@@ -24,17 +25,23 @@ function retreatWhy(flags: number, lines: ExposureLine[]): string {
   ];
   return why.filter(([b]) => flags & b).map(([, kinds, name]) => {
     const detail = lines.filter((l) => kinds.includes(l.hazard) && l.counts)
-      .map((l) => (l.hazard === 'noise' ? l.label : `${l.label}: ${fmt.pct(l.share)}`)).join('; ');
+      .map((l) => (l.hazard === 'noise' ? l.label : `${tpl(l.label)}: ${fmt.pct(l.share)}`)).join('; ');
     return detail ? `${name} (${detail})` : name;
   }).join(' and ');
 }
 
-/** Hover card describing one 100 m cell: what it is, what protects it, what changes. */
+/** Hover card describing one 100-meter cell: what it is, what protects it, what changes. */
 export class Inspector {
   readonly root = el('div', { class: 'inspector', role: 'status' });
 
+  private last?: { i: number; r: SimResult; sx: number; sy: number; params: Params; popScale: number };
+
   constructor(private city: CityBundle) {
     this.hide();
+    onUnits(() => {
+      const l = this.last;
+      if (l && this.root.style.display !== 'none') this.show(l.i, l.r, l.sx, l.sy, l.params, l.popScale);
+    });
   }
 
   hide(): void {
@@ -42,6 +49,7 @@ export class Inspector {
   }
 
   show(i: number, r: SimResult, sx: number, sy: number, params: Params, popScale = 1): void {
+    this.last = { i, r, sx, sy, params, popScale };
     const f = this.city.cells.fields;
     if (i < 0 || f.city[i] < 0.5) return this.hide();
     const rows: [string, string][] = [];
@@ -50,14 +58,14 @@ export class Inspector {
     rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${retreatKinds(r.flags[i])} retreat)` : ''}`]);
     if (moved >= 0.5) {
       const share = lossShare(f, r, i);
-      rows.push(['Retreat removes', `${fmt.int(r.lostFloor[i])} m\u00b2 of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
+      rows.push(['Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
-    rows.push(['Elevation', `${fmt.int(f.elev[i])} m \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
+    rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const lines = exposureLines(f, i, params, exposureMaps(this.city.cells, params).fireBuffered);
-    for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${l.label}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
-    if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.int(f.d_stream_min[i])} m away`]);
-    if (f.tpi[i] > 6) rows.push(['Prominence', `${f.tpi[i].toFixed(0)} m above surroundings`]);
-    if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${Math.max(0, f.view_cap[i]).toFixed(0)} m tall`]);
+    for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
+    if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.len(f.d_stream_min[i])} away`]);
+    if (f.tpi[i] > 6) rows.push(['Prominence', `${fmt.len(f.tpi[i])} above surroundings`]);
+    if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${fmt.elev(Math.max(0, f.view_cap[i]))} tall`]);
     rows.push(['Penalty', fmt.pct(r.penalty[i])]);
     if (r.siting[i] > 0) rows.push(['Siting score', fmt.pct(r.siting[i])]);
     let best = UNREACHABLE, bestName = '';
@@ -65,7 +73,7 @@ export class Inspector {
       const d = r.centerDist[c.index * this.city.cells.n + i];
       if (d < best) { best = d; bestName = c.name; }
     }
-    if (best < UNREACHABLE) rows.push(['Nearest center', `${bestName}, ${fmt.int(best)} m walk`]);
+    if (best < UNREACHABLE) rows.push(['Nearest center', `${bestName}, ${fmt.len(best)} walk`]);
     const flags: string[] = [];
     if (r.flags[i] & FLAG_NATURAL) flags.push('Natural by default (T1): floodway or prominence');
     if (r.flags[i] & FLAG_VIEW_PARK) flags.push('New public view park');
@@ -83,7 +91,7 @@ export class Inspector {
         el('span', { class: 'insp-zone' }, ZONE_LABELS[r.zone[i]] ?? ''),
         el('span', { class: 'insp-sector' }, SECTOR_LABELS[r.sector[i]] ?? '')),
       ...(r.newFloor[i] > 0
-        ? [el('div', { class: 'insp-change' }, `+${fmt.int(r.newFloor[i])} m\u00b2 new floor area, up to ${r.stories[i]} stories`)]
+        ? [el('div', { class: 'insp-change' }, `${fmt.floor(r.newFloor[i], true)} new floor area, up to ${r.stories[i]} stories`)]
         : []),
       el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
       ...flags.map((t) => el('div', { class: 'insp-flag' }, t)),

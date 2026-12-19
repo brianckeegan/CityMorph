@@ -2,6 +2,7 @@ import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
 import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
+import { onUnits } from './units';
 import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
 
@@ -21,16 +22,16 @@ const compact = (v: number) =>
 const TILES: TileSpec[] = [
   { key: 'homes', label: 'Homes', format: compact, better: 'up', deltaFormat: (d) => fmt.signed(d) },
   { key: 'jobs', label: 'Jobs (est.)', format: compact, better: 'up', deltaFormat: (d) => fmt.signed(d) },
-  { key: 'greenHa', label: 'Green & open space', format: (v) => `${fmt.int(v)} ha`, better: 'up',
-    deltaFormat: (d) => `${fmt.signed(d)} ha` },
-  { key: 'greenPerResident', label: 'Green per resident', format: (v) => `${fmt.int(v)} m\u00b2`, better: 'up',
-    deltaFormat: (d) => `${fmt.signed(d)} m\u00b2` },
+  { key: 'greenHa', label: 'Green & open space', format: (v) => fmt.area(v), better: 'up',
+    deltaFormat: (d) => fmt.area(d, true) },
+  { key: 'greenPerResident', label: 'Green per resident', format: (v) => fmt.floor(v), better: 'up',
+    deltaFormat: (d) => fmt.floor(d, true) },
   { key: 'densityDuAc', label: 'Homes per acre', format: (v) => v.toFixed(1), better: 'up',
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(1)}` },
   { key: 'imperviousShare', label: 'Impervious cover', format: fmt.pct, better: 'down',
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d * 100).toFixed(1)} pts` },
-  { key: 'developedHa', label: 'Developed land', format: (v) => `${fmt.int(v)} ha`, better: 'down',
-    deltaFormat: (d) => `${fmt.signed(d)} ha` },
+  { key: 'developedHa', label: 'Developed land', format: (v) => fmt.area(v), better: 'down',
+    deltaFormat: (d) => fmt.area(d, true) },
   { key: 'jobsPerHome', label: 'Jobs per home', format: (v) => v.toFixed(2), better: 'neutral',
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}` },
 ];
@@ -47,14 +48,14 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'fireBufferedResidents', label: 'Residents within the wildfire buffer', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },
   { key: 'noiseResidents', label: 'Residents in aviation noise', format: fmt.int, better: 'down' },
-  { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => `${fmt.int(v)} m\u00b2`, better: 'down' },
+  { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => fmt.floor(v), better: 'down' },
   { key: 'viewConflicts', label: 'Cells breaking a view corridor', format: fmt.int, better: 'down' },
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
 ];
 
 /** Rows of the transit comparison: how each generator's network does on the same plan. */
 const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) => string; better: Better }[] = [
-  { key: 'km', label: 'Line length', format: (v) => `${fmt.int(v)} km`, better: 'down' },
+  { key: 'km', label: 'Line length', format: fmt.dist, better: 'down' },
   { key: 'stops', label: 'Stops', format: fmt.int, better: 'neutral' },
   { key: 'coverage', label: 'Residents near a stop', format: fmt.pct, better: 'up' },
   { key: 'regionalCoverage', label: 'Region near a stop', format: fmt.pct, better: 'up' },
@@ -87,6 +88,8 @@ export class MetricsPanel {
   /** The title row, where the minimize button goes. */
   readonly head = el('div', { class: 'panel-head' }, this.title);
 
+  private last?: SimResult;
+  private lastNets?: { networks: Partial<Record<Generator, TransitNetwork>>; active: Generator; stale: Set<Generator> };
   private footnote = el('p', { class: 'footnote' });
 
   constructor(baselineNote: string) {
@@ -108,6 +111,11 @@ export class MetricsPanel {
       this.status,
     );
     this.setNote(baselineNote);
+    // Redraw from the latest result so every figure, tooltip and table follows the units setting.
+    onUnits(() => {
+      if (this.last) this.update(this.last);
+      if (this.lastNets) this.showNetworks(this.lastNets.networks, this.lastNets.active, this.lastNets.stale);
+    });
   }
 
   setNote(text: string): void {
@@ -115,6 +123,7 @@ export class MetricsPanel {
   }
 
   update(r: SimResult): void {
+    this.last = r;
     const b = r.baseline, p = r.proposed;
     this.title.textContent = r.plan === 'clean' ? 'Clean slate vs. today' : r.plan === 'growth' ? 'Grown city vs. today' : 'Repaired vs. today';
     this.hero.textContent = fmt.int(p.population);
@@ -175,6 +184,7 @@ export class MetricsPanel {
 
   /** The three generators side by side; the active one is drawn on the map. */
   showNetworks(networks: Partial<Record<Generator, TransitNetwork>>, active: Generator, stale: Set<Generator>): void {
+    this.lastNets = { networks, active, stale };
     const head = el('tr', {}, el('th', {}, ''), ...GENERATORS.map((g) => {
       const b = el('button', { type: 'button', 'aria-pressed': String(g === active) },
         el('span', { class: 'chip', style: `background:${GENERATOR_COLORS[g]}` }), GENERATOR_LABELS[g].replace(' model', ''));
@@ -205,7 +215,7 @@ export class MetricsPanel {
       el('table', { class: 'net-table' }, el('thead', {}, head), el('tbody', {}, ...rows)),
       el('p', { class: 'net-note' },
         'Designed for this plan; bold marks the best of the three. ',
-        ot?.pathLength !== undefined ? `Optimal transport: ${ot.iterations} steps, path length ${ot.pathLength.toFixed(1)} km per trip. ` : '',
+        ot?.pathLength !== undefined ? `Optimal transport: ${ot.iterations} steps, path length ${fmt.dist(ot.pathLength)} per trip. ` : '',
         net ? `${GENERATOR_LABELS[active]} built in ${net.ms.toFixed(0)} ms.` : ''),
     );
   }

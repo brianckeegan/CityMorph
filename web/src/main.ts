@@ -21,6 +21,7 @@ import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
+import { type UnitSystem, getUnits, onUnits, setUnits } from './ui/units';
 import { ViewCluster } from './ui/viewcluster';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
@@ -337,12 +338,23 @@ class App {
       paint();
     });
     hide.addEventListener('click', () => this.dock.toggleAll());
+    // Units: display only; the model keeps meters.
+    const units = el('button', { type: 'button', class: 'brand-btn wide units-btn' });
+    const paintUnits = () => {
+      const now = getUnits(), next: UnitSystem = now === 'metric' ? 'imperial' : 'metric';
+      units.textContent = now === 'metric' ? 'Metric' : 'Imperial';
+      units.setAttribute('aria-label', `Units: ${now}. Switch to ${next}`);
+    };
+    units.addEventListener('click', () => setUnits(getUnits() === 'metric' ? 'imperial' : 'metric'));
+    onUnits(paintUnits);
+    paintUnits();
+    attachTip(units, { text: 'Units: switch between metric and imperial units for every length, area and speed. Display only; the plan never changes.' });
     attachTip(explain, { text: 'Explain everything: show every setting\u2019s and metric\u2019s explanation inline. Or use the \u201ci\u201d buttons one at a time.' });
     attachTip(hide, { text: 'Hide every panel to explore the map, or show them again. Shortcut: H.' });
     const prev = this.dock.onChange;
     this.dock.onChange = () => { prev(); paint(); };
     paint();
-    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, explain, hide));
+    document.querySelector('.brand')!.append(el('div', { class: 'brand-tools' }, units, explain, hide));
   }
 
   /** Center the city in the map area the open side panels leave. */
