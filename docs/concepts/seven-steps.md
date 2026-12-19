@@ -63,7 +63,7 @@ exposure to the feature, from 0 to 1. The features are:
 | Steep slopes | Smooth step on mean and 90th-percentile slope | Slope threshold (degrees) |
 | Hilltops and prominences | Smooth step on topographic position (TPI) | Height above the surroundings (m) |
 | Wildfire | Share on exposed land, widened by the fire buffer | Exposure extent, buffer (m) |
-| Nuisances | Share inside the buffers (airports, ports, landfills, wastewater, power, optional industry) and the aviation noise level | Buffer per kind (m), noise threshold (dB) |
+| Nuisances | Share inside the buffers (airports, ports, landfills, wastewater, power, optional industry) and the aviation noise level | One buffer (m) with a kind picker, noise band (45, 50, 55, 60, 70 or 80 dB, or off) |
 | Hospitals, fire and police stations | A softer nuisance: never barred, nobody moved | Hospital buffer (m) |
 | Mitigated floodplain | Residual-risk share, weighted by the mitigation penalty | See [Hazards](hazards.md) |
 | The Blue Line | Barred entirely above the elevation | Elevation (m) |
@@ -132,7 +132,8 @@ Three further rules adjust that:
 | T5 Urban center | 2.20 | 6 | 0.55 | 75% |
 | T6 Urban core | 3.60 | 10 | 0.60 | 60% |
 
-**Capacity** is the new floor area a cell can take, after the intensity slider $k$, the height limit and
+**Capacity** is the new floor area a cell can take, after the intensity slider $k$ (0.3 to 1.3; it changes little above
+about 1.25), the height limit (2 to 10 stories) and
 every protection:
 
 $$

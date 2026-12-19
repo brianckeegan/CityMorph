@@ -169,7 +169,7 @@ export const HELP = {
 
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
-    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it.',
+    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it. It acts below about 1: at low values the plan cannot fit its target, so the slider reaches down to 0.3. Above about 1.25 a typical target already fits, so it stops at 1.3. It works together with New residents to welcome (a big target needs more intensity) and with the nuisance buffer (a wide buffer leaves less land).',
   },
   maxStories: {
     text: 'The tallest buildings allowed anywhere. A lower limit keeps a human scale but holds less floor area, so growth spreads over more land.',
@@ -256,7 +256,7 @@ export const HELP = {
   'buffer.wastewater': { text: 'Distance from a wastewater plant within which homes count as exposed. Zero means wastewater plants are not a nuisance.', source: 'OpenStreetMap man_made=wastewater_plant' },
   'buffer.power': { text: 'Distance from a power plant (rooftop and solar arrays excluded) within which homes count as exposed. Zero means power plants are not a nuisance.', source: 'OpenStreetMap power=plant' },
   noise: {
-    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). Off ignores noise; 65 dB is near the level at which federal guidance discourages homes.',
+    text: 'Land at or above this aviation noise level counts as exposed. Levels are 24-hour averages (LAeq). The data has contours at 45, 50, 55, 60, 70 and 80 dB, so those are the choices; any other level would give the same map as the one above it. Off ignores noise; 60 dB is the default, and federal guidance discourages homes above about 65 dB (day-night average).',
     source: 'U.S. DOT National Transportation Noise Map',
   },
   keepInfrastructure: {

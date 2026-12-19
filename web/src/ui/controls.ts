@@ -1,6 +1,6 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
-import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
+import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type Nuisance, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
@@ -69,6 +69,7 @@ export class ControlPanel {
     private params: Params, private manifest: Manifest, private onChange: () => void,
     private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards') => void,
   ) {
+    clampParams(this.params); // settings from an older version or a link may lie outside today's ranges
     this.root = tour('steps', el('aside', { class: 'panel controls' }));
     this.build();
     // Summaries and the center list are built from the latest result; rebuild them in the new units.
@@ -431,9 +432,9 @@ export class ControlPanel {
     const s5 = this.section('5', 'Repair targets & form',
       'Capacity comes from transect zone standards, limited by penalties, view caps, and your height limit.', 'suitability');
     const add = (key: ControlId, s: Slider) => { this.sliders[key] = s; s5.body.append(lv(key, s.root)); };
-    add('intensity', slider({ label: 'Intensity', min: 0.6, max: 1.6, step: 0.05, value: p.profile.intensity, format: fmt.x, help: HELP.intensity,
+    add('intensity', slider({ label: 'Intensity', min: 0.3, max: 1.3, step: 0.05, value: p.profile.intensity, format: fmt.x, help: HELP.intensity,
       onInput: (v) => { p.profile.intensity = v; this.change(); } }));
-    add('maxStories', slider({ label: 'Height limit', min: 2, max: 12, step: 1, value: p.maxStories,
+    add('maxStories', slider({ label: 'Height limit', min: 2, max: 10, step: 1, value: p.maxStories,
       format: (v) => `${v} stories`,
       help: { text: `${HELP.maxStories.text} ${this.manifest.slug === 'boulder'
         ? 'Boulder caps most buildings at {ft:55} (about 5 stories).'
@@ -631,7 +632,7 @@ export class ControlPanel {
     fire.append(lv('retreat.fire.more', extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; })));
-    const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
+    const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 1500, step: 50, value: p.exposure.fireBuffer,
       format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
@@ -661,11 +662,12 @@ export class ControlPanel {
     this.sliders['buffer.nuisance'] = buffer;
     if (kinds.length) nuis.append(lv('nuisance.buffer', el('div', { class: 'lvg' },
       fieldHead('Buffer around', HELP.bufferKind, { for: 'nuisance-kind' }), kindSelect, buffer.root)));
-    const noise = slider({ label: 'Aviation noise at or above', min: 0, max: 80, step: 5, value: p.exposure.noise,
-      format: (v) => (v === 0 ? 'off' : `${v} dB`), help: HELP.noise,
-      onInput: (v) => { p.exposure.noise = v; this.change(); } });
-    this.sliders.noise = noise;
-    nuis.append(lv('retreat.nuisance.more', noise.root));
+    // Noise is a staircase (the data has contours at a few levels), so it is a choice of bands (issue #105).
+    const noise = el('select', { id: 'noise-band', 'aria-label': 'Aviation noise at or above' });
+    for (const b of NOISE_BANDS) noise.append(el('option', { value: String(b) }, b === 0 ? 'Off' : `${b} dB`));
+    noise.value = String(snapNoise(p.exposure.noise));
+    noise.addEventListener('change', () => { p.exposure.noise = Number(noise.value); this.change(); });
+    nuis.append(lv('retreat.nuisance.more', el('div', { class: 'lvg' }, fieldHead('Aviation noise at or above', HELP.noise, { for: 'noise-band' }), noise)));
     const nuisW = slider({ label: 'Avoid nuisance land', min: 0, max: 1, step: 0.05, value: p.penalties.nuisance.weight, format: fmt.weight,
       help: HELP['penalty.nuisance'], onInput: (v) => { p.penalties.nuisance.weight = v; this.change(); } });
     this.sliders['nuisance.w'] = nuisW;
@@ -674,7 +676,7 @@ export class ControlPanel {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
       buffer.set(p.exposure.nuisance[kind]);
-      this.sliders.noise.set(p.exposure.noise);
+      noise.value = String(snapNoise(p.exposure.noise));
       this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
     };
@@ -879,6 +881,7 @@ export class ControlPanel {
   /** Push params into widgets (after a profile switch). */
   sync(): void {
     const p = this.params;
+    clampParams(p);
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
     this.toggles.calibrate?.set(p.calibrateCensus);

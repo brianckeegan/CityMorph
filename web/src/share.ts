@@ -12,7 +12,7 @@
  *
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
-import { PROFILES } from './sim/presets';
+import { FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
 import type { Params } from './types';
 
 /** Prefix of the hash for this version of the format. A new format gets a new prefix; old links keep working. */
@@ -91,7 +91,7 @@ export const SETTINGS: Record<string, Spec> = {
   growthMode: en('target', 'buildout'),
   targetResidents: num(0, 0), // the maximum is the city's (ShareContext.targetMax)
   calibrateCensus: bool,
-  'profile.intensity': num(0.6, 1.6),
+  'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),
   'profile.streetConversion': num(0.6, 1.6),
@@ -101,7 +101,7 @@ export const SETTINGS: Record<string, Spec> = {
   neighborhoodCenters: num(0, 16, true),
   centerSiting: en('activity', 'terrain', 'blend'),
   excludedCenters: { t: 'ids' },
-  maxStories: num(2, 12, true),
+  maxStories: num(STORIES_RANGE.min, STORIES_RANGE.max, true),
   'penalties.flood.weight': weight, 'penalties.flood.buffer': num(0, 200),
   'penalties.stream.weight': weight, 'penalties.stream.buffer': num(0, 200),
   'penalties.lake.weight': weight, 'penalties.lake.buffer': num(0, 250),
@@ -114,7 +114,7 @@ export const SETTINGS: Record<string, Spec> = {
   'penalties.school.weight': weight, 'penalties.school.buffer': num(0, 0),
   'exposure.flood': en('floodway', '100yr', '500yr'),
   'exposure.fire': en('wildland', 'exposed'),
-  'exposure.fireBuffer': num(0, 2000),
+  'exposure.fireBuffer': num(0, FIRE_BUFFER_MAX),
   'exposure.nuisance.industry': num(0, 1000), 'exposure.nuisance.airport': num(0, 1000),
   'exposure.nuisance.port': num(0, 1000), 'exposure.nuisance.landfill': num(0, 1000),
   'exposure.nuisance.wastewater': num(0, 1000), 'exposure.nuisance.power': num(0, 1000),

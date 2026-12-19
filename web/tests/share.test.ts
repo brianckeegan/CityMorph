@@ -126,7 +126,7 @@ describe('unknown and corrupt input', () => {
       'exposure.noise': 1e9, 'profile.transit': 0,
     }, c: [-5000, 99_999_999, 725, 120, 1e9] })}`, ctx)!;
     expect(s.params).toEqual({
-      'penalties.flood.weight': 1, 'penalties.flood.buffer': 0, maxStories: 12, 'network.budgetKm': 300, 'network.beta': 1,
+      'penalties.flood.weight': 1, 'penalties.flood.buffer': 0, maxStories: 10, 'network.budgetKm': 300, 'network.beta': 1,
       'clean.bearing': 45, 'clean.jobsPerHome': null, targetResidents: ctx.targetMax, 'growth.seeds': 1, 'exposure.noise': 80, 'profile.transit': 0.6,
     });
     expect(s.camera).toEqual({ x: 0, y: ctx.height, bearing: 5, tilt: 80, distance: 20_000 * 2.2 });
