@@ -1,4 +1,4 @@
-import type { NetworkParams, Params, ProfileScalars } from '../types';
+import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -175,8 +175,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },
     growth: {
-      model: 'dla', stick: 0.35, eta: 1, alpha: 0.6, lambda: 3, seeds: 3, seed: 1,
-      aim: 0.3, mobility: 0.5, merge: 1, pattern: 'spots', spacing: 3, coupling: 1, temperature: 0.3,
+      model: 'aggregation', seeds: 3, seed: 1, ...GROWTH_DEFAULTS,
     },
     network: {
       generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),

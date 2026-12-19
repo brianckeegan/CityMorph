@@ -194,14 +194,18 @@ export interface PenaltySetting {
  * 'repair': retrofit today's city as mapped in OpenStreetMap (default).
  * 'clean': ignore every built feature and lay out a new city on the same land.
  * 'growth': ignore every built feature and grow a city on the same land with a
- *   low-parameter growth model (sim/growth.ts): diffusion-limited aggregation, dielectric
- *   breakdown, or correlated percolation.
+ *   low-parameter growth model (sim/growth.ts): directed aggregation, simulated annealing, or
+ *   gravity attraction with spring repulsion.
  */
 export type PlanMode = 'repair' | 'clean' | 'growth';
-/** Growth models (issues #25, #26). */
-export type GrowthModel = 'dla' | 'dbm' | 'percolation' | 'ballistic' | 'condensation' | 'reaction' | 'annealing';
-/** Reaction-diffusion patterns (Gray-Scott feed and kill rates). */
-export type RdPattern = 'spots' | 'stripes' | 'maze';
+/** Growth models (issues #25, #26, #77). */
+export type GrowthModel = 'aggregation' | 'annealing' | 'gravity';
+export const GROWTH_MODELS: readonly GrowthModel[] = ['aggregation', 'annealing', 'gravity'];
+/** A saved or older model name as a current one: a model since removed (DLA, dielectric breakdown,
+ *  percolation, ballistic aggregation, condensation, reaction-diffusion) grows by directed aggregation. */
+export const growthModelOf = (m: unknown): GrowthModel => (GROWTH_MODELS as readonly unknown[]).includes(m) ? (m as GrowthModel) : 'aggregation';
+/** Growth plan defaults for the settings of the three models. */
+export const GROWTH_DEFAULTS = { stick: 0.8, directedness: 0.35, gravity: 0.6, spring: 0.3, coupling: 1, temperature: 0.3 } as const;
 
 /** 'target': place the requested new residents on the best land first. 'buildout': fill every
  *  cell with capacity to its planned intensity and report the resulting population. */
@@ -256,18 +260,17 @@ export interface Params {
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
   clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number } & StreetSetting;
-  /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
-   *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
-   *  and density gradient length lambda in km); the number of seed centers; and the random
-   *  seed (the same settings always grow the same city). */
+  /** Growth plan (sim/growth.ts): the model; its settings (directed aggregation: directedness 0-1
+   *  and sticking 0-1; simulated annealing: coupling and temperature; gravity-spring: gravity
+   *  and spring stiffness, both 0-1); the number of seed centers; and the random seed (the same
+   *  settings always grow the same city). */
   growth: {
-    model: GrowthModel; stick: number; eta: number; alpha: number; lambda: number; seeds: number; seed: number;
-    /** Ballistic: 0 aims every newcomer at a seed, 1 sends them on any inward heading. */
-    aim: number;
-    /** Condensation: how much slower big clusters move (exponent), and the chance clusters merge on contact. */
-    mobility: number; merge: number;
-    /** Reaction-diffusion: the pattern, and the spacing between its features (km). */
-    pattern: RdPattern; spacing: number;
+    model: GrowthModel; seeds: number; seed: number;
+    /** Directed aggregation: 0 grows a compact Eden-like blob, a third is DLA-like branching, 1 grows
+     *  long fingers; and how firmly growth follows that (0 is compact whatever the directedness, 1 is full). */
+    directedness: number; stick: number;
+    /** Gravity-spring: pull toward the seeds and other parcels, and the stiffness (and reach) of the springs. */
+    gravity: number; spring: number;
     /** Annealing: agglomeration (coupling J) and the final temperature T. */
     coupling: number; temperature: number;
     /** Seeds placed by hand (local meters; exactly one is the core, listed first), or null for the
@@ -531,12 +534,11 @@ export interface SimResult {
     jobsTarget: number; jobsPerHomeTarget: number | null; withheldHa: number; bufferHa: number; keptInfrastructure: boolean;
   };
   /** Growth only: the city's box-counting fractal dimension (about 1.7 for classic DLA, 2 for
-   *  compact growth); the walkers released; the cells that joined the city, and how many of
-   *  those joined once growth turned to infill; and the intensity multipliers needed (as on
-   *  the clean slate). */
+   *  compact growth); the cells that joined the city; and the intensity multipliers needed (as
+   *  on the clean slate). */
   growth?: {
     model: GrowthModel;
-    fractalDim: number; walkers: number; cells: number; infillCells: number;
+    fractalDim: number; cells: number;
     /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
     clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;

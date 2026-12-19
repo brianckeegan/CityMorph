@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLOCK, correlatedField, fft, fractalDimension, prng, resolveSeeds, runGrowth, seedGround, snapSeed } from '../src/sim/growth';
+import { BLOCK, fractalDimension, prng, resolveSeeds, runGrowth, seedGround, snapSeed } from '../src/sim/growth';
 import { runSimulation } from '../src/sim/model';
 import { params, town } from './fixtures';
 
@@ -57,7 +57,6 @@ describe('growth by aggregation', () => {
         const r = runGrowth(d, params((p) => {
           p.plan = 'growth'; p.targetResidents = 200_000; p.growth = { ...p.growth, stick, seeds: 1, seed };
         }));
-        expect(r.growth!.infillCells).toBe(0); // open country: walkers always get through
         D += r.growth!.fractalDim / 3;
         land += r.proposed.developedHa / 3;
       }
@@ -89,43 +88,17 @@ describe('growth by aggregation', () => {
   });
 });
 
-describe('other growth models', () => {
+describe('the three growth models', () => {
   const run = (d: ReturnType<typeof plain>, over: (p: ReturnType<typeof params>) => void) =>
     runGrowth(d, params((p) => { p.plan = 'growth'; p.targetResidents = 150_000; p.growth = { ...p.growth, seeds: 1, seed: 1 }; over(p); }));
+  const MODELS = ['aggregation', 'annealing', 'gravity'] as const;
 
-  it('dielectric breakdown grows compact at eta = 0 and branching as eta rises', () => {
-    const d = plain(200);
-    const eden = run(d, (p) => { p.growth.model = 'dbm'; p.growth.eta = 0; });
-    const spark = run(d, (p) => { p.growth.model = 'dbm'; p.growth.eta = 2; });
-    expect(eden.growth!.model).toBe('dbm');
-    expect(eden.shortfall).toBe(0);
-    expect(eden.growth!.fractalDim).toBeGreaterThan(spark.growth!.fractalDim + 0.15);
-    expect(eden.proposed.developedHa).toBeLessThan(spark.proposed.developedHa);
-  });
-
-  it('correlated percolation packs the city closer to its core as lambda shortens', () => {
-    const d = plain(200);
-    const { nx, cellSize } = d.manifest;
-    const nearCore = (r: ReturnType<typeof runGrowth>) => {
-      const core = r.centers[0];
-      let near = 0, all = 0;
-      for (let i = 0; i < d.n; i++) {
-        if (!r.residents[i]) continue;
-        const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
-        all += r.residents[i];
-        if (Math.hypot(x - core.x, y - core.y) <= 3000) near += r.residents[i];
-      }
-      return near / all;
-    };
-    const tight = run(d, (p) => { p.growth.model = 'percolation'; p.growth.lambda = 1; });
-    const loose = run(d, (p) => { p.growth.model = 'percolation'; p.growth.lambda = 8; });
-    expect(tight.shortfall).toBe(0);
-    expect(nearCore(tight)).toBeGreaterThan(nearCore(loose) + 0.1);
-  });
-
-  it('every model is repeatable and keeps off the floodway and the hill', () => {
-    for (const model of ['dla', 'dbm', 'percolation', 'ballistic', 'condensation', 'reaction', 'annealing'] as const) {
+  it('every model houses everyone, is repeatable and keeps off the floodway and the hill', () => {
+    for (const model of MODELS) {
       const a = grow((p) => { p.growth.model = model; }), b = grow((p) => { p.growth.model = model; });
+      expect(a.growth!.model).toBe(model);
+      expect(a.shortfall, model).toBe(0);
+      expect(a.growth!.jobsShortfall, model).toBe(0);
       expect(Array.from(a.residents), model).toEqual(Array.from(b.residents));
       const { nx } = town().manifest;
       for (let i = 0; i < a.newFloor.length; i++) {
@@ -133,6 +106,41 @@ describe('other growth models', () => {
         if (c === 5 || (c < 6 && row > 23)) expect(a.newFloor[i], `${model} ${i}`).toBe(0);
       }
     }
+  });
+
+  it('every model differs between runs and respects the penalties', () => {
+    // A heavy penalty on one half of an open plain: every model puts less there.
+    const d = plain(200);
+    const { nx } = d.manifest;
+    for (let i = 0; i < d.n; i++) if (i % nx >= nx / 2) { d.fields.flood_100[i] = 1; d.fields.d_flood_min[i] = 0; }
+    for (const model of MODELS) {
+      const r = run(d, (p) => { p.growth.model = model; p.penalties.flood.weight = 1; });
+      const q = run(d, (p) => { p.growth.model = model; p.growth.seed = 2; p.penalties.flood.weight = 1; });
+      let wet = 0, dry = 0;
+      for (let i = 0; i < d.n; i++) { if (i % nx >= nx / 2) wet += r.residents[i]; else dry += r.residents[i]; }
+      expect(r.shortfall, model).toBe(0);
+      expect(wet, model).toBeLessThan(dry);
+      expect(Array.from(q.residents), model).not.toEqual(Array.from(r.residents));
+    }
+  });
+
+  it('a model name removed in #77 grows by directed aggregation', () => {
+    const a = grow((p) => { p.growth.model = 'aggregation'; });
+    for (const old of ['dla', 'dbm', 'percolation', 'ballistic', 'condensation', 'reaction', 'eden']) {
+      const b = grow((p) => { p.growth.model = old as never; });
+      expect(b.growth!.model, old).toBe('aggregation');
+      expect(Array.from(b.residents), old).toEqual(Array.from(a.residents));
+    }
+  });
+
+  it('directed aggregation grows compact at directedness 0 and into fingers as it rises', () => {
+    const d = plain(200);
+    const dims = [0, 0.35, 0.7].map((directedness) =>
+      run(d, (p) => { p.growth.model = 'aggregation'; p.growth.stick = 1; p.growth.directedness = directedness; }));
+    for (const r of dims) expect(r.shortfall).toBe(0);
+    for (let k = 1; k < dims.length; k++) expect(dims[k].growth!.fractalDim).toBeLessThan(dims[k - 1].growth!.fractalDim);
+    expect(dims[0].growth!.fractalDim).toBeGreaterThan(dims[2].growth!.fractalDim + 0.15);
+    expect(dims[0].proposed.developedHa).toBeLessThan(dims[2].proposed.developedHa);
   });
 
   it('annealing settles into fewer, bigger pieces when cold than when warm', () => {
@@ -144,52 +152,59 @@ describe('other growth models', () => {
     expect(cold.growth!.clusters).toBeLessThan(warm.growth!.clusters);
   });
 
-  it('reaction-diffusion spots form several towns, and fewer as their spacing grows', () => {
-    const d = plain(200);
-    const close = run(d, (p) => { p.growth.model = 'reaction'; p.growth.pattern = 'spots'; p.growth.spacing = 2; });
-    const wide = run(d, (p) => { p.growth.model = 'reaction'; p.growth.pattern = 'spots'; p.growth.spacing = 4; });
-    expect(close.shortfall).toBe(0);
-    expect(close.centers.length).toBeGreaterThan(2);
-    expect(close.growth!.clusters).toBeGreaterThan(wide.growth!.clusters);
-  });
+  /** Share of residents within `km` of the core seed. */
+  const near = (d: ReturnType<typeof plain>, r: ReturnType<typeof runGrowth>, km: number) => {
+    const { nx, cellSize } = d.manifest;
+    const core = r.centers[0];
+    let inside = 0, all = 0;
+    for (let i = 0; i < d.n; i++) {
+      if (!r.residents[i]) continue;
+      const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
+      all += r.residents[i];
+      if (Math.hypot(x - core.x, y - core.y) <= km * 1000) inside += r.residents[i];
+    }
+    return inside / all;
+  };
 
-  it('condensation gathers scattered homes into a few towns', () => {
+  it('gravity-spring: stronger gravity puts more of the city near the core', () => {
     const d = plain(200);
-    // Scatter today's residents thinly over the plain, as sprawl.
-    for (let i = 0; i < d.n; i++) d.fields.pop0[i] = (i * 7919) % 13 === 0 ? 40 : 0;
-    const r = run(d, (p) => { p.growth.model = 'condensation'; p.growth.seeds = 3; });
-    expect(r.shortfall).toBe(0);
-    expect(r.centers.length).toBeGreaterThanOrEqual(1);
-    expect(r.growth!.largestShare).toBeGreaterThan(0.2);
-  });
-
-  it('ballistic aggregation houses everyone and grows denser than aggregation', () => {
-    const d = plain(200);
-    const ball = run(d, (p) => { p.growth.model = 'ballistic'; p.growth.stick = 1; });
-    const dla = run(d, (p) => { p.growth.model = 'dla'; p.growth.stick = 1; });
-    expect(ball.shortfall).toBe(0);
-    expect(ball.growth!.walkers).toBeGreaterThan(0);
-    expect(ball.growth!.fractalDim).toBeGreaterThan(dla.growth!.fractalDim);
-  });
-
-  it('filters white noise into a correlated field', () => {
-    const smooth = correlatedField(64, 64, 0.3, prng(1)), rough = correlatedField(64, 64, 1.9, prng(1));
-    // Neighbor correlation: high for a smooth field, near zero for nearly white noise.
-    const corr = (f: Float64Array) => {
+    const share = (gravity: number) => {
       let s = 0;
-      for (let y = 0; y < 64; y++) for (let x = 0; x < 63; x++) s += f[y * 64 + x] * f[y * 64 + x + 1];
-      return s / (64 * 63);
+      for (const seed of [1, 2, 3]) s += near(d, run(d, (p) => { p.targetResidents = 40_000; p.growth.model = 'gravity'; p.growth.seeds = 4; p.growth.gravity = gravity; p.growth.spring = 0.25; p.growth.seed = seed; }), 0.5) / 3;
+      return s;
     };
-    expect(corr(smooth)).toBeGreaterThan(0.5);
-    expect(corr(rough)).toBeLessThan(0.3);
+    const weak = share(0), strong = share(1);
+    expect(strong).toBeGreaterThan(weak + 0.05);
   });
 
-  it('computes an FFT that inverts', () => {
-    const re = Float64Array.from({ length: 16 }, (_, i) => Math.sin(i) + i / 7), im = new Float64Array(16);
-    const orig = re.slice();
-    fft(re, im);
-    fft(re, im, true);
-    for (let i = 0; i < 16; i++) expect(re[i] / 16).toBeCloseTo(orig[i], 9);
+  it('gravity-spring: stiffer springs spread the city more evenly across the seeds', () => {
+    const d = plain(200);
+    const { nx, cellSize } = d.manifest;
+    const evenness = (spring: number) => {
+      let e = 0;
+      for (const seed of [1, 2, 3]) {
+        const r = run(d, (p) => { p.targetResidents = 40_000; p.growth.model = 'gravity'; p.growth.seeds = 4; p.growth.gravity = 0.5; p.growth.spring = spring; p.growth.seed = seed; });
+        const homes = new Float64Array(r.centers.length);
+        for (let i = 0; i < d.n; i++) {
+          if (!r.residents[i]) continue;
+          const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
+          let k = 0, bd = Infinity;
+          r.centers.forEach((c, j) => { const dd = Math.hypot(x - c.x, y - c.y); if (dd < bd) { bd = dd; k = j; } });
+          homes[k] += r.residents[i];
+        }
+        const tot = homes.reduce((a, b) => a + b, 0);
+        // Normalized entropy of the shares of homes nearest each seed: 1 is perfectly even.
+        e += -Array.from(homes).reduce((a, h) => a + (h ? (h / tot) * Math.log(h / tot) : 0), 0) / Math.log(homes.length) / 3;
+      }
+      return e;
+    };
+    expect(evenness(1)).toBeGreaterThan(evenness(0) + 0.02);
+  });
+
+  it('measures fractal dimension by box counting', () => {
+    const N = 64;
+    const filled = new Uint8Array(N * N).fill(1);
+    expect(fractalDimension(filled, N)).toBeCloseTo(2, 1);
   });
 });
 
@@ -244,8 +259,8 @@ describe('seeds placed by hand', () => {
   });
 
   it('are ignored by the seedless models, and fall back to automatic seeds when none can be built on', () => {
-    const a = run(null, (p) => { p.growth.model = 'reaction'; });
-    const b = run([at(20, 5, true)], (p) => { p.growth.model = 'reaction'; });
+    const a = run(null, (p) => { p.growth.model = 'annealing'; });
+    const b = run([at(20, 5, true)], (p) => { p.growth.model = 'annealing'; });
     expect(Array.from(b.residents)).toEqual(Array.from(a.residents));
     const c = run([at(0, 28, true)]);
     expect(c.centers.length).toBe(run(null).centers.length);

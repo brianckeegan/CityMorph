@@ -71,7 +71,7 @@ describe('slider scales', () => {
 
   it('real sliders in controls.ts that show a length or distance carry a kind', () => {
     const src = controlsSource;
-    for (const label of ['Local stop spacing', 'Fire buffer', 'Line budget', 'Density gradient', 'Spacing']) expect(src).toContain(label);
+    for (const label of ['Local stop spacing', 'Fire buffer', 'Line budget']) expect(src).toContain(label);
     expect(src).toMatch(/Local stop spacing[\s\S]{0,200}kind: 'length'/);
     expect(src).toMatch(/Fire buffer[\s\S]{0,200}kind: 'length'/);
     expect(src).toMatch(/buffer`[\s\S]{0,200}kind: 'length'/);
