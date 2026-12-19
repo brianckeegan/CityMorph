@@ -4,7 +4,8 @@
 when no one lays the city out. Like the [clean slate](clean-slate.md), it keeps only the landform, its
 hazards and the Step 2 settings, and it houses today's residents, today's jobs and the growth target. Every run
 is repeatable: the same settings and random seed always grow the same city. **Grow again** picks a new seed.
-Code: `web/src/sim/growth.ts`.
+By default the plan averages four runs, as [described below](#averaging-several-runs). Code:
+`web/src/sim/growth.ts` (the models) and `web/src/sim/ensemble.ts` (the average).
 
 There are three models, each with one or two settings. They are a deliberately small family of simple physical
 rules, in the spirit of Batty and Longley's *Fractal Cities*, so that you can see how much of a city's form a
@@ -99,6 +100,32 @@ The parcels relax in 160 damped steps from a seeded random start, then each snap
 sites, weighted by penalty. Strong gravity gives a dense core with satellites; stiff springs give an even,
 polycentric spread of towns.
 
+## Averaging several runs
+
+One run is a single draw of a random process, and chance dominates it: two seeds of the same model differ by 4 to 14%
+of the cells in zone and 12 to 57% of the residents block by block. A change of setting that really moves the
+city can hide inside that noise. Averaged over eight seeds, every growth setting is detectable in Boulder, Madison
+and Tempe (the one exception is the green share in Boulder; see the
+[sensitivity analysis](https://github.com/brianckeegan/CityMorph/blob/main/analysis/sensitivity/REPORT.md), section 6).
+
+**Runs to average** (1 to 8, default 4) runs the plan that many times. Run $k$ uses random seed $s + 101k$, where $s$
+is the plan's seed, so the same settings always give the same average, and **Grow again** moves to a new set. With
+one run you get exactly the single run described above. With several:
+
+- **Footprint.** Each cell gets the share of runs that built on it, from 0 to 1. The map color *Growth footprint
+  (share of runs)* shows it: pale where one run in a few built there, deep where every run did. Cells built in at least
+  half the runs are the consensus footprint.
+- **Metrics.** Every figure in the metrics panel is the mean over the runs. The population and each tile also show
+  the least and most they took ("range"). The residents placed and the shortfall are means too.
+- **The map and the transit network** show the **median run**: the run whose footprint differs from the consensus
+  on the fewest cells. The median run is a real, coherent city, with its own centers, residents and streets, so the
+  transit network connects real places. An averaged footprint is a blur with no single set of centers to connect, and
+  a network drawn on it would serve places that no run built.
+- **Speed.** The first run is on the map as soon as it is done, and the other runs follow in the background (the
+  panel says how many are done). Changing a setting stops the runs in progress. On the 12 shipped cities a run takes
+  about 0.1 to 0.7 s, so four runs take about 0.5 to 2.5 s and eight about 1 to 5 s (Boulder 0.2 s per aggregation
+  run, Madison 0.6 s). Set **Runs to average** to 1 for the fastest feedback while exploring.
+
 ## Placing seeds
 
 For the seeded models, **Edit seeds on map** lets you place the seeds yourself: click open land to add one, click a
@@ -140,6 +167,14 @@ goes. Numbers shift when the data or the model is updated.
   of large, unbounded DLA clusters. City limits and protected land dominate the form in tightly bounded cities
   such as Boulder.
 - A run takes about 0.1 to 0.7 s.
+- When the exclusions leave almost no room (Boulder with wildfire exposure set to "exposed" closes nearly all the
+  land), fewer residents fit than live in the city today. The plan reports no new residents placed (never a negative
+  number), a shortfall of at most the growth target, and a warning with the number of today's residents who fit.
+  Ratios per resident or per home, such as green per resident, read 0 below 25 residents (12 homes), where they are
+  noise. With a few hundred residents they are still extreme, so read them with the warning in mind.
+- Green per resident can fall as the green share rises. More green inside each lot leaves less floor per built cell,
+  so the same residents spread over more cells, and each cell gives up unbuilt land, which counts in full as green
+  space. The measure compares lot green with whole unbuilt cells; it is not a bug in the green setting.
 
 ## References
 

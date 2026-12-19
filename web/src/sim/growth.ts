@@ -751,11 +751,15 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     plan: 'growth', streets, network, streetStats, corridors, stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p, penalty), proposed,
-    placedResidents: placed - baselinePop, shortfall: Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
+    // The land can hold fewer residents than live here today (a wildfire or nuisance exclusion closes most
+    // of it): the new residents placed are then none, not a negative count, and the shortfall is at most the
+    // growth target. What does not fit of today's residents is `displaced` (issue #100).
+    placedResidents: Math.max(0, placed - baselinePop), shortfall: Math.min(p.targetResidents, Math.max(0, target - placed)), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     growth: {
       model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK,
       intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
+      displaced: Math.max(0, baselinePop - placed), todayResidents: baselinePop,
       clusters, largestShare: sites ? largest / sites : 0,
     },
     ms: performance.now() - t0,

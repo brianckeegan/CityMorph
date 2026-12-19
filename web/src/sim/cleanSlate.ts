@@ -35,6 +35,7 @@ import { Heap } from './network';
 import { terrainScore } from './siting';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
+import { MIN_HOMES, ratio } from './ratio';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
 export const LATTICE = 800;
@@ -839,13 +840,13 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     (i) => (f.city[i] >= 0.5 ? c.residents[i] / HOUSING.householdSize : 0));
   return {
     ...civicM,
-    population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
-    nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, mitigatedProtected: mit.protectedResidents, fillExposedResidents: mit.exposedResidents, fillExposedHa: mit.exposedHa, greenwayHa: mit.greenwayHa, mitigatedNewHomes: mit.newHomes, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
+    population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: ratio(greenM2, pop),
+    nearGreenShare: ratio(nearGreen, pop), walkShedShare: ratio(inShed, pop),
+    transitShare: ratio(nearTransit, pop), floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, mitigatedProtected: mit.protectedResidents, fillExposedResidents: mit.exposedResidents, fillExposedHa: mit.exposedHa, greenwayHa: mit.greenwayHa, mitigatedNewHomes: mit.newHomes, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,
-    developedHa: developed / 10_000, jobsPerHome: homes ? jobs / homes : 0,
+    developedHa: developed / 10_000, jobsPerHome: ratio(jobs, homes, MIN_HOMES),
   };
 }
 

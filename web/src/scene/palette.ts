@@ -131,6 +131,10 @@ export const SUIT_RAMP: [number, number, number][] = [
 export const SITING_RAMP: [number, number, number][] = [
   [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
 ];
+/** Share of growth runs that built on a cell: pale (one run in a few) to deep (every run). */
+export const FOOTPRINT_RAMP: [number, number, number][] = [
+  [253, 224, 183], [244, 160, 80], [196, 88, 30], [120, 40, 10],
+];
 export const CHANGE_RAMP: [number, number, number][] = [
   [232, 245, 226], [150, 210, 160], [42, 150, 112], [0, 88, 70],
 ];

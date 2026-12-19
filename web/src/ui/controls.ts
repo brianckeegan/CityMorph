@@ -650,7 +650,7 @@ export class ControlPanel {
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
   private growthControls(): HTMLElement {
     const g = this.params.growth;
-    type NumKey = 'directedness' | 'stick' | 'gravity' | 'spring' | 'seeds' | 'coupling' | 'temperature';
+    type NumKey = 'directedness' | 'stick' | 'gravity' | 'spring' | 'seeds' | 'runs' | 'coupling' | 'temperature';
     // A setting may appear under more than one model (the sticking probability), so each slider
     // is registered under its model too; sync() sets every copy.
     const num = (key: NumKey, label: string, min: number, max: number, step: number, format: (v: number) => string,
@@ -727,6 +727,7 @@ export class ControlPanel {
     });
     return lv('growth', tour('growth-model', el('div', { class: 'growth-only feature' },
       fieldHead('Growth model', HELP.growthModel, { for: 'growth-model' }), select, blurb, ...Object.values(groups), seeds,
+      num('runs', 'Runs to average', 1, 8, 1, (v) => String(v)),
       el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again'))))));
   }
 

@@ -23,6 +23,8 @@ export class SimClient {
     private onResult: (r: SimResult, p: Params) => void,
     private onTransport: (generator: Generator, network: TransitNetwork) => void = () => {},
     private onCompare: (comparison: FloodComparison | null) => void = () => {},
+    /** The growth plan averaging several runs: how many are done (the first run came as a result). */
+    private onProgress: (done: number, runs: number) => void = () => {},
   ) {
     this.worker.postMessage({ type: 'init', data });
     this.worker.onmessage = (e: MessageEvent<WorkerReply>) => {
@@ -30,6 +32,15 @@ export class SimClient {
       if (msg.type === 'compare') {
         // The retreat versus mitigation table for the latest plan; an older one is dropped.
         if (msg.id >= this.planId) this.onCompare(msg.comparison);
+        return;
+      }
+      if (msg.type === 'progress') {
+        if (msg.id === this.planId) this.onProgress(msg.done, msg.runs);
+        return;
+      }
+      if (msg.type === 'averaged') {
+        // The average of the runs replaces the first run, unless a newer request has gone out.
+        if (msg.id === this.planId) this.onResult(msg.result, this.lastSent!);
         return;
       }
       if (msg.type === 'transport') {

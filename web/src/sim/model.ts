@@ -25,6 +25,7 @@ import {
 import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
+import { MIN_HOMES, ratio } from './ratio';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
@@ -657,10 +658,10 @@ export function metrics(
     jobs,
     ...civic,
     greenHa: greenM2 / 10_000,
-    greenPerResident: pop > 0 ? greenM2 / pop : 0,
-    nearGreenShare: pop > 0 ? nearGreen / pop : 0,
-    walkShedShare: pop > 0 ? inShed / pop : 0,
-    transitShare: pop > 0 ? nearTransit / pop : 0,
+    greenPerResident: ratio(greenM2, pop),
+    nearGreenShare: ratio(nearGreen, pop),
+    walkShedShare: ratio(inShed, pop),
+    transitShare: ratio(nearTransit, pop),
     floodResidents: flood,
     floodResidentsBefore: mit.floodBefore,
     mitigatedResidents: mit.residents,
@@ -684,7 +685,7 @@ export function metrics(
     hilltopHomes: hilltop,
     imperviousShare: land > 0 ? impervious / land : 0,
     developedHa: developed / 10_000,
-    jobsPerHome: homes > 0 ? jobs / homes : 0,
+    jobsPerHome: ratio(jobs, homes, MIN_HOMES),
     densityDuAc: devLand > 0 ? homes / (devLand / ACRE) : 0,
     transitSupportiveCenters: 0,
   };

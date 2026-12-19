@@ -1,6 +1,6 @@
 import {
   DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, SITING_RAMP, ZONE_COLORS,
-  ZONE_LABELS, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
+  ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
 import type { TransitNetwork } from '../sim/transport';
@@ -65,7 +65,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
-    siting: 'Center siting score', hazards: 'Hazards & nuisances',
+    siting: 'Center siting score', hazards: 'Hazards & nuisances', footprint: 'Growth footprint: share of runs',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -79,6 +79,10 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(el('div', { class: 'lg-note' }, 'Shown when centers are sited by terrain or blend (Step 3).'));
       break;
     case 'hazards': body.push(...hazardKey()); break;
+    case 'footprint':
+      body.push(...gradient(FOOTPRINT_RAMP, 'built in a few runs', 'built in every run'));
+      body.push(el('div', { class: 'lg-note' }, 'Growth plan, averaged over several random seeds. Cells built in at least half the runs are the consensus footprint; the map\u2019s buildings and the transit network are the median run.'));
+      break;
     case 'change':
       body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost (red)', 'Floor area added (green)'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat: residents moved away (striped; deeper red = more of the cell)'));

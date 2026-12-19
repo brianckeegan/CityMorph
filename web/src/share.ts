@@ -131,7 +131,7 @@ export const SETTINGS: Record<string, Spec> = {
   'clean.bearing': num(-45, 45, false, true), 'clean.irregularity': num(0.05, 1),
   'clean.blockHa': num(0.5, 2), 'clean.arterial': num(400, 800),
   'growth.model': en('aggregation', 'annealing', 'gravity'),
-  'growth.seeds': num(1, 8, true), 'growth.seed': num(0, 2147483647, true),
+  'growth.seeds': num(1, 8, true), 'growth.seed': num(0, 2147483647, true), 'growth.runs': num(1, 8, true),
   'growth.directedness': weight, 'growth.stick': weight, 'growth.gravity': weight, 'growth.spring': weight,
   'growth.coupling': num(0, 2), 'growth.temperature': num(0.05, 1.5),
   'growth.manual': { t: 'seeds' },
