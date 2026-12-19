@@ -99,6 +99,8 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-ra
 .slider { display: grid; gap: 2px; padding: 3px 0; }
 .slider-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .slider-head label { color: var(--ink-2); font-size: 12px; }
+.move-note { margin: 0; font-size: 11px; line-height: 1.35; }
+.move-note:empty { display: none; }
 .val { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 12px; }
 .hint { color: var(--ink-3); font-size: 11px; }
 input[type='range'] {

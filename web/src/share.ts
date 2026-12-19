@@ -12,7 +12,7 @@
  *
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
-import { FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
+import { CONSOLIDATION_MAX, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
 import type { Params } from './types';
 
 /** Prefix of the hash for this version of the format. A new format gets a new prefix; old links keep working. */
@@ -91,6 +91,7 @@ export const SETTINGS: Record<string, Spec> = {
   growthMode: en('target', 'buildout'),
   targetResidents: num(0, 0), // the maximum is the city's (ShareContext.targetMax)
   calibrateCensus: bool,
+  consolidation: num(0, CONSOLIDATION_MAX),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

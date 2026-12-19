@@ -74,8 +74,8 @@ function buildingKeyRows(k: BuildingKey): HTMLElement[] {
   const stripes = (c: [number, number, number]) =>
     `background:repeating-linear-gradient(135deg,${rgb(c)} 0 3px,rgba(255,255,255,0.7) 3px 6px)`;
   const out: HTMLElement[] = [el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Buildings (zoomed in)')];
-  if (k.removed) out.push(row(stripes(LOSS_RAMP[2]), 'Removed building (striped ghost)', 'An existing building the plan removes: managed retreat clears its whole cell. Drawn as a translucent red ghost at its old height.'));
-  if (k.partly) out.push(row(`background:${rgb(LOSS_RAMP[1])}`, 'Partly vacated building (light red)', 'An existing building in a cell where some, not nearly all, of the residents relocate by retreat. It stays, tinted red.'));
+  if (k.removed) out.push(row(stripes(LOSS_RAMP[2]), 'Removed building (striped ghost)', 'An existing building the plan removes: managed retreat or consolidation clears its whole cell. Drawn as a translucent red ghost at its old height.'));
+  if (k.partly) out.push(row(`background:${rgb(LOSS_RAMP[1])}`, 'Partly vacated building (light red)', 'An existing building in a cell where some, not nearly all, of the residents relocate by retreat or consolidation. It stays, tinted red.'));
   out.push(row(`background:${rgb(CHANGE_RAMP[2])}`, 'New building (green)', 'An illustrative massing the plan adds, tinted green like the added floor area on the change map.'));
   return out;
 }
@@ -104,9 +104,9 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       break;
     case 'change':
       body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost (red)', 'Floor area added (green)'));
-      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat: residents moved away (striped; deeper red = more of the cell)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat or consolidation: residents moved away (striped; deeper red = more of the cell)'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(GREENWAY_RGB)}` }), 'Greenway / open space (O-2)'));
-      body.push(el('div', { class: 'lg-note' }, 'With retreat on, other plan maps stripe the same cells, and 3D blocks there are lowered, with a faint ghost of today\u2019s height.'));
+      body.push(el('div', { class: 'lg-note' }, 'With retreat or consolidation on, other plan maps stripe the same cells, and 3D blocks there are lowered, with a faint ghost of today\u2019s height.'));
       break;
   }
   if (flood && mode !== 'hazards') {

@@ -69,6 +69,7 @@ const ACTS: Record<string, PlanMode[]> = {
   'Intensity': [R, C, G], 'Height limit': [R, C, G], 'Green budget': [R, C, G], 'Terrain sensitivity': [R, C, G],
   'Floodplains (FEMA): Weight': [R, C, G], 'Floodplains (FEMA): Offset from 100-yr floodplain': [R, C, G],
   'New residents to welcome': [R, C, G],
+  'Move outlying residents to centers': [R], 'Move people out of hazard zones': [R],
   'Avoid wildfire land': [R, C, G], 'Avoid nuisance land': [R, C, G],
 };
 

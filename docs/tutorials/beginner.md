@@ -2,8 +2,8 @@
 
 *About ten minutes. You need only a browser.*
 
-Beginner shows the smallest useful app: three ways to repair today's city, one slider for how many new neighbors to
-welcome, and the results in plain words. You will repair Boulder, compare the three scenarios and learn to read
+Beginner shows the smallest useful app: three ways to repair today's city, a slider for how many new neighbors to
+welcome with two more for moving the people who live here today, and the results in plain words. You will repair Boulder, compare the three scenarios and learn to read
 the numbers.
 
 ```{note}
@@ -38,10 +38,10 @@ switch in the header, or see [Switch level and restart a tour](../howto/levels-a
 
 ## 2. Pick a scenario
 
-The left panel shows three cards and one slider.
+The left panel shows three cards and three sliders.
 
 ```{image} ../_static/shots/beginner-scenarios.jpg
-:alt: The Beginner level: three scenario cards and one slider
+:alt: The Beginner level: three scenario cards and three sliders
 :class: screenshot
 ```
 
@@ -61,6 +61,22 @@ network drawn over it.
 The slider **New residents to welcome** runs from *None* to +200% of today's residents, and starts at
 **+30,000 (+26%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
 appear in the centers first, and spread outward as the centers fill.
+
+Directly under it, **Move outlying residents to centers** moves people who already live there. It runs from
+*None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
+outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
+become open space, and the city keeps the same number of people. At 20% in Boulder about 7,000 residents move and
+green and open space grows from 1,564 ha to about 1,760 ha. Switch the map color to **Change** to see red where
+people leave and green where they arrive.
+
+The third slider, **Move people out of hazard zones**, moves residents out of flood, wildfire and nuisance zones
+(land in the mapped floodway or wildfire zone, and next to airports, landfills, wastewater and power plants or
+under loud aircraft) into the same centers. Its help says what counts as a zone. In Boulder it starts at *Custom,
+up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 550). Drag it to 50%
+and all three hazards move about 2,000 residents; the red stripes on the **Change** map mark where they leave,
+and the count appears beside the slider. The two moves are reported apart in the Step 5 note at Intermediate and
+above. Moving this slider sets all three hazards together; Intermediate and Advanced keep a switch and a share for
+each one.
 
 ## 4. Read the results
 

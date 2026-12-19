@@ -96,6 +96,15 @@ export function planFitNote(r: SimResult): string | null {
   return cleanFitNote(r) ?? growthFitNote(r) ?? repairFitNote(r);
 }
 
+/** The two moves of existing residents, told apart: "N move out of hazard zones, M move from outlying areas" (null when no one moves). */
+export function movesNote(r: SimResult): string | null {
+  if (r.plan !== 'repair') return null;
+  const hazard = r.retreatedResidents >= 0.5 ? `${fmt.int(r.retreatedResidents)} move out of hazard zones` : '';
+  const outlying = (r.consolidatedResidents ?? 0) >= 0.5 ? `${fmt.int(r.consolidatedResidents)} move from outlying areas` : '';
+  const both = [hazard, outlying].filter(Boolean).join(', ');
+  return both ? `${both.replace(/^./, (c) => c.toUpperCase())}, into the centers.` : null;
+}
+
 /** Step 6 summary: residents relocated from each hazard and the open space it creates. */
 export function retreatSummary(r: SimResult): string {
   if (!(r.retreatedResidents > 0)) return '';
@@ -109,9 +118,10 @@ export function retreatSummary(r: SimResult): string {
 /** Metrics panel line: residents retreated, with the total for each hazard that moved anyone. */
 export function retreatedLine(r: SimResult): string {
   if (r.plan !== 'repair') return 'Retreated: not applicable. This plan builds on land that avoids the hazards.';
-  if (!(r.retreatedResidents > 0)) return 'Retreated: no one. Turn on a hazard in Step 6 to move residents out of harm\u2019s way.';
+  const consolidated = (r.consolidatedResidents ?? 0) >= 0.5 ? ` Consolidated: ${fmt.int(r.consolidatedResidents)} residents from outlying areas.` : '';
+  if (!(r.retreatedResidents > 0)) return `Retreated: no one. Turn on a hazard in Step 6 to move residents out of harm\u2019s way.${consolidated}`;
   const parts = ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance & noise']] as const)
     .filter(([k]) => r.retreat[k] >= 0.5)
     .map(([k, name]) => `${name} ${fmt.int(r.retreat[k])}`);
-  return `Retreated: ${fmt.int(r.retreatedResidents)} residents (${parts.join(', ')}).`;
+  return `Retreated: ${fmt.int(r.retreatedResidents)} residents (${parts.join(', ')}).${consolidated}`;
 }

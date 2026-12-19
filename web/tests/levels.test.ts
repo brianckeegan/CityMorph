@@ -69,10 +69,10 @@ describe('level table', () => {
 });
 
 describe('what each level shows', () => {
-  it('Beginner: three scenario cards, one slider, no step panels', () => {
+  it('Beginner: three scenario cards, three sliders (the target and the two that move people), no step panels', () => {
     expect(shown(controls.root, '.scenario-card', 'beginner')).toHaveLength(3);
     expect(shown(controls.root, 'details.step', 'beginner')).toHaveLength(0);
-    expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(1);
+    expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(3);
     expect(shown(controls.root, '#profile', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, '.plan-switch', 'beginner')).toHaveLength(0);
   });
