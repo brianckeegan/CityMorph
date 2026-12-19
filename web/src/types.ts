@@ -69,6 +69,25 @@ export interface Manifest {
 export const NUISANCES = ['industry', 'airport', 'port', 'landfill', 'wastewater', 'power'] as const;
 export type Nuisance = (typeof NUISANCES)[number];
 
+/** The facilities the relocation provocation (issue #154) can move away. Industry is land use, not a facility, and a port cannot leave its water. */
+export const RELOCATABLE = ['airport', 'landfill', 'wastewater', 'power'] as const;
+export type Relocatable = (typeof RELOCATABLE)[number];
+
+/** What the relocation provocation did (sim/relocate.ts): the land, residents and jobs at the facilities that are assumed gone. */
+export interface RelocationResult {
+  kinds: Relocatable[];
+  /** Land (ha) of the facilities themselves (cells their footprint touches, weighted by city share), and of the buffers around them that stops being nuisance land. */
+  footprintHa: number;
+  bufferHa: number;
+  /** Today's residents who were inside the counted buffers (or the airport's noise contour) and are no longer exposed. */
+  residentsFreed: number;
+  /** Today's jobs on the footprint cells: they would have to move with the facility. */
+  jobs: number;
+  /** Centers the usual scoring placed on freed land (footprint or former buffer). */
+  centersOnFreed: number;
+  byKind: Partial<Record<Relocatable, { footprintHa: number; bufferHa: number; jobs: number }>>;
+}
+
 /**
  * Quasi-nuisances (issue #36): hospitals and emergency stations. Housing next door is
  * discouraged (sirens, helicopters, round-the-clock traffic) but not barred, and the facilities
@@ -369,6 +388,10 @@ export interface Params {
   /** Step 5, parking reform (issue #130): 0-1, how much of today's surface parking the plan may redevelop and how far
    *  parking minimums are relaxed (Shoup 2005; Gabbe et al. 2020). 0 = off. Sprawl repair only. */
   parkingReform: number;
+  /** Provocation (issue #154): treat the facility itself as gone, per kind (airport, landfill, wastewater plant, power plant).
+   *  Its buffer (and an airport's noise contour) stops counting as nuisance exposure everywhere, its footprint becomes ordinary
+   *  developable land, and an airport is no longer kept on a clean slate. All off by default. */
+  relocate: Record<Relocatable, boolean>;
   /** Overlay (issue #128): right-sizing, Step 5b. Ranks cells by distress, designates stabilize, reinvent and transform
    *  tiers, empties the transform tier (or the most distressed cells first when the target is negative) and puts the
    *  freed land to `reuse`. `threshold` is the share of the city designated transform. Off by default. */
@@ -720,6 +743,8 @@ export interface SimResult {
   parkingToGreenHa?: number;
   /** Right-sizing overlay (issue #128), when on. */
   rightsize?: RightsizeResult;
+  /** Relocation provocation (issue #154), when any facility kind is switched on. */
+  relocated?: RelocationResult;
   intoHazard?: { flood: number; fire: number; nuisance: number; total: number };
   /** Sprawl repair only: about how many more new residents would fit without the height limit,
    *  without the Step 2 protections (on land still zoned for building), without view caps, or at the

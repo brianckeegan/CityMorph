@@ -209,6 +209,11 @@ export const SETTINGS: Setting[] = [
   num('exposure.nuisance.landfill', 'Landfill buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
   num('exposure.nuisance.wastewater', 'Wastewater buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
   num('exposure.nuisance.power', 'Power plant buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  // Provocation (#154): the facility itself leaves. Each switch lifts its kind's buffer and footprint; sprawl repair and the clean slate lift the footprint too.
+  bool('relocate.airport', 'Relocate the airport', '6', 'Relocate the airport'),
+  bool('relocate.landfill', 'Relocate landfills', '6', 'Relocate landfills', { needs: (d) => (d.manifest.hazards?.nuisances?.landfill?.count ?? 0) > 0 }),
+  bool('relocate.wastewater', 'Relocate wastewater plants', '6', 'Relocate wastewater plants', { needs: (d) => (d.manifest.hazards?.nuisances?.wastewater?.count ?? 0) > 0 }),
+  bool('relocate.power', 'Relocate power plants', '6', 'Relocate power plants', { needs: (d) => (d.manifest.hazards?.nuisances?.power?.count ?? 0) > 0 }),
   cat('exposure.noise', 'Aviation noise at or above (dB)', '6', [0, 45, 50, 55, 60, 70, 80], 'Aviation noise at or above', { context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
   cat('mitigation.measure', 'Mitigation measure', '6', ['channel', 'levee', 'detention', 'fill', 'restoration'], 'Measure', { context: mitCtx(), contextNote: 'reduction = 50%' }),
   num('mitigation.reduction', 'Floodplain reduction', '6', 0, 1, 0.05, 'Floodplain reduction'),

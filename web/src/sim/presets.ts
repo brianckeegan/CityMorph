@@ -1,6 +1,6 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
-import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
+import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -129,6 +129,7 @@ export function snapNoise(db: number): number {
 }
 
 /** The right-sizing overlay's defaults (issue #128): off; a fifth of the city designated transform; freed land to green space. */
+export const RELOCATE_DEFAULTS = (): Params['relocate'] => ({ airport: false, landfill: false, wastewater: false, power: false });
 export const RIGHTSIZE_DEFAULTS: RightsizeParams = { on: false, threshold: 0.2, reuse: 'green' };
 /** Street-space overlay (issue #126): the cell size and reclaim ranges, and the settings when it is switched on. */
 export const STREET_CELL = { min: 250, max: 600, step: 50 } as const;
@@ -185,6 +186,8 @@ export function clampParams(p: Params): Params {
   p.hazardInto = clampTo(p.hazardInto ?? 0, 0, 1);
   p.concentration = clampTo(p.concentration ?? 0, 0, 1);
   p.parkingReform = clampTo(p.parkingReform ?? 0, 0, 1);
+  const rl = p.relocate ?? (p.relocate = RELOCATE_DEFAULTS());
+  for (const k of RELOCATABLE) rl[k] = rl[k] === true;
   const rs = p.rightsize ?? (p.rightsize = { ...RIGHTSIZE_DEFAULTS });
   rs.on = rs.on === true;
   rs.threshold = clampTo(Number.isFinite(rs.threshold) ? rs.threshold : RIGHTSIZE_DEFAULTS.threshold, 0, 1);
@@ -270,6 +273,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     hazardInto: 0,
     concentration: 0,
     parkingReform: 0,
+    relocate: RELOCATE_DEFAULTS(),
     rightsize: { ...RIGHTSIZE_DEFAULTS },
     access: defaultAccess(),
     water: { ...WATER_DEFAULTS },

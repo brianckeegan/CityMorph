@@ -8,6 +8,16 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Added
+- A provocation that relocates the nuisance itself (#154). At Advanced, Step 6 gets a switch per facility kind (airport,
+  landfills, wastewater plants, power plants; ports and industry are left out), all off by default. With a kind on, its
+  buffer (and an airport's aviation noise contour) stops counting as nuisance exposure in the Step 2 penalty, retreat,
+  the hazard slider, the clean slate and the metrics, and its footprint becomes ordinary developable land in sprawl
+  repair and the clean slate (an airport is no longer kept infrastructure). No center is added by rule; the usual
+  scoring decides. A new metrics group reports the land freed, the residents no longer exposed, the jobs at the sites
+  and the centers that landed there, and the help says plainly that moving a facility moves its burden onto another
+  community. Defaults give identical results (a test checks three cities and all three plans).
+
 ### Changed
 - The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site
   zip, the wheel and `SHA256SUMS` to that release, and fills in the changelog notes when the description was left empty.

@@ -2,10 +2,10 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type Nuisance, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
-import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
+import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, relocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
@@ -606,6 +606,7 @@ export class ControlPanel {
 
   // --------------------------------------------------------------------------- overlays
   private paintRightsize?: () => void;
+  private relocateNoteEl = el('p', { class: 'hint relocate-note', role: 'status' });
   private rightsizeNoteEl = el('p', { class: 'hint rightsize-note', role: 'status' });
 
   /** Right-sizing (issue #128): the switch, the share of the city transformed, and what the freed land becomes. */
@@ -939,6 +940,22 @@ export class ControlPanel {
       help: HELP['penalty.nuisance'], onInput: (v) => { p.penalties.nuisance.weight = v; this.change(); } });
     this.sliders['nuisance.w'] = nuisW;
     nuis.append(lv('nuisance.w', nuisW.root));
+    // Provocation (#154): the facility itself leaves. Only the kinds this city has, each off by default.
+    const relocatable = RELOCATABLE.filter((k) => kinds.includes(k));
+    if (relocatable.length) {
+      const names: Record<Relocatable, string> = {
+        airport: 'Relocate the airport', landfill: 'Relocate landfills', wastewater: 'Relocate wastewater plants', power: 'Relocate power plants',
+      };
+      const group = el('div', { class: 'lvg relocate-group' }, fieldHead('What if the facility itself left?', HELP.relocate));
+      for (const k of relocatable) {
+        const t = toggle(names[k], p.relocate[k], (v) => { p.relocate[k] = v; this.change(); }, HELP[`relocate.${k}`]);
+        this.toggles[`relocate.${k}`] = t;
+        group.append(t.root);
+      }
+      this.relocateNoteEl.hidden = true;
+      group.append(this.relocateNoteEl);
+      nuis.append(lv('nuisance.relocate', group));
+    }
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
@@ -1209,6 +1226,7 @@ export class ControlPanel {
     this.paintAccess();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
+    for (const k of RELOCATABLE) this.toggles[`relocate.${k}`]?.set(p.relocate[k]);
     this.toggles.localBus?.set(p.clean.localBus);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
@@ -1269,6 +1287,8 @@ export class ControlPanel {
     } else if (this.summaries['3'].textContent) this.summaries['3'].textContent = '';
     this.summaries['6'].textContent = retreatSummary(r);
     this.rightsizeNoteEl.textContent = rightsizeNote(r) ?? '';
+    this.relocateNoteEl.textContent = relocationNote(r) ?? '';
+    this.relocateNoteEl.hidden = !this.relocateNoteEl.textContent;
     const sectorHa = new Map<number, number>();
     for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
     this.summaries['7'].textContent = `G-4 centers ${fmt.area(sectorHa.get(6) ?? 0)} \u00b7 G-5 repair ${fmt.area(sectorHa.get(7) ?? 0)}`;

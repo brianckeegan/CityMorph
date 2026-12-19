@@ -98,6 +98,7 @@ export const SETTINGS: Record<string, Spec> = {
   consolidation: num(CONSOLIDATION_MIN, CONSOLIDATION_MAX),
   hazardInto: num(0, 1),
   concentration: num(0, 1),
+  'relocate.airport': bool, 'relocate.landfill': bool, 'relocate.wastewater': bool, 'relocate.power': bool,
   parkingReform: num(0, 1),
   'rightsize.on': bool, 'rightsize.threshold': num(0, 1), 'rightsize.reuse': en('green', 'water', 'productive', 'mixed'),
   // Overlay: the 15-minute city (#129).

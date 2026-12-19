@@ -57,6 +57,7 @@ const DISPLAY: Record<string, string> = {
   'metrics.risks': 'Residents exposed to flood, wildfire, nuisances and noise.',
   'metrics.water': 'The Water group: design-storm runoff, storm storage and residents on flow paths (water-led overlay only).',
   'metrics.retreated': 'Residents who relocate by managed retreat.',
+  'metrics.relocated': 'The relocation provocation\u2019s numbers: land freed, residents no longer exposed, jobs at the relocated sites and centers placed on the freed land. Shown only while a facility is relocated.',
   'metrics.rightsize': 'The right-sizing overlay\u2019s numbers: cells by tier, residents moved, land freed by use, and street and service area that could be decommissioned.',
   'metrics.compare': 'The retreat-versus-mitigation comparison table.',
   'metrics.footnote': 'The footnote on how the numbers are estimated.',

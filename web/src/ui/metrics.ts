@@ -114,6 +114,9 @@ export class MetricsPanel {
   private retreated = el('p', { class: 'retreat-line' });
   private rsHead = el('div', { class: 'section-label' }, 'Right-sizing');
   private rs = el('table', { class: 'risks right-sizing' });
+  private rlHead = el('div', { class: 'section-label' }, 'Relocated facilities');
+  private rl = el('table', { class: 'risks relocated' });
+  private rlNote = el('p', { class: 'net-note' });
   private compare = el('div', { class: 'compare-block' });
   private lastCompare: FloodComparison | null = null;
   private network = el('div', { class: 'network' });
@@ -156,6 +159,9 @@ export class MetricsPanel {
       lv('metrics.retreated', this.retreated),
       lv('metrics.rightsize', this.rsHead),
       lv('metrics.rightsize', this.rs),
+      lv('metrics.relocated', this.rlHead),
+      lv('metrics.relocated', this.rl),
+      lv('metrics.relocated', this.rlNote),
       lv('metrics.compare', this.compare),
       lv('metrics.footnote', this.footnote),
       lv('metrics.footnote', this.status),
@@ -241,6 +247,7 @@ export class MetricsPanel {
     this.paintWater(r);
     this.paintStreets(r);
     this.paintRightsize(r);
+    this.paintRelocated(r);
     this.paintStreetSpace(r);
     // The retreat versus mitigation table comes from extra runs that follow this result.
     const comparing = mitigating(p);
@@ -318,6 +325,23 @@ export class MetricsPanel {
         ? `Flood retreat is off in Step 6, so retreat is shown at ${fmt.pct(c.share)} of residents on exposed land.`
         : 'Each column changes only flood retreat and the measure; wildfire and nuisance retreat are left out.'),
     );
+  }
+
+  /** The relocation provocation (issue #154): the land freed, the residents no longer exposed, the jobs at the sites. */
+  private paintRelocated(r: SimResult): void {
+    const x = r.relocated;
+    this.rlHead.hidden = this.rl.hidden = this.rlNote.hidden = !x;
+    if (!x) return;
+    const rows: [string, string][] = [
+      ['Land freed', fmt.area(x.footprintHa + x.bufferHa)],
+      ['Of it, the facilities themselves', fmt.area(x.footprintHa)],
+      ['Residents no longer exposed', fmt.int(x.residentsFreed)],
+      ['Jobs at the relocated sites', fmt.int(x.jobs)],
+      ['Centers placed on the freed land', fmt.int(x.centersOnFreed)],
+    ];
+    this.rl.replaceChildren(el('tbody', {}, ...rows.map(([label, value]) =>
+      el('tr', {}, el('th', { scope: 'row' }, label), el('td', {}, value)))));
+    this.rlNote.textContent = 'The facilities would have to go somewhere else in the region, and their burden would fall on whoever lives near the new site. This is a what-if, not a recommendation.';
   }
 
   /** The right-sizing overlay (issue #128): who moved, the land freed and its use, and what could be decommissioned. */
