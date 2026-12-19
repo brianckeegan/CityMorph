@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fetch-data": "node scripts/fetch-data.mjs",
+    "bump": "python3 ../scripts/bump-version.py"
   },
   "dependencies": {
     "three": "^0.187.0"

@@ -23,6 +23,7 @@ dependencies = [
 
 [project.scripts]
 civicmorph-build = "civicmorph_pipeline.cli:main"
+civicmorph-release = "civicmorph_pipeline.release:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["civicmorph_pipeline"]

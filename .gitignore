@@ -214,3 +214,6 @@ pipeline/cache/
 
 # Agent worktrees
 .claude/worktrees/
+
+# Data release staging (civicmorph-release)
+release-data/
