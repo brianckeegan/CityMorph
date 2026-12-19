@@ -34,7 +34,7 @@ flowchart LR
 
 Residents and jobs come from footprint times levels over floor area per person, as in the pipeline. The walking
 network, candidate centers, street names and blocks are derived from the OSM streets, with shortest paths run in
-the browser in place of city2graph. Each TypeScript module mirrors its Python counterpart (`live/hydro.ts` is a port
+the browser in place of city2graph. The vehicle layer comes from the same streets (motorways and `foot=no` ways included, which the walk network leaves out), joined to the walking network by shared OSM node or within 15 m. Each TypeScript module mirrors its Python counterpart (`live/hydro.ts` is a port
 of `pipeline/citymorph_pipeline/hydro.py`, and a test matches them on the same synthetic valley).
 
 ## Storage

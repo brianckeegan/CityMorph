@@ -48,6 +48,10 @@ export interface Manifest {
   /** School grounds found in OpenStreetMap (absent in older bundles). */
   schools?: { count: number; names: string[] };
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
+  /** The vehicle layer (`roadgraph.bin`, issue #85): size of the road network transit lines route on. Absent in older bundles. */
+  roadGraph?: { nodes: number; arcs: number };
+  /** Bundle format: absent or 1 without the vehicle layer, 2 with it. */
+  formatVersion?: number;
   streetNames?: string[];
   /** Set on cities built in the browser (src/live/): the data they lack, and where they came from. */
   live?: { unavailable: ('flood' | 'fire' | 'noise' | 'views')[]; note: string };
@@ -135,6 +139,24 @@ export interface WalkGraph {
   cls?: Uint8Array;
 }
 
+/**
+ * The vehicle layer (issue #85): today's arterials and collectors (and motorways) as their own
+ * undirected network in CSR form, built from the drive graph, which stays whole where the walk
+ * graph breaks. Transit lines route on it; pedestrians never use it. Each node says which
+ * walk-graph node it meets (`walkNode`, -1 for none): stops sit only where there is one.
+ */
+export interface RoadGraph {
+  xy: Float32Array;
+  offsets: Uint32Array;
+  targets: Uint32Array;
+  /** Arc lengths (m), from the node coordinates. */
+  lengths: Float32Array;
+  /** Class of each arc: 2 collector, 3 arterial, 4 motorway. */
+  cls: Uint8Array;
+  /** Walk-graph node each road node meets, or -1 (motorway-only nodes never join: no stops there). */
+  walkNode: Int32Array;
+}
+
 export interface CellData {
   manifest: Manifest;
   n: number;
@@ -143,6 +165,8 @@ export interface CellData {
   centerDist: Uint16Array;
   /** Optional walking network for routing from arbitrary sites. */
   walk?: WalkGraph;
+  /** Optional vehicle layer for routing transit (absent in bundles before format 2: transit then routes on the walk graph's roads). */
+  road?: RoadGraph;
   /** Set by mitigatedCells when flood mitigation is on: what the measures took out of the flood extents. */
   mitigation?: Mitigation;
 }

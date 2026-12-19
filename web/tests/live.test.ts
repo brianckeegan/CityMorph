@@ -864,6 +864,9 @@ describe('a whole city from synthetic sources', () => {
     expect(m.viewDirection).toBeNull();
     expect(m.walkGraph!.nodes).toBeGreaterThan(40);
     expect(m.walkGraph!.cls).toBe(true);
+    expect(m.formatVersion).toBe(2);
+    expect(m.roadGraph!.nodes).toBeGreaterThan(2); // the collector road, as the vehicle layer (issue #85)
+    expect(built.road.byteLength).toBe(m.roadGraph!.nodes * 16 + 4 + m.roadGraph!.arcs * 5);
     expect(m.hazards!.quasiNuisances!.hospital).toMatchObject({ count: 1, names: ['General Hospital'] });
     expect(m.hazards!.quasiNuisances!.helipad.count).toBe(1);
     expect(m.hazards!.quasiNuisances!.fire_station.count).toBe(1);

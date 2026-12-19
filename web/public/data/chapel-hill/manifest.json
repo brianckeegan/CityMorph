@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Chapel Hill",
  "place": "Chapel Hill, North Carolina, USA",
  "slug": "chapel-hill",
@@ -87,6 +88,10 @@
   "nodes": 23524,
   "arcs": 63866,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 1481,
+  "arcs": 3394
  },
  "streetNames": [
   "Abbott Pl",
@@ -1434,6 +1439,8 @@
  "msa": "Durham\u2013Chapel Hill, NC MSA",
  "backdropName": null,
  "census2020": 61960,
+ "censusShortfall": -0.192,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

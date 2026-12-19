@@ -1,4 +1,5 @@
 {
+ "formatVersion": 2,
  "name": "Ann Arbor",
  "place": "Ann Arbor, Michigan, USA",
  "slug": "ann-arbor",
@@ -87,6 +88,10 @@
   "nodes": 47735,
   "arcs": 127736,
   "cls": true
+ },
+ "roadGraph": {
+  "nodes": 2708,
+  "arcs": 6188
  },
  "streetNames": [
   "3rd St",
@@ -1793,6 +1798,8 @@
  "msa": "Ann Arbor, MI MSA",
  "backdropName": null,
  "census2020": 123851,
+ "censusShortfall": -0.07,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,

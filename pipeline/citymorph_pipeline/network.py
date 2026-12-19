@@ -219,6 +219,114 @@ def walk_graph_csr(G: nx.MultiDiGraph, origin: tuple[float, float]) -> dict[str,
             "cls": kc}
 
 
+# Vehicle-layer class codes (``roadgraph.bin`` ``cls``): the walk-graph codes 2 and 3, plus 4 for motorways.
+VEHICLE_CLASS = {
+    "secondary": 2, "tertiary": 2, "secondary_link": 2, "tertiary_link": 2,
+    "primary": 3, "trunk": 3, "primary_link": 3, "trunk_link": 3,
+    "motorway": 4, "motorway_link": 4,
+}
+MOTORWAY = 4
+ROAD_SIMPLIFY = 8.0  # meters: tolerance for the vertices kept on each road's shape
+ROAD_JOIN = 15.0  # meters: a road node this close to a walk-graph node is joined to it
+
+
+def vehicle_class(highway) -> int:
+    """Vehicle-layer class code from an OSM ``highway`` value (or list); 0 when it is not a thoroughfare."""
+    vals = highway if isinstance(highway, list) else [highway]
+    return max((VEHICLE_CLASS.get(v, 0) for v in vals if isinstance(v, str)), default=0)
+
+
+def road_graph_csr(G_drive: nx.MultiDiGraph, G_walk: nx.MultiDiGraph,
+                   origin: tuple[float, float]) -> dict[str, np.ndarray]:
+    """The vehicle layer (issue #85): arterials and collectors of the drive graph, for routing transit.
+
+    The walk graph leaves out motorways, trunk roads and ``foot=no`` / ``access=private`` ways, so
+    the thoroughfares in it fall into pieces; the drive graph keeps them whole. Returns node
+    coordinates (``xy``, local meters), CSR ``offsets`` and ``targets``, one class per arc
+    (``cls``: 2 collector, 3 arterial, 4 motorway) and ``walk_node``: for each node, the index of
+    the walk-graph node it meets (``walk_graph_csr`` numbering) or -1. Roads are simplified to
+    ``ROAD_SIMPLIFY`` m, so a curved road keeps its shape. A node joins a walk node by shared OSM
+    id, else by lying within ``ROAD_JOIN`` m of one. Nodes that only motorways reach never join:
+    stops sit on walkable streets, so a motorway carries lines but has no stops except where it
+    meets a thoroughfare (an interchange).
+    """
+    from scipy.spatial import cKDTree
+
+    Gu = ox.convert.to_undirected(G_drive)
+    walk_ids = list(ox.convert.to_undirected(G_walk).nodes)
+    walk_xy = np.array([[G_walk.nodes[v]["x"] - origin[0], G_walk.nodes[v]["y"] - origin[1]] for v in walk_ids],
+                       np.float64).reshape(-1, 2)
+    walk_index = {nid: k for k, nid in enumerate(walk_ids)}
+    xy: list[tuple[float, float]] = []
+    osm_id: list = []
+    index: dict = {}
+
+    def node(nid, x: float, y: float) -> int:
+        if nid is not None and nid in index:
+            return index[nid]
+        if nid is not None:
+            index[nid] = len(xy)
+        xy.append((x - origin[0], y - origin[1]))
+        osm_id.append(nid)
+        return len(xy) - 1
+
+    best: dict[tuple[int, int], tuple[float, int]] = {}
+    for u, v, data in Gu.edges(data=True):
+        code = vehicle_class(data.get("highway"))
+        if code < 2:
+            continue
+        geom = data.get("geometry")
+        if geom is None:
+            pts = [(Gu.nodes[u]["x"], Gu.nodes[u]["y"]), (Gu.nodes[v]["x"], Gu.nodes[v]["y"])]
+        else:
+            pts = list(geom.simplify(ROAD_SIMPLIFY).coords)
+            # The stored geometry may run v -> u; orient it from u.
+            if np.hypot(pts[0][0] - Gu.nodes[u]["x"], pts[0][1] - Gu.nodes[u]["y"]) > np.hypot(
+                    pts[-1][0] - Gu.nodes[u]["x"], pts[-1][1] - Gu.nodes[u]["y"]):
+                pts.reverse()
+        ids = [u] + [None] * (len(pts) - 2) + [v]
+        prev = node(ids[0], *pts[0][:2])
+        for k in range(1, len(pts)):
+            cur = node(ids[k], *pts[k][:2])
+            if cur == prev:
+                continue
+            length = float(np.hypot(xy[cur][0] - xy[prev][0], xy[cur][1] - xy[prev][1]))
+            key = (min(prev, cur), max(prev, cur))
+            if key not in best or length < best[key][0]:
+                best[key] = (length, code)
+            prev = cur
+    n = len(xy)
+    xy_arr = np.array(xy, np.float32).reshape(-1, 2)
+    pairs = np.array(list(best.keys()), dtype=np.int64).reshape(-1, 2)
+    codes = np.array([c for _, c in best.values()], dtype=np.uint8)
+    src = np.concatenate([pairs[:, 0], pairs[:, 1]])
+    dst = np.concatenate([pairs[:, 1], pairs[:, 0]])
+    kc = np.concatenate([codes, codes])
+    order = np.argsort(src, kind="stable")
+    src, dst, kc = src[order], dst[order], kc[order]
+    offsets = np.zeros(n + 1, np.uint32)
+    np.add.at(offsets, src + 1, 1)
+    offsets = np.cumsum(offsets).astype(np.uint32)
+    # Join to the walk graph: shared OSM id first, else the nearest walk node within ROAD_JOIN m.
+    walk_node = np.full(n, -1, np.int32)
+    if len(walk_xy):
+        near_d, near_k = cKDTree(walk_xy).query(xy_arr.astype(np.float64))
+    else:
+        near_d, near_k = np.full(n, np.inf), np.zeros(n, np.int64)
+    best_cls = np.zeros(n, np.uint8)
+    np.maximum.at(best_cls, src, np.where(kc == MOTORWAY, 0, kc))  # best non-motorway class at the node
+    for k in range(n):
+        if best_cls[k] == 0:  # only motorways reach this node: no stops, no join
+            continue
+        j = walk_index.get(osm_id[k]) if osm_id[k] is not None else None
+        if j is not None:
+            walk_node[k] = j
+        elif near_d[k] <= ROAD_JOIN:
+            walk_node[k] = int(near_k[k])
+    return {"xy": xy_arr.ravel(), "offsets": offsets, "targets": dst.astype(np.uint32), "cls": kc,
+            "walk_node": walk_node}
+
+
 def snap_cells(xy_nodes: np.ndarray, X: np.ndarray, Y: np.ndarray, idx: np.ndarray,
                origin: tuple[float, float], max_dist: float = 250.0) -> tuple[np.ndarray, np.ndarray]:
     """Nearest walk-network node (or -1) and snap distance for each grid cell."""

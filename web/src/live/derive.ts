@@ -11,7 +11,7 @@ import {
   classifyQuasi, classifySchools, detectCenters,
 } from './classify';
 import { type Frame, type Ring, epsgOf, simplifyLine } from './geo';
-import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
+import { buildNetwork, buildRoadNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
 import type { Feature, OsmData } from './osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from './raster';
 import { floodEstimate } from './hydro';
@@ -48,6 +48,8 @@ export interface Built {
   centerDist: Uint16Array;
   heightmap: Uint16Array;
   walk: ArrayBuffer;
+  /** The vehicle layer, packed as `roadgraph.bin`. */
+  road: ArrayBuffer;
   layers: Layers;
   buildings: Buildings;
   blocks: number[][];
@@ -249,6 +251,7 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   }
 
   const net = buildNetwork(roads);
+  const roadNet = buildRoadNetwork(roads, net);
   const active: number[] = [];
   for (let i = 0; i < n; i++) if (fields.city[i] > 0.05) active.push(i);
   const { node: cellNode, dist: snap } = snapCells(net.xy, g, active, 250);
@@ -347,7 +350,9 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const manifest: Manifest = {
     name: inp.name, place: inp.place, slug: inp.slug, crs: epsgOf(frame.utm), extent: frame.extent, cellSize: frame.cell, nx, ny,
     fields: fieldNames,
+    formatVersion: 2,
     walkGraph: { nodes: net.offsets.length - 1, arcs: net.targets.length, cls: true },
+    roadGraph: { nodes: roadNet.offsets.length - 1, arcs: roadNet.targets.length },
     streetNames: streets.names,
     heightmap: { w: hw, h: hh, res: hmRes, min: hmin, scale: 0.1 },
     centers: centers.map((c) => ({ name: c.name, x: num(c.x), y: num(c.y), activity: c.activity })),
@@ -389,8 +394,12 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const walk = new Uint8Array(net.xy.byteLength + net.offsets.byteLength + net.targets.byteLength + net.lengths.byteLength + cellNode.byteLength + net.cls.byteLength);
   let o = 0;
   for (const a of [net.xy, net.offsets, net.targets, net.lengths, cellNode, net.cls]) { walk.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength; }
+  const roadParts = [roadNet.xy, roadNet.offsets, roadNet.targets, roadNet.walkNode, roadNet.cls];
+  const road = new Uint8Array(roadParts.reduce((t, a) => t + a.byteLength, 0));
+  o = 0;
+  for (const a of roadParts) { road.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), o); o += a.byteLength; }
   return {
-    manifest, fieldNames, fields, centerDist, heightmap, walk: walk.buffer,
+    manifest, fieldNames, fields, centerDist, heightmap, walk: walk.buffer, road: road.buffer,
     layers, buildings: { coords, starts, heights, kind }, blocks, basemap,
   };
 }

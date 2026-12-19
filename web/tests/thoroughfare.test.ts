@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import { planNetwork, slimeMold, snapshot } from '../src/sim/transport';
 import { CLASS_COST, Router, followThoroughfares, snapToThoroughfare } from '../src/sim/thoroughfare';
-import type { ChosenCenter, WalkGraph } from '../src/types';
+import type { ChosenCenter, RoadGraph, WalkGraph } from '../src/types';
 import { params, town } from './fixtures';
 
 type Edge = [number, number, number]; // node, node, class
@@ -173,5 +173,80 @@ describe('transit lines follow thoroughfares in a repaired city (issue #51)', ()
       expect(onArterial(classed.segs)).toBeGreaterThan(onArterial(plain.segs));
       expect(classed.metrics.km).toBeGreaterThan(0);
     }
+  });
+});
+
+/** A vehicle layer from node coordinates and classed edges; `joined` lists the nodes that meet the walk graph. */
+function roadLayer(xy: [number, number][], edges: Edge[], joined: number[]): RoadGraph {
+  const g = graph(xy, edges);
+  const walkNode = new Int32Array(xy.length).fill(-1);
+  for (const v of joined) walkNode[v] = v;
+  return { xy: g.xy, offsets: g.offsets, targets: g.targets, lengths: g.lengths, cls: g.cls!, walkNode };
+}
+
+describe('transit routes on the vehicle layer (issue #85)', () => {
+  const hubs = (d: ReturnType<typeof town>) => {
+    const s = snapshot(runSimulation(d, params()));
+    s.centers = [
+      { id: 'a', index: 0, name: 'A', tier: 'core', x: XY[A][0], y: XY[A][1], duPerAcre: 1, duPerAcreBefore: 1 },
+      { id: 'b', index: 1, name: 'B', tier: 'town', x: XY[B][0], y: XY[B][1], duPerAcre: 1, duPerAcreBefore: 1 },
+    ];
+    return s;
+  };
+  /** Nodes the walk graph reaches from `from`. */
+  const reach = (w: WalkGraph, from: number) => {
+    const seen = new Set([from]);
+    for (const v of seen) for (let k = w.offsets[v]; k < w.offsets[v + 1]; k++) seen.add(w.targets[k]);
+    return seen;
+  };
+
+  it('uses a link only vehicles can take (foot=no); walking does not', () => {
+    const d = town();
+    // The walk graph lacks the link P1-P2 (foot=no); the vehicle layer has the whole arterial.
+    d.walk = graph(XY, [[A, P1, 3], [P2, B, 3]], true, Int32Array.from(d.walk!.cellNode));
+    const s = hubs(d);
+    expect(reach(d.walk, A).has(B)).toBe(false); // pedestrians cannot get across
+    const without = slimeMold(d, s, 1, 'centers', 1);
+    expect(without.fallbacks!.links).toBe(1); // today: a straight link joins the pieces
+    d.road = roadLayer(XY, [[A, P1, 3], [P1, P2, 3], [P2, B, 3]], [A, P1, P2, B]);
+    const lines = slimeMold(d, s, 1, 'centers', 1);
+    expect(lines.fallbacks).toEqual({ links: 0, of: 3 });
+    expect(touches(lines.segs, XY[P1][0], XY[P1][1])).toBe(true);
+    expect(touches(lines.segs, XY[P2][0], XY[P2][1])).toBe(true);
+    expect(km(lines.segs)).toBeCloseTo(3, 3);
+    expect(reach(d.walk, A).has(B)).toBe(false); // the layer did not touch the walk graph
+    // Grid-generated lines follow the layer too, with no straight fallback.
+    const out = followThoroughfares(d.road, [500, 1000, 2500, 1000], [1]);
+    expect(out.fallbacks).toEqual({ links: 0, of: 1 });
+    expect(km(out.segs)).toBeCloseTo(3, 3);
+  });
+
+  it('gives a motorway no stops except where it meets a walkable road', () => {
+    const d = town();
+    // A - M1 - M2 - B along a motorway 2 km long; A and B are interchanges (an arterial meets them),
+    // M1 and M2 are motorway-only nodes.
+    const xy: [number, number][] = [[500, 1000], [1200, 1000], [1800, 1000], [2500, 1000], [300, 1000], [2700, 1000]];
+    const edges: Edge[] = [[4, 0, 3], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 5, 3]];
+    d.road = roadLayer(xy, edges, [0, 3, 4, 5]);
+    const s = hubs(d);
+    const stopAt = (stops: number[], x: number) => stops.some((v, j) => j % 2 === 0 && Math.abs(v - x) < 2);
+    const net = planNetwork(d, s, params(), 'slime');
+    expect(net.segs.length).toBeGreaterThan(0);
+    expect(stopAt(net.stops, 500) && stopAt(net.stops, 2500)).toBe(true);
+    expect(stopAt(net.stops, 1200) || stopAt(net.stops, 1800)).toBe(false);
+    // Control: were the motorway nodes walkable, the 700 m spacing would put stops there.
+    d.road = roadLayer(xy, edges, [0, 1, 2, 3, 4, 5]);
+    const open = planNetwork(d, s, params(), 'slime');
+    expect(stopAt(open.stops, 1200) || stopAt(open.stops, 1800)).toBe(true);
+    // Lines may start only where a street is: never at a motorway-only node.
+    expect(snapToThoroughfare(d.road, 1250, 1000, 300)).toBe(-1);
+  });
+
+  it('without the layer a repaired city routes on the walk graph, as before', () => {
+    const { d, s } = twoHubTown();
+    expect(d.road).toBeUndefined();
+    const net = planNetwork(d, s, params(), 'slime');
+    expect(net.metrics.km).toBeCloseTo(3, 3);
+    expect(net.fallbacks).toEqual({ links: 0, of: 3 });
   });
 });

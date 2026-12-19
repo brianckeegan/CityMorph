@@ -4,7 +4,7 @@
  * statistics from the drivable streets, and the nearest street name per cell.
  */
 import { Heap, UNREACHABLE, cellDistancesFrom } from '../sim/network';
-import type { WalkGraph } from '../types';
+import type { RoadGraph, WalkGraph } from '../types';
 import type { Feature } from './osm';
 import type { Grid } from './raster';
 
@@ -38,13 +38,15 @@ export interface Network {
   lengths: Float32Array;
   /** Street class per arc (see EDGE_CLASS). */
   cls: Uint8Array;
+  /** Node index of each OSM node id that became a node (used to join the vehicle layer to this network). */
+  index?: Map<number, number>;
 }
 
 /**
  * Reduce ways to graph nodes at junctions, ends and every MAX_EDGE meters, with polyline lengths on edges.
  * `keep` chooses the ways that count.
  */
-function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
+function simplified(ways: Feature[], keep: (f: Feature) => boolean, classOf: (f: Feature) => number = edgeClass) {
   const use = ways.filter((f) => f.line && f.nodes && f.nodes.length === f.line.length / 2 && keep(f));
   const seen = new Map<number, number>();
   for (const f of use) for (const id of f.nodes!) seen.set(id, (seen.get(id) ?? 0) + 1);
@@ -59,7 +61,7 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
   const degree = new Map<number, number>();
   for (const f of use) {
     const p = f.line!, ids = f.nodes!;
-    const cls = edgeClass(f);
+    const cls = classOf(f);
     const m = ids.length;
     let prev = node(ids[0], p[0], p[1]);
     degree.set(prev, (degree.get(prev) ?? 0) + 1);
@@ -77,7 +79,7 @@ function simplified(ways: Feature[], keep: (f: Feature) => boolean) {
       }
     }
   }
-  return { xy, pairs, degree, count: xy.length / 2 };
+  return { xy, pairs, degree, count: xy.length / 2, index };
 }
 
 /** The undirected walking network (parallel edges keep the shortest) in CSR form. */
@@ -109,7 +111,69 @@ export function buildNetwork(roads: Feature[]): Network {
     targets[fill[a]] = b; cls[fill[a]] = c; lengths[fill[a]++] = len;
     targets[fill[b]] = a; cls[fill[b]] = c; lengths[fill[b]++] = len;
   }
-  return { xy: Float32Array.from(walk.xy), offsets, targets, lengths, cls };
+  return { xy: Float32Array.from(walk.xy), offsets, targets, lengths, cls, index: walk.index };
+}
+
+/** Vehicle-layer class codes: 2 collector, 3 arterial, 4 motorway (the walk graph's 2 and 3, plus 4). */
+export const MOTORWAY_CLASS = 4;
+const VEHICLE_CLASS: Record<string, number> = {
+  secondary: 2, tertiary: 2, secondary_link: 2, tertiary_link: 2,
+  primary: 3, trunk: 3, primary_link: 3, trunk_link: 3,
+  motorway: 4, motorway_link: 4,
+};
+/** A road node this close (m) to a walk-graph node is joined to it. */
+const ROAD_JOIN = 15;
+
+/**
+ * The vehicle layer (issue #85), as the pipeline builds it from the drive graph: every arterial,
+ * collector and motorway way, `foot=no` and private ones included, as its own network. Each node
+ * records the walk-graph node it meets (`walkNode`: by shared OSM id, else within ROAD_JOIN m;
+ * -1 for none). Nodes that only motorways reach never join, so they get no stops.
+ */
+export function buildRoadNetwork(roads: Feature[], walk: Network): RoadGraph {
+  const road = simplified(roads, (f) => VEHICLE_CLASS[f.tags.highway ?? ''] !== undefined, (f) => VEHICLE_CLASS[f.tags.highway ?? '']);
+  const best = new Map<number, [number, number]>();
+  for (const [a, b, len, cls] of road.pairs) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    const key = lo * road.count + hi;
+    const old = best.get(key);
+    if (old === undefined || len < old[0]) best.set(key, [len, cls]);
+  }
+  const n = road.count;
+  const counts = new Uint32Array(n + 1);
+  const list: [number, number, number, number][] = [];
+  for (const [key, [len, cls]] of best) {
+    const lo = Math.floor(key / n), hi = key - lo * n;
+    list.push([lo, hi, len, cls]);
+    counts[lo + 1]++;
+    counts[hi + 1]++;
+  }
+  const offsets = new Uint32Array(n + 1);
+  for (let i = 0; i < n; i++) offsets[i + 1] = offsets[i] + counts[i + 1];
+  const fill = offsets.slice(0, n);
+  const targets = new Uint32Array(offsets[n]);
+  const lengths = new Float32Array(offsets[n]);
+  const cls = new Uint8Array(offsets[n]);
+  const open = new Uint8Array(n); // a node some non-motorway road reaches
+  for (const [a, b, len, c] of list) {
+    targets[fill[a]] = b; cls[fill[a]] = c; lengths[fill[a]++] = len;
+    targets[fill[b]] = a; cls[fill[b]] = c; lengths[fill[b]++] = len;
+    if (c !== MOTORWAY_CLASS) { open[a] = 1; open[b] = 1; }
+  }
+  const ofId = new Map<number, number>();
+  for (const [id, k] of road.index) ofId.set(k, id);
+  const xy = Float32Array.from(road.xy);
+  const walkNode = new Int32Array(n).fill(-1);
+  const pts: [number, number][] = [];
+  const unjoined: number[] = [];
+  for (let k = 0; k < n; k++) {
+    if (!open[k]) continue;
+    const j = walk.index?.get(ofId.get(k) ?? -1);
+    if (j !== undefined) walkNode[k] = j;
+    else { unjoined.push(k); pts.push([xy[2 * k], xy[2 * k + 1]]); }
+  }
+  snapPoints(walk.xy, pts, ROAD_JOIN).forEach((s, i) => { if (s.node >= 0) walkNode[unjoined[i]] = s.node; });
+  return { xy, offsets, targets, lengths, cls, walkNode };
 }
 
 /** Intersections and dead ends per coarse cell, from drivable streets only (counts, not densities). */

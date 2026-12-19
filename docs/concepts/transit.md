@@ -21,7 +21,7 @@ the plan. Building one takes about 100 to 500 ms in the worker.
 | Method | How it works | Settings |
 |---|---|---|
 | **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model, $T_{ij} \propto R_i J_j\, d_{ij}^{-\gamma}$ (residents $R$, jobs $J$), assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent. | Distance decay $\gamma$; line budget (km) |
-| **Slime mold** (after Kay et al. 2022) | Each attractor is joined to its $p$ nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city the routing cost prefers today's thoroughfares (arterials at their length, collectors times 1.2, local streets times 4, footpaths closed). A minimum spanning tree links any islands. Links many pairs share carry the most. | Neighbors joined $p$; attractors (centers, or population peaks at least 1.2 km apart) |
+| **Slime mold** (after Kay et al. 2022) | Each attractor is joined to its $p$ nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city the lines route on the **vehicle layer** (today's arterials, collectors and motorways from the drive graph, which stays one network; arterials and motorways at their length, collectors times 1.2). Bundles without the layer route on the walk graph's roads (local streets times 4, footpaths closed). A minimum spanning tree links any islands. Links many pairs share carry the most. | Neighbors joined $p$; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** (after Leite and De Bacco 2024) | Discrete dynamic Monge-Kantorovich dynamics on a grid whose links cost more on steep, wet or hazardous ground: $L(\mu)u=f$, $F_e=(\mu_e/\ell_e)(u_a-u_b)$, $\dot\mu_e=\lvert F_e\rvert^{\beta}-\mu_e$. The network is the links left with at least 1% of the peak conductivity and flow. At $\beta=1$ trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale $\beta$; trips from (the other centers, or every home) |
 
 ## Topology
@@ -32,6 +32,22 @@ core). Each method honors it its own way: the four-step model sends that share o
 through the core; the slime mold adds ring and nearest-neighbor links, shortest first; optimal transport adds
 trips to every hub (core and towns, up to eight), one commodity per hub, after Lonardi et al. (2021). On the
 map, crosstown links are drawn in a lighter shade.
+
+## Routing on today's roads
+
+In a repaired city, lines follow the roads buses would take. They route on the **vehicle layer**
+([`roadgraph.bin`](../architecture/data-bundle.md)), the arterials and collectors of the drive graph plus
+motorways, not on the pedestrian network. The walk graph drops motorways, trunk roads and ways tagged
+`foot=no` or `access=private`, so its roads are in pieces (in Cambridge, 72% of the arterial and collector length
+is missing from it) and a line routed there broke into straight segments across blocks. The layer is one
+connected network, so lines follow arterials end to end. Walking distances and sheds still use the pedestrian
+graph. The grid methods' corridors are laid onto the layer; the slime mold runs on it directly. Where no road
+route exists (a rarity now), a straight link still joins the pieces, and the network records how many segments
+fell back (`TransitNetwork.fallbacks`). Bundles without the layer keep routing on the walk graph's road arcs.
+
+**Stops** sit only where the layer meets the walk graph (a node with a `walkNode`), so every stop is on a street
+pedestrians can reach. Motorways carry lines but get no stops except at interchanges, where a ramp meets a
+thoroughfare.
 
 ## Stops and metrics
 

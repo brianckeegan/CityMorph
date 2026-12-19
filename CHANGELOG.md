@@ -31,6 +31,13 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   a note says when it uses settings the level hides. Each level has a guided tour that spotlights key
   elements, with interactive steps and Next, Back, Skip and Esc, run once per level and again from "Take
   the tour". A returning visitor starts at Advanced (#78).
+- A vehicle road layer for transit routing: `roadgraph.bin` carries today's arterials, collectors and
+  motorways from the drive graph (one connected network in every city) as a network of its own, with the
+  walk-graph node each road node meets; the manifest gains `formatVersion: 2` and `roadGraph`. A repaired
+  city's transit lines route on it, where the walk graph's roads (it drops motorways, trunks and `foot=no`
+  ways) were in pieces and #75 fell back to straight segments across blocks. Stops sit only where the layer
+  meets the walk graph, so motorways carry lines but get no stops except at interchanges. Pedestrian metrics
+  keep the walk graph. Live builds derive the same layer, and bundles without it behave as before (#85).
 - Multitouch on the 3D map: pinch zooms toward the midpoint of the fingers, a two-finger twist turns the
   heading around that point, and a two-finger vertical drag tilts. Each gesture locks once it starts (a
   vertical drag never zooms or turns), one finger still pans, a one-finger tap shows the inspector, the browser's
