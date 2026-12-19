@@ -3079,6 +3079,18 @@
  "msa": "Baton Rouge, LA MSA",
  "backdropName": null,
  "census2020": 227470,
+ "buildingFill": {
+  "source": "Overture Maps buildings",
+  "release": "2026-11-18.0",
+  "osmBuildings": 19745,
+  "added": 163771,
+  "datasets": [
+   "Esri Community Maps (CC-BY-4.0)",
+   "Microsoft ML Buildings (ODbL-1.0)"
+  ]
+ },
+ "censusShortfall": -0.047,
+ "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,
@@ -3099,15 +3111,16 @@
    "public": 80.0
   },
   "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+  "baselineNote": "Population and jobs are estimated from OSM building footprints (gaps filled from Overture Maps) and levels, not Census counts."
  },
  "baseline": {
-  "population": 51896,
-  "jobs": 143376,
-  "buildings": 18509
+  "population": 238154,
+  "jobs": 230513,
+  "buildings": 182110
  },
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
+  "Overture Maps Foundation buildings, release 2026-11-18.0: Esri Community Maps (CC-BY-4.0), Microsoft ML Buildings (ODbL-1.0)",
   "USGS 3DEP 1/3 arc-second DEM",
   "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",

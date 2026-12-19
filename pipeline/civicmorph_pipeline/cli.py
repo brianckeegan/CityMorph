@@ -59,9 +59,11 @@ PRESETS: dict[str, dict] = {
     # and the Port of Greater Baton Rouge (the west bank is across the river, hence the margin).
     "new-haven": {"place": "New Haven, Connecticut, USA", "state": "Connecticut", "fips": "0952000",
                   "census2020": 134023, "msa": "New Haven–Milford, CT MSA", "view": None,
+                  "fill_buildings": "overture",
                   "margins": (1500, 2500, 1500, 1500)},
     "baton-rouge": {"place": "Baton Rouge, Louisiana, USA", "state": "Louisiana", "fips": "2205000",
                     "census2020": 227470, "msa": "Baton Rouge, LA MSA", "view": None,
+                    "fill_buildings": "overture",
                     "margins": (3000, 1500, 1500, 3000)},
 }
 
@@ -73,11 +75,12 @@ def preset_meta(slug: str) -> dict:
             "census2020": p.get("census2020")}
 
 
-def build_preset(slug: str, out: Path, cache: Path, cell: float) -> Path:
+def build_preset(slug: str, out: Path, cache: Path, cell: float, fill_buildings: str | None = None) -> Path:
     p = PRESETS[slug]
     meta = preset_meta(slug)
     return build(p["place"], slug, out, cache, cell, margins=p["margins"], blue_line_m=p.get("blue_line_m"),
-                 backdrop_m=p.get("backdrop_m"), view_direction=p.get("view"), meta=meta)
+                 backdrop_m=p.get("backdrop_m"), view_direction=p.get("view"), meta=meta,
+                 fill_buildings=fill_buildings or p.get("fill_buildings"))
 
 
 def write_index(out: Path) -> Path:
@@ -115,6 +118,8 @@ def main() -> None:
     ap.add_argument("--blue-line", type=float, help="Elevation (m) above which development is barred")
     ap.add_argument("--backdrop", type=float, help="Elevation (m) of protected mountain backdrop")
     ap.add_argument("--view", choices=["W", "E", "N", "S"], help="Direction of the mountain backdrop")
+    ap.add_argument("--fill-buildings", choices=["overture"],
+                    help="Add Overture Maps footprints where OSM has no building (needs DuckDB)")
     ap.add_argument("--margin", type=float, nargs=4, metavar=("W", "S", "E", "N"),
                     help="Extent margins around the city boundary (m)")
     a = ap.parse_args()
@@ -124,7 +129,7 @@ def main() -> None:
     if a.all:
         for slug in PRESETS:
             try:
-                build_preset(slug, a.out, a.cache, a.cell)
+                build_preset(slug, a.out, a.cache, a.cell, a.fill_buildings)
             except Exception:  # noqa: BLE001 - keep going: one failed city should not sink the batch
                 print(f"[build] {slug} FAILED")
                 traceback.print_exc()
@@ -134,9 +139,10 @@ def main() -> None:
         slug = a.slug or re.sub(r"[^a-z0-9]+", "-", a.place.split(",")[0].lower()).strip("-")
         build(a.place, slug, a.out, a.cache, a.cell,
               margins=tuple(a.margin) if a.margin else (2000, 2000, 2000, 2000),
-              blue_line_m=a.blue_line, backdrop_m=a.backdrop, view_direction=a.view)
+              blue_line_m=a.blue_line, backdrop_m=a.backdrop, view_direction=a.view,
+              fill_buildings=a.fill_buildings)
     else:
-        build_preset(a.city or "boulder", a.out, a.cache, a.cell)
+        build_preset(a.city or "boulder", a.out, a.cache, a.cell, a.fill_buildings)
     write_index(a.out)
 
 

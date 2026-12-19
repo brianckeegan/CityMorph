@@ -21,6 +21,10 @@ dependencies = [
   "pyarrow>=14",
 ]
 
+[project.optional-dependencies]
+# --fill-buildings overture reads Overture Maps parquet over HTTPS.
+overture = ["duckdb>=1.1"]
+
 [project.scripts]
 civicmorph-build = "civicmorph_pipeline.cli:main"
 civicmorph-release = "civicmorph_pipeline.release:main"

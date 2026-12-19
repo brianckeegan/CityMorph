@@ -12,7 +12,7 @@ import { SeedEditor } from './scene/seeds';
 import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
-import { calibrationScale } from './sim/calibrate';
+import { calibratesByDefault, calibrationScale } from './sim/calibrate';
 import { defaultParams } from './sim/presets';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Manifest, Params, SimResult } from './types';
@@ -92,7 +92,9 @@ class App {
     this.world.scene.add(this.centerLabels);
     this.streetLabels = new StreetLabelLayer(this.world, this.terrain, this.city, stage);
 
-    this.params = defaultParams(manifest.blueLine, manifest.baseline.population);
+    const calibrate = calibratesByDefault(manifest);
+    this.params = defaultParams(manifest.blueLine, calibrate ? (manifest.census2020 as number) : manifest.baseline.population);
+    this.params.calibrateCensus = calibrate;
     this.metrics = new MetricsPanel(this.baselineNote());
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.controls.onNetworkChange = () => this.redesignNetwork();
@@ -144,9 +146,11 @@ class App {
     const base = m.live ? `${m.assumptions.baselineNote} ${liveNote(m)}` : m.assumptions.baselineNote;
     if (!m.census2020) return base;
     const fmtN = (v: number) => v.toLocaleString('en-US');
-    return this.params.calibrateCensus
+    const note = this.params.calibrateCensus
       ? `${base} Calibrated to the 2020 Census: today\u2019s ${fmtN(m.census2020)} residents (the estimate from buildings is ${fmtN(m.baseline.population)}).`
       : `${base} Today\u2019s estimate is ${fmtN(m.baseline.population)} residents; the 2020 Census counted ${fmtN(m.census2020)}.`;
+    // One line saying why a city opens calibrated.
+    return calibratesByDefault(m) ? `${note} Calibration starts on because buildings account for only ${Math.round(100 * m.baseline.population / m.census2020)}% of the Census count.` : note;
   }
 
   private run(): void {

@@ -30,6 +30,12 @@ export interface Manifest {
   msa?: string;
   /** 2020 Census count for the place, for reference only (the model uses the OSM estimate). */
   census2020?: number | null;
+  /** Share by which the building-based estimate falls short of the Census count (negative when above). */
+  censusShortfall?: number | null;
+  /** The pipeline found the estimate more than 30% short: the app opens with Census calibration on. */
+  calibrateByDefault?: boolean;
+  /** Present when gaps in OpenStreetMap were filled from Overture Maps footprints. */
+  buildingFill?: { source: string; release: string; osmBuildings: number; added: number; datasets: string[] };
   assumptions: {
     m2PerResident: Record<string, number>;
     m2PerJob: number;
