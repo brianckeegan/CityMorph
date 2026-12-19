@@ -190,6 +190,35 @@ export const HELP = {
   'rightsize.reuse': {
     text: 'What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it; with the water overlay on, a mix goes wholly to stormwater land. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space.',
   },
+  // ---- overlay: the 15-minute city (#129) ----
+  access: {
+    text: 'An overlay on the seven steps, after the 15-minute city: everyone should reach six everyday functions (living, working, commerce, health care, education, and recreation) within a short walk or ride. On, Step 3 adds small mixed-use hubs where the most residents lack the most functions, under a land budget, and every center takes on its full mix of uses; zoning, density and transit then follow the centers as usual. Off, the access figures are still reported and nothing else changes.',
+    beginner: 'Plan the city so shops, work, health care, school and a park are all a short walk from home. The map and the numbers update at once.',
+    source: 'Moreno et al., Smart Cities (2021)',
+  },
+  'access.minutes': {
+    text: 'The longest trip that counts as close, from 10 to 20 minutes. Trips run on the street network, at about {speed:5} on foot and {speed:14} by bicycle. A longer limit reaches more residents, so it asks less of the plan.',
+  },
+  'access.mode': {
+    text: 'On foot, or by bicycle. A bicycle covers three times the ground in the same minutes on the same streets, so it is a faster speed, not a separate bike network.',
+  },
+  'access.hubs': {
+    text: 'Land the plan may give to new hubs, in units. A neighborhood hub (shops, work, a school or library, and a plaza or park) costs 1; a town hub, which also holds a clinic, costs 2. Each goes where the most residents lack the most functions, at least {len:500} from any other center. 0 only changes the mix of uses at the existing centers.',
+  },
+  'access.categories': {
+    text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); cities rebuilt with the pipeline\u2019s amenity counts use shops, pharmacies, clinics and libraries instead.',
+  },
+  accessAll: {
+    text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick.',
+    beginner: 'The share of people who can get to shops, work, health care, a school and a park without a long trip. Higher means fewer errands need a car.',
+    source: 'Moreno et al., Smart Cities (2021)',
+  },
+  accessCategory: {
+    text: 'Share of residents with this function within the chosen travel time. The figure below it is the land where homes lack it.',
+  },
+  'layer.access': {
+    text: 'Where homes stand, colored by how many of the chosen functions are within the travel time: dark where all are, pale where few are.',
+  },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
     source: TACHIEVA,

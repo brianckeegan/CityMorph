@@ -467,7 +467,7 @@ class App {
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
       ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
-      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'], ['footprint', 'Growth footprint (share of runs)'],
+      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'], ['access', 'Access gaps (15-minute city)'], ['footprint', 'Growth footprint (share of runs)'],
       ['none', 'Terrain only'],
     ];
     for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));

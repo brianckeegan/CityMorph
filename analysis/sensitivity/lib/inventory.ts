@@ -87,6 +87,7 @@ const hasWalk = (d: CellData) => !!d.manifest.walkGraph;
 const retreat = (k: 'flood' | 'fire' | 'nuisance', label: string, ctl: string): Setting =>
   num(`retreat.${k}`, `Retreat share, ${label}`, '6', 0, 1, 0.05, ctl, { plans: ALL, hiddenIn: ['clean', 'growth'] });
 
+const onAccess = (p: Params) => { p.access.on = true; };
 const mitCtx = (measure?: string) => (p: Params) => { p.mitigation.reduction = 0.5; if (measure) p.mitigation.measure = measure as never; };
 
 const repairOnly: Plan[] = ['repair'];
@@ -172,6 +173,16 @@ export const SETTINGS: Setting[] = [
     get: (p) => p.clean.bearing ?? -46, set: (p, v) => { p.clean.bearing = (v as number) < -45 ? null : (v as number); } }),
   num('clean.irregularity', 'Irregularity', '5', 0.05, 1, 0.05, 'slider:Irregularity', { plans: streetPlans, context: (p) => { p.clean.pattern = 'voronoi'; }, contextNote: 'pattern = organic (Voronoi)' }),
   num('clean.arterial', 'Arterial spacing', '5', 400, 800, 50, 'slider:Arterial spacing', { plans: streetPlans, beyond: [200, 1200], context: (p) => { p.clean.pattern = 'superblock'; }, contextNote: 'pattern = superblocks' }),
+
+  // --- Overlays ----------------------------------------------------------------------------------------------
+  // The 15-minute city (#129). The overlay's switch and settings change the centers (hubs, use mix) and the access
+  // report; the hub budget acts in sprawl repair only. The five thresholds and choices sweep with the overlay on.
+  bool('access.on', '15-minute city overlay', 'Overlays', '15-minute city'),
+  num('access.minutes', 'Access threshold (minutes)', 'Overlays', 10, 20, 1, 'slider:Minutes to reach everything', { context: onAccess, contextNote: 'overlay on' }),
+  cat('access.mode', 'Access: travel mode', 'Overlays', ['walk', 'bike'], 'Travel by', { context: onAccess, contextNote: 'overlay on' }),
+  num('access.hubs', 'Access hubs (land budget)', 'Overlays', 0, 12, 1, 'slider:Access hubs', { plans: repairOnly, context: onAccess, contextNote: 'overlay on' }),
+  ...(['living', 'working', 'commerce', 'health', 'education', 'recreation'] as const).map((c) =>
+    bool(`access.categories.${c}`, `Access counts: ${c}`, 'Overlays', 'ACCESS_CATEGORIES', { context: onAccess, contextNote: 'overlay on' })),
 
   // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
   retreat('flood', 'floods', 'Share who move'),

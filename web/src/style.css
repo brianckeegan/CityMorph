@@ -193,6 +193,8 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .delta.flat .delta-icon { color: var(--ink-3); }
 .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); font-weight: 600; margin: 14px 0 6px; }
 .meters { display: grid; gap: 10px; }
+.gap-note { font-size: 11px; margin: 2px 0 6px; }
+.access-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .meter-head { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; }
 .meter-val { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .meter-track { position: relative; height: 8px; border-radius: 4px; background: #e6e0ea; margin-top: 4px; }

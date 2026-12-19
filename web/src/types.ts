@@ -47,6 +47,8 @@ export interface Manifest {
   hazards?: Hazards;
   /** School grounds found in OpenStreetMap (absent in older bundles). */
   schools?: { count: number; names: string[] };
+  /** OpenStreetMap everyday amenities counted by kind (grocery, pharmacy, clinic, library, food, culture); absent in older bundles (issue #129). */
+  amenities?: Record<string, number>;
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   /** The vehicle layer (`roadgraph.bin`, issue #85): size of the road network transit lines route on. Absent in older bundles. */
   roadGraph?: { nodes: number; arcs: number };
@@ -124,7 +126,9 @@ export type FieldName =
   | `d_${Nuisance}_min` | `d_${Nuisance}_max`
   // Quasi-nuisances: distance fields, and the shares of a cell under a hospital, fire station or police
   // station (`facility`) and under school grounds (`school`)
-  | `d_${Quasi | 'helipad'}_min` | `d_${Quasi | 'helipad'}_max` | 'facility' | 'school';
+  | `d_${Quasi | 'helipad'}_min` | `d_${Quasi | 'helipad'}_max` | 'facility' | 'school'
+  // OpenStreetMap amenity counts per cell (issue #129, pipeline amenities.py); absent in bundles built before they were added.
+  | 'am_grocery' | 'am_pharmacy' | 'am_clinic' | 'am_library' | 'am_food' | 'am_culture';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -235,6 +239,21 @@ export const GROWTH_DEFAULTS = { stick: 0.8, directedness: 0.35, gravity: 0.6, s
  *  cell with capacity to its planned intensity and report the resulting population. */
 export type GrowthMode = 'target' | 'buildout';
 
+/** The six social functions of the 15-minute city (Moreno et al. 2021). */
+export type AccessCategory = 'living' | 'working' | 'commerce' | 'health' | 'education' | 'recreation';
+export type AccessMode = 'walk' | 'bike';
+export interface AccessParams {
+  /** Overlay switch. Off: the access metric is still reported, and no result of the seven steps changes. */
+  on: boolean;
+  /** Travel-time threshold, 10 to 20 minutes. */
+  minutes: number;
+  mode: AccessMode;
+  /** Land budget for new hubs, in hub units (a neighborhood hub costs 1, a town hub 2); 0 only upgrades the centers. */
+  hubs: number;
+  /** Which functions count toward "all of them". */
+  categories: Record<AccessCategory, boolean>;
+}
+
 export interface Params {
   plan: PlanMode;
   /** How growth is sized (sprawl repair and clean slate; the growth plan is always target-driven). */
@@ -294,6 +313,10 @@ export interface Params {
    *  tiers, empties the transform tier (or the most distressed cells first when the target is negative) and puts the
    *  freed land to `reuse`. `threshold` is the share of the city designated transform. Off by default. */
   rightsize: RightsizeParams;
+  /** Overlay (issue #129): the 15-minute city. Measures every cell's travel time to the six everyday functions and, when
+   *  `on`, adds access hubs and upgrades the centers' use mix so more residents reach all of them. The metric shows with
+   *  the overlay off; nothing else changes then. */
+  access: AccessParams;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -398,7 +421,7 @@ export const enum Sector {
 export type CenterTier = 'core' | 'town' | 'neighborhood';
 
 export interface ChosenCenter {
-  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain. */
+  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain, 'h<cell>' for an access hub (15-minute city overlay). */
   id: string;
   /** Row of this center in SimResult.centerDist. */
   index: number;
@@ -586,6 +609,8 @@ export interface SimResult {
   siting: Float32Array;
   baseline: Metrics;
   proposed: Metrics;
+  /** Access to the six everyday functions (issue #129), for every plan; absent in results from older code. */
+  access?: AccessResult;
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
@@ -652,6 +677,33 @@ export interface SimResult {
     displaced: number; todayResidents: number;
   };
   ms: number;
+}
+
+/** Share of residents reaching each everyday function within the threshold, and all the chosen ones. */
+export interface AccessSummary {
+  residents: number;
+  /** Residents with every chosen function within the threshold, as a share of all residents. */
+  all: number;
+  byCategory: Record<AccessCategory, number>;
+  /** Hectares of homes' land (cells with residents) that lack each function within the threshold. */
+  missingHa: Record<AccessCategory, number>;
+}
+
+export interface AccessResult {
+  minutes: number;
+  mode: AccessMode;
+  /** The distance (m) that the threshold buys at the mode's speed. */
+  limit: number;
+  /** The functions that count (a subset of the six). */
+  categories: AccessCategory[];
+  today: AccessSummary;
+  proposed: AccessSummary;
+  /** Hubs the overlay added (ids `h<cell>`; they are also in `centers`). */
+  hubs: { id: string; tier: CenterTier; cell: number }[];
+  /** Per cell, the number of chosen functions within the threshold in the plan (0 where nobody lives), and a bitmask of the
+   *  chosen ones that are missing (bit k is ACCESS_CATEGORIES[k]). */
+  count: Uint8Array;
+  missing: Uint8Array;
 }
 
 /**

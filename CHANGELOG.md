@@ -29,6 +29,21 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   area that could be decommissioned, and the help and a docs page (*Right-sizing*) carry a fairness note on planned
   shrinkage. New settings `rightsize.on`, `rightsize.threshold` and `rightsize.reuse` in links, the sensitivity
   inventory and the settings reference. With the overlay off, results are bit-identical.
+- The 15-minute city overlay (#129), the first of the stackable framework overlays: a new **Overlays** section in the
+  settings panel (a switch at Beginner; threshold, travel mode, hub budget and the six functions from Intermediate) and a
+  new `access` setting group (`access.on`, `access.minutes`, `access.mode`, `access.hubs`, `access.categories.*`; share
+  links, the sensitivity inventory and the settings reference follow). For every city, with the overlay off too, the
+  metrics panel reports the share of residents who reach all six everyday functions (living, working, commerce, health
+  care, education, recreation) within 10 to 20 minutes on foot or by bicycle, each function's share, and the land of homes
+  that lacks each, by a multi-source Dijkstra on the walk graph; an **Access gaps** map layer colors homes by how many are
+  within reach. The functions come from proxies in the existing bundles (jobs, commercial land and `poi`, hospital
+  grounds, school grounds, parks and open space), documented in `docs/concepts/fifteen-minute.md`. With the overlay on,
+  sprawl repair adds small mixed-use access hubs where the most residents lack the most functions, under a land budget,
+  and every center supplies its tier's full mix of uses, so full-access coverage rises (Boulder, Tempe and Madison). With
+  it off, every result of the seven steps is identical to before (a test compares three cities and the clean slate and growth
+  plans with runs recorded before the overlay). The pipeline gains `amenities.py`: grocery, pharmacy, clinic, library,
+  food and culture counts per cell (`am_*` fields, from the OpenStreetMap features it already downloads), with tests;
+  the app uses them when a bundle has them. The city bundles have not been rebuilt with them yet.
 - Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
   fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
   development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,

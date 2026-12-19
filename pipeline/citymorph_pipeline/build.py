@@ -28,7 +28,7 @@ from rasterio.features import shapes as rasterio_shapes
 from scipy.ndimage import zoom
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon, shape
 
-from . import fetch, gateways, hydro, network, nuisance, overture, raster, views
+from . import amenities, fetch, gateways, hydro, network, nuisance, overture, raster, views
 from . import schools as schools_mod
 
 # --- assumptions surfaced in the app -----------------------------------------------------
@@ -298,6 +298,9 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     poi = np.zeros(n, np.float32)
     np.add.at(poi, pr[pok] * g.nx + pc[pok], 1)
     fields["poi"] = poi
+    # Everyday amenities by function (grocery, pharmacy, clinic, library, food, culture) for the 15-minute city overlay.
+    fields.update(amenities.cell_counts(osm["pois"], (xmin, ymin), cell, g.nx, g.ny))
+    print("[build] amenities: " + ", ".join(f"{k[3:]} {int(fields[k].sum())}" for k in amenities.KINDS))
 
     # Walking network for in-browser routing from arbitrary sites (terrain-sited centers).
     wg = network.walk_graph_csr(G_walk, (xmin, ymin))
@@ -486,6 +489,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                                    "names": sorted({str(x) for x in qz[c].get("name", pd.Series(dtype=str)).dropna()})[:20]}
                                for c in nuisance.QUASI},
         },
+        "amenities": {k[3:]: int(fields[k].sum()) for k in amenities.KINDS},
         "schools": {"count": len(schools),
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
