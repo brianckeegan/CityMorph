@@ -78,6 +78,7 @@ export const CONTROL_LEVELS = {
   intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'advanced',
   terrain: 'intermediate', // how much slope, creeks and hilltops repel building
   streetPattern: 'advanced',
+  parkingReform: 'intermediate', // surface parking redeveloped and minimums relaxed (#130)
   concentration: 'intermediate', // zoomed-in drawing only: spread new buildings over every block, or concentrate them on the fewest (#119)
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',

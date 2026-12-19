@@ -76,6 +76,8 @@ export class Inspector {
       const share = lossShare(f, r, i);
       rows.push([declined >= 0.5 ? 'Decline removes' : dispersed >= 0.5 ? 'Dispersal removes' : consolidated >= 0.5 && !hazardous ? 'Consolidation removes' : 'Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
+    const parked = r.parkingRecovered?.[i] ?? 0;
+    if (parked >= 0.05) rows.push(['Parking recovered', `${fmt.pct(parked)} of the cell\u2019s area, ${r.newFloor[i] > 0 ? 'built on in part and green in part' : 'now green and stormwater land'}`]);
     const gone = this.removedBuildings?.(i) ?? 0;
     if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
     const built = r.newFloor[i] > 0 ? this.newBuildings?.(i) : undefined;

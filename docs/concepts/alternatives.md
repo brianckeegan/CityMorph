@@ -40,6 +40,11 @@ profiles, strength of the evidence, and implementation cost:
    empty first and what the freed land becomes, and pairs with the decline provocation in
    [#121](https://github.com/brianckeegan/CityMorph/issues/121).
 
+Parking reform, the cheap add-on in the report, is not a framework and is built as a single setting, *Parking
+reform* in [Step 5](seven-steps.md#5-repair-targets), which redevelops a share of each cell's surface parking
+as new floor area or green and stormwater land and relaxes the parking minimum in capacity (Shoup 2005; Gabbe et
+al. 2020).
+
 ## How they would surface
 
 A new `framework` setting, with the seven steps as the default, would sit next to the profile cards. Each

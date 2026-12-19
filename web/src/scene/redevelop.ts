@@ -49,10 +49,11 @@ const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
  * building height (m), `parking` the cell's parking share, `nonResidential` 1 for commercial,
  * campus or industrial domains.
  */
-export function siteScore(parking: number, coverage: number, height: number, nonResidential: number): number {
+export function siteScore(parking: number, coverage: number, height: number, nonResidential: number, parkingReform = 0): number {
   const sparse = 1 - clamp01(coverage / 0.5);
   const low = height <= 6 ? 1 : clamp01(1 - (height - 6) / 10);
-  return clamp01(0.35 * clamp01(parking * 2) + 0.25 * sparse + 0.2 * low + 0.2 * nonResidential);
+  // Parking reform (#130) weighs parking up by the same 50% at full strength that the model's suitability does.
+  return clamp01(0.35 * (1 + 0.5 * parkingReform) * clamp01(parking * 2) + 0.25 * sparse + 0.2 * low + 0.2 * nonResidential);
 }
 
 

@@ -174,6 +174,11 @@ export const HELP = {
     text: 'A drawing choice for the zoomed-in view; it changes no homes, jobs or floor area. At 0, new buildings are drawn on every block that gains floor area, as liners and courtyards, or as large buildings on commercial and industrial land. Higher values put the same floor area on fewer blocks in each neighborhood, the best sites first (surface parking, strip commercial, dated single-story buildings), as one or a few large buildings at a lower floor-area ratio that replace what stands there; the replaced buildings show as red ghosts. At 1 it uses the fewest blocks that can hold the floor area.',
     beginner: 'Choose how the new buildings are drawn when you zoom in: spread over every block, or gathered onto a few whole blocks that are rebuilt. The number of homes and jobs does not change.',
   },
+  parkingReform: {
+    text: 'How much of today\u2019s surface parking the plan may redevelop, and how far parking minimums are relaxed. At 0 nothing changes. Higher values release up to 80% of each cell\u2019s parking: where the cell takes new homes, 70% of the released land is built on and 30% becomes green and stormwater land; anywhere else all of it becomes green. Dropping the minimums also lets buildings cover more of a cell and lifts the floor-area ratio a little where parking is common, and sites with parking rank higher for repair. The note under the slider reports the land recovered and where it went.',
+    beginner: 'Turn parking lots into homes and green space. At 0 the lots stay as they are.',
+    source: 'Shoup, The High Cost of Free Parking (2005); Gabbe et al. (2020)',
+  },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
     source: TACHIEVA,

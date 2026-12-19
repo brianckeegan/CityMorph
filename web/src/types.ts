@@ -287,6 +287,9 @@ export interface Params {
    *  result reads it. 0 draws new buildings on every block that gains floor area; 1 puts the same floor area on the
    *  fewest blocks in each neighborhood, redeveloped as block-scale buildings that replace what stands there. */
   concentration: number;
+  /** Step 5, parking reform (issue #130): 0-1, how much of today's surface parking the plan may redevelop and how far
+   *  parking minimums are relaxed (Shoup 2005; Gabbe et al. 2020). 0 = off. Sprawl repair only. */
+  parkingReform: number;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -569,6 +572,14 @@ export interface SimResult {
   dispersedPop?: Float32Array;
   /** Of the dispersed residents, how many were housed at the periphery (the rest are in `shortfall`). */
   dispersedPlaced?: number;
+  /** Parking reform (issue #130), sprawl repair with the setting above 0. `parkingRecovered` is the share of each cell's
+   *  area that was surface parking and is redeveloped; `parkingRecoveredHa` its total, split into the part rebuilt as
+   *  new floor area (`parkingToBuildHa`) and the part that becomes green and stormwater land (`parkingToGreenHa`). */
+  parkingReform?: number;
+  parkingRecovered?: Float32Array;
+  parkingRecoveredHa?: number;
+  parkingToBuildHa?: number;
+  parkingToGreenHa?: number;
   intoHazard?: { flood: number; fire: number; nuisance: number; total: number };
   /** Sprawl repair only: about how many more new residents would fit without the height limit,
    *  without the Step 2 protections (on land still zoned for building), without view caps, or at the

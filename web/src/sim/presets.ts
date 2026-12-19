@@ -140,6 +140,7 @@ export function clampParams(p: Params): Params {
   p.consolidation = clampTo(p.consolidation ?? 0, CONSOLIDATION_MIN, CONSOLIDATION_MAX);
   p.hazardInto = clampTo(p.hazardInto ?? 0, 0, 1);
   p.concentration = clampTo(p.concentration ?? 0, 0, 1);
+  p.parkingReform = clampTo(p.parkingReform ?? 0, 0, 1);
   return p;
 }
 
@@ -216,6 +217,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     consolidation: 0,
     hazardInto: 0,
     concentration: 0,
+    parkingReform: 0,
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

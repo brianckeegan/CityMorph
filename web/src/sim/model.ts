@@ -53,6 +53,13 @@ export const FLOOR_H = 3.3;
 /** The intensity slider's top (Step 5). */
 export const MAX_INTENSITY = 1.6;
 export const ACRE = 4046.86;
+/** Parking reform (#130; Shoup 2005, Gabbe et al. 2020). At full strength this share of a cell's parking is redeveloped
+ *  (the rest stays for access, accessible spaces and loading); of what is redeveloped where the cell takes new homes,
+ *  this share is built on and the remainder becomes green and stormwater land (a fixed split, not a setting). */
+export const PARKING_RECOVERABLE = 0.8;
+export const PARKING_BUILT_SHARE = 0.7;
+/** Dropping minimums lifts the floor-area ratio by up to this much where a quarter of the cell or more is parking. */
+export const PARKING_FAR_RELIEF = 0.15;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => {
@@ -324,6 +331,10 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const greenShare = 0.06 * p.profile.green;
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
   const into = p.hazardInto > 0 ? exposedLand(d, p, domain) : null;
+  // Parking reform (#130): the share of each cell that is parking and may be redeveloped. All zero at 0.
+  const reform = p.parkingReform ?? 0;
+  const parkRec = new Float32Array(n);
+  if (reform > 0) for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) parkRec[i] = reform * PARKING_RECOVERABLE * f.parking[i];
   // Room each limit holds back (new residents), for the shortfall message.
   const limits = { height: 0, protections: 0, views: 0, intensity: 0 };
   for (let i = 0; i < n; i++) {
@@ -335,8 +346,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     // School grounds and kept hospitals and emergency stations take no new floor; a partial cell loses its share.
     const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedShare(f, i, p, true));
     const netLand = clamp01(1 - f.road[i] - greenShare);
+    // Fewer parking minimums: released parking land counts as buildable, and the FAR rises where parking was common.
+    const built = parkRec[i] * PARKING_BUILT_SHARE;
+    const relief = 1 + PARKING_FAR_RELIEF * reform * clamp01(f.parking[i] * 4);
+    const land = built > 0 ? clamp01(netLand + built) : netLand;
     const room = (st: number, pen: number, k = p.profile.intensity) =>
-      Math.max(0, Math.min(std.far * k, st * std.coverage * netLand) * open * (1 - pen) * cellArea - existing);
+      Math.max(0, Math.min(std.far * k * relief, st * std.coverage * land) * open * (1 - pen) * cellArea - existing);
     const capped = Math.min(std.stories, p.maxStories);
     const st = Math.min(capped, viewStories[i]);
     if (st < capped) flags[i] |= FLAG_VIEW_CAPPED;
@@ -351,7 +366,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     const connectivity = clamp01(f.int_density[i] / 100);
     const transit = clamp01(1 - f.d_bus[i] / 800) * p.profile.transit;
     const newStreets = (p.profile.streetConversion - 1) * (1 - connectivity);
-    const potential = (REPAIR_POTENTIAL[domain[i]] ?? 0.3) + 0.5 * f.parking[i] + 0.3 * newStreets;
+    const potential = (REPAIR_POTENTIAL[domain[i]] ?? 0.3) + (0.5 + 0.25 * reform) * f.parking[i] + 0.3 * newStreets;
     suitability[i] = 0.42 * access[i] + 0.2 * transit + 0.28 * potential + 0.1 * connectivity - 0.5 * penalty[i];
     // Provocation (#121): exposed land is cheap and open, so new residents are drawn to it.
     if (into) suitability[i] += HAZARD_PULL * p.hazardInto * into.score[i];
@@ -410,6 +425,21 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   }
   fill(target, () => true);
 
+  // Parking reform: where a cell took new homes, its released parking is built on in part; anywhere else, or the rest,
+  // becomes green and stormwater land.
+  let parkBuiltHa = 0, parkGreenHa = 0;
+  const parkGreen = reform > 0 ? new Float32Array(n) : undefined;
+  if (parkGreen) {
+    for (let i = 0; i < n; i++) {
+      if (parkRec[i] <= 0) continue;
+      const toBuild = newFloor[i] > 0 && capacity[i] > 0 ? parkRec[i] * PARKING_BUILT_SHARE : 0;
+      parkGreen[i] = parkRec[i] - toBuild;
+      const ha = (cellArea * f.city[i]) / 10_000;
+      parkBuiltHa += toBuild * ha;
+      parkGreenHa += parkGreen[i] * ha;
+    }
+  }
+
   // Heights for rendering.
   const totalFloor = new Float32Array(n);
   const lostFloor = new Float32Array(n);
@@ -430,7 +460,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d, p);
   const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
-  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories };
+  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen };
   const proposed = metrics(d, p, centers, domain, prop);
   const residents = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) residents[i] = residentsAt(d, i, prop);
@@ -450,6 +480,10 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     consolidatedResidents: consol.moved, consolidatedPop: consol.pop, consolidatedOpenHa: consol.openHa,
     declinedResidents: dec.moved, declinedPop: dec.pop, dispersedResidents: disp.moved, dispersedPop: disp.pop, dispersedPlaced,
+    ...(parkGreen ? {
+      parkingReform: reform, parkingRecovered: parkRec, parkingRecoveredHa: parkBuiltHa + parkGreenHa,
+      parkingToBuildHa: parkBuiltHa, parkingToGreenHa: parkGreenHa,
+    } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ms: performance.now() - t0,
   };
@@ -756,6 +790,8 @@ interface Proposal {
   retreatLand?: Float32Array;
   height?: Float32Array;
   viewStories?: Float32Array;
+  /** Parking reform: the share of each cell's area that was parking and becomes green land. */
+  parkGreen?: Float32Array;
 }
 
 function residentsAt(d: CellData, i: number, prop: Proposal | null): number {
@@ -850,6 +886,8 @@ export function metrics(
         g += opened * a;
         imp -= opened * f.bldg_cov[i] * a;
       }
+      const pg = prop.parkGreen?.[i] ?? 0;
+      if (pg > 0) { g += pg * a; imp -= pg * a; }
       if (newF > 0) {
         g += greenShare * a;
         const z = prop.zone[i];

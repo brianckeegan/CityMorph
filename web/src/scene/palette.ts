@@ -148,6 +148,8 @@ export const LOSS_RAMP: [number, number, number][] = [
 
 /** Open space a plan adds (greenways, O-2) on the change map: a neutral khaki, apart from both arms. */
 export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
+/** Surface parking recovered by parking reform (#130), on the change map. */
+export const PARKING_RGB: [number, number, number] = [64, 150, 160];
 
 /** Loss color for a cell that loses `share` (0-1) of its residents. */
 export function lossColor(share: number): [number, number, number] {
