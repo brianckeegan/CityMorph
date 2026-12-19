@@ -114,7 +114,9 @@ export interface PenaltySetting {
  */
 export type PlanMode = 'repair' | 'clean' | 'growth';
 /** Growth models (issues #25, #26). */
-export type GrowthModel = 'dla' | 'dbm' | 'percolation';
+export type GrowthModel = 'dla' | 'dbm' | 'percolation' | 'ballistic' | 'condensation' | 'reaction' | 'annealing';
+/** Reaction-diffusion patterns (Gray-Scott feed and kill rates). */
+export type RdPattern = 'spots' | 'stripes' | 'maze';
 
 export interface Params {
   plan: PlanMode;
@@ -154,6 +156,14 @@ export interface Params {
    *  seed (the same settings always grow the same city). */
   growth: {
     model: GrowthModel; stick: number; eta: number; alpha: number; lambda: number; seeds: number; seed: number;
+    /** Ballistic: 0 aims every newcomer at a seed, 1 sends them on any inward heading. */
+    aim: number;
+    /** Condensation: how much slower big clusters move (exponent), and the chance clusters merge on contact. */
+    mobility: number; merge: number;
+    /** Reaction-diffusion: the pattern, and the spacing between its features (km). */
+    pattern: RdPattern; spacing: number;
+    /** Annealing: agglomeration (coupling J) and the final temperature T. */
+    coupling: number; temperature: number;
   };
   /** Transportation layer (sim/transport.ts): the generator and its settings. */
   network: NetworkParams;
@@ -313,6 +323,8 @@ export interface SimResult {
   growth?: {
     model: GrowthModel;
     fractalDim: number; walkers: number; cells: number; infillCells: number;
+    /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
+    clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;
   };
   ms: number;

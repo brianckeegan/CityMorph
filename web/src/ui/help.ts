@@ -24,7 +24,7 @@ export const HELP = {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },
   growthModel: {
-    text: 'The rule the city grows by: three classic growth models from physics, each with one or two settings. Compare how compact or sprawling each city comes out, and how much land it takes.',
+    text: 'The rule the city grows by: seven classic growth and pattern models from physics, each with one or two settings. Compare how compact or sprawling each city comes out, and how much land it takes.',
     source: 'Batty & Longley, Fractal Cities (1994)',
   },
   stick: {
@@ -45,6 +45,38 @@ export const HELP = {
   },
   seeds: {
     text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart. More seeds give a city of several towns.',
+  },
+  seedsCondensation: {
+    text: 'How many towns the sprawl condenses into: clusters keep wandering and merging until this many are left (or time runs out). The biggest become the core and town centers.',
+  },
+  ballisticStick: {
+    text: 'Chance a newcomer settles where it first meets the city. Low: they glance off and fly on into the gaps, so the city fills in. High: growth piles up on the side they come from.',
+    source: 'Vold (1963)',
+  },
+  aim: {
+    text: 'Where newcomers come from. Aimed (0): straight at a seed, so growth runs in ribbons along the lines of approach. Any heading (1): from every direction, a rounder, denser city.',
+    source: 'Family & Vicsek (1985)',
+  },
+  mobility: {
+    text: 'How much slower big clusters move than small ones. 0: all move alike, so a few roaming clusters sweep up the rest. Higher: big towns stay put and small clusters drift to them.',
+    source: 'Meakin (1983); Kolb, Botet & Jullien (1983)',
+  },
+  merge: {
+    text: 'Chance two clusters join when they touch. Low: they jostle into compact towns before joining. High: they lock together on contact, in branching, open shapes.',
+  },
+  pattern: {
+    text: 'The pattern the reaction settles into. Spots: evenly spaced towns. Stripes: corridors. Maze: a connected web of narrow districts.',
+    source: 'Gray & Scott (1983); Pearson (1993)',
+  },
+  spacing: {
+    text: 'Distance between the pattern\u2019s spots or stripes. Shorter: more, smaller towns. Longer: fewer, bigger ones; at the longest, a small city may hold only one.',
+  },
+  coupling: {
+    text: 'How strongly built land attracts built land, against each site\u2019s penalty. Higher: built land clumps into districts even on worse ground. 0: only the penalties matter.',
+  },
+  temperature: {
+    text: 'How much randomness is left as the system cools. Low: a few big, compact districts. High: a scattered mix of small pieces.',
+    source: 'Ising model; Kirkpatrick, Gelatt & Vecchi (1983)',
   },
   growAgain: {
     text: 'A different random run with the same settings. Each run is repeatable: the same run number always grows the same city.',

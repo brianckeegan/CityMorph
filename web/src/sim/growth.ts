@@ -41,6 +41,26 @@
  *    (length lambda). Sites are occupied where the field beats the falling density, best
  *    first, until everyone is housed: a dense core, satellite towns and a ragged edge. Its
  *    sites need not touch.
+ *  - Ballistic aggregation (M. J. Vold, J. Colloid Sci. 18:684, 1963; F. Family & T. Vicsek,
+ *    J. Phys. A 18:L75, 1985). Newcomers travel in straight lines, aimed at a seed (aim 0) or
+ *    on any inward heading (aim 1), and settle on first contact (with the sticking chance):
+ *    denser than aggregation, with ribbons along the lines of approach.
+ *
+ * Three more have no fixed seeds: they find their own centers, and the biggest pieces they
+ * form become the seeds the city is zoned and built from (the largest is the core).
+ *
+ *  - Cluster-cluster condensation (P. Meakin, Phys. Rev. Lett. 51:1119, 1983; M. Kolb,
+ *    R. Botet & R. Jullien, ibid. 51:1123). Today's homes, as scattered particles, random-walk
+ *    as rigid clusters (bigger ones more slowly, by the mobility exponent) and merge on contact,
+ *    until they have condensed into as many towns as there are seeds.
+ *  - Reaction-diffusion (P. Gray & S. K. Scott, Chem. Eng. Sci. 38:29, 1983; after A. Turing).
+ *    An activator and an inhibitor diffuse and react on the land; the city takes the sites
+ *    where the activator settles highest: spots (polycentric towns), stripes (corridors) or a
+ *    maze, at a spacing set by the scale of the grid the reaction runs on.
+ *  - Simulated annealing of a lattice gas (Ising model). Sites are built or open; the energy
+ *    rewards built neighbors (coupling J, agglomeration) and charges each site its penalty.
+ *    Built sites swap places by Metropolis moves while the temperature cools to T: a few large,
+ *    compact districts when cold, a scattered mix when warm.
  */
 
 import {
@@ -69,6 +89,18 @@ const STALL = 200;
 const GIVE_UP = 1000;
 /** Steps a walker may take before it is dropped (it is circling land it cannot settle). */
 const MAX_STEPS = 2000;
+/** Most seeds a seedless model may find (its biggest pieces, core first). */
+const MAX_FOUND = 8;
+/** Gray-Scott feed and kill rates (K. Sims' form: Da = 1, Db = 0.5) for each pattern, and its
+ *  feature spacing in grid cells. */
+const PATTERNS = { spots: [0.035, 0.065], stripes: [0.078, 0.061], maze: [0.029, 0.057] } as const;
+const RD_WAVELENGTH = 12;
+/** Activator level that counts as part of the pattern. */
+const RD_ON = 0.15;
+/** Reaction-diffusion iterations. */
+const RD_STEPS = 1400;
+/** Annealing sweeps (proposals per built site). */
+const SWEEPS = 300;
 /**
  * Chance, relative to settling, that a walker next to the city on protected land (a park,
  * a creek setback, a steep bank) joins it as an unbuilt crossing, the way streets cross a
@@ -233,7 +265,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // ---- land and seeds -----------------------------------------------------------------
   const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, p);
   const terrain = terrainScore(d, p, true);
-  const seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
+  let seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
 
   const greenShare = 0.06 * p.profile.green;
   const baselinePop = sumPop(d);
@@ -276,7 +308,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const form = new Float32Array(n); // most floor area the zone's built form allows
   const order: number[] = []; // buildable cells, in the order they joined the city
   let sites = 0, infillSites = 0, infill = false;
-  const seedBlocks = seeds.map(blockOf);
+  let seedBlocks = seeds.map(blockOf);
   let cx = 0, cy = 0;
   for (const b of seedBlocks) { cx += b % bx; cy += (b / bx) | 0; }
   cx /= Math.max(seeds.length, 1);
@@ -288,6 +320,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   let resRoom = 0, jobRoom = 0;
 
   const model = p.growth.model ?? 'dla';
+  const seedless = model === 'condensation' || model === 'reaction' || model === 'annealing';
   /** Join site `b` to the city and zone its buildable cells. Its seed is `from`'s, or
    *  `ownerOf` when given (sites that need not touch the city). */
   const settle = (b: number, from: number, ownerOf = -1) => {
@@ -296,7 +329,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     if (infill) infillSites++;
     const col = b % bx, row = (b / bx) | 0;
     rMax = Math.max(rMax, Math.hypot(col - cx, row - cy));
-    if (model === 'dla') for (let dy = -CAP; dy <= CAP; dy++) {
+    if (model === 'dla' || model === 'ballistic') for (let dy = -CAP; dy <= CAP; dy++) {
       const r = row + dy;
       if (r < 0 || r >= by) continue;
       for (let dx = -CAP; dx <= CAP; dx++) {
@@ -329,7 +362,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       jobRoom += (z >= Zone.T4 ? form[i] - base[i] * RES_SHARE[z] : base[i] * (1 - RES_SHARE[z])) / HOUSING.m2PerJob;
     }
   };
-  for (const b of new Set(seedBlocks)) settle(b, -1);
+  if (!seedless) for (const b of new Set(seedBlocks)) settle(b, -1);
 
   // Open land a walker can start on once growth from outside stalls (infill).
   let pool: number[] = [];
@@ -435,8 +468,348 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   }
   const stick = clamp01(p.growth.stick);
   let walkers = 0, sinceLast = 0;
+
+  const buildable = (b: number) => chanceAt[b] > CROSSING;
+  const colOf = (b: number) => b % bx, rowOf = (b: number) => (b / bx) | 0;
+  const siteDist = (a: number, b: number) => Math.hypot(colOf(a) - colOf(b), rowOf(a) - rowOf(b));
+  /** Sites a seedless model should build: enough, at general-urban (T4) intensity, for everyone
+   *  and a margin. */
+  const sitesNeeded = (): number => {
+    let room = 0, count = 0;
+    for (let b = 0; b < nb; b++) {
+      if (!buildable(b)) continue;
+      count++;
+      for (const i of members(b))
+        if (open(i)) room += (PLANNED_FAR[Zone.T4] * p.profile.intensity * land[i] * cellArea * RES_SHARE[Zone.T4]) / perResident;
+    }
+    return count ? Math.min(count, Math.ceil((1.15 * target * count) / Math.max(room, 1))) : 0;
+  };
+
+  /** Grow the city outward from its edge, best land first, until everyone fits (or nothing
+   *  left touches it). */
+  const extend = (priority: ArrayLike<number> = chanceAt) => {
+    while (!done()) {
+      const front: number[] = [];
+      for (let b = 0; b < nb; b++) if (!occupied[b] && chanceAt[b] > 0 && neighborOf(b) >= 0) front.push(b);
+      if (!front.length) return;
+      front.sort((a, b) => priority[b] - priority[a] || a - b);
+      const batch = Math.max(1, Math.ceil(front.length * 0.25));
+      for (let k = 0; k < batch && !done(); k++) settle(front[k], neighborOf(front[k]));
+    }
+  };
+
+  /**
+   * Seedless models: turn the sites a model chose into the city. Its biggest pieces become the
+   * seeds (the largest is the core); each site belongs to its piece's seed, or the nearest one.
+   * Sites settle nearest their seed first, so the centers fill before the edges, then the city
+   * grows from its edge if it still needs room.
+   */
+  const realize = (chosen: number[], priority: ArrayLike<number> = chanceAt) => {
+    const mark = new Int32Array(nb).fill(-1);
+    for (const b of chosen) mark[b] = -2;
+    const pieces: number[][] = [];
+    for (const b0 of chosen) {
+      if (mark[b0] !== -2) continue;
+      const piece = [b0];
+      mark[b0] = 0;
+      for (let q = 0; q < piece.length; q++) {
+        const b = piece[q], c = colOf(b), r = rowOf(b);
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const cc = c + dx, rr = r + dy;
+            if (cc < 0 || rr < 0 || cc >= bx || rr >= by) continue;
+            const j = rr * bx + cc;
+            if (mark[j] === -2) { mark[j] = 0; piece.push(j); }
+          }
+      }
+      pieces.push(piece);
+    }
+    pieces.sort((a, b) => b.length - a.length || a[0] - b[0]);
+    // Seeds: the middle of each piece of 3 or more sites, biggest first (the largest is the
+    // core); then, while there is room for more, the chosen site farthest from every seed, if
+    // it is at least the seed spacing away (towns along a long stripe or a sprawling piece).
+    const middle = (pc: number[]) => {
+      const mc = pc.reduce((a, b) => a + colOf(b), 0) / pc.length, mr = pc.reduce((a, b) => a + rowOf(b), 0) / pc.length;
+      let best = pc[0], bd = Infinity;
+      for (const b of pc) {
+        const dd = Math.hypot(colOf(b) - mc, rowOf(b) - mr);
+        if (dd < bd) { bd = dd; best = b; }
+      }
+      return best;
+    };
+    const found = pieces.filter((pc) => pc.length >= 3).slice(0, MAX_FOUND).map(middle);
+    if (!found.length && chosen.length) found.push(chosen[0]);
+    const spacing = SEED_SPACING / (cellSize * BLOCK);
+    while (found.length && found.length < MAX_FOUND) {
+      let far = -1, fd = 0;
+      for (const b of chosen) {
+        let dd = Infinity;
+        for (const s0 of found) dd = Math.min(dd, siteDist(b, s0));
+        if (dd > fd) { fd = dd; far = b; }
+      }
+      if (far < 0 || fd < spacing) break;
+      found.push(far);
+    }
+    if (found.length) {
+      // Each seed: the buildable cell with the most land on its site.
+      seeds = found.map((b) => {
+        let cell = members(b)[0];
+        for (const i of members(b)) if (open(i) && (!open(cell) || land[i] > land[cell])) cell = i;
+        return cell;
+      });
+      seedBlocks = seeds.map(blockOf);
+    }
+    // Each site belongs to its nearest seed (a town seed's distance counts 1.5 times, so the
+    // core reaches farther).
+    const keyed = chosen.map((b) => {
+      let k = 0, bd = Infinity;
+      seedBlocks.forEach((s0, j) => { const dd = siteDist(b, s0) * (j === 0 ? 1 : 1.5); if (dd < bd) { bd = dd; k = j; } });
+      return [bd, b, k] as const;
+    });
+    keyed.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    for (const [, b, k] of keyed) {
+      if (done()) break;
+      settle(b, -1, k);
+    }
+    extend(priority);
+  };
+
+  /** Ballistic aggregation: newcomers fly in straight lines and settle on first contact. */
+  function ballistic(): void {
+    const aim = clamp01(p.growth.aim ?? 0.3);
+    let fails = 0;
+    while (!done()) {
+      if (fails >= (infill ? GIVE_UP : STALL)) {
+        if (infill) break;
+        infill = true;
+        fails = 0;
+        pool = [];
+        for (let b = 0; b < nb; b++) if (!occupied[b] && buildable(b)) pool.push(b);
+      }
+      let x: number, y: number, heading: number;
+      if (!infill) {
+        const a = rand() * Math.PI * 2, rl = rMax + 4;
+        x = cx + rl * Math.cos(a);
+        y = cy + rl * Math.sin(a);
+        // Aim at a seed, give or take up to a right angle as aim rises.
+        const t = seedBlocks[(rand() * seedBlocks.length) | 0];
+        heading = Math.atan2(rowOf(t) - y, colOf(t) - x) + (rand() * 2 - 1) * aim * (Math.PI / 2);
+      } else {
+        const start = release();
+        if (!start) break;
+        [x, y] = start;
+        heading = rand() * Math.PI * 2;
+      }
+      walkers++;
+      fails++;
+      let ux = Math.cos(heading), uy = Math.sin(heading), bounces = 0;
+      for (let steps = 0; steps < MAX_STEPS; steps++) {
+        if (Math.hypot(x - cx, y - cy) > 2 * rMax + 16) break; // flew past
+        const col = Math.round(x), row = Math.round(y);
+        const inGrid = col >= 0 && row >= 0 && col < bx && row < by;
+        const dd = inGrid ? df[row * bx + col] : CAP;
+        if (dd > 1 || !inGrid) {
+          const L = Math.max(1, (inGrid ? dd : CAP) - 1);
+          x += L * ux;
+          y += L * uy;
+          continue;
+        }
+        const b = row * bx + col;
+        if (!occupied[b] && chanceAt[b] > 0 && rand() < stick * chanceAt[b]) {
+          const from = neighborOf(b);
+          if (from >= 0) {
+            settle(b, from);
+            fails = 0;
+            break;
+          }
+        }
+        // One step on; a newcomer that would land on the city glances off in a new direction.
+        const nxp = Math.round(x + ux), nyp = Math.round(y + uy);
+        if (nxp >= 0 && nyp >= 0 && nxp < bx && nyp < by && occupied[nyp * bx + nxp]) {
+          if (++bounces > 6) break;
+          const a = rand() * Math.PI * 2;
+          ux = Math.cos(a);
+          uy = Math.sin(a);
+          continue;
+        }
+        x += ux;
+        y += uy;
+      }
+    }
+  }
+
+  /** Cluster-cluster condensation of today's homes (Meakin; Kolb, Botet & Jullien). */
+  function condensation(): void {
+    const M = sitesNeeded();
+    if (!M) return;
+    // Particles: sites drawn in proportion to today's residents, with a little weight on all
+    // buildable land for the newcomers.
+    const pop = new Float64Array(nb);
+    let total = 0, count = 0;
+    for (let b = 0; b < nb; b++) {
+      if (!buildable(b)) continue;
+      for (const i of members(b)) pop[b] += f.pop0[i];
+      total += pop[b];
+      count++;
+    }
+    const floor = (0.1 * total) / Math.max(count, 1) + 1e-6;
+    const keys: [number, number][] = [];
+    for (let b = 0; b < nb; b++) if (buildable(b)) keys.push([Math.log(Math.max(rand(), 1e-300)) / (pop[b] + floor), b]);
+    keys.sort((a, b) => b[0] - a[0]);
+    const cid = new Int32Array(nb).fill(-1);
+    const clusters: number[][] = [];
+    for (let k = 0; k < Math.min(M, keys.length); k++) { cid[keys[k][1]] = clusters.length; clusters.push([keys[k][1]]); }
+    const alive = clusters.map((_, k) => k);
+    const merge = clamp01(p.growth.merge ?? 1), gamma = Math.max(0, p.growth.mobility ?? 0.5);
+    const join = (a: number, b: number) => {
+      // Keep the bigger cluster's id.
+      if (clusters[a].length < clusters[b].length) [a, b] = [b, a];
+      for (const s of clusters[b]) { cid[s] = a; clusters[a].push(s); }
+      clusters[b] = [];
+      const k = alive.indexOf(b);
+      alive[k] = alive[alive.length - 1];
+      alive.pop();
+      return a;
+    };
+    const contact = (c: number) => {
+      let cur = c;
+      for (let q = 0; q < clusters[cur].length; q++) {
+        const s = clusters[cur][q], col = colOf(s), row = rowOf(s);
+        const nbr = [col > 0 ? s - 1 : -1, col < bx - 1 ? s + 1 : -1, row > 0 ? s - bx : -1, row < by - 1 ? s + bx : -1];
+        for (const j of nbr) {
+          if (j < 0 || cid[j] < 0 || cid[j] === cur) continue;
+          if (rand() < merge) cur = join(cur, cid[j]);
+        }
+      }
+    };
+    for (const c of [...alive]) if (clusters[c].length) contact(cid[clusters[c][0]]);
+    const goal = Math.max(1, Math.round(p.growth.seeds));
+    const moves = [1, -1, bx, -bx];
+    let work = 0, tries = 0;
+    const budget = 2_500_000;
+    while (alive.length > goal && work < budget && tries < 4 * budget) {
+      tries++;
+      const c = alive[(rand() * alive.length) | 0];
+      const size = clusters[c].length;
+      if (gamma > 0 && rand() > size ** -gamma) continue;
+      const dir = (rand() * 4) | 0, step = moves[dir];
+      let ok = true;
+      for (const s of clusters[c]) {
+        const col = colOf(s), row = rowOf(s);
+        if ((dir === 0 && col === bx - 1) || (dir === 1 && col === 0) || (dir === 2 && row === by - 1) || (dir === 3 && row === 0)) { ok = false; break; }
+        const t = s + step;
+        if (chanceAt[t] <= 0 || (cid[t] >= 0 && cid[t] !== c)) { ok = false; break; }
+      }
+      work += size;
+      if (!ok) continue;
+      for (const s of clusters[c]) cid[s] = -1;
+      for (let q = 0; q < size; q++) { clusters[c][q] += step; cid[clusters[c][q]] = c; }
+      contact(c);
+    }
+    walkers = alive.length;
+    const chosen: number[] = [];
+    for (const c of alive) for (const s of clusters[c]) if (buildable(s)) chosen.push(s);
+    realize(chosen);
+  }
+
+  /** Gray-Scott reaction-diffusion on the land; the city takes the activator's highest sites. */
+  function reaction(): void {
+    const [F, K] = PATTERNS[p.growth.pattern ?? 'spots'] ?? PATTERNS.spots;
+    const h = (Math.min(8, Math.max(1, p.growth.spacing ?? 3)) * 1000) / RD_WAVELENGTH; // grid cell (m)
+    const W = Math.max(8, Math.ceil((nx * cellSize) / h)), H = Math.max(8, Math.ceil((ny * cellSize) / h));
+    const siteAt = (gx: number, gy: number) => {
+      const c = Math.min(bx - 1, Math.floor(((gx + 0.5) * h) / (cellSize * BLOCK)));
+      const r = Math.min(by - 1, Math.floor(((gy + 0.5) * h) / (cellSize * BLOCK)));
+      return r * bx + c;
+    };
+    const live = new Float32Array(W * H);
+    for (let gy = 1; gy < H - 1; gy++) for (let gx = 1; gx < W - 1; gx++) live[gy * W + gx] = chanceAt[siteAt(gx, gy)] > 0 ? 1 : 0;
+    let A = new Float32Array(W * H).fill(1), B = new Float32Array(W * H);
+    let A2 = new Float32Array(W * H).fill(1), B2 = new Float32Array(W * H);
+    // Scattered single cells of activator start the reaction (blocks of it are unstable).
+    for (let i = 0; i < W * H; i++) if (live[i] && rand() < 0.02) B[i] = 1;
+    for (let it = 0; it < RD_STEPS; it++) {
+      for (let y = 1; y < H - 1; y++) {
+        let i = y * W + 1;
+        for (let x = 1; x < W - 1; x++, i++) {
+          if (!live[i]) continue; // off the land: no reaction
+          const a = A[i], b = B[i];
+          // No flux across the land's edge: a neighbor off the land counts as this cell.
+          const l1 = live[i - 1], l2 = live[i + 1], l3 = live[i - W], l4 = live[i + W];
+          const l5 = live[i - W - 1], l6 = live[i - W + 1], l7 = live[i + W - 1], l8 = live[i + W + 1];
+          const la = 0.2 * (l1 * (A[i - 1] - a) + l2 * (A[i + 1] - a) + l3 * (A[i - W] - a) + l4 * (A[i + W] - a))
+            + 0.05 * (l5 * (A[i - W - 1] - a) + l6 * (A[i - W + 1] - a) + l7 * (A[i + W - 1] - a) + l8 * (A[i + W + 1] - a));
+          const lb = 0.2 * (l1 * (B[i - 1] - b) + l2 * (B[i + 1] - b) + l3 * (B[i - W] - b) + l4 * (B[i + W] - b))
+            + 0.05 * (l5 * (B[i - W - 1] - b) + l6 * (B[i - W + 1] - b) + l7 * (B[i + W - 1] - b) + l8 * (B[i + W + 1] - b));
+          const abb = a * b * b;
+          const na = a + la - abb + F * (1 - a), nb2 = b + 0.5 * lb + abb - (K + F) * b;
+          A2[i] = na < 0 ? 0 : na > 1 ? 1 : na;
+          B2[i] = nb2 < 0 ? 0 : nb2 > 1 ? 1 : nb2;
+        }
+      }
+      [A, A2] = [A2, A];
+      [B, B2] = [B2, B];
+    }
+    // Each site's activator: the grid cell under its center.
+    const act = new Float32Array(nb);
+    for (let b = 0; b < nb; b++) {
+      const gx = Math.min(W - 1, Math.floor(((colOf(b) + 0.5) * cellSize * BLOCK) / h));
+      const gy = Math.min(H - 1, Math.floor(((rowOf(b) + 0.5) * cellSize * BLOCK) / h));
+      act[b] = B[gy * W + gx];
+    }
+    // The city starts on the pattern itself (its strongest sites, up to what it needs), then
+    // grows from those pieces along the pattern, strongest activator first. If the reaction
+    // died out (no pattern), it starts from the core seed.
+    const ranked: number[] = [];
+    for (let b = 0; b < nb; b++) if (buildable(b) && act[b] > RD_ON) ranked.push(b);
+    ranked.sort((a, b) => act[b] - act[a] || a - b);
+    const core = seedBlocks[0];
+    const start = ranked.length ? ranked.slice(0, sitesNeeded()) : core !== undefined && buildable(core) ? [core] : [];
+    const priority = new Float32Array(nb);
+    for (let b = 0; b < nb; b++) priority[b] = act[b] * chanceAt[b] + 1e-3 * chanceAt[b];
+    realize(start, priority);
+  }
+
+  /** Simulated annealing of a lattice gas at a fixed number of built sites (Kawasaki moves). */
+  function annealing(): void {
+    const M = sitesNeeded();
+    const cand: number[] = [];
+    for (let b = 0; b < nb; b++) if (buildable(b)) cand.push(b);
+    if (!M) return;
+    const J = Math.max(0, p.growth.coupling ?? 1), T = Math.max(0.02, p.growth.temperature ?? 0.3);
+    const field = (b: number) => 2 * (1 - chanceAt[b]); // the penalty, as an energy per built site
+    const s = new Uint8Array(nb);
+    const occ: number[] = [], emp: number[] = [];
+    for (let k = cand.length - 1; k > 0; k--) { const j = (rand() * (k + 1)) | 0; [cand[k], cand[j]] = [cand[j], cand[k]]; }
+    cand.forEach((b, k) => {
+      if (k < M) { s[b] = 1; occ.push(b); } else emp.push(b);
+    });
+    const bonds = (b: number) => {
+      const col = colOf(b), row = rowOf(b);
+      return (col > 0 ? s[b - 1] : 0) + (col < bx - 1 ? s[b + 1] : 0) + (row > 0 ? s[b - bx] : 0) + (row < by - 1 ? s[b + bx] : 0);
+    };
+    const touching = (a: number, b: number) => Math.abs(a - b) === bx || (Math.abs(a - b) === 1 && rowOf(a) === rowOf(b));
+    if (emp.length) for (let sw = 0; sw < SWEEPS; sw++) {
+      // Cool from well above the ordering temperature down to T.
+      const temp = T + 1.5 * J * (1 - sw / (SWEEPS - 1));
+      for (let m = 0; m < occ.length; m++) {
+        const ki = (rand() * occ.length) | 0, kj = (rand() * emp.length) | 0;
+        const i = occ[ki], j = emp[kj];
+        const dE = J * bonds(i) - J * (bonds(j) - (touching(i, j) ? 1 : 0)) + field(j) - field(i);
+        if (dE > 0 && rand() >= Math.exp(-dE / temp)) continue;
+        s[i] = 0; s[j] = 1;
+        occ[ki] = j; emp[kj] = i;
+      }
+    }
+    realize([...occ]);
+  }
+
   if (model === 'dbm') breakdown();
   else if (model === 'percolation') percolation();
+  else if (model === 'ballistic') ballistic();
+  else if (model === 'condensation') condensation();
+  else if (model === 'reaction') reaction();
+  else if (model === 'annealing') annealing();
   while (model === 'dla' && seeds.length && !done()) {
     if (sinceLast >= (infill ? GIVE_UP : STALL)) {
       if (infill) break;
@@ -500,6 +873,31 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       y = nyp;
     }
     if (stuck) sinceLast = 0;
+  }
+
+  // ---- pieces of the city (8-connected sites) ------------------------------------------------
+  let clusters = 0, largest = 0;
+  {
+    const seen = new Uint8Array(nb);
+    for (let b0 = 0; b0 < nb; b0++) {
+      if (!occupied[b0] || seen[b0]) continue;
+      clusters++;
+      const stack = [b0];
+      seen[b0] = 1;
+      let size = 0;
+      while (stack.length) {
+        const b = stack.pop()!;
+        size++;
+        const c = b % bx, r = (b / bx) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const cc = c + dx, rr = r + dy;
+          if (cc < 0 || rr < 0 || cc >= bx || rr >= by) continue;
+          const j = rr * bx + cc;
+          if (occupied[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      largest = Math.max(largest, size);
+    }
   }
 
   // ---- homes and workplaces, in the order the city grew --------------------------------
@@ -594,6 +992,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     growth: {
       model, fractalDim: fractalDimension(occupied, bx), walkers, cells: sites * BLOCK * BLOCK,
       infillCells: infillSites * BLOCK * BLOCK, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),
+      clusters, largestShare: sites ? largest / sites : 0,
     },
     ms: performance.now() - t0,
   };

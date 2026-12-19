@@ -1,7 +1,7 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { PROFILES, applyProfile, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, SimResult } from '../types';
+import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, RdPattern, SimResult } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
@@ -278,17 +278,32 @@ export class ControlPanel {
   /** Growth plan settings: how readily newcomers settle, how many seeds, and the random seed. */
   private growthControls(): HTMLElement {
     const g = this.params.growth;
-    const num = (key: 'stick' | 'eta' | 'alpha' | 'lambda' | 'seeds', label: string, min: number, max: number, step: number,
-      format: (v: number) => string) => {
-      const s = slider({ label, min, max, step, value: g[key], format, help: HELP[key], onInput: (v) => { g[key] = v; this.change(); } });
-      this.sliders[`growth.${key}`] = s;
+    type NumKey = 'stick' | 'eta' | 'alpha' | 'lambda' | 'seeds' | 'aim' | 'mobility' | 'merge' | 'spacing' | 'coupling' | 'temperature';
+    // A setting may appear under more than one model (the sticking probability), so each slider
+    // is registered under its model too; sync() sets every copy.
+    const num = (key: NumKey, label: string, min: number, max: number, step: number, format: (v: number) => string,
+      help: Help = HELP[key], under = '') => {
+      const s = slider({ label, min, max, step, value: g[key], format, help, onInput: (v) => { g[key] = v; this.change(); } });
+      this.sliders[`growth.${key}${under ? `@${under}` : ''}`] = s;
       return s.root;
     };
     const models: [GrowthModel, string, string][] = [
       ['dla', 'Aggregation', 'Diffusion-limited aggregation (Witten & Sander): newcomers wander in from beyond the city and settle where they first touch it.'],
-      ['dbm', 'Breakdown', 'Dielectric breakdown (Niemeyer, Pietronero & Wiesmann; Batty): the city grows like a spark, fastest where it reaches farthest out. One exponent spans compact to branching growth.'],
-      ['percolation', 'Percolation', 'Correlated percolation (Makse, Havlin & Stanley): random, patchy suitability over a density that falls off from the seeds. Builds a dense core, satellite towns and a ragged edge; its pieces need not touch.'],
+      ['dbm', 'Dielectric breakdown', 'Dielectric breakdown (Niemeyer, Pietronero & Wiesmann; Batty): the city grows like a spark, fastest where it reaches farthest out. One exponent spans compact to branching growth.'],
+      ['percolation', 'Correlated percolation', 'Correlated percolation (Makse, Havlin & Stanley): random, patchy suitability over a density that falls off from the seeds. Builds a dense core, satellite towns and a ragged edge; its pieces need not touch.'],
+      ['ballistic', 'Ballistic aggregation', 'Ballistic aggregation (Vold; Family & Vicsek): newcomers arrive in straight lines and settle on first contact. Denser than aggregation, with ribbons of growth along the lines of approach.'],
+      ['condensation', 'Cluster condensation', 'Cluster-cluster condensation (Meakin; Kolb, Botet & Jullien): today\u2019s scattered homes wander as clusters and merge on contact until the sprawl has condensed into a few towns. No fixed seeds: the biggest clusters become the centers.'],
+      ['reaction', 'Reaction\u2013diffusion', 'Reaction\u2013diffusion (Gray & Scott, after Turing): two chemicals react and spread over the land and settle into spots, stripes or a maze. The city takes the pattern: evenly spaced towns or corridors, with no fixed seeds.'],
+      ['annealing', 'Simulated annealing', 'Simulated annealing of a lattice gas (Ising model): built land attracts built land, each site pays its penalty, and built sites swap places as the system cools. Cold: a few big, compact districts. Warm: a scattered mix.'],
     ];
+    const patternSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Pattern' });
+    const patterns: [RdPattern, string][] = [['spots', 'Spots'], ['stripes', 'Stripes'], ['maze', 'Maze']];
+    const patternButtons = patterns.map(([value, text]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, text);
+      b.addEventListener('click', () => { g.pattern = value; this.paintGrowth(); this.change(); });
+      return { b, value };
+    });
+    patternSeg.append(...patternButtons.map((x) => x.b));
     const groups: Record<GrowthModel, HTMLElement> = {
       dla: el('div', { class: 'gen-settings' },
         num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2))),
@@ -297,23 +312,37 @@ export class ControlPanel {
       percolation: el('div', { class: 'gen-settings' },
         num('alpha', 'Correlation (\u03b1)', 0.1, 1.9, 0.1, (v) => v.toFixed(1)),
         num('lambda', 'Density gradient (\u03bb)', 0.5, 8, 0.5, (v) => `${v} km`)),
+      ballistic: el('div', { class: 'gen-settings' },
+        num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2), HELP.ballisticStick, 'ballistic'),
+        num('aim', 'Spread of approach', 0, 1, 0.05, (v) => (v === 0 ? 'aimed' : v === 1 ? 'any heading' : v.toFixed(2)))),
+      condensation: el('div', { class: 'gen-settings' },
+        num('mobility', 'Mobility exponent', 0, 2, 0.1, (v) => v.toFixed(1)),
+        num('merge', 'Merge probability', 0.05, 1, 0.05, (v) => v.toFixed(2))),
+      reaction: el('div', { class: 'gen-settings' },
+        fieldHead('Pattern', HELP.pattern), patternSeg,
+        num('spacing', 'Spacing', 1.5, 6, 0.5, (v) => `${v} km`)),
+      annealing: el('div', { class: 'gen-settings' },
+        num('coupling', 'Agglomeration (J)', 0, 2, 0.1, (v) => v.toFixed(1)),
+        num('temperature', 'Temperature (T)', 0.05, 1.5, 0.05, (v) => v.toFixed(2))),
     };
     const blurb = el('p', { class: 'hint' });
-    const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Growth model' });
-    const buttons = models.map(([value, label]) => {
-      const b = el('button', { type: 'button', role: 'radio' }, label);
-      b.addEventListener('click', () => { g.model = value; this.paintGrowth(); this.change(); });
-      return { b, value };
-    });
-    seg.append(...buttons.map((x) => x.b));
+    const select = el('select', { id: 'growth-model', 'aria-label': 'Growth model' });
+    for (const [value, label] of models) select.append(el('option', { value }, label));
+    select.addEventListener('change', () => { g.model = select.value as GrowthModel; this.paintGrowth(); this.change(); });
+    const seeds = el('div', {}, num('seeds', 'Seeds', 1, 8, 1, (v) => String(v)));
     this.paintGrowth = () => {
-      for (const x of buttons) {
-        const on = x.value === g.model;
+      select.value = g.model;
+      blurb.textContent = models.find((m) => m[0] === g.model)![2];
+      for (const k of Object.keys(groups) as GrowthModel[]) groups[k].hidden = k !== g.model;
+      for (const x of patternButtons) {
+        const on = x.value === (g.pattern ?? 'spots');
         x.b.classList.toggle('on', on);
         x.b.setAttribute('aria-checked', String(on));
       }
-      blurb.textContent = models.find((m) => m[0] === g.model)![2];
-      for (const k of Object.keys(groups) as GrowthModel[]) groups[k].hidden = k !== g.model;
+      // Reaction-diffusion and annealing find their own centers; condensation stops at as many
+      // towns as there are seeds.
+      seeds.hidden = g.model === 'reaction' || g.model === 'annealing';
+      this.sliders['growth.seeds']?.setHelp(g.model === 'condensation' ? HELP.seedsCondensation : HELP.seeds);
     };
     this.paintGrowth();
     const label = el('span', {}, `Run ${g.seed}`);
@@ -324,8 +353,7 @@ export class ControlPanel {
       this.change();
     });
     return el('div', { class: 'growth-only feature' },
-      fieldHead('Growth model', HELP.growthModel), seg, blurb, ...Object.values(groups),
-      num('seeds', 'Seeds', 1, 8, 1, (v) => String(v)),
+      fieldHead('Growth model', HELP.growthModel, { for: 'growth-model' }), select, blurb, ...Object.values(groups), seeds,
       el('div', { class: 'growth-seed' }, label, el('span', { class: 'label-with-info' }, reseed, infoButton(HELP.growAgain, 'Grow again'))));
   }
 
@@ -421,7 +449,11 @@ export class ControlPanel {
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
     for (const k of ['decay', 'budgetKm', 'proximity', 'beta'] as const) set(`network.${k}`, p.network[k]);
-    for (const k of ['stick', 'eta', 'alpha', 'lambda', 'seeds'] as const) set(`growth.${k}`, p.growth[k]);
+    for (const [name, sl] of Object.entries(this.sliders)) {
+      if (!name.startsWith('growth.')) continue;
+      const key = name.slice(7).split('@')[0] as keyof Params['growth'];
+      if (typeof p.growth[key] === 'number') sl.set(p.growth[key] as number);
+    }
     this.paintGrowth();
     this.paintSiting?.();
     this.paintPlan();
