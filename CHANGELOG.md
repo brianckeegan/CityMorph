@@ -8,34 +8,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-19
+
 ### Added
 - A **Data release** workflow (`.github/workflows/data-release.yml`, #21), run by hand from the Actions tab. It packs
   the city bundles committed on the chosen branch with `citymorph-release` and publishes `data-YYYY-MM-DD`, so a data
   release no longer needs a local checkout with `gh` signed in.
-
-### Changed
-- Cities built in the browser now fetch and count the six everyday amenity kinds (`am_*`) too (#146), so their
-  15-minute city overlay reads real grocery stores, pharmacies, clinics, libraries, food and culture instead of the
-  proxies. The merged tile query gains an amenities section with the pipeline's kinds, and the derive step counts them
-  per cell by the pipeline's rule. A test checks the tag lists against `amenities.py`. Golden, CO: 19.7 s to build,
-  all-six coverage today 0 to 0.25.
-- The live Overpass mirror list now includes `overpass.openstreetmap.fr`, first in the cold-start order (#143). It
-  answered every query while the layers for #135 were built, when the other mirrors failed or timed out. A test
-  checks that the browser and pipeline lists name the same hosts.
-- One color rule on every map and card (#133): green is new development and additions, red is removal and loss, and
-  nothing else is red. The transect zones, the sector map, the center markers and the walk sheds had drawn
-  intensity in red and maroon, so new construction around centers read as "removed". Intensity is now a ramp that is
-  neither green nor red (olive and gray-blue open land, then yellow, amber, violet and indigo), checked against the
-  dataviz color-vision thresholds (adjacent classes: dE at least 13 under protan and deutan, 15 for full color
-  vision); the G-5 repair sector is a teal-blue and special districts a light gray. Commercial and parking land on the
-  repair-domain map is amber, the development-penalty ramp is amber to brown, the wildfire ramp is purple, and the
-  growth-footprint ramp is green. Scenario cards draw new blocks in green and homes leaving a floodplain as red dashed
-  ghosts. The interface accent (buttons, sliders, focus, the brand mark) is indigo instead of maroon. Beginner
-  now opens on the *Where growth goes* map, which shows new floor area in green and retreat in red; Intermediate and
-  Advanced still open on the zones. Share links now carry the zones layer, and a link without a layer still opens on
-  zones, as before. A test fails on any red-family hue in these palettes. New page: *Color rules*.
-
-### Added
 - Real amenities and civic schools and hospitals in the 15-minute city overlay (#142): all twelve bundles now carry
   the `am_*` amenity counts (grocery, pharmacy, clinic, library, food, culture) from OpenStreetMap, added by the new
   targeted `python -m citymorph_pipeline.amenities --all` (no other layer is rebuilt), so the overlay no longer falls back
@@ -190,72 +168,6 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   red ghosts at their old height, partly vacated ones turn light red, and new massings turn green, in the same
   red and green as the change map. The flags fade in as the camera closes from about 1.9 to 1 mile, and are off
   at city scale and on Today. The legend lists them, and the cell inspector counts the buildings removed (#109).
-
-### Fixed
-- Growth with almost no room (#100). Boulder with wildfire exposure set to "exposed" collapsed to about 100
-  developed cells and reported a negative number of residents placed (-102,579) and a shortfall larger than the
-  growth target. Residents placed are now at least 0, the shortfall is at most the target, and a warning says how
-  many of today's residents fit. Per-resident and per-home ratios read 0 below 25 residents instead of blowing up.
-  The green setting's "wrong way" steps in growth are the measure, not a bug: more lot green spreads the same
-  residents over more built cells, which use up unbuilt land that counts in full as green.
-- Growth-plan transit networks serve the grown city, not just its seeds. The slime mold and optimal
-  transport networks connected only the 3 seeds of the aggregation and gravity models (4.8 km and 9
-  stops in Boulder, whatever the network settings); the seeds now share the network with hubs at the
-  densest spots of the grown area (up to one per 10,000 residents), so every generator responds to its
-  settings and covers a fair share of the new residents (#93).
-- The four-step line budget is now the routed length. In the repair plan the budget was spent on the
-  grid's straight links and the lines then followed real roads, so Boulder's 55 km budget gave a 74 km
-  network (0.86 to 1.34 times the budget across the 12 cities, now 0.98 to 1.03). The selection is
-  repeated with the measured detour until the routed length is within about 3% of the slider (#94).
-- Beginner and polish fixes (#88, #95). Phones, which hide the toolbar, get a Today / Repaired switch at
-  the top of Plan & settings. Picking a Beginner scenario card returns to the sprawl repair plan when a
-  clean slate or growth plan from Advanced was running, and the level note says so. The access and
-  green-space tooltips, and the population, homes, jobs and green-space ones, have plainer Beginner
-  wording. The sticky Plan & settings header is opaque, so scrolled text no longer shows beside its title.
-  Calibrate to the Census says how much it scaled today's population. The Beginner comments now say two
-  access meters, matching the app. Each tutorial notes that its screenshots use Metric and how to switch
-  units.
-- Transit lines no longer fall back to straight segments in the repair plan's four-step and optimal
-  transport networks (up to 41 of 197 segments in Baton Rouge, now none at default settings in all 12
-  cities). A grid node with no thoroughfare within 400 m snaps to the nearest road within 1 km instead of
-  being drawn through open land, a segment that must go a long way round a river or motorway takes the
-  detour, and a snap prefers the main road network to a cut-off stub (#90).
-
-### Changed
-- The provocation sliders no longer show a "Provocation: the opposite direction, not a recommendation" note under
-  each track (#132). The amber track below 0, the "Provocation: …" value and the help text still mark the negative side.
-- The settings panel is simpler, from the sensitivity analysis (#82). Controls follow what each plan does (#101):
-  growth shows the wildfire, nuisance and flood-mitigation settings that steer it and hides transit emphasis and the
-  retreat switches and shares it never reads; a clean slate shows the retreat switches (a switch only decides whether
-  that hazard's land stays unbuilt) and no share. The wildfire and nuisance weights, which only scenarios could set,
-  are now sliders, "Avoid wildfire land" and "Avoid nuisance land" (#102). The three center-count sliders are one
-  **Number of centers**, capped at the centers the city has, with an Advanced tier mix (#103). The six nuisance
-  buffers are one **Nuisance buffer** with a picker for the kind (#104). Height limit runs 2 to 10 stories, intensity
-  0.3 to 1.3, the fire buffer 0 to 1,500 m, and aviation noise is a choice of the 45, 50, 55, 60, 70 and 80 dB
-  contours; older values are clamped on load and in links, and the Compact and low-carbon scenario now sets
-  intensity 1.3 (#105). View parks, levee fails, fill order, the hilltop weight, local stop spacing and slime-mold
-  neighbors joined no longer have controls; their settings keep their defaults and each scenario's values (#106).
-  Settings that act together sit side by side, intensity sits under the target, and the mitigation measure dims
-  until a reduction is on (#107). Experience levels follow the report: hazard extents, buffers, terrain sensitivity,
-  Census calibration and mitigation move to Intermediate; centers, the creek, lake and slope settings and street
-  conversion move to Advanced.
-
-- The growth plan offers three models instead of seven: directed aggregation (diffusion-limited
-  aggregation, dielectric breakdown and ballistic aggregation folded into one, with a directedness
-  and a sticking setting), simulated annealing, and a new gravity attraction with spring repulsion
-  model. Correlated percolation, cluster condensation and reaction-diffusion are removed, and saved
-  settings naming a removed model grow by directed aggregation (#77).
-- Transit serves the city again, without the regional reach of #45 and the gateways of #70, which drew
-  lines out toward neighboring towns and the map edge and left the city's centers unconnected. Trips,
-  attractors, origins and destinations are the city's alone in every generator and plan; the routing
-  grid keeps the city plus a 1 km band, so a line may cross the limits where that is the better path
-  but no node lies beyond it. The "Regional reach" slider, the regional metrics (region near a stop,
-  stops outside the city, time to the region) and the gateway markers are gone; a saved `regional`
-  setting is ignored, and the manifest keeps `gateways`, unused by transit. Lines laid onto the
-  thoroughfares that find no street route now stay joined to their neighbors, and the slime mold
-  links attractors the streets do not join with a straight segment (#75).
-
-### Added
 - `analysis/sensitivity/`: a headless sensitivity analysis of every user-facing setting (inventory,
   one-at-a-time sweeps, Morris screening, Sobol indices, two-way grids, growth seed noise, transit sweeps)
   on Boulder, Tempe and Madison, with a ranked report and recommendations for the staged interface and
@@ -351,6 +263,58 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - Neighborhood bus routes in the clean slate (#6).
 
 ### Changed
+- Cities built in the browser now fetch and count the six everyday amenity kinds (`am_*`) too (#146), so their
+  15-minute city overlay reads real grocery stores, pharmacies, clinics, libraries, food and culture instead of the
+  proxies. The merged tile query gains an amenities section with the pipeline's kinds, and the derive step counts them
+  per cell by the pipeline's rule. A test checks the tag lists against `amenities.py`. Golden, CO: 19.7 s to build,
+  all-six coverage today 0 to 0.25.
+- The live Overpass mirror list now includes `overpass.openstreetmap.fr`, first in the cold-start order (#143). It
+  answered every query while the layers for #135 were built, when the other mirrors failed or timed out. A test
+  checks that the browser and pipeline lists name the same hosts.
+- One color rule on every map and card (#133): green is new development and additions, red is removal and loss, and
+  nothing else is red. The transect zones, the sector map, the center markers and the walk sheds had drawn
+  intensity in red and maroon, so new construction around centers read as "removed". Intensity is now a ramp that is
+  neither green nor red (olive and gray-blue open land, then yellow, amber, violet and indigo), checked against the
+  dataviz color-vision thresholds (adjacent classes: dE at least 13 under protan and deutan, 15 for full color
+  vision); the G-5 repair sector is a teal-blue and special districts a light gray. Commercial and parking land on the
+  repair-domain map is amber, the development-penalty ramp is amber to brown, the wildfire ramp is purple, and the
+  growth-footprint ramp is green. Scenario cards draw new blocks in green and homes leaving a floodplain as red dashed
+  ghosts. The interface accent (buttons, sliders, focus, the brand mark) is indigo instead of maroon. Beginner
+  now opens on the *Where growth goes* map, which shows new floor area in green and retreat in red; Intermediate and
+  Advanced still open on the zones. Share links now carry the zones layer, and a link without a layer still opens on
+  zones, as before. A test fails on any red-family hue in these palettes. New page: *Color rules*.
+- The provocation sliders no longer show a "Provocation: the opposite direction, not a recommendation" note under
+  each track (#132). The amber track below 0, the "Provocation: …" value and the help text still mark the negative side.
+- The settings panel is simpler, from the sensitivity analysis (#82). Controls follow what each plan does (#101):
+  growth shows the wildfire, nuisance and flood-mitigation settings that steer it and hides transit emphasis and the
+  retreat switches and shares it never reads; a clean slate shows the retreat switches (a switch only decides whether
+  that hazard's land stays unbuilt) and no share. The wildfire and nuisance weights, which only scenarios could set,
+  are now sliders, "Avoid wildfire land" and "Avoid nuisance land" (#102). The three center-count sliders are one
+  **Number of centers**, capped at the centers the city has, with an Advanced tier mix (#103). The six nuisance
+  buffers are one **Nuisance buffer** with a picker for the kind (#104). Height limit runs 2 to 10 stories, intensity
+  0.3 to 1.3, the fire buffer 0 to 1,500 m, and aviation noise is a choice of the 45, 50, 55, 60, 70 and 80 dB
+  contours; older values are clamped on load and in links, and the Compact and low-carbon scenario now sets
+  intensity 1.3 (#105). View parks, levee fails, fill order, the hilltop weight, local stop spacing and slime-mold
+  neighbors joined no longer have controls; their settings keep their defaults and each scenario's values (#106).
+  Settings that act together sit side by side, intensity sits under the target, and the mitigation measure dims
+  until a reduction is on (#107). Experience levels follow the report: hazard extents, buffers, terrain sensitivity,
+  Census calibration and mitigation move to Intermediate; centers, the creek, lake and slope settings and street
+  conversion move to Advanced.
+
+- The growth plan offers three models instead of seven: directed aggregation (diffusion-limited
+  aggregation, dielectric breakdown and ballistic aggregation folded into one, with a directedness
+  and a sticking setting), simulated annealing, and a new gravity attraction with spring repulsion
+  model. Correlated percolation, cluster condensation and reaction-diffusion are removed, and saved
+  settings naming a removed model grow by directed aggregation (#77).
+- Transit serves the city again, without the regional reach of #45 and the gateways of #70, which drew
+  lines out toward neighboring towns and the map edge and left the city's centers unconnected. Trips,
+  attractors, origins and destinations are the city's alone in every generator and plan; the routing
+  grid keeps the city plus a 1 km band, so a line may cross the limits where that is the better path
+  but no node lies beyond it. The "Regional reach" slider, the regional metrics (region near a stop,
+  stops outside the city, time to the region) and the gateway markers are gone; a saved `regional`
+  setting is ignored, and the manifest keeps `gateways`, unused by transit. Lines laid onto the
+  thoroughfares that find no street route now stay joined to their neighbors, and the slime mold
+  links attractors the streets do not join with a straight segment (#75).
 - Renamed from CivicMorph to City Morph in the app, docs and code (#47): the Python package is
   `citymorph_pipeline` (`citymorph-build`, `citymorph-release`), the npm package `city-morph`,
   settings keys `citymorph.*` (old ones are moved on first load), and the debug handle
@@ -360,6 +324,34 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   point there.
 
 ### Fixed
+- Growth with almost no room (#100). Boulder with wildfire exposure set to "exposed" collapsed to about 100
+  developed cells and reported a negative number of residents placed (-102,579) and a shortfall larger than the
+  growth target. Residents placed are now at least 0, the shortfall is at most the target, and a warning says how
+  many of today's residents fit. Per-resident and per-home ratios read 0 below 25 residents instead of blowing up.
+  The green setting's "wrong way" steps in growth are the measure, not a bug: more lot green spreads the same
+  residents over more built cells, which use up unbuilt land that counts in full as green.
+- Growth-plan transit networks serve the grown city, not just its seeds. The slime mold and optimal
+  transport networks connected only the 3 seeds of the aggregation and gravity models (4.8 km and 9
+  stops in Boulder, whatever the network settings); the seeds now share the network with hubs at the
+  densest spots of the grown area (up to one per 10,000 residents), so every generator responds to its
+  settings and covers a fair share of the new residents (#93).
+- The four-step line budget is now the routed length. In the repair plan the budget was spent on the
+  grid's straight links and the lines then followed real roads, so Boulder's 55 km budget gave a 74 km
+  network (0.86 to 1.34 times the budget across the 12 cities, now 0.98 to 1.03). The selection is
+  repeated with the measured detour until the routed length is within about 3% of the slider (#94).
+- Beginner and polish fixes (#88, #95). Phones, which hide the toolbar, get a Today / Repaired switch at
+  the top of Plan & settings. Picking a Beginner scenario card returns to the sprawl repair plan when a
+  clean slate or growth plan from Advanced was running, and the level note says so. The access and
+  green-space tooltips, and the population, homes, jobs and green-space ones, have plainer Beginner
+  wording. The sticky Plan & settings header is opaque, so scrolled text no longer shows beside its title.
+  Calibrate to the Census says how much it scaled today's population. The Beginner comments now say two
+  access meters, matching the app. Each tutorial notes that its screenshots use Metric and how to switch
+  units.
+- Transit lines no longer fall back to straight segments in the repair plan's four-step and optimal
+  transport networks (up to 41 of 197 segments in Baton Rouge, now none at default settings in all 12
+  cities). A grid node with no thoroughfare within 400 m snaps to the nearest road within 1 km instead of
+  being drawn through open land, a segment that must go a long way round a river or motorway takes the
+  detour, and a snap prefers the main road network to a cut-off stub (#90).
 - The FEMA fetch kept only part of the shaded Zone X: levee-reduced risk and shallow 1%
   flooding are now included, polygons repeated across tiles are de-duplicated, and the
   minimal-hazard zones are read to know where FEMA has mapped at all (#54).
