@@ -353,6 +353,8 @@ class App {
     this.showNetworks(false);
     this.metrics.update(r);
     for (const o of Array.from(this.modeSelect.options)) if (o.value === 'footprint') o.disabled = r.plan !== 'growth';
+    for (const o of Array.from(this.modeSelect.options)) if (o.value === 'water') o.disabled = !r.water;
+    if (!r.water && this.overlay.mode === 'water') this.setMode('zones');
     this.controls.showResult(r);
     this.repaint();
     this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
@@ -467,7 +469,7 @@ class App {
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
       ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
-      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'], ['access', 'Access gaps (15-minute city)'], ['footprint', 'Growth footprint (share of runs)'],
+      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'], ['access', 'Access gaps (15-minute city)'], ['water', 'Blue-green network (water overlay)'], ['footprint', 'Growth footprint (share of runs)'],
       ['none', 'Terrain only'],
     ];
     for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));

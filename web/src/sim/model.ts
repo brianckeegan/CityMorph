@@ -32,6 +32,7 @@ import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate
 import { distinctNames, eligibleClusters } from './centerNames';
 import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
 import { accessResult, withAccess, withHubs } from './overlays/access';
+import { waterCapRoom, waterKeep, waterNetwork, withWater } from './overlays/water';
 
 export const UNREACHABLE = 65535;
 
@@ -98,6 +99,9 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
   const ex = exposureMaps(d, p);
   const mit = d.mitigation;
   const qx = quasiExposure(d, p);
+  // Overlay (#127), Step 2b: the blue-green network. "Into hazard zones" (#121) relaxes its flow-path term in a repair.
+  const wn = p.water?.on ? waterNetwork(d, p.water, p.plan) : null;
+  const flowRelax = p.plan === 'repair' ? 1 - clamp01(p.hazardInto ?? 0) : 1;
   for (let i = 0; i < d.n; i++) {
     if (f.city[i] < 0.5) continue;
     const fl = clamp01(
@@ -121,6 +125,7 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
     keep *= 1 - clamp01(nuisance.weight * s) * ex.nuisance[i];
     // Hospitals and emergency stations: a softer nuisance. Weight only; no ban, no retreat.
     keep *= 1 - clamp01(quasi.weight * s) * qx[i];
+    if (wn) keep = waterKeep(wn, i, keep, s, flowRelax);
     if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) keep = 0;
     out[i] = 1 - keep;
     // View corridors cap height rather than reduce land; weight 1 = strict.
@@ -262,8 +267,8 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
   d = mitigatedCells(calibratedCells(d, p), p);
-  if (p.plan === 'clean') return withAccess(runCleanSlate(d, p), d, p);
-  if (p.plan === 'growth') return withAccess(runGrowth(d, p), d, p);
+  if (p.plan === 'clean') return withAccess(withWater(d, p, runCleanSlate(d, p)), d, p);
+  if (p.plan === 'growth') return withAccess(withWater(d, p, runGrowth(d, p)), d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;
@@ -342,6 +347,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const reform = p.parkingReform ?? 0;
   const parkRec = new Float32Array(n);
   if (reform > 0) for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) parkRec[i] = reform * PARKING_RECOVERABLE * f.parking[i];
+  const wn = p.water?.on ? waterNetwork(d, p.water, 'repair') : null; // overlay (#127): impervious cap beside the network
   // Room each limit holds back (new residents), for the shortfall message.
   const limits = { height: 0, protections: 0, views: 0, intensity: 0 };
   for (let i = 0; i < n; i++) {
@@ -362,7 +368,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     const capped = Math.min(std.stories, p.maxStories);
     const st = Math.min(capped, viewStories[i]);
     if (st < capped) flags[i] |= FLAG_VIEW_CAPPED;
-    const cap = st > 0 ? room(st, penalty[i]) : 0;
+    const cap0 = st > 0 ? room(st, penalty[i]) : 0;
+    const cap = wn ? Math.min(cap0, waterCapRoom(wn, f, i, std.stories, cellArea)) : cap0;
     const toResidents = std.resShare / perResident;
     limits.height += (room(Math.min(std.stories, viewStories[i]), penalty[i]) - cap) * toResidents;
     limits.views += (room(capped, penalty[i]) - cap) * toResidents;
@@ -500,7 +507,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // Access to the six everyday functions (#129): reported with the overlay off too, since it only reads the plan.
   const accessOut = accessResult(d, p, centers, residents, plan.hubs.map((h) => ({ id: h.id, tier: h.tier, cell: h.cell })), { builtToday: true });
 
-  return {
+  return withWater(d, p, {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
@@ -517,7 +524,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     ...(rightsize ? { rightsize } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ms: performance.now() - t0,
-  };
+  });
 }
 
 // --------------------------------------------------------------------------- step 6

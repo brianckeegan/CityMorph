@@ -12,6 +12,7 @@
  */
 
 import type { CellData, CenterSiting, CenterTier, Params } from '../types';
+import { waterNetwork, waterSite } from './overlays/water';
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => {
@@ -99,6 +100,11 @@ export function terrainScore(d: CellData, p: Params, cleanSlate = false): Float3
     const flat = 1 - smooth(slopeT * 0.25, slopeT * 0.7, Math.max(f.slope[i] * 1.5, roughNear[i]));
     const level = 1 - smooth(promT * 0.4, promT, promNear[i]);
     out[i] = Math.pow(creek * lake * flood * flat * level, 1 / 3);
+  }
+  // Overlay (#127): centers and growth seeds stay out of the blue-green network.
+  if (p.water?.on) {
+    const wn = waterNetwork(d, p.water, cleanSlate ? 'clean' : 'repair');
+    for (let i = 0; i < d.n; i++) if (out[i] > 0) out[i] = waterSite(wn, i, out[i]);
   }
   return out;
 }

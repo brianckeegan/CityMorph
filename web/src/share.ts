@@ -12,6 +12,7 @@
  *
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
+import { WATER_RANGE } from './sim/overlays/waterSettings';
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
 import { ACCESS_HUBS_MAX, ACCESS_MINUTES } from './sim/overlays/access';
 import type { Params } from './types';
@@ -26,7 +27,7 @@ const LEVEL_CODES = { b: 'beginner', i: 'intermediate', a: 'advanced' } as const
 export type ShareLevel = (typeof LEVEL_CODES)[keyof typeof LEVEL_CODES];
 
 /** The map colors, as the toolbar offers them. */
-export const LAYERS = ['zones', 'sectors', 'change', 'domains', 'penalty', 'suitability', 'siting', 'hazards', 'access', 'none'] as const;
+export const LAYERS = ['zones', 'sectors', 'change', 'domains', 'penalty', 'suitability', 'siting', 'hazards', 'access', 'water', 'none'] as const;
 export type ShareLayer = (typeof LAYERS)[number];
 
 /** A city built in the visitor's browser can be rebuilt from its OpenStreetMap place. */
@@ -104,6 +105,10 @@ export const SETTINGS: Record<string, Spec> = {
   'access.hubs': num(0, ACCESS_HUBS_MAX, true),
   'access.categories.living': bool, 'access.categories.working': bool, 'access.categories.commerce': bool,
   'access.categories.health': bool, 'access.categories.education': bool, 'access.categories.recreation': bool,
+  'water.on': bool,
+  'water.corridorWidth': num(WATER_RANGE.corridorWidth.min, WATER_RANGE.corridorWidth.max),
+  'water.capture': num(WATER_RANGE.capture.min, WATER_RANGE.capture.max),
+  'water.depave': num(WATER_RANGE.depave.min, WATER_RANGE.depave.max),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

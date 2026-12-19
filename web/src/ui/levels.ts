@@ -54,6 +54,8 @@ export const CONTROL_LEVELS = {
   'step.5': 'intermediate', // targets and form
   'step.6': 'intermediate', // retreat and mitigation
   'step.7': 'advanced', // sector map
+  'overlay.card': 'beginner', // each overlay's card: its switch shows at Beginner
+  'water.more': 'intermediate', // the water-led overlay's settings (#127)
   // ---- step 2: landscape weights and offsets ----
   'flood.w': 'intermediate', 'flood.b': 'intermediate',
   'stream.w': 'advanced', 'stream.b': 'advanced',
@@ -105,6 +107,7 @@ export const CONTROL_LEVELS = {
   'metrics.network': 'advanced',
   'metrics.streets': 'advanced',
   'metrics.risks': 'intermediate',
+  'metrics.water': 'beginner', // the water-led overlay's group (#127)
   'metrics.retreated': 'intermediate',
   'metrics.rightsize': 'intermediate', // the right-sizing overlay's numbers (#128)
   'metrics.compare': 'advanced',

@@ -253,6 +253,8 @@ export interface AccessParams {
   /** Which functions count toward "all of them". */
   categories: Record<AccessCategory, boolean>;
 }
+/** The water-led overlay's settings (issue #127; see sim/overlays/water.ts). */
+export interface WaterParams { on: boolean; corridorWidth: number; capture: number; depave: number }
 
 export interface Params {
   plan: PlanMode;
@@ -317,6 +319,10 @@ export interface Params {
    *  `on`, adds access hubs and upgrades the centers' use mix so more residents reach all of them. The metric shows with
    *  the overlay off; nothing else changes then. */
   access: AccessParams;
+  /** Overlay (issue #127): the water-led blue-green network, laid out before centers. `corridorWidth` is the width (m) of the
+   *  corridors along drainage lines, `capture` the share of a design storm's runoff the network's storage is sized to hold
+   *  (0-1), and `depave` the share (0-1) of parking and street area along the network turned into swales. Off by default. */
+  water: WaterParams;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -484,6 +490,12 @@ export interface Metrics {
   /** Land in urban use (buildings, streets, yards), hectares. */
   developedHa: number;
   jobsPerHome: number;
+  /** Water-led overlay only (absent when it is off): design-storm runoff as a share of the rain (0-1), the storage the blue-green
+   *  network and swales hold (m3), and residents on drainage lines and low points after the network's storage. A screening
+   *  index, not a hydrologic model. */
+  runoffIndex?: number;
+  stormStorageM3?: number;
+  pluvialResidents?: number;
 }
 
 /** Street layouts for a clean slate or grown city (sim/streets.ts); 'square' is the cell-edge grid. */
@@ -676,6 +688,8 @@ export interface SimResult {
     /** Today's residents the grown city has no room for (0 unless the exclusions close almost all the land), and today's residents. */
     displaced: number; todayResidents: number;
   };
+  /** Water-led overlay only (issue #127): the blue-green network. */
+  water?: WaterResult;
   ms: number;
 }
 
@@ -704,6 +718,25 @@ export interface AccessResult {
    *  chosen ones that are missing (bit k is ACCESS_CATEGORIES[k]). */
   count: Uint8Array;
   missing: Uint8Array;
+}
+
+/** The blue-green network a plan was fitted around (see sim/overlays/water.ts). Per cell, row-major like every field. */
+export interface WaterResult {
+  /** Share of each cell the corridor takes (0-1); 1 for storage zones. Cells at 0.5 or more are reserved open space. */
+  corridor: Float32Array;
+  /** 1 on a drainage line (the centerline of a corridor), 1 on an outlet where the lines leave the map or meet water. */
+  line: Uint8Array;
+  /** 1 on a storage zone: a sink or low point on the network held open for detention. */
+  storage: Uint8Array;
+  /** Flow strength on the lines, 0-1 (log of the contributing area), for the map. */
+  flow: Float32Array;
+  /** Length of the lines in the city (km), the land the corridors and storage zones take (ha), the storage the network holds
+   *  in storage zones, Step 6 basins and swales (m3), how many separate networks there are and how many outlets they reach,
+   *  whether every one reaches an outlet, the land depaved (ha), and the share of the plan's design-storm runoff that storage holds. */
+  stats: {
+    lineKm: number; corridorHa: number; storageHa: number; storageM3: number; components: number; outlets: number;
+    reachOutlet: boolean; depavedHa: number; capture: number;
+  };
 }
 
 /**

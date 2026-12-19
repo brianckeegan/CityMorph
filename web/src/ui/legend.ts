@@ -3,7 +3,7 @@ import {
   ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import { USE_SHADE, type Use } from '../scene/landUse';
-import type { MapMode } from '../scene/overlays';
+import { WATER_NET, type MapMode } from '../scene/overlays';
 import type { TransitNetwork } from '../sim/transport';
 import { attachTip, el } from './dom';
 import { DOMAIN_HELP, HAZARD_HELP, SECTOR_HELP, ZONE_HELP } from './help';
@@ -62,6 +62,22 @@ function hazardKey(): HTMLElement[] {
   return out;
 }
 
+/** The water-led overlay's map (issue #127): corridors, drainage lines by flow, and storage zones. */
+function waterKey(): HTMLElement[] {
+  const row = (css: string, label: string, help: string) => {
+    const r = el('div', { class: 'lg-row', tabindex: '0' }, el('span', { class: 'sw', style: css }), label);
+    attachTip(r, { text: help });
+    return r;
+  };
+  const [a, , c] = WATER_NET.line;
+  return [
+    row(`background:${rgb(WATER_NET.corridor)}`, 'Open corridor', 'Land kept open along a drainage line, as wide as the corridor setting. New floor area stays out; a cell the corridor mostly covers is reserved whole.'),
+    row(`background:linear-gradient(90deg,${rgb(a)},${rgb(c)})`, 'Drainage line (deeper = more water)', 'Where the terrain gathers rain: a flow path with a large contributing area, or a mapped stream or ditch, followed down to an outlet at the map\u2019s edge or open water.'),
+    row(`background:repeating-linear-gradient(135deg,${rgb(WATER_NET.storage)} 0 3px,rgba(255,255,255,0.7) 3px 6px)`, 'Storage zone (striped)', 'A low point or sink on a drainage line held open for detention, as many as it takes for the network\u2019s storage to hold the share of a design storm you set.'),
+    el('div', { class: 'lg-note' }, 'A screening view of the terrain, not a hydrologic model. Switch the water-led overlay on in Overlays.'),
+  ];
+}
+
 /** Which building flags exist on the zoomed-in Repaired view (new massings always do). */
 export interface BuildingKey { removed: boolean; partly: boolean; uses: Use[] }
 
@@ -97,6 +113,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
     siting: 'Center siting score', hazards: 'Hazards & nuisances', footprint: 'Growth footprint: share of runs',
     access: 'Access gaps: functions within reach',
+    water: 'Blue-green network (water overlay)',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -114,6 +131,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(...gradient(ACCESS_RAMP, 'few within reach', 'all within reach'));
       body.push(el('div', { class: 'lg-note' }, 'Homes only. Each cell counts the chosen everyday functions (living, working, commerce, health care, education, recreation) within the travel time set in the 15-minute city overlay, on the street network. Hubs added by the overlay are centers on the map.'));
       break;
+    case 'water': body.push(...waterKey()); break;
     case 'footprint':
       body.push(...gradient(FOOTPRINT_RAMP, 'built in a few runs', 'built in every run'));
       body.push(el('div', { class: 'lg-note' }, 'Growth plan, averaged over several random seeds. Cells built in at least half the runs are the consensus footprint; the map\u2019s buildings and the transit network are the median run.'));

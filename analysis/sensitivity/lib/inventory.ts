@@ -183,6 +183,11 @@ export const SETTINGS: Setting[] = [
   num('access.hubs', 'Access hubs (land budget)', 'Overlays', 0, 12, 1, 'slider:Access hubs', { plans: repairOnly, context: onAccess, contextNote: 'overlay on' }),
   ...(['living', 'working', 'commerce', 'health', 'education', 'recreation'] as const).map((c) =>
     bool(`access.categories.${c}`, `Access counts: ${c}`, 'Overlays', 'ACCESS_CATEGORIES', { context: onAccess, contextNote: 'overlay on' })),
+  // --- Overlays (issue #127): the water-led blue-green network. The settings act only while the switch is on. ---------------
+  bool('water.on', 'Water-led overlay', 'Overlays', 'Water-led overlay'),
+  num('water.corridorWidth', 'Water-led: corridor width (m)', 'Overlays', 20, 120, 10, 'slider:Corridor width', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
+  num('water.capture', 'Water-led: storm capture (share)', 'Overlays', 0, 1, 0.05, 'slider:Storm capture', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
+  num('water.depave', 'Water-led: depave along the network (share)', 'Overlays', 0, 1, 0.05, 'slider:Depave along the network', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
 
   // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
   retreat('flood', 'floods', 'Share who move'),

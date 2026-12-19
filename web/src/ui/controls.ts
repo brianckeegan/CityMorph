@@ -80,7 +80,7 @@ export class ControlPanel {
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
-    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards' | 'access') => void,
+    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards' | 'access' | 'water') => void,
   ) {
     clampParams(this.params); // settings from an older version or a link may lie outside today's ranges
     this.root = tour('steps', el('aside', { class: 'panel controls' }));
@@ -173,12 +173,12 @@ export class ControlPanel {
     this.onChange();
   }
 
-  private section(step: '1' | '2' | '3' | '4' | '5' | '6' | '7', title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string, growthNote?: string): Section {
+  private section(step: '1' | '2' | '3' | '4' | '5' | '6' | '7' | 'O', title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string, growthNote?: string): Section {
     const summary = el('div', { class: 'step-summary' });
     const show = mode ? el('button', { class: 'link', type: 'button' }, 'Show on map') : null;
     show?.addEventListener('click', () => this.onFocusMode(mode!));
     const body = el('div', { class: 'step-body' });
-    const det = el('details', { class: 'step', ...(step === '2' || step === '3' ? { open: '' } : {}) },
+    const det = el('details', { class: step === 'O' ? 'overlays' : 'step', ...(step === '2' || step === '3' || step === 'O' ? { open: '' } : {}) },
       el('summary', {}, el('span', { class: 'step-num' }, step), el('span', { class: 'step-title' }, title)),
       unitText(el('p', { class: 'intro' }), intro),
       cleanNote ? onlyIn(unitText(el('p', { class: 'intro clean-note' }), cleanNote), 'clean') : null,
@@ -187,7 +187,7 @@ export class ControlPanel {
       show,
       body,
     );
-    lv(`step.${step}`, det);
+    if (step === 'O') lv('overlays', det); else lv(`step.${step}`, det);
     this.root.append(det);
     this.summaries[step] = summary;
     return { body, summary, root: det };
@@ -595,7 +595,9 @@ export class ControlPanel {
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
-    this.buildAccessOverlay(overlaysSection(this.root));
+    const overlays = overlaysSection(this.root); // in the contract's order: water, street space, access, right-sizing
+    this.buildWaterOverlay(overlays);
+    this.buildAccessOverlay(overlays);
     this.buildOverlays();
     this.paintPlan(); // hide the controls that do nothing in the current plan
   }
@@ -639,6 +641,44 @@ export class ControlPanel {
     card.append(lv('overlay.rightsize', sw.root), more);
     // Nothing to shrink in a clean slate: the card is hidden there.
     overlaysSection(this.root).append(onlyIn(card, 'repair', 'growth'));
+  }
+
+  /**
+   * The water-led overlay's card (issue #127): a switch at Beginner; its settings from Intermediate.
+   */
+  private overlayCards: HTMLElement[] = [];
+  private paintOverlays: () => void = () => {};
+  private buildWaterOverlay(host: HTMLElement): void {
+    const p = this.params;
+    // --- water-led: a blue-green network laid out before the centers ---
+    const w = p.water;
+    const note = el('p', { class: 'step-summary overlay-note' });
+    const more: HTMLElement[] = [];
+    const only = (node: HTMLElement) => { more.push(node); return lv('water.more', node); };
+    const on = toggle('Water-led overlay', w.on, (v) => { w.on = v; this.paintOverlays(); this.change(); }, HELP['overlay.water']);
+    this.toggles.water = on;
+    const width = slider({ label: 'Corridor width', min: 20, max: 120, step: 10, value: w.corridorWidth, format: fmt.len, kind: 'length',
+      help: HELP['water.corridorWidth'], onInput: (v) => { w.corridorWidth = v; this.change(); } });
+    const capture = slider({ label: 'Storm capture', min: 0, max: 1, step: 0.05, value: w.capture, format: (v) => (v <= 0 ? 'None' : fmt.pct(v)),
+      help: HELP['water.capture'], onInput: (v) => { w.capture = v; this.change(); } });
+    const depave = slider({ label: 'Depave along the network', min: 0, max: 1, step: 0.05, value: w.depave, format: (v) => (v <= 0 ? 'None' : fmt.pct(v)),
+      help: HELP['water.depave'], onInput: (v) => { w.depave = v; this.change(); } });
+    Object.assign(this.sliders, { 'water.corridorWidth': width, 'water.capture': capture, 'water.depave': depave });
+    const show = el('button', { class: 'link', type: 'button' }, 'Show on map');
+    show.addEventListener('click', () => this.onFocusMode('water'));
+    const card = el('div', { class: 'overlay-card', 'data-overlay': 'water' }, on.root, only(width.root), only(capture.root), only(depave.root), note, show);
+    lv('overlay.card', card);
+    this.overlayCards.push(card);
+    host.append(card);
+    this.paintOverlays = () => {
+      for (const m of more) m.classList.toggle('disabled', !w.on);
+      note.hidden = !w.on || !this.lastResult?.water;
+      show.hidden = !w.on;
+      const r = this.lastResult?.water;
+      if (r) note.textContent = `${fmt.dist(r.stats.lineKm)} of drainage line \u00b7 ${fmt.area(r.stats.corridorHa)} kept open \u00b7 storage holds ${fmt.pct(r.stats.capture)} of a design storm`
+        + (r.stats.reachOutlet ? '' : ' \u00b7 some lines do not reach an outlet');
+    };
+    this.paintOverlays();
   }
 
   /** Overlay: the 15-minute city (#129). A switch at every level; the threshold, mode, hub budget and functions from Intermediate. */
@@ -1141,6 +1181,11 @@ export class ControlPanel {
     set('maxStories', p.maxStories);
     set('concentration', p.concentration);
     set('parkingReform', p.parkingReform);
+    this.toggles.water?.set(p.water.on);
+    set('water.corridorWidth', p.water.corridorWidth);
+    set('water.capture', p.water.capture);
+    set('water.depave', p.water.depave);
+    this.paintOverlays();
     set('green', p.profile.green);
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
@@ -1169,6 +1214,7 @@ export class ControlPanel {
   /** Reflect the latest model result in step summaries and the center list. */
   showResult(r: SimResult): void {
     this.lastResult = r;
+    this.paintOverlays();
     this.shownShares = {
       consolidation: this.params.consolidation, target: this.params.targetResidents,
       hazard: this.params.hazardInto > 0 ? -this.params.hazardInto : hazardMove(this.params.retreat).value,

@@ -408,6 +408,19 @@ export const HELP = {
   'layer.streetNames': { text: 'Names of the major streets, drawn along the road. Arterials show first; collectors join as you zoom in. Hidden on clean-slate and growth plans, where today\u2019s streets are gone.' },
   'layer.walksheds': { text: 'Land within a 5-minute ({len:400}) walk of each center, measured on the street network.' },
   'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
+  'overlay.water': {
+    text: 'An overlay: the plan is fitted around a blue-green network of drainage lines found in the terrain, laid out before the centers. The lines are widened into open corridors, low points become storage, new building keeps out of both, impervious cover is capped beside them, and some parking and street area along them becomes swales. It stacks with the other overlays, runs after Step 2 and before Step 3, and is not a hydrologic model. It pairs well with the Green weave and Park city scenarios.',
+    beginner: 'Plan the city around where rainwater flows: keep the creeks, drainage lines and low spots open as green corridors and ponds, and build on higher ground. A rough terrain-based guide, not a flood model.',
+  },
+  'water.corridorWidth': {
+    text: 'Width of the open corridor along each drainage line. Wider corridors keep more land open and cost more floor area. A cell whose corridor takes half or more of it is reserved whole; a narrower share takes that share of the cell.',
+  },
+  'water.capture': {
+    text: 'How much of a design storm\u2019s runoff the network\u2019s storage zones, basins and swales are sized to hold. Higher adds more storage zones at the low points on the drainage lines, up to a few percent of the city. The metrics report what is actually held.',
+  },
+  'water.depave': {
+    text: 'The share of the parking and a quarter of the street area along the network that becomes swales and detention. Higher lowers impervious cover and runoff, and adds green space. It does not close the streets.',
+  },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
 
   calibrateCensus: {
@@ -437,6 +450,18 @@ export const HELP = {
   imperviousShare: { text: 'Share of land under roofs and pavement. Less impervious cover means less runoff and heat.' },
   developedHa: {
     text: 'Hectares in urban use: the city\u2019s footprint. Less land for the same people means less sprawl.',
+  },
+  runoffIndex: {
+    text: 'The share of the rain from one illustrative design storm that leaves as runoff, after the blue-green network\u2019s storage. Pavement sheds most of it and open ground little, so it falls as impervious cover falls and as storage grows. A screening index on the terrain, not a hydrologic model: no soils, rainfall record, pipes or flood depths.',
+    beginner: 'How much of a heavy rain runs off instead of soaking in or being held. Lower is better. A rough guide, not a flood forecast.',
+  },
+  stormStorageM3: {
+    text: 'What the blue-green network can hold: its storage zones, any detention basins or restored greenway from Step 6, and the swales made by depaving. Storage zones and basins count as cell area times a depth.',
+    beginner: 'How much stormwater the plan\u2019s ponds, basins and swales can hold.',
+  },
+  pluvialResidents: {
+    text: 'Residents living on a drainage line or in a low spot where rain collects, which the network\u2019s storage lowers in proportion to the share of the storm it holds. Rain-driven flooding, apart from the mapped river floodplains. Estimated from the terrain alone.',
+    beginner: 'People who live where rainwater gathers or runs through. Lower is better.',
   },
   jobsPerHome: {
     text: 'About 1.5 is a balanced community. Far above it means many people commute in; far below, a bedroom suburb.',

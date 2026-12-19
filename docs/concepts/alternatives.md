@@ -59,3 +59,7 @@ Each framework is an *overlay*: a switch in the **Overlays** section of the sett
 - **Right-sizing** ([#128](https://github.com/brianckeegan/CityMorph/issues/128)): built as an *overlay*. It ranks cells
   for distress, sorts them into stabilize, reinvent and transform tiers, and decides who leaves a shrinking city and
   what the freed land becomes. See [Right-sizing](right-sizing.md), including its fairness critique.
+- **Water-led** ([#127](https://github.com/brianckeegan/CityMorph/issues/127)): built as an *overlay*. It finds the
+  drainage lines in the terrain, keeps them open as blue-green corridors with storage at the low points, steers
+  building and centers away from them, caps impervious cover beside them and turns some parking and street area
+  along them into swales. It is a screening index, not a hydrologic model. See [Water-led overlay](water-led.md).

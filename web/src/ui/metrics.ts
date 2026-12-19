@@ -12,8 +12,11 @@ import { accessBlock } from './accessMetrics';
 
 type Better = 'up' | 'down' | 'neutral';
 
+/** The figures every result has (the water-led overlay's three are optional, and have their own table below). */
+type MetricKey = { [K in keyof Metrics]-?: undefined extends Metrics[K] ? never : K }[keyof Metrics];
+
 interface TileSpec {
-  key: keyof Metrics & HelpKey;
+  key: MetricKey & HelpKey;
   label: string;
   format: (v: number) => string;
   better: Better;
@@ -40,7 +43,7 @@ const TILES: TileSpec[] = [
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}` },
 ];
 
-const METERS: { key: keyof Metrics & HelpKey; label: string }[] = [
+const METERS: { key: MetricKey & HelpKey; label: string }[] = [
   { key: 'walkShedShare', label: '5-minute walk to a center' },
   { key: 'transitShare', label: 'Near a bus stop' },
   { key: 'nearGreenShare', label: 'Near green space' },
@@ -49,7 +52,7 @@ const METERS: { key: keyof Metrics & HelpKey; label: string }[] = [
 /** Flood mitigation rows show only while the Step 6 measures remove land from the floodplain. */
 const mitigating = (p: Metrics) => p.mitigatedHa > 0 || p.leveeAgainResidents > 0 || p.mitigationCost > 0;
 
-const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) => string; better: Better; when?: (p: Metrics) => boolean }[] = [
+const RISKS: { key: MetricKey & HelpKey; label: string; format: (v: number) => string; better: Better; when?: (p: Metrics) => boolean }[] = [
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'floodResidentsBefore', label: 'Before mitigation: in 100-yr floodplain', format: fmt.int, better: 'down', when: mitigating },
   { key: 'mitigatedResidents', label: 'Residents on mitigated land (residual risk)', format: fmt.int, better: 'down', when: mitigating },
@@ -75,6 +78,13 @@ const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) 
   { key: 'hilltopHomes', label: 'Homes on prominences', format: fmt.int, better: 'down' },
 ];
 
+/** The Water group (issue #127): shown only while the water-led overlay is on (the figures are absent otherwise). */
+const WATER: { key: 'runoffIndex' | 'stormStorageM3' | 'pluvialResidents'; label: string; format: (v: number) => string; better: Better }[] = [
+  { key: 'runoffIndex', label: 'Design-storm runoff (index)', format: fmt.pct, better: 'down' },
+  { key: 'stormStorageM3', label: 'Storm storage held', format: (v) => fmt.volume(v), better: 'up' },
+  { key: 'pluvialResidents', label: 'Residents on flow paths and low points', format: fmt.int, better: 'down' },
+];
+
 /** Rows of the transit comparison: how each generator's network does on the same plan. */
 const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) => string; better: Better }[] = [
   { key: 'km', label: 'Line length', format: fmt.dist, better: 'down' },
@@ -98,6 +108,8 @@ export class MetricsPanel {
   private meters = el('div', { class: 'meters' });
   private fifteen = el('div', { class: 'fifteen' });
   private risks = el('table', { class: 'risks' });
+  private waterHead = el('div', { class: 'section-label' }, 'Water (blue-green overlay)');
+  private water = el('table', { class: 'risks water-stats' });
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
   private rsHead = el('div', { class: 'section-label' }, 'Right-sizing');
@@ -135,6 +147,8 @@ export class MetricsPanel {
       lv('metrics.streets', this.streets),
       lv('metrics.risks', el('div', { class: 'section-label' }, 'Hazard & landscape exposure')),
       lv('metrics.risks', this.risks),
+      lv('metrics.water', this.waterHead),
+      lv('metrics.water', this.water),
       lv('metrics.retreated', this.retreated),
       lv('metrics.rightsize', this.rsHead),
       lv('metrics.rightsize', this.rs),
@@ -220,6 +234,7 @@ export class MetricsPanel {
         return row;
       })),
     );
+    this.paintWater(r);
     this.paintStreets(r);
     this.paintRightsize(r);
     // The retreat versus mitigation table comes from extra runs that follow this result.
@@ -233,6 +248,28 @@ export class MetricsPanel {
     const runs = ens ? ` \u00b7 mean of ${ens.runs} runs` : '';
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms${runs}` : `Model run ${r.ms.toFixed(0)} ms${runs}`;
     this.status.classList.toggle('warn', r.shortfall > 1);
+  }
+
+  /** The Water group: runoff index, storage and pluvial exposure, with today beside the plan; hidden while the overlay is off. */
+  private paintWater(r: SimResult): void {
+    const b = r.baseline, p = r.proposed;
+    const on = p.runoffIndex !== undefined;
+    this.waterHead.hidden = this.water.hidden = !on;
+    if (!on) { this.water.replaceChildren(); return; }
+    this.water.replaceChildren(
+      el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Today'), el('th', {}, 'Proposed'))),
+      el('tbody', {}, ...WATER.map((k) => {
+        const info = infoButton(HELP[k.key], k.label);
+        const x = b[k.key] ?? 0, y = p[k.key] ?? 0;
+        const row = el('tr', {},
+          el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, k.label, info), explainBlock(HELP[k.key])),
+          el('td', {}, k.format(x)),
+          el('td', {}, k.format(y), ' ', deltaIcon(y - x, k.better)),
+        );
+        attachTip(row, HELP[k.key], info);
+        return row;
+      })),
+    );
   }
 
   /** The growth plan averaging several runs: the first is on the map, the rest are still running. */
