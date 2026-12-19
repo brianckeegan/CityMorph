@@ -106,7 +106,7 @@ function helpOf(host: Element | null): string {
   const ex = host?.querySelector(':scope > .explain, .explain');
   if (!ex) return '';
   const copy = ex.cloneNode(true) as HTMLElement;
-  copy.querySelectorAll('.source').forEach((s) => s.remove());
+  copy.querySelectorAll('.source, .h-beginner').forEach((s) => s.remove());
   return esc(copy.textContent ?? '');
 }
 

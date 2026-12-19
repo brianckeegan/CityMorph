@@ -18,6 +18,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   grid's straight links and the lines then followed real roads, so Boulder's 55 km budget gave a 74 km
   network (0.86 to 1.34 times the budget across the 12 cities, now 0.98 to 1.03). The selection is
   repeated with the measured detour until the routed length is within about 3% of the slider (#94).
+- Beginner and polish fixes (#88, #95). Phones, which hide the toolbar, get a Today / Repaired switch at
+  the top of Plan & settings. Picking a Beginner scenario card returns to the sprawl repair plan when a
+  clean slate or growth plan from Advanced was running, and the level note says so. The access and
+  green-space tooltips, and the population, homes, jobs and green-space ones, have plainer Beginner
+  wording. The sticky Plan & settings header is opaque, so scrolled text no longer shows beside its title.
+  Calibrate to the Census says how much it scaled today's population. The Beginner comments now say two
+  access meters, matching the app. Each tutorial notes that its screenshots use Metric and how to switch
+  units.
 - Transit lines no longer fall back to straight segments in the repair plan's four-step and optimal
   transport networks (up to 41 of 197 segments in Baton Rouge, now none at default settings in all 12
   cities). A grid node with no thoroughfare within 400 m snaps to the nearest road within 1 km instead of

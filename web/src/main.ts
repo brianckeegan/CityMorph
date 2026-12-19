@@ -119,6 +119,9 @@ class App {
     this.dock = new PanelDock(shell);
     this.controls.root.prepend(el('div', { class: 'panel-head sticky' },
       el('div', { class: 'panel-title' }, 'Plan & settings'), this.dock.add('controls', this.controls.root, 'Plan & settings')));
+    // Phones hide the toolbar, so the Today / Repaired switch also lives at the top of the Plan panel there.
+    this.controls.root.querySelector('.panel-head')!.after(
+      lv('epoch', tour('epoch', el('div', { class: 'epoch-phone' }, this.epochSwitch()))));
     this.metrics.head.append(this.dock.add('metrics', this.metrics.root, 'Compared to today'));
     this.legend.prepend(this.dock.add('legend', this.legend, 'Legend'));
     toolbar.append(this.dock.add('toolbar', toolbar, 'Map view'));
@@ -252,7 +255,8 @@ class App {
     this.transitLayer.show(this.shownNetwork);
     this.renderLegend();
     this.syncBuildings();
-    this.epochButtons[1].textContent = { repair: 'Repaired', clean: 'Clean slate', growth: 'Grown' }[this.result?.plan ?? 'repair'];
+    const proposed = { repair: 'Repaired', clean: 'Clean slate', growth: 'Grown' }[this.result?.plan ?? 'repair'];
+    for (const b of this.epochButtons) if (b.dataset.epoch === 'proposed') b.textContent = proposed;
   }
 
   private syncBuildings(): void {
@@ -302,15 +306,21 @@ class App {
   private epochButtons: HTMLButtonElement[] = [];
   private modeSelect!: HTMLSelectElement;
 
-  private toolbar(): HTMLElement {
+  /** The Today / Repaired switch. The toolbar has one; phones, which hide the toolbar, get another in the Plan panel. */
+  private epochSwitch(): HTMLElement {
     const seg = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Show' });
-    const epochInfo = infoButton(HELP.epoch, 'Today or plan');
     for (const [e, label] of [['today', 'Today'], ['proposed', 'Repaired']] as const) {
       const b = el('button', { type: 'button', 'data-epoch': e, class: e === this.epoch ? 'on' : '' }, label);
       b.addEventListener('click', () => this.setEpoch(e));
       this.epochButtons.push(b);
       seg.append(b);
     }
+    return seg;
+  }
+
+  private toolbar(): HTMLElement {
+    const seg = this.epochSwitch();
+    const epochInfo = infoButton(HELP.epoch, 'Today or plan');
     this.modeSelect = el('select', { 'aria-label': 'Map colors' });
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],

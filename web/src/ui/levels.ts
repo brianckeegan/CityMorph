@@ -87,8 +87,8 @@ export const CONTROL_LEVELS = {
   'metrics.homes': 'beginner', 'metrics.jobs': 'beginner', 'metrics.greenHa': 'beginner',
   'metrics.greenPerResident': 'intermediate', 'metrics.densityDuAc': 'intermediate', 'metrics.imperviousShare': 'intermediate',
   'metrics.developedHa': 'intermediate', 'metrics.jobsPerHome': 'intermediate',
-  'metrics.access': 'beginner', // the three "near a ..." meters
-  'metrics.transitShare': 'beginner', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate',
+  'metrics.access': 'beginner', // the "Access" meters: two at Beginner (near a bus stop, near green space), three from Intermediate
+  'metrics.transitShare': 'beginner', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate', // the walk-to-a-center meter
   'metrics.transitLine': 'intermediate',
   'metrics.network': 'advanced',
   'metrics.streets': 'advanced',
@@ -114,7 +114,7 @@ export const TOUR_TARGETS = {
   epoch: 'beginner',
   scenarios: 'beginner',
   target: 'beginner',
-  headline: 'beginner', // population, homes and the access meters
+  headline: 'beginner', // population, homes and the two access meters
   help: 'beginner',
   profile: 'intermediate',
   steps: 'intermediate',

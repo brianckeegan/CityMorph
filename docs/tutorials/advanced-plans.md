@@ -6,6 +6,12 @@ Advanced shows everything. This tutorial compares the three plans on the same la
 and calibrates to the Census. Switch with the header; the Advanced tour (three plans, growth models, transit
 design, the network table, hazards, mitigation, tilt and relief, and another city) runs once by itself.
 
+```{note}
+The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
+numbers may read in feet and miles; press the **Metric** or **Imperial** button in the header to change them
+(see [Switch units](../howto/units.md)).
+```
+
 ## 1. Sprawl repair, clean slate and growth
 
 The **Plan** switch at the top of the left panel chooses how the same people are housed on the same land:

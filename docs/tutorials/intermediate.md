@@ -15,6 +15,12 @@ the map and the view panel. *Take the tour* in the header repeats it.
 :class: screenshot
 ```
 
+```{note}
+The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
+numbers may read in feet and miles; press the **Metric** or **Imperial** button in the header to change them
+(see [Switch units](../howto/units.md)).
+```
+
 ## 1. Compare two scenarios
 
 The **Profile** menu lists the ten scenarios in four groups (Balanced, Landscape and safety, Getting around,

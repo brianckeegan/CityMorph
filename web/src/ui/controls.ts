@@ -55,6 +55,8 @@ export class ControlPanel {
   private lastNet?: TransitNetwork;
   private seedNote = el('p', { class: 'hint seed-note', role: 'status' });
   /** Says when the plan uses settings the current level hides. */
+  /** Says what calibrating did, e.g. "Population scaled +28% to match the 2020 Census." */
+  private calibrateNote = el('p', { class: 'calibrate-note' });
   private levelNote = lv('note.level', el('p', { class: 'level-note', role: 'status' }));
   private cards: { b: HTMLButtonElement; id: string }[] = [];
 
@@ -81,16 +83,28 @@ export class ControlPanel {
     const level = getLevel();
     const plan = { clean: 'clean slate', growth: 'growth' } as Record<string, string>;
     let text = '';
-    if (level !== 'advanced' && this.params.plan !== 'repair')
+    if (level === 'beginner' && this.params.plan !== 'repair')
+      text = `The map shows the ${plan[this.params.plan]} plan, set at the Advanced level. Pick a scenario to switch back to repairing today\u2019s city, or switch to Advanced to change this plan.`;
+    else if (level !== 'advanced' && this.params.plan !== 'repair')
       text = `The map shows the ${plan[this.params.plan]} plan, set at the Advanced level. Its settings are hidden here; switch to Advanced to change them.`;
     else if (level === 'beginner' && this.profileSelect && !BEGINNER_SCENARIOS.some((c) => c.id === this.profileSelect.value))
       text = `The map shows the \u201c${PROFILES[this.profileSelect.value]?.label}\u201d scenario, chosen at a higher level. Pick a card to switch, or switch levels to see its settings.`;
     this.levelNote.textContent = text;
     for (const c of this.cards) {
-      const on = c.id === this.profileSelect?.value;
+      // A card describes a repair of today's city, so none is picked while another plan runs.
+      const on = this.params.plan === 'repair' && c.id === this.profileSelect?.value;
       c.b.classList.toggle('on', on);
       c.b.setAttribute('aria-checked', String(on));
     }
+  }
+
+  private paintCalibrateNote(): void {
+    const census = this.manifest.census2020 ?? 0;
+    const est = this.manifest.baseline.population;
+    const pct = est > 0 && census > 0 ? Math.round(100 * (census / est - 1)) : 0;
+    this.calibrateNote.textContent = this.params.calibrateCensus && census > 0 && pct !== 0
+      ? `Today\u2019s population is scaled ${pct > 0 ? '+' : '\u2212'}${Math.abs(pct)}% to match the 2020 Census count of ${fmt.int(census)}. The percentage on the slider is measured against that count.`
+      : '';
   }
 
   /** Turn seed editing off (on leaving Growth or a seeded model, on Esc, or after a reset). */
@@ -188,10 +202,12 @@ export class ControlPanel {
       // Show the new baseline at once; the next result confirms it.
       this.baselinePop = todayPopulation(this.manifest, p);
       this.paintPlan();
+      this.paintCalibrateNote();
       this.sliders.target.set(Math.max(none, p.targetResidents));
       this.change();
     }, HELP.calibrateCensus);
     this.toggles.calibrate = calibrate;
+    calibrate.root.append(this.calibrateNote);
     calibrate.root.hidden = !hasCensus(this.manifest);
     const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
     const planHint = el('p', { class: 'intro' });
@@ -709,6 +725,13 @@ export class ControlPanel {
         el('span', { class: 'card-art', 'aria-hidden': 'true', html: s.art }),
         el('span', { class: 'card-text' }, el('span', { class: 'card-title' }, prof.label), el('span', { class: 'card-desc' }, s.text)));
       b.addEventListener('click', () => {
+        // The cards are repair scenarios: picking one returns to the sprawl repair plan (a Clean slate or
+        // Growth plan chosen at Advanced would otherwise keep running behind cards that don't describe it).
+        if (this.params.plan !== 'repair') {
+          this.params.plan = 'repair';
+          this.stopSeedEditing();
+          this.paintPlan();
+        }
         this.profileSelect.value = s.id;
         this.profileSelect.dispatchEvent(new Event('change'));
       });
@@ -800,6 +823,7 @@ export class ControlPanel {
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
     this.toggles.calibrate?.set(p.calibrateCensus);
+    this.paintCalibrateNote();
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
@@ -857,6 +881,7 @@ export class ControlPanel {
       this.paintPlan();
       this.sliders.target?.set(Math.max(this.targetNone, this.params.targetResidents));
     }
+    this.paintCalibrateNote();
     if (r.plan === 'growth') {
       this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;
     } else if (r.plan === 'clean') {

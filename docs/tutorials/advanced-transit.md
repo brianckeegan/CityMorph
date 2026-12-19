@@ -6,6 +6,12 @@ Step 4 designs a transit network for whichever plan is on the map, by one of thr
 scores all three on the same plan. This tutorial compares them on repaired Boulder and tries the topology setting.
 The background is in [Transit networks](../concepts/transit.md).
 
+```{note}
+The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
+numbers may read in feet and miles; press the **Metric** or **Imperial** button in the header to change them
+(see [Switch units](../howto/units.md)).
+```
+
 ## What the networks serve
 
 A network serves the city: homes, jobs and centers inside the limits, plus a 1 km band of land beyond them so a
