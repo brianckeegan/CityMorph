@@ -23,6 +23,7 @@ import {
   withinShare,
 } from './hazards';
 import { cellDistancesFrom } from './network';
+import { footprintCells, relocationSummary, withRelocation } from './relocate';
 import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { MIN_HOMES, ratio } from './ratio';
@@ -89,6 +90,15 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
     else if (floor < 300 && f.bldg_cov[i] < 0.03) out[i] = f.open[i] > 0.3 ? Domain.Preserve : Domain.Vacant;
     else if (f.int_density[i] >= 55 && f.deadend[i] < 0.2) out[i] = Domain.Walkable;
     else out[i] = Domain.SprawlResidential;
+  }
+  // Provocation (#154): the grounds of a relocated facility are ordinary developable land, not open space.
+  if (p.relocate) {
+    const gone = footprintCells(d, p);
+    for (let i = 0; i < d.n; i++) {
+      if (!gone[i] || out[i] !== Domain.Preserve || f.water[i] > 0.6) continue;
+      if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) continue;
+      out[i] = Domain.Vacant;
+    }
   }
   return out;
 }
@@ -269,6 +279,14 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
+  // Provocation (#154): relocated facilities are read as gone, so the model sees no buffer around them.
+  const r = runPlan(d, withRelocation(p));
+  const relocated = relocationSummary(d, p, r.centers);
+  if (relocated) r.relocated = relocated;
+  return r;
+}
+
+function runPlan(d: CellData, p: Params): SimResult {
   d = mitigatedCells(calibratedCells(d, p), p);
   if (p.plan === 'clean') return withAccess(streetOnPlan(withWater(d, p, runCleanSlate(d, p)), d, p), d, p);
   if (p.plan === 'growth') return withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);

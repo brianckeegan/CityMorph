@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CityBundle } from '../data/load';
 import { exposureMaps, hazardCell } from '../sim/hazards';
+import { withRelocation } from '../sim/relocate';
 import { mitigatedCells } from '../sim/mitigate';
 import type { Params, SimResult } from '../types';
 import { lossShare } from '../sim/loss';
@@ -112,9 +113,9 @@ export class CellPrisms {
     const c = this.color;
     if (mode === 'hazards' && r && params) {
       // The hazard map describes land, so it colors today's buildings too.
-      this.fireBuf ??= exposureMaps(this.city.cells, params).fireBuffered;
+      this.fireBuf ??= exposureMaps(this.city.cells, withRelocation(params)).fireBuffered;
       const mc = mitigatedCells(this.city.cells, params);
-      const h = hazardCell(mc.fields, i, params, r.flags[i], this.fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
+      const h = hazardCell(mc.fields, i, withRelocation(params), r.flags[i], this.fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
       if (!h) return c.set('#e4ded0');
       const [R, G, B] = hazardColor(h.cls, h.strength);
       return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);

@@ -92,6 +92,7 @@ export const CONTROL_LEVELS = {
   'extent.flood': 'intermediate', 'extent.fire': 'intermediate', 'buffer.fire': 'intermediate', // what counts as exposed
   noise: 'advanced', // aviation noise band
   'nuisance.buffer': 'intermediate', // the buffer distance, with a picker for the kind of nuisance
+  'nuisance.relocate': 'advanced', // provocation: the facility itself leaves (#154)
   'fire.w': 'intermediate', 'nuisance.w': 'intermediate', // how strongly wildfire and nuisance land repel new homes
   mitigation: 'intermediate', 'mitigation.penalty': 'advanced',
   showHazards: 'intermediate',
@@ -111,6 +112,7 @@ export const CONTROL_LEVELS = {
   'metrics.risks': 'intermediate',
   'metrics.water': 'beginner', // the water-led overlay's group (#127)
   'metrics.retreated': 'intermediate',
+  'metrics.relocated': 'advanced', // the relocation provocation's numbers (#154), shown only while a facility is relocated
   'metrics.rightsize': 'intermediate', // the right-sizing overlay's numbers (#128)
   'metrics.compare': 'advanced',
   'metrics.footnote': 'beginner',

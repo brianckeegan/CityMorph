@@ -286,7 +286,8 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
     if (R.fire > 0 && ex.fire[i] >= RETREAT_MIN_EXPOSURE) { out.noBuild[i] = 1; out.why[i] |= 32; }
   }
   for (const k of NUISANCES) {
-    const kept = keepInfrastructure && (KEPT_INFRASTRUCTURE as readonly string[]).includes(k);
+    // A relocated airport is no longer fixed infrastructure (#154): its footprint is ordinary land.
+    const kept = keepInfrastructure && (KEPT_INFRASTRUCTURE as readonly string[]).includes(k) && !(p.relocate as Record<string, boolean> | undefined)?.[k];
     const buffer = p.exposure.nuisance[k];
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
     if (!dmin || !dmax) continue;

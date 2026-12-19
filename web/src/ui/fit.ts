@@ -182,3 +182,14 @@ export function rightsizeNote(r: SimResult): string | null {
   const streets = x.emptiedCells > 0 ? ` ${fmt.dist(x.streetKm)} of street and ${fmt.area(x.serviceHa)} of service area could be decommissioned.` : '';
   return `Right-sizing (${tiers}): ${who}${freed}${streets}`;
 }
+
+/**
+ * What the relocation provocation did (issue #154), in a sentence; null when no facility is relocated. The land freed,
+ * the residents no longer exposed, the jobs at the sites, and whether the usual center scoring put a center there.
+ */
+export function relocationNote(r: SimResult): string | null {
+  const x = r.relocated;
+  if (!x) return null;
+  const center = x.centersOnFreed > 0 ? `${fmt.int(x.centersOnFreed)} center${x.centersOnFreed === 1 ? '' : 's'} landed on it` : 'no center landed on it';
+  return `${fmt.area(x.footprintHa + x.bufferHa)} freed (${fmt.area(x.footprintHa)} of it the facilities themselves), ${fmt.int(x.residentsFreed)} residents no longer exposed, ${fmt.int(x.jobs)} jobs at the sites; ${center}. The facilities would have to go somewhere else in the region.`;
+}

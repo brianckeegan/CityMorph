@@ -19,6 +19,7 @@ import { runGrowth } from './growth';
 import { mitigatedCells } from './mitigate';
 import { runSimulation } from './model';
 import { withWater } from './overlays/water';
+import { relocationSummary, withRelocation } from './relocate';
 
 /** Most runs that can be averaged. */
 export const MAX_RUNS = 8;
@@ -128,10 +129,11 @@ export interface EnsembleHooks {
  * Runs the growth plan over the plan's seeds and averages them. One run (or a plan other than growth) is
  * returned as it is. Returns null when `proceed` says to stop.
  */
-export async function runGrowthEnsemble(d: CellData, p: Params, hooks: EnsembleHooks = {}): Promise<SimResult | null> {
+export async function runGrowthEnsemble(d: CellData, userParams: Params, hooks: EnsembleHooks = {}): Promise<SimResult | null> {
+  const p = withRelocation(userParams); // provocation (#154): relocated facilities are read as gone
   const runs = growthRuns(p);
   if (p.plan !== 'growth' || runs === 1) {
-    const r = runSimulation(d, p);
+    const r = runSimulation(d, userParams);
     hooks.first?.(r);
     return r;
   }
@@ -143,6 +145,8 @@ export async function runGrowthEnsemble(d: CellData, p: Params, hooks: EnsembleH
   for (let k = 0; k < runs; k++) {
     if (k > 0 && hooks.proceed && !(await hooks.proceed())) return null;
     const r = withWater(cells, p, runGrowth(cells, runParams(p, k))); // the water-led overlay (#127) adds its network to each run
+    const relocated = relocationSummary(d, userParams, r.centers);
+    if (relocated) r.relocated = relocated;
     results.push(r);
     acc.add(r);
     if (k === 0) hooks.first?.(r);

@@ -98,6 +98,42 @@ retreat switch only decides whether that hazard's land is left unbuilt, and the 
 growth plan ignores retreat altogether; there the hazards act only through the Step 2 penalties (the wildfire and
 nuisance settings, and flood mitigation), so the panel shows those and hides the retreat switches and shares.
 
+## Relocating a nuisance (provocation)
+
+At Advanced, the Step 6 nuisance block asks *What if the facility itself left?* It has one switch for each of the
+airport, landfills, wastewater plants and power plants (`relocate.airport`, `relocate.landfill`,
+`relocate.wastewater`, `relocate.power`), all off by default. Ports are left out because a port cannot move away from
+its water, and industry because it is land use, not one facility. Like [the provocations above](#provocation-into-hazard-zones),
+it is a what-if, not a recommendation.
+
+With a kind on, the model reads the city as if that facility were gone:
+
+- Its buffer stops counting as nuisance exposure everywhere: the Step 2 penalty, Step 6 retreat and its flags, the
+  hazard slider, the clean slate and the metrics. In the code the kind's buffer is 0 in the settings the model reads.
+  An airport takes its aviation noise contour with it. Other kinds keep their buffers.
+- The facility's own footprint becomes ordinary developable land. In sprawl repair, grounds the bundle calls open
+  space become vacant land that can take new homes; on a clean slate, an airport is no longer fixed regional
+  infrastructure (the default keeps airports and seaports as unbuilt footprints), and the footprint and buffer are
+  built on like the rest. The growth plan lifts the buffers only.
+- No center is added by rule. Freed airport land does not get one automatically; the usual center scoring decides,
+  and the results say how many centers landed on freed land.
+
+**Footprints.** The bundles hold no footprint polygons, only each cell's nearest and farthest distance to every kind
+of facility (`d_<kind>_min`, `d_<kind>_max`). A cell whose minimum distance is 0 touches the facility, so those cells,
+weighted by their city share, stand for the footprint. The real footprint is a little smaller, by the fringe of those
+cells. Former buffer land is the rest of the cells at least 15% inside the buffer, as retreat counts them.
+
+**Metrics** (a group that shows only while a kind is on, at Advanced): the land freed (the footprints and the buffer
+land that is no longer a nuisance), the residents no longer exposed (today's residents inside the counted buffers and
+the airport's noise contour, as retreat counts them), the jobs on the footprint cells (they would move with the
+facility), and the centers placed on freed land. In Boulder, relocating the airport frees about 54 ha of grounds and
+54 ha of buffer, and about 580 residents are no longer exposed, with about 420 jobs at the site.
+
+The model does not place the new facility. It has to go somewhere else in the region, and moving it moves its burden
+onto another community, often one with less say in the matter. The help text says so at every level. A landfill also
+needs decades of monitoring before it can be built on, and a plant is expensive to rebuild, so the freed land is
+ceiling, not a forecast.
+
 ## Flood mitigation
 
 Mitigation is an alternative or complement to retreat: engineered measures change the mapped 100- and 500-year

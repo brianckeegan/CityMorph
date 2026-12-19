@@ -4,6 +4,7 @@ import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
 import { lossShare } from '../sim/loss';
 import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
+import { withRelocation } from '../sim/relocate';
 import {
   ACCESS_RAMP, CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, TIER_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, lossColor, ramp,
@@ -165,7 +166,7 @@ export class OverlayPainter {
         const tier = c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1;
         for (let i = 0; i < n; i++) if (r.centerDist[c.index * n + i] <= 400) shed[i] = Math.max(shed[i], tier);
       }
-    const fireBuf = mode === 'hazards' ? exposureMaps(this.city.cells, params).fireBuffered : undefined;
+    const fireBuf = mode === 'hazards' ? exposureMaps(this.city.cells, withRelocation(params)).fireBuffered : undefined;
     const mc = mitigatedCells(this.city.cells, params);
     const shedRgb: Record<number, [number, number, number]> = { 1: hex(TIER_COLORS.neighborhood), 2: hex(TIER_COLORS.town), 3: hex(TIER_COLORS.core) };
     for (let i = 0; i < n; i++) {
@@ -225,7 +226,7 @@ export class OverlayPainter {
           }
           break;
         case 'hazards': {
-          const h = hazardCell(mc.fields, i, params, r.flags[i], fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
+          const h = hazardCell(mc.fields, i, withRelocation(params), r.flags[i], fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
           if (!h) break;
           rgb = hazardColor(h.cls, h.strength);
           // Land under retreat is solid; exposed land that stays (retreat off, or below its share) is faint.

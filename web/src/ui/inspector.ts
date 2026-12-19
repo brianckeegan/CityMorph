@@ -3,6 +3,7 @@ import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { mitigatedCells } from '../sim/mitigate';
 import { civicKind, civicShare, isCivic } from '../sim/civic';
+import { withRelocation } from '../sim/relocate';
 import { type ExposureLine, FACILITY_KEPT, SCHOOL_RESERVED, exposureLines, exposureMaps, facilityShare, parkReserve, schoolReserve } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, TIER_LABELS, ZONE_LABELS } from '../scene/palette';
 import type { CellBuild } from '../scene/buildings';
@@ -97,7 +98,7 @@ export class Inspector {
     }
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const mc = mitigatedCells(this.city.cells, params);
-    const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);
+    const lines = exposureLines(mc.fields, i, withRelocation(params), exposureMaps(this.city.cells, withRelocation(params)).fireBuffered, mc.mitigation);
     for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts || l.hazard === 'quasi' || (l.hazard === 'school' && l.inExtent) ? '' : l.hazard === 'school' ? ' (protection is off in Step 2)' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
     if (mc.mitigation && mc.mitigation.basin[i] > 0) {
       rows.push(['Mitigation', mc.mitigation.measure === 'restoration'
