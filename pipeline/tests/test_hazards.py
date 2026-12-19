@@ -2,9 +2,8 @@
 
 import geopandas as gpd
 import numpy as np
-from shapely.geometry import LineString, box
-
 import pytest
+from shapely.geometry import LineString, box
 
 from civicmorph_pipeline import fetch, nuisance, raster
 from civicmorph_pipeline import schools as schools_mod
