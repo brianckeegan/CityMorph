@@ -13,6 +13,7 @@ transit
 hazards
 population
 accessibility
+alternatives
 ```
 
 The model is plain TypeScript over typed arrays, one value per 100 m cell

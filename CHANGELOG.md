@@ -9,6 +9,13 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
+  fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
+  development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,
+  doughnut city portraits, right-sizing, managed retreat, community land trusts, form-based codes, and parking
+  reform), with cited sources, a scored comparison, a shortlist of three (street space, water-led, right-sizing),
+  design sketches and draft implementation issues. A short summary is in `docs/concepts/alternatives.md`. Docs
+  only: no app code or defaults change.
 - Move people out of hazard zones (#117). A third slider under *New residents to welcome* and the consolidation
   slider, at every level including Beginner and in sprawl repair only, sets one share (0 to 100%) for flood,
   wildfire and nuisance retreat. It adds no setting: it writes the three existing `retreat` shares, so shared
