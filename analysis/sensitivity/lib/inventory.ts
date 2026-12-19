@@ -9,7 +9,7 @@
  */
 import type { CellData, Params, PlanMode } from '../../../web/src/types';
 import { MAX_CENTERS, MIXES, setCenters, tiersOf, totalOf } from '../../../web/src/sim/centerMix';
-import { targetStep } from '../../../web/src/sim/presets';
+import { CONSOLIDATION_MAX, targetStep } from '../../../web/src/sim/presets';
 
 export type Val = number | string | boolean;
 export type Kind = 'num' | 'cat' | 'bool';
@@ -100,6 +100,8 @@ export const SETTINGS: Setting[] = [
     plans: ALL, ctl: 'slider:New residents to welcome', get: (p) => p.targetResidents, // read through defaultOf, which knows the city's population
     set: (p, v, pop) => { const s = targetStep(pop); p.targetResidents = Math.round(((v as number) * pop) / s) * s; },
   },
+  // The slider under the target moves residents who live here today: sprawl repair only (#116).
+  num('consolidation', 'Move outlying residents to centers (share)', 'Plan', 0, CONSOLIDATION_MAX, 0.05, 'slider:Move outlying residents to centers', { plans: ALL, hiddenIn: ['clean', 'growth'] }),
   cat('growthMode', 'Growth mode', 'Plan', ['target', 'buildout'], 'Growth', { plans: ['repair', 'clean'] }),
   bool('calibrateCensus', 'Calibrate to Census', 'Plan', 'Calibrate to Census'),
 

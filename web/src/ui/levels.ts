@@ -43,6 +43,7 @@ export const CONTROL_LEVELS = {
   profile: 'intermediate', // all ten repair profiles
   growthMode: 'intermediate', // build to a target / build out the zoning
   target: 'beginner', // new residents to welcome
+  consolidation: 'beginner', // residents of outlying low-density areas who move toward the centers (#116)
   calibrate: 'intermediate', // calibrate to the Census
   // ---- step panels ----
   'step.1': 'advanced', // repair domains

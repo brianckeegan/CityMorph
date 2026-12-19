@@ -42,12 +42,14 @@ describe('settings that act together sit together (#107)', () => {
     ]);
   });
 
-  it('puts intensity directly under the target', () => {
+  it('puts the consolidation slider directly under the target, then intensity', () => {
     const scenario = panel.root.querySelector('.scenario')!;
     const kids = [...scenario.children];
     const t = kids.findIndex((k) => k.classList.contains('target-field'));
-    expect(kids[t + 1].querySelector('label')?.textContent).toBe('Intensity');
-    expect(kids[t + 1].querySelector('label')?.closest('[data-level]')).not.toBeNull();
+    const label = (k: number) => kids[t + k].querySelector('label')?.textContent;
+    expect(label(1)).toBe('Move outlying residents to centers');
+    expect(label(2)).toBe('Intensity');
+    expect(kids[t + 2].querySelector('label')?.closest('[data-level]')).not.toBeNull();
   });
 
   it('dims the mitigation measure until a reduction is on', () => {

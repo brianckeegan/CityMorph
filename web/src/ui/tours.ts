@@ -41,7 +41,7 @@ export const TOURS: Record<Level, TourStep[]> = {
     },
     {
       target: 'target', title: 'New residents to welcome',
-      text: 'How many new neighbors the city should make room for. Slide it up to see where the homes go.',
+      text: 'How many new neighbors the city should make room for. Slide it up to see where the homes go. The slider under it moves people who live here today out of outlying car-dependent areas and into the walkable centers.',
       advanceOn: { events: ['input'], hint: 'Try it: move the slider.' },
     },
     {

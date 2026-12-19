@@ -302,8 +302,14 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // centers through transfer of development rights. Flood and fire land becomes open space;
   // nuisance buffers keep their jobs but take no new homes.
   const retreat = managedRetreat(d, p, domain, flags);
-  const { retreatPop, retreatLand } = retreat;
   const retreated = retreat.flood + retreat.fire + retreat.nuisance;
+  // Consolidation (issue #116): a share of what is left in the outlying low-density cells joins them. Retreat
+  // comes first, so a cell that is both exposed and outlying loses each resident at most once.
+  const consol = consolidate(d, p, domain, zone, centers, retreat.retreatPop, flags);
+  const moved = retreated + consol.moved;
+  // What leaves each cell, and the share of its land that becomes open space, by either move.
+  const retreatPop = consol.moved > 0 ? retreat.retreatPop.map((v, i) => v + consol.pop[i]) : retreat.retreatPop;
+  const retreatLand = consol.moved > 0 ? retreat.retreatLand.map((v, i) => 1 - (1 - v) * (1 - consol.land[i])) : retreat.retreatLand;
 
   // Step 5b: capacity and suitability.
   const capacity = new Float32Array(n);
@@ -342,13 +348,14 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     suitability[i] = 0.42 * access[i] + 0.2 * transit + 0.28 * potential + 0.1 * connectivity - 0.5 * penalty[i];
   }
 
-  // Step 5c: target-driven allocation, best sites first. Residents who retreated are
-  // rehoused first, in the walk sheds of the core and town centers (the receiving areas).
+  // Step 5c: target-driven allocation, best sites first. Residents who retreated or consolidated are
+  // rehoused first, in the walk sheds of the core and town centers (the receiving areas). Cells
+  // that lose residents carry FLAG_RETREAT, which keeps new homes off them.
   const order: number[] = [];
   for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
   const buildout = p.growthMode === 'buildout';
-  const target = buildout ? Infinity : p.targetResidents + retreated;
+  const target = buildout ? Infinity : p.targetResidents + moved;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean) => {
@@ -363,7 +370,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
       placed += take;
     }
   };
-  if (retreated > 0) fill(retreated, (i) => inReceivingArea(d, centers, i));
+  if (moved > 0) fill(moved, (i) => inReceivingArea(d, centers, i));
   fill(target, () => true);
 
   // Heights for rendering.
@@ -401,9 +408,10 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - retreated, shortfall: buildout ? 0 : Math.max(0, target - placed),
+    baseline, proposed, placedResidents: placed - moved, shortfall: buildout ? 0 : Math.max(0, target - placed),
     retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
+    consolidatedResidents: consol.moved, consolidatedPop: consol.pop, consolidatedOpenHa: consol.openHa,
     ms: performance.now() - t0,
   };
 }
@@ -459,6 +467,49 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     out.retreatLand[i] = 1 - (1 - sFl) * (1 - sFi);
     out.openHa += (out.retreatLand[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT;
+  }
+  return out;
+}
+
+export interface ConsolidationPlan {
+  /** Residents relocated from each cell, and the share of each cell's land that becomes open space. */
+  pop: Float32Array;
+  land: Float32Array;
+  /** Residents relocated in all, the cells they leave, and the open space (ha) their land becomes. */
+  moved: number;
+  cells: number;
+  openHa: number;
+}
+
+/**
+ * Sending areas for consolidation (issue #116): sprawl residential cells (cul-de-sac subdivisions, the
+ * low-density, car-dependent fabric of Step 1) that stay T3 sub-urban after Step 4 and lie outside the
+ * T4 walk shed of every center, so no center or transit corridor lifts them. A resident who already
+ * retreated does not move twice: the share applies to the residents retreat left behind. Their land
+ * becomes open space in proportion to the share who leave (the lots, not the streets).
+ */
+export function consolidate(
+  d: CellData, p: Params, domain: Uint8Array, zone: Uint8Array, centers: ChosenCenter[], retreatPop: Float32Array,
+  flags: Uint8Array,
+): ConsolidationPlan {
+  const f = d.fields;
+  const n = d.n;
+  const cellArea = d.manifest.cellSize ** 2;
+  const out: ConsolidationPlan = { pop: new Float32Array(n), land: new Float32Array(n), moved: 0, cells: 0, openHa: 0 };
+  const share = clamp01(p.consolidation ?? 0);
+  if (!(share > 0)) return out;
+  for (let i = 0; i < n; i++) {
+    if (domain[i] !== Domain.SprawlResidential || zone[i] !== Zone.T3 || !(f.pop0[i] > 0)) continue;
+    if (centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4)) continue;
+    const left = f.pop0[i] - retreatPop[i];
+    if (!(left > 0)) continue;
+    const r = share * left;
+    out.pop[i] = r;
+    out.moved += r;
+    out.cells++;
+    out.land[i] = (r / f.pop0[i]) * clamp01(1 - f.road[i] - f.open[i] - f.water[i]);
+    out.openHa += (out.land[i] * cellArea * f.city[i]) / 10_000;
+    flags[i] |= FLAG_RETREAT; // the change map's red arm and the removed-building flags read it
   }
   return out;
 }

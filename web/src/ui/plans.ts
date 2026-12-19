@@ -8,6 +8,8 @@
  *  - Step 2 weights and distances, the wildfire and nuisance extents and buffers, mitigation, height limit,
  *    intensity, green budget and terrain sensitivity: all three plans.
  *  - Center counts and siting, street conversion, retreat shares: sprawl repair only.
+ *  - Consolidation, the slider under "New residents to welcome": sprawl repair only, as nobody is moved
+ *    in the other plans.
  *  - The retreat on/off switches and the flood extent: sprawl repair, and clean slate (where a switch only
  *    decides whether that hazard's land is left unbuilt, whatever the share). Growth never reads them.
  *  - Transit emphasis: sprawl repair and clean slate. Growth does not use it.

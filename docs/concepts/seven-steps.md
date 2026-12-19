@@ -163,10 +163,22 @@ Step 2 protections, the height limit, view caps or intensity.
 Instead of a target, **Build out the zoning** fills every cell to its planned intensity and reports the
 resulting population.
 
+**Consolidation.** The slider under *New residents to welcome* moves people who already live in outlying,
+low-density areas into the centers, on top of the new residents (0 to 50%, default off; sprawl repair only).
+The sending areas are cells in the cul-de-sac residential domain (Step 1) that are still T3 sub-urban after the
+rules above and lie outside the T4 walk shed of every center. The share applies to the residents retreat
+(Step 6) leaves behind, so a cell that is both exposed and outlying loses each resident at most once. The movers'
+floor area comes out, their lots (the cell minus streets, open land and water, in proportion to the share who
+leave) become open space, and the cell takes no new homes. They join the placement goal next to the retreated
+residents and are housed first, in the T4 walk sheds of the core and town centers, before any new resident. The
+population is conserved: today's residents plus the new ones. The change map shows the cells they leave as it
+shows retreat, striped red.
+
 ## 6. Transfer of development rights
 
 See [Hazards, retreat and mitigation](hazards.md). Residents who move are rehoused first, in the T4
-walk sheds of the core and town centers.
+walk sheds of the core and town centers. Consolidation (Step 5) uses the same receiving areas and the same
+change-map path.
 
 ## 7. Sectors
 

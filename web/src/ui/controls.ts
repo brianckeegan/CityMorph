@@ -5,11 +5,12 @@ import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type Nuisance, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
-import { planFitNote, retreatSummary } from './fit';
+import { movesNote, planFitNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
 import { applyPlan, onlyIn } from './plans';
+import { CONSOLIDATION_MAX } from '../sim/presets';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
 /** Growth models that find their own centers, so have no seeds to place. */
@@ -43,10 +44,14 @@ export class ControlPanel {
   private paintMode: () => void = () => {};
   private baselinePop: number | null = null;
   private targetNone = 0;
+  /** The shares the latest result was run with: the counts on the two moving sliders belong to these. */
+  private shownShares = { consolidation: 0 };
   private paintNetwork: () => void = () => {};
   private paintGrowth: () => void = () => {};
   private paintStreetPattern: () => void = () => {};
   private paintRetreat: () => void = () => {};
+  /** Repaints the moving slider under the target from the settings and the latest result. */
+  private paintMoves: () => void = () => {};
   private paintMix: () => void = () => {};
   /** Proportions of regional, town and neighborhood centers that the number-of-centers slider keeps. */
   private mixRatio: Tiers = MIXES[1].ratio;
@@ -154,6 +159,7 @@ export class ControlPanel {
   }
 
   private change() {
+    this.paintMoves();
     this.paintLevelNote();
     this.onChange();
   }
@@ -228,6 +234,28 @@ export class ControlPanel {
       onInput: (v) => { p.targetResidents = v <= none ? 0 : v; this.change(); },
     });
     this.targetNone = none;
+    // A slider under the target moves people who live here today into the centers' walk sheds (issue #116).
+    // It shows how many move once the model has run; until then, the share alone.
+    const moveNote = (key: string) => onlyIn(el('p', { class: 'move-note muted', 'data-move': key }), 'repair');
+    const consolidationNote = moveNote('consolidation');
+    const consolidation = slider({
+      label: 'Move outlying residents to centers', min: 0, max: CONSOLIDATION_MAX, step: 0.05, value: p.consolidation,
+      format: (v) => {
+        const n = this.lastResult?.consolidatedResidents ?? 0;
+        return v <= 0 ? 'None' : n >= 0.5 && Math.abs(this.shownShares.consolidation - v) < 1e-9 ? `${fmt.pct(v)} (${fmt.int(n)})` : fmt.pct(v);
+      },
+      help: HELP.consolidation,
+      onInput: (v) => { p.consolidation = v; this.change(); },
+    });
+    this.sliders.consolidation = consolidation;
+    consolidation.root.append(consolidationNote);
+    this.paintMoves = () => {
+      consolidation.set(p.consolidation);
+      const r = this.lastResult;
+      const fresh = r?.plan === 'repair' && this.shownShares.consolidation === p.consolidation;
+      consolidationNote.textContent = fresh && r!.consolidatedResidents >= 0.5
+        ? `${fmt.int(r!.consolidatedResidents)} residents move from outlying areas toward centers.` : '';
+    };
     this.sliders.target = target;
     target.root.classList.add('target-field');
     const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
@@ -279,6 +307,7 @@ export class ControlPanel {
       onInput: (v) => { p.profile.intensity = v; this.change(); } });
     this.sliders.intensity = intensity;
     lv('target', target.root);
+    lv('consolidation', onlyIn(consolidation.root, 'repair'));
     lv('intensity', intensity.root);
     lv('calibrate', calibrate.root);
     this.root.append(
@@ -289,7 +318,7 @@ export class ControlPanel {
         this.growthControls(),
         lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileCardGrid(), this.profileSelect, this.profileBlurb))),
         lv('growthMode', group(modeField, modeNote)),
-        tour('target', target.root), intensity.root, calibrate.root),
+        tour('target', target.root), consolidation.root, intensity.root, calibrate.root),
     );
     this.paintPlan();
     this.paintLevelNote();
@@ -913,6 +942,7 @@ export class ControlPanel {
     clampParams(p);
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
+    this.paintMoves();
     this.toggles.calibrate?.set(p.calibrateCensus);
     this.paintCalibrateNote();
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school', 'fire', 'nuisance'] as const) {
@@ -951,6 +981,8 @@ export class ControlPanel {
   /** Reflect the latest model result in step summaries and the center list. */
   showResult(r: SimResult): void {
     this.lastResult = r;
+    this.shownShares = { consolidation: this.params.consolidation };
+    this.paintMoves();
     const counts = new Map<number, number>();
     for (let i = 0; i < r.domain.length; i++) if (r.domain[i]) counts.set(r.domain[i], (counts.get(r.domain[i]) ?? 0) + 1);
     const ha = (d: number) => fmt.area(counts.get(d) ?? 0);
@@ -962,8 +994,8 @@ export class ControlPanel {
     }
     this.summaries['2'].textContent = `${fmt.area(protectedHa)} preserved \u00b7 ${fmt.area(reserved)} reserved`;
     const placed = r.placedResidents;
-    this.summaries['5'].textContent = planFitNote(r)
-      ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : 'No new residents: today\u2019s city, repaired.');
+    this.summaries['5'].textContent = [planFitNote(r)
+      ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : 'No new residents: today\u2019s city, repaired.'), movesNote(r)].filter(Boolean).join(' ');
     this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
     if (this.baselinePop !== r.baseline.population) {
       this.baselinePop = r.baseline.population;

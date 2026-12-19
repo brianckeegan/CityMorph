@@ -59,10 +59,15 @@ export class Inspector {
     const rows: [string, string][] = [];
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
     const moved = r.lostResidents[i];
-    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${retreatKinds(r.flags[i])} retreat)` : ''}`]);
+    const hazardous = (r.flags[i] & (FLAG_FLOOD | FLAG_FIRE | FLAG_NUISANCE)) !== 0;
+    const consolidated = r.consolidatedPop?.[i] ?? 0;
+    // Retreat moves the hazard's share first; consolidation (outlying low-density areas) moves a share of the rest.
+    const why = hazardous && consolidated >= 0.5 ? `${retreatKinds(r.flags[i])} retreat and consolidation`
+      : consolidated >= 0.5 ? 'consolidation' : `${retreatKinds(r.flags[i])} retreat`;
+    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${why})` : ''}`]);
     if (moved >= 0.5) {
       const share = lossShare(f, r, i);
-      rows.push(['Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
+      rows.push([consolidated >= 0.5 && !hazardous ? 'Consolidation removes' : 'Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
     const gone = moved >= 0.5 ? this.removedBuildings?.(i) ?? 0 : 0;
     if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
@@ -94,7 +99,9 @@ export class Inspector {
     const flags: string[] = [];
     if (r.flags[i] & FLAG_NATURAL) flags.push('Natural by default (T1): floodway or prominence');
     if (r.flags[i] & FLAG_VIEW_PARK) flags.push('New public view park');
-    if (r.flags[i] & FLAG_RETREAT) {
+    if (r.flags[i] & FLAG_RETREAT && !hazardous) {
+      flags.push('Consolidation: some residents of this outlying low-density area move into the walk sheds of the core and town centers; their lots become open space.');
+    } else if (r.flags[i] & FLAG_RETREAT) {
       flags.push(`Managed retreat (development rights moved to the centers) because: ${retreatWhy(r.flags[i], lines)}.`);
     }
     if (r.flags[i] & FLAG_NO_HOMES) {

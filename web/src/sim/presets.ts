@@ -111,6 +111,8 @@ export const PROFILES: Record<string, Profile> = {
 export const INTENSITY_RANGE = { min: 0.3, max: 1.3 };
 export const STORIES_RANGE = { min: 2, max: 10 };
 export const FIRE_BUFFER_MAX = 1500;
+/** The most of the residents in outlying low-density cells that consolidation moves (issue #116). */
+export const CONSOLIDATION_MAX = 0.5;
 /** Aviation noise levels (dB) the data has contours for; any other threshold gives the same map as the band above it. */
 export const NOISE_BANDS = [0, 45, 50, 55, 60, 70, 80] as const;
 
@@ -131,6 +133,7 @@ export function clampParams(p: Params): Params {
   p.maxStories = clampTo(Math.round(p.maxStories), STORIES_RANGE.min, STORIES_RANGE.max);
   p.exposure.fireBuffer = clampTo(p.exposure.fireBuffer ?? 0, 0, FIRE_BUFFER_MAX);
   p.exposure.noise = snapNoise(p.exposure.noise);
+  p.consolidation = clampTo(p.consolidation ?? 0, 0, CONSOLIDATION_MAX);
   return p;
 }
 
@@ -198,6 +201,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     },
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
+    consolidation: 0,
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

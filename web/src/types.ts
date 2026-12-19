@@ -276,6 +276,9 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
+  /** Step 5, consolidation (issue #116): share (0-0.5) of the residents of outlying low-density cells who move
+   *  into the walk sheds of the core and town centers, on top of any retreat. 0 = off. Sprawl repair only. */
+  consolidation: number;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -537,12 +540,18 @@ export interface SimResult {
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
-  /** Per cell: residents who relocate by retreat (sums to retreatedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
+  /** Per cell: residents who relocate by retreat or consolidation (sums to retreatedResidents + consolidatedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
   lostResidents: Float32Array;
   lostFloor: Float32Array;
   /** Residents relocated from each hazard (a cell exposed to several splits its share), and
    *  the open space created on flood and fire land (ha). */
   retreat: { flood: number; fire: number; nuisance: number; openHa: number };
+  /** Residents who consolidate from outlying low-density cells into the centers (issue #116), per cell, and the
+   *  open space (ha) their land becomes. These count in `lostResidents` and `lostFloor` too, so the change map
+   *  shows them as it shows retreat. */
+  consolidatedResidents: number;
+  consolidatedPop: Float32Array;
+  consolidatedOpenHa: number;
   /** Sprawl repair only: about how many more new residents would fit without the height limit,
    *  without the Step 2 protections (on land still zoned for building), without view caps, or at the
    *  intensity slider's top. */

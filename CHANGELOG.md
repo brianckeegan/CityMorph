@@ -9,6 +9,15 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Move outlying residents to the centers (#116). A slider directly under *New residents to welcome*, at every
+  level including Beginner and in sprawl repair only, relocates 0 to 50% of the residents of outlying
+  low-density cells (cul-de-sac residential land that is still sub-urban T3 and outside every center's walk
+  shed) into the walk sheds of the core and town centers, where they are housed first. Their lots become open
+  space and the cells take no new homes; retreat applies first, so no one moves twice. The result reports
+  `consolidatedResidents` apart from `retreatedResidents`, the Step 5 note says how many move from each kind of
+  place, and the change map and the removed-building flags show it as they show retreat. Default 0, so results
+  are unchanged. New `consolidation` setting in share links, the sensitivity inventory and the settings
+  reference.
 - Card art for all ten profiles, shown as cards at Intermediate (#111). Bike supergrid, Transit first,
   15-minute city, Green weave, Park city, Missing middle and Compact & low-carbon join the three Beginner cards'
   pictures and plain-language lines, all in one `PROFILE_CARDS` table. Intermediate replaces the Profile list with

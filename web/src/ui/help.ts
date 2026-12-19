@@ -179,6 +179,10 @@ export const HELP = {
   },
 
   // ---- step 6: retreat ---------------------------------------------------------------------
+  consolidation: {
+    text: 'Share of the people who live in outlying low-density areas who move into the walk sheds of the core and town centers, on top of the new residents. Sending areas are cul-de-sac subdivisions and other car-dependent residential land that no center or transit corridor reaches (sub-urban, T3, outside every center\u2019s walk shed); retreat comes first, so no one moves twice. Their homes come out, their lots become open space, and they are housed first in the centers, so the city\u2019s total stays today\u2019s residents plus the new ones. The slider tops out at 50%.',
+    beginner: 'Moves some of the people who live far out in spread-out, car-dependent neighborhoods into the walkable centers, along with the new neighbors. Their old lots turn into open space. The city has the same number of people either way; they just live closer together.',
+  },
   'retreat.flood': {
     text: 'Share of residents on flood land who move to the core and town centers. Their land becomes open space. A cell joins the retreat once 15% of it is flood land.',
     source: 'FEMA National Flood Hazard Layer',

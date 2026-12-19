@@ -62,6 +62,13 @@ The slider **New residents to welcome** runs from *None* to +200% of today's res
 **+30,000 (+26%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
 appear in the centers first, and spread outward as the centers fill.
 
+Directly under it, **Move outlying residents to centers** moves people who already live there. It runs from
+*None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
+outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
+become open space, and the city keeps the same number of people. At 20% in Boulder about 7,000 residents move and
+green and open space grows from 1,564 ha to about 1,760 ha. Switch the map color to **Change** to see red where
+people leave and green where they arrive.
+
 ## 4. Read the results
 
 The right panel compares the plan with today. With the defaults (Courtyard city, +30,000):

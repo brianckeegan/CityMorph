@@ -25,6 +25,18 @@ counted at 2.3 people per household. The growth slider runs from 20% to 200% of 
 count and a share, with a *None* stop for today's people alone. The default target is about a quarter of the
 city's estimated population, rounded to the slider's step.
 
+## Residents who move
+
+Two settings move people who already live in the city, on top of the new residents; both house them first in the
+T4 walk sheds of the core and town centers. *Managed retreat* ([Hazards](hazards.md)) moves residents out of
+flood, wildfire and nuisance land. *Consolidation* (the **Move outlying residents to centers** slider, 0 to 50%,
+sprawl repair only) moves a share of the residents of outlying low-density cells: cul-de-sac residential land that
+is still sub-urban (T3) and outside every center's walk shed. Retreat comes first and consolidation takes its
+share of the residents left, so no one moves twice. The model reports the two counts separately
+(`retreatedResidents` and `consolidatedResidents`), and total population stays today's residents plus the new
+ones, unless capacity runs out and the plan reports a shortfall. The vacated lots become open space, and the
+change map and the removed-building flags show where people leave. With the slider at 0, results are unchanged.
+
 ## Census calibration
 
 Turning on **Calibrate to Census** scales every cell's residents by one factor so the total matches the 2020

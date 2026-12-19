@@ -187,7 +187,7 @@ export class ExistingBuildings {
    */
   setLoss(r: SimResult | null, fields: CellData['fields'], nx: number, cellSize: number): void {
     const had = this.loss !== null;
-    this.loss = r && r.retreatedResidents > 0 ? { r, fields, nx, cellSize } : null;
+    this.loss = r && r.retreatedResidents + (r.consolidatedResidents ?? 0) > 0 ? { r, fields, nx, cellSize } : null;
     if (this.loss || had) this.applyLoss();
   }
 
