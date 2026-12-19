@@ -1,4 +1,5 @@
 import type { CellData, Params, SimResult } from '../types';
+import type { FloodComparison } from './compare';
 import type { Generator, TransitNetwork } from './transport';
 import type { WorkerReply } from './worker';
 
@@ -21,10 +22,16 @@ export class SimClient {
     data: CellData,
     private onResult: (r: SimResult, p: Params) => void,
     private onTransport: (generator: Generator, network: TransitNetwork) => void = () => {},
+    private onCompare: (comparison: FloodComparison | null) => void = () => {},
   ) {
     this.worker.postMessage({ type: 'init', data });
     this.worker.onmessage = (e: MessageEvent<WorkerReply>) => {
       const msg = e.data;
+      if (msg.type === 'compare') {
+        // The retreat versus mitigation table for the latest plan; an older one is dropped.
+        if (msg.id >= this.planId) this.onCompare(msg.comparison);
+        return;
+      }
       if (msg.type === 'transport') {
         // Settings may have moved on since; the caller checks `network.settings`.
         if (msg.id >= this.planId) this.onTransport(msg.generator, msg.network);

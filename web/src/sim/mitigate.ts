@@ -1,4 +1,4 @@
-import type { CellData, Mitigation, MitigationMeasure, Params } from '../types';
+import type { CellData, FillOrder, Mitigation, MitigationMeasure, Params } from '../types';
 
 /**
  * Flood mitigation (issue #44). Engineered measures change the mapped 100- and 500-year
@@ -20,7 +20,14 @@ import type { CellData, Mitigation, MitigationMeasure, Params } from '../types';
  *    Basin land becomes open space in every plan and shows as sector O-2.
  *  - fill: raised ground takes the farthest 100-year cells out first (a LOMR-F pattern). Fill
  *    displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the
- *    100-year extent. Fill volume is the footprint x 0.6 m. Residual risk remains.
+ *    100-year extent. Fill volume is the footprint x 0.6 m. Residual risk remains. `fillOrder` picks which
+ *    land is raised: the most populated 100-year cells first (the default, so fill protects the residents it
+ *    can before it displaces storage onto others), or the farthest first. The displaced land is reported:
+ *    `added100` marks it on the hazards map and the metrics count the residents newly exposed.
+ *  - restoration: stream restoration widens the riparian corridor and reconnects the floodplain. It takes a
+ *    smaller share of both extents than a channel project (RESTORE_EFFECT of the reduction, nearest the
+ *    channel first) but gains greenway: unbuilt land within RIPARIAN_REACH of the channel becomes open space
+ *    (sector O-2 in every plan), the nearest first, in proportion to the reduction.
  *
  * The result is a copy of the city whose flood extents carry the mitigation, so the Step 2
  * penalties, retreat, the clean slate and the metrics all see the same extents (the census
@@ -31,13 +38,19 @@ export function mitigatedCells(d: CellData, p: Pick<Params, 'mitigation'>): Cell
   const r = m?.reduction ?? 0;
   if (!(r > 0)) return d;
   const failed = m.measure === 'levee' && !!m.leveeFails;
-  const key = `${m.measure}:${r}:${failed}`;
+  const order: FillOrder = m.fillOrder === 'farthest' ? 'farthest' : 'populated';
+  const key = `${m.measure}:${r}:${failed}:${order}`;
   const hit = cache.get(d.fields);
   if (hit && hit.key === key && hit.city === d) return hit.out;
-  const out = build(d, m.measure, r, failed);
+  const out = build(d, m.measure, r, failed, order);
   cache.set(d.fields, { key, city: d, out });
   return out;
 }
+
+/** Names of the measures, for the controls and the comparison table. */
+export const MEASURE_LABELS: Record<MitigationMeasure, string> = {
+  channel: 'Channel', levee: 'Levee', detention: 'Detention', fill: 'Fill', restoration: 'Stream restoration',
+};
 
 const cache = new WeakMap<CellData['fields'], { key: string; city: CellData; out: CellData }>();
 
@@ -47,6 +60,10 @@ export const BASIN_AREA_SHARE = 0.3;
 export const BASIN_REACH = 2000;
 /** Share of the filled footprint that pushes 500-year land into the 100-year extent. */
 export const FILL_DISPLACEMENT = 0.15;
+/** Stream restoration removes this share of the floodplain a channel project of the same reduction would. */
+export const RESTORE_EFFECT = 0.5;
+/** Restored corridors widen over unbuilt land within this distance (m) of the channel. */
+export const RIPARIAN_REACH = 300;
 /** Fill depth over the footprint (m). */
 export const FILL_DEPTH = 0.6;
 
@@ -57,16 +74,16 @@ export const FILL_DEPTH = 0.6;
  * Channel and levee work are priced from the length of reach treated, detention from the storage
  * (basin) area, and fill from the volume placed.
  */
-export const COST_POINTS = { perKmChannel: 1500, perKmLevee: 900, perHaBasin: 60, perThousandM3Fill: 1 };
+export const COST_POINTS = { perKmChannel: 1500, perKmLevee: 900, perHaBasin: 60, perThousandM3Fill: 1, perKmRestore: 600, perHaGreenway: 10 };
 
-function build(d: CellData, measure: MitigationMeasure, r: number, failed: boolean): CellData {
+function build(d: CellData, measure: MitigationMeasure, r: number, failed: boolean, order: FillOrder): CellData {
   const { fields: f, n } = d;
   const cellArea = d.manifest.cellSize ** 2;
   let removed100 = new Float32Array(n), removed500 = new Float32Array(n);
   let added100 = new Float32Array(n);
   const basin = new Float32Array(n);
   let achieved = 1;
-  let basinHa = 0, fillM3 = 0;
+  let basinHa = 0, greenwayHa = 0, fillM3 = 0;
 
   if (measure === 'channel') {
     removed100 = take(d, f.flood_100, r, true);
@@ -94,8 +111,22 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
       removed100 = take(d, f.flood_100, reduction, true);
       removed500 = take(d, f.flood_500, reduction, true);
     }
+  } else if (measure === 'restoration') {
+    removed100 = take(d, f.flood_100, r * RESTORE_EFFECT, true);
+    removed500 = take(d, f.flood_500, r * RESTORE_EFFECT, true);
+    // The widened corridor: unbuilt land beside the channel, nearest first.
+    const cand: number[] = [];
+    for (let i = 0; i < n; i++) {
+      if (f.city[i] < 0.5 || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= 0.05) continue;
+      if (f.open[i] + f.water[i] > 0.6 || f.d_stream_min[i] > RIPARIAN_REACH) continue;
+      cand.push(i);
+    }
+    cand.sort((a, b) => f.d_stream_min[a] - f.d_stream_min[b] || a - b);
+    const used = Math.ceil(r * cand.length - 1e-9);
+    for (let k = 0; k < used; k++) basin[cand[k]] = 1;
+    greenwayHa = (used * cellArea) / 10_000;
   } else {
-    removed100 = take(d, f.flood_100, r, false);
+    removed100 = order === 'farthest' ? take(d, f.flood_100, r, false) : takeBy(d, f.flood_100, r, f.pop0);
     const footprint = total(removed100);
     fillM3 = footprint * cellArea * FILL_DEPTH;
     // Displaced storage: the nearest 500-year land joins the 100-year extent.
@@ -116,10 +147,11 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
   const residual = new Float32Array(n);
   for (let i = 0; i < n; i++) residual[i] = Math.min(1, measure === 'fill' ? removed100[i] : removed100[i] + removed500[i]);
 
-  const km = measure === 'channel' || measure === 'levee' ? reachKm(d) * r : 0;
+  const km = measure === 'channel' || measure === 'levee' || measure === 'restoration' ? reachKm(d) * r : 0;
   const cost = measure === 'channel' ? km * COST_POINTS.perKmChannel
     : measure === 'levee' ? km * COST_POINTS.perKmLevee
     : measure === 'detention' ? basinHa * COST_POINTS.perHaBasin
+    : measure === 'restoration' ? km * COST_POINTS.perKmRestore + greenwayHa * COST_POINTS.perHaGreenway
     : (fillM3 / 1000) * COST_POINTS.perThousandM3Fill;
 
   let fields: CellData['fields'] = { ...f, flood_100: new Float32Array(n), flood_500: new Float32Array(n) };
@@ -136,14 +168,14 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
       fields.flood_500[i] = f.flood_500[i] - removed500[i];
     }
   }
-  if (basinHa > 0) {
+  if (basinHa > 0 || greenwayHa > 0) {
     const open = new Float32Array(f.open);
     for (let i = 0; i < n; i++) if (basin[i] > 0) open[i] = 1;
     fields = { ...fields, open };
   }
   const mitigation: Mitigation = {
     measure, removed100, removed500, residual, added100, basin, failed, again, achieved,
-    channelKm: km, basinHa, fillM3, cost: Math.round(cost), base: d,
+    channelKm: km, basinHa, greenwayHa, fillM3, cost: Math.round(cost), base: d,
   };
   return { ...d, fields, mitigation };
 }
@@ -181,6 +213,25 @@ function take(d: CellData, share: Float32Array, reduction: number, nearest: bool
   return out;
 }
 
+/** Like `take`, but the cells with the most residents (`weight`) go first, then the farthest from the channel. */
+function takeBy(d: CellData, share: Float32Array, reduction: number, weight: Float32Array): Float32Array<ArrayBuffer> {
+  const n = d.n;
+  const idx: number[] = [];
+  let sum = 0;
+  for (let i = 0; i < n; i++) if (share[i] > 0) { idx.push(i); sum += share[i]; }
+  const dist = d.fields.d_stream_min;
+  idx.sort((a, b) => weight[b] - weight[a] || dist[b] - dist[a] || a - b);
+  const out = new Float32Array(n);
+  let left = reduction * sum;
+  for (const i of idx) {
+    if (left <= 0) break;
+    const t = Math.min(share[i], left);
+    out[i] = t;
+    left -= t;
+  }
+  return out;
+}
+
 /** The city as mapped, without the flood mitigation: what "today" is measured on. */
 export const withoutMitigation = (d: CellData): CellData => d.mitigation?.base ?? d;
 
@@ -189,14 +240,22 @@ export const residualShare = (d: Pick<CellData, 'mitigation'>, i: number): numbe
 
 export interface MitigationNumbers {
   floodBefore: number; residents: number; ha: number; againResidents: number;
-  achieved: number; cost: number; detentionHa: number; fillM3: number;
+  achieved: number; cost: number; detentionHa: number; greenwayHa: number; fillM3: number;
+  /** Fill: residents and land newly in the 100-year floodplain. */
+  exposedResidents: number; exposedHa: number;
+  /** Residents on land the measures took out of the 100-year floodplain (gross: before fill's newly exposed residents). */
+  protectedResidents: number;
+  /** New homes on land the measures took out of the floodplain (the residual-risk penalty acts on these). */
+  newHomes: number;
 }
 
 /** Residents on mitigated land, that land in ha, residents in the 100-year floodplain before mitigation, and the measure's cost and footprint. */
-export function mitigationMetrics(d: CellData, residentsAt: (i: number) => number, inCity: (i: number) => boolean): MitigationNumbers {
+export function mitigationMetrics(
+  d: CellData, residentsAt: (i: number) => number, inCity: (i: number) => boolean, newHomesAt: (i: number) => number = () => 0,
+): MitigationNumbers {
   const f = d.fields, m = d.mitigation;
   const area = d.manifest.cellSize ** 2;
-  let floodBefore = 0, residents = 0, ha = 0, again = 0;
+  let floodBefore = 0, residents = 0, ha = 0, again = 0, exposed = 0, exposedHa = 0, newHomes = 0, protectedRes = 0;
   for (let i = 0; i < d.n; i++) {
     if (!inCity(i)) continue;
     const r = residentsAt(i);
@@ -207,10 +266,15 @@ export function mitigationMetrics(d: CellData, residentsAt: (i: number) => numbe
       residents += r * m.residual[i];
       ha += (m.residual[i] * area * f.city[i]) / 10_000;
       again += r * m.again[i];
+      protectedRes += r * Math.min(1, m.removed100[i]);
+      exposed += r * m.added100[i];
+      exposedHa += (m.added100[i] * area * f.city[i]) / 10_000;
+      newHomes += newHomesAt(i) * m.residual[i];
     }
   }
   return {
     floodBefore, residents, ha, againResidents: again,
-    achieved: m ? m.achieved : 0, cost: m ? m.cost : 0, detentionHa: m ? m.basinHa : 0, fillM3: m ? m.fillM3 : 0,
+    achieved: m ? m.achieved : 0, cost: m ? m.cost : 0, detentionHa: m ? m.basinHa : 0, greenwayHa: m ? m.greenwayHa : 0, fillM3: m ? m.fillM3 : 0,
+    exposedResidents: exposed, exposedHa, newHomes, protectedResidents: protectedRes,
   };
 }

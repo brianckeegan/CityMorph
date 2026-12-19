@@ -331,8 +331,11 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
   add('flood', '100-year floodplain', f.flood_100[i], fl !== 'floodway');
   add('flood', '500-year floodplain', f.flood_500[i], fl === '500yr');
   if (mitigated && mitigated.residual[i] > 0.01) {
-    const what = { levee: 'behind a levee or floodwall', channel: 'channel improvements', detention: 'detention basins upstream', fill: 'raised ground' }[mitigated.measure];
+    const what = { levee: 'behind a levee or floodwall', channel: 'channel improvements', detention: 'detention basins upstream', fill: 'raised ground', restoration: 'a restored stream corridor' }[mitigated.measure];
     out.push({ hazard: 'flood', label: `Mitigated: residual risk (${what})`, share: clamp01(mitigated.residual[i]), inExtent: true, counts: true });
+  }
+  if (mitigated && mitigated.added100[i] > 0.01) {
+    out.push({ hazard: 'flood', label: 'Now in the 100-year floodplain (displaced by fill)', share: clamp01(mitigated.added100[i]), inExtent: true, counts: true });
   }
   if (mitigated && mitigated.again[i] > 0.01) {
     out.push({ hazard: 'flood', label: 'Levee failure: protected land exposed again', share: clamp01(mitigated.again[i]), inExtent: true, counts: true });
@@ -371,7 +374,7 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
 }
 
 /** The hazard that drives a cell on the "Hazards & nuisances" map. */
-export type HazardClass = 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'fire' | 'buffer' | 'noise';
+export type HazardClass = 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'displaced' | 'fire' | 'buffer' | 'noise';
 
 export interface HazardCell {
   cls: HazardClass;
@@ -388,11 +391,13 @@ export interface HazardCell {
  * ramp separates the two even when the exposed extent is off. Land only within the fire buffer
  * (`fireBuffered`, from exposureMaps) shows at the light end of the ramp.
  */
-export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireBuffered?: Float32Array, mitigated?: Float32Array): HazardCell | null {
+export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireBuffered?: Float32Array, mitigated?: Float32Array, displaced?: Float32Array): HazardCell | null {
   const fw = f.flood_fw[i], f100 = fw + f.flood_100[i], f500 = f100 + f.flood_500[i];
   const min = RETREAT_MIN_EXPOSURE;
   let flood: HazardCell | null = null;
   if (fw >= min) flood = { cls: 'floodway', strength: clamp01(fw), retreat: false };
+  // Land fill pushed into the 100-year floodplain (displaced storage) is its own class, not plain 100-year land.
+  else if (displaced && displaced[i] >= min) flood = { cls: 'displaced', strength: clamp01(displaced[i]), retreat: false };
   else if (f100 >= min) flood = { cls: 'flood100', strength: clamp01(f100), retreat: false };
   else if (f500 >= min) flood = { cls: 'flood500', strength: clamp01(f500), retreat: false };
   // Land the flood measures took out of the mapped floodplain stays a residual risk.

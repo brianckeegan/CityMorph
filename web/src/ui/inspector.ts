@@ -65,7 +65,11 @@ export class Inspector {
     const mc = mitigatedCells(this.city.cells, params);
     const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);
     for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts || l.hazard === 'quasi' || (l.hazard === 'school' && l.inExtent) ? '' : l.hazard === 'school' ? ' (protection is off in Step 2)' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
-    if (mc.mitigation && mc.mitigation.basin[i] > 0) rows.push(['Mitigation', 'Detention basin: this land is given up to flood storage and kept as open space']);
+    if (mc.mitigation && mc.mitigation.basin[i] > 0) {
+      rows.push(['Mitigation', mc.mitigation.measure === 'restoration'
+        ? 'Restored stream corridor: this land is widened into greenway and kept as open space'
+        : 'Detention basin: this land is given up to flood storage and kept as open space']);
+    }
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.len(f.d_stream_min[i])} away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${fmt.len(f.tpi[i])} above surroundings`]);
     if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${fmt.elev(Math.max(0, f.view_cap[i]))} tall`]);

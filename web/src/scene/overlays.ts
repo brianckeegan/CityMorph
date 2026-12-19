@@ -188,12 +188,12 @@ export class OverlayPainter {
           }
           break;
         case 'hazards': {
-          const h = hazardCell(mc.fields, i, params, r.flags[i], fireBuf, mc.mitigation?.residual);
+          const h = hazardCell(mc.fields, i, params, r.flags[i], fireBuf, mc.mitigation?.residual, mc.mitigation?.added100);
           if (!h) break;
           rgb = hazardColor(h.cls, h.strength);
           // Land under retreat is solid; exposed land that stays (retreat off, or below its share) is faint.
           alpha = h.retreat ? 0.8 : 0.4;
-          hatch = h.cls === 'noise' || h.cls === 'mitigated';
+          hatch = h.cls === 'noise' || h.cls === 'mitigated' || h.cls === 'displaced';
           break;
         }
         case 'change':

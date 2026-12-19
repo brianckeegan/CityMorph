@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 import type { CellData, Params, SimResult } from '../types';
+import { type FloodComparison, floodComparison } from './compare';
 import { runSimulation } from './model';
 import {
   GENERATORS, type Generator, type PlanSnapshot, type RegionGrid, type TransitNetwork, planNetwork, regionGrid,
@@ -15,7 +16,8 @@ type Msg =
 
 export type WorkerReply =
   | { type: 'result'; id: number; result: SimResult }
-  | { type: 'transport'; id: number; generator: Generator; network: TransitNetwork };
+  | { type: 'transport'; id: number; generator: Generator; network: TransitNetwork }
+  | { type: 'compare'; id: number; comparison: FloodComparison | null };
 
 /** The latest request: a transit build in progress gives way as soon as a newer one arrives. */
 let latest = 0;
@@ -44,6 +46,14 @@ async function buildTransit(id: number, params: Params): Promise<void> {
   }
 }
 
+/** Retreat alone, the measure alone and both, after the main result is out. The arrays of `main` were
+ *  transferred away, but the comparison reads only its scalar metrics. */
+async function compare(id: number, params: Params, main: SimResult): Promise<void> {
+  if (!data) return;
+  const comparison = await floodComparison(data, params, main, async () => { await yieldToQueue(); return id === latest; });
+  if (id === latest) post({ type: 'compare', id, comparison });
+}
+
 self.onmessage = (e: MessageEvent<Msg>) => {
   const msg = e.data;
   if (msg.type === 'init') {
@@ -65,6 +75,8 @@ self.onmessage = (e: MessageEvent<Msg>) => {
       result.centerDist.buffer, result.siting.buffer, result.streets.buffer,
     ])];
     post({ type: 'result', id: msg.id, result }, transfer);
+    // The retreat versus mitigation table needs a few more runs; they follow the result, and a newer request cancels them.
+    void compare(msg.id, msg.params, result);
   }
   void buildTransit(msg.id, msg.params);
 };
