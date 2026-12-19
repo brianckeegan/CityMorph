@@ -65,7 +65,27 @@ receiving areas. Retreat comes first, and consolidation takes its share of whoev
 at most once. The Step 5 note reports the two counts apart ("N move out of hazard zones, M move from outlying
 areas").
 
-Retreat and [consolidation](seven-steps.md#5-repair-targets) are the only steps that remove existing buildings (new massings steer around the ones that stay). On the
+## Provocation: into hazard zones
+
+At Intermediate and Advanced, **Move people out of hazard zones** also runs below *None*, to -100%, as a
+provocation: a way to see what building where the manual says not to would do, not a recommendation.
+Moving it below 0 sets `hazardInto` (0 to 1) and puts all three retreat shares at 0; turning any retreat share on
+again sets `hazardInto` back to 0, so the two never run together. In sprawl repair, with `hazardInto` = *s*:
+
+- The Step 2 weights for flood, wildfire and nuisance land shrink by a factor of 1 - *s*, and the natural-by-default
+  floodway protection is lifted, so those cells can be zoned and built on. Hospitals, schools, parks, slopes,
+  streams, views and the Blue Line keep their protections.
+- Exposed land becomes more suitable for new homes by 0.6 *s* times its exposure (the largest of its flood,
+  wildfire and nuisance shares), on top of the relaxed penalty, so the new residents you welcome fill it first.
+  The slider moves new residents only: with no new residents to welcome, nothing moves.
+- The exposure itself, and the metrics that count it, are unchanged: residents in the floodplain, on wildfire land
+  and near nuisances rise as more people live there. The result reports `intoHazard`, the new residents on exposed
+  land by hazard (a cell exposed to several splits its residents in proportion), and the note says "N residents
+  moved into flood, wildfire and nuisance zones".
+
+Population is conserved: today's residents plus the new ones.
+
+Retreat, [consolidation](seven-steps.md#5-repair-targets) and the [provocations](seven-steps.md#5-repair-targets) that remove residents (a falling population, dispersal to the edge) are the only steps that remove existing buildings (new massings steer around the ones that stay). On the
 Repaired view, an existing building is flagged by the share of its cell's residents who leave: **removed** at 90%
 or more, **partly vacated** below that, **kept** at zero. As the camera closes from about 1.9 mi to 1 mi (the flags
 fade in smoothly between), removed buildings reappear as translucent striped red ghosts at their old height, partly

@@ -14,7 +14,7 @@ import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
 import { calibratesByDefault, calibrationScale } from './sim/calibrate';
-import { defaultParams, targetRange } from './sim/presets';
+import { defaultParams, targetFloor, targetRange } from './sim/presets';
 import { buildCsv, buildExport, exportName } from './export';
 import {
   DEFAULT_PROFILE, LAYERS, type ShareCamera, type ShareContext, type ShareLayer, type ShareState, applyParams, buildLink, cameraMoved,
@@ -179,6 +179,7 @@ class App {
     const { manifest } = this.city;
     return {
       targetMax: targetRange(manifest.baseline.population).max,
+      targetMin: targetFloor(manifest.baseline.population),
       width: manifest.nx * manifest.cellSize, height: manifest.ny * manifest.cellSize,
     };
   }
@@ -804,7 +805,7 @@ async function boot(): Promise<void> {
   const slug = new URLSearchParams(location.search).get('city') ?? 'boulder';
   // A shared link to a city built in someone else's browser: offer to build it here (#92).
   if (isLiveSlug(slug) && !(await loadLive(slug).catch(() => undefined))) {
-    const ask = decodeState(location.hash, { targetMax: 1e9, width: 1e9, height: 1e9 })?.live ?? recipeOfSlug(slug);
+    const ask = decodeState(location.hash, { targetMax: 1e9, targetMin: -1e9, width: 1e9, height: 1e9 })?.live ?? recipeOfSlug(slug);
     if (ask) {
       status.textContent = 'This city is not in this browser';
       offerLiveBuild(ask, () => location.reload(), () => location.assign(`${location.pathname}?city=boulder`));

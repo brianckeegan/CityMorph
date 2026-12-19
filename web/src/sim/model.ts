@@ -263,7 +263,9 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const domain = classifyDomains(d, p);
   const penalty = new Float32Array(n);
   const viewStories = new Float32Array(n);
-  penalties(d, p, penalty, viewStories);
+  // Provocation (#121): "into hazard zones" relaxes the Step 2 exposure penalties (and lifts the natural floodway).
+  const pe = relaxedHazards(p);
+  penalties(d, pe, penalty, viewStories);
 
   const plan = chooseCenters(d, p, penalty);
   const centers = plan.centers;
@@ -271,11 +273,11 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   d = { ...d, centerDist: plan.dist };
   const zone = new Uint8Array(n);
   const access = new Float32Array(n);
-  assignZones(d, p, domain, penalty, centers, zone, access);
+  assignZones(d, pe, domain, penalty, centers, zone, access);
 
   // Public view parks (Step 2, "public access to views"): best vantage points on prominences.
   const flags = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, p)) flags[i] |= FLAG_NATURAL;
+  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, pe)) flags[i] |= FLAG_NATURAL;
   if (p.viewParks > 0) {
     const cand: number[] = [];
     for (let i = 0; i < n; i++) {
@@ -301,15 +303,19 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // Step 6: managed retreat. A share of the residents on exposed land relocates to the
   // centers through transfer of development rights. Flood and fire land becomes open space;
   // nuisance buffers keep their jobs but take no new homes.
-  const retreat = managedRetreat(d, p, domain, flags);
+  const retreat = managedRetreat(d, pe === p ? p : { ...p, retreat: { flood: 0, fire: 0, nuisance: 0 } }, domain, flags);
   const retreated = retreat.flood + retreat.fire + retreat.nuisance;
   // Consolidation (issue #116): a share of what is left in the outlying low-density cells joins them. Retreat
   // comes first, so a cell that is both exposed and outlying loses each resident at most once.
   const consol = consolidate(d, p, domain, zone, centers, retreat.retreatPop, flags);
   const moved = retreated + consol.moved;
-  // What leaves each cell, and the share of its land that becomes open space, by either move.
-  const retreatPop = consol.moved > 0 ? retreat.retreatPop.map((v, i) => v + consol.pop[i]) : retreat.retreatPop;
-  const retreatLand = consol.moved > 0 ? retreat.retreatLand.map((v, i) => 1 - (1 - v) * (1 - consol.land[i])) : retreat.retreatLand;
+  // Provocations (#121): residents leave the centers' walk sheds for the periphery (negative consolidation), and
+  // the city shrinks (negative target). Both leave only after retreat and consolidation have taken their share.
+  const taken = new Float32Array(n);
+  for (let i = 0; i < n; i++) taken[i] = retreat.retreatPop[i] + consol.pop[i];
+  const disp = disperse(d, p, domain, centers, taken, flags);
+  for (let i = 0; i < n; i++) taken[i] += disp.pop[i];
+  const dec = decline(d, p, domain, access, taken, flags);
 
   // Step 5b: capacity and suitability.
   const capacity = new Float32Array(n);
@@ -317,6 +323,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const stories = new Uint8Array(n);
   const greenShare = 0.06 * p.profile.green;
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
+  const into = p.hazardInto > 0 ? exposedLand(d, p, domain) : null;
   // Room each limit holds back (new residents), for the shortfall message.
   const limits = { height: 0, protections: 0, views: 0, intensity: 0 };
   for (let i = 0; i < n; i++) {
@@ -346,6 +353,28 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     const newStreets = (p.profile.streetConversion - 1) * (1 - connectivity);
     const potential = (REPAIR_POTENTIAL[domain[i]] ?? 0.3) + 0.5 * f.parking[i] + 0.3 * newStreets;
     suitability[i] = 0.42 * access[i] + 0.2 * transit + 0.28 * potential + 0.1 * connectivity - 0.5 * penalty[i];
+    // Provocation (#121): exposed land is cheap and open, so new residents are drawn to it.
+    if (into) suitability[i] += HAZARD_PULL * p.hazardInto * into.score[i];
+  }
+
+  // Dispersal only moves as many residents as the periphery has room for, so no one is lost.
+  const edge = disp.moved > 0 ? peripheryOrder(d, domain, zone, capacity, centers, flags) : [];
+  if (disp.moved > 0) {
+    let room = 0;
+    for (const i of edge) room += (capacity[i] * ZONE_STANDARDS[zone[i]].resShare) / perResident;
+    if (room < disp.moved) {
+      const k = room / disp.moved;
+      for (let i = 0; i < n; i++) disp.pop[i] *= k;
+      disp.moved = room;
+    }
+  }
+  // What leaves each cell, and the share of its land that becomes open space, by any of the moves.
+  let retreatPop = retreat.retreatPop, retreatLand = retreat.retreatLand;
+  for (const part of [consol, disp, dec]) {
+    if (!(part.moved > 0)) continue;
+    const pop = retreatPop, land = retreatLand;
+    retreatPop = pop.map((v, i) => v + part.pop[i]);
+    retreatLand = land.map((v, i) => 1 - (1 - v) * (1 - part.land[i]));
   }
 
   // Step 5c: target-driven allocation, best sites first. Residents who retreated or consolidated are
@@ -355,11 +384,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
   const buildout = p.growthMode === 'buildout';
-  const target = buildout ? Infinity : p.targetResidents + moved;
+  // A negative target only removes residents (dec); nothing is added beyond those who moved.
+  const target = buildout ? Infinity : Math.max(0, p.targetResidents) + moved + disp.moved;
   const newFloor = new Float32Array(n);
   let placed = 0;
-  const fill = (goal: number, pick: (i: number) => boolean) => {
-    for (const i of order) {
+  const fill = (goal: number, pick: (i: number) => boolean, ranked: number[] = order) => {
+    for (const i of ranked) {
       if (placed >= goal) break;
       if (!pick(i)) continue;
       const resShare = ZONE_STANDARDS[zone[i]].resShare;
@@ -371,6 +401,13 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     }
   };
   if (moved > 0) fill(moved, (i) => inReceivingArea(d, centers, i));
+  // Dispersal: housed in new low-density development at the edge, vacant land first.
+  let dispersedPlaced = 0;
+  if (disp.moved > 0) {
+    const before = placed;
+    fill(placed + disp.moved, () => true, edge);
+    dispersedPlaced = placed - before;
+  }
   fill(target, () => true);
 
   // Heights for rendering.
@@ -408,10 +445,12 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - moved, shortfall: buildout ? 0 : Math.max(0, target - placed),
+    baseline, proposed, placedResidents: placed - moved - disp.moved, shortfall: buildout ? 0 : Math.max(0, target - placed),
     retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     consolidatedResidents: consol.moved, consolidatedPop: consol.pop, consolidatedOpenHa: consol.openHa,
+    declinedResidents: dec.moved, declinedPop: dec.pop, dispersedResidents: disp.moved, dispersedPop: disp.pop, dispersedPlaced,
+    ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ms: performance.now() - t0,
   };
 }
@@ -510,6 +549,156 @@ export function consolidate(
     out.land[i] = (r / f.pop0[i]) * clamp01(1 - f.road[i] - f.open[i] - f.water[i]);
     out.openHa += (out.land[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT; // the change map's red arm and the removed-building flags read it
+  }
+  return out;
+}
+
+// --------------------------------------------------------------------------- provocations (issue #121)
+/** How strongly exposed land pulls new residents at full "into hazard zones" (added to a suitability near 0-1). */
+export const HAZARD_PULL = 0.6;
+
+/**
+ * "Move people into hazard zones" (the negative side of the hazard slider): the Step 2 exposure weights for flood,
+ * wildfire and nuisance land shrink by (1 - share), and the natural-by-default floodway protection is lifted, so
+ * exposed land can hold new homes. Hospitals, schools, views, slopes and streams keep their protections. Returns
+ * `p` itself at 0, so every default run is untouched. Exposure itself (what the metrics count) still reads `p`.
+ */
+export function relaxedHazards(p: Params): Params {
+  const s = clamp01(p.hazardInto ?? 0);
+  if (!(s > 0)) return p;
+  const k = 1 - s;
+  const pen = p.penalties;
+  return {
+    ...p,
+    penalties: {
+      ...pen,
+      flood: { ...pen.flood, weight: pen.flood.weight * k },
+      fire: { ...pen.fire, weight: pen.fire.weight * k },
+      nuisance: { ...pen.nuisance, weight: pen.nuisance.weight * k },
+    },
+    natural: { ...p.natural, floodway: false },
+  };
+}
+
+interface ExposedLand { score: Float32Array; flood: Float32Array; fire: Float32Array; nuisance: Float32Array }
+
+/** Per cell, the share exposed to each hazard (slivers under RETREAT_MIN_EXPOSURE ignored) and the largest of the three. */
+function exposedLand(d: CellData, p: Params, domain: Uint8Array): ExposedLand {
+  const n = d.n, f = d.fields;
+  const ex = exposureMaps(d, p);
+  const out = { score: new Float32Array(n), flood: new Float32Array(n), fire: new Float32Array(n), nuisance: new Float32Array(n) };
+  for (let i = 0; i < n; i++) {
+    if (domain[i] === Domain.Outside) continue;
+    out.flood[i] = counted(floodExposure(f, i, p));
+    out.fire[i] = counted(ex.fire[i]);
+    out.nuisance[i] = counted(ex.nuisance[i]);
+    out.score[i] = Math.max(out.flood[i], out.fire[i], out.nuisance[i]);
+  }
+  return out;
+}
+
+/** New residents who ended up on exposed land, by hazard (a cell exposed to several splits its residents in proportion). */
+function placedIntoHazard(x: ExposedLand, newFloor: Float32Array, zone: Uint8Array): NonNullable<SimResult['intoHazard']> {
+  const out = { flood: 0, fire: 0, nuisance: 0, total: 0 };
+  const perResident = HOUSING.unitSize / HOUSING.householdSize;
+  for (let i = 0; i < newFloor.length; i++) {
+    const sum = x.flood[i] + x.fire[i] + x.nuisance[i];
+    if (!(newFloor[i] > 0) || !(sum > 0)) continue;
+    const r = (newFloor[i] * ZONE_STANDARDS[zone[i]].resShare) / perResident;
+    out.flood += (r * x.flood[i]) / sum;
+    out.fire += (r * x.fire[i]) / sum;
+    out.nuisance += (r * x.nuisance[i]) / sum;
+    out.total += r;
+  }
+  return out;
+}
+
+interface Move { pop: Float32Array; land: Float32Array; moved: number }
+
+/**
+ * Dispersal (negative "Move outlying residents to centers"): a share of the residents in the T4 walk sheds of
+ * every center leave for the periphery. Their buildings lose that share of floor (the land stays built), and a
+ * resident retreat or consolidation already moved does not move twice.
+ */
+export function disperse(
+  d: CellData, p: Params, domain: Uint8Array, centers: ChosenCenter[], taken: Float32Array, flags: Uint8Array,
+): Move {
+  const n = d.n, f = d.fields;
+  const out: Move = { pop: new Float32Array(n), land: new Float32Array(n), moved: 0 };
+  const share = clamp01(-(p.consolidation ?? 0));
+  if (!(share > 0)) return out;
+  for (let i = 0; i < n; i++) {
+    if (domain[i] === Domain.Outside || !(f.pop0[i] > 0)) continue;
+    if (!centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4)) continue;
+    const left = f.pop0[i] - taken[i];
+    if (!(left > 0)) continue;
+    out.pop[i] = share * left;
+    out.moved += share * left;
+    flags[i] |= FLAG_RETREAT;
+  }
+  return out;
+}
+
+/**
+ * Sites for dispersed residents, in order: vacant land first (the greenfield at the edge of the city), then any
+ * other low-density (T3) cell outside every center's walk shed; within each, the farthest from the city's
+ * center of population first. Cells must have room for new homes.
+ */
+function peripheryOrder(
+  d: CellData, domain: Uint8Array, zone: Uint8Array, capacity: Float32Array, centers: ChosenCenter[], flags: Uint8Array,
+): number[] {
+  const n = d.n, f = d.fields, nx = d.manifest.nx, size = d.manifest.cellSize;
+  let cx = 0, cy = 0, w = 0;
+  for (let i = 0; i < n; i++) {
+    const m = f.pop0[i] * (domain[i] === Domain.Outside ? 0 : 1);
+    cx += m * (i % nx); cy += m * Math.floor(i / nx); w += m;
+  }
+  if (w > 0) { cx /= w; cy /= w; }
+  const radius = (i: number) => Math.hypot((i % nx) - cx, Math.floor(i / nx) - cy) * size;
+  const outside = (i: number) => !centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4);
+  const vacant: number[] = [], other: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (!(capacity[i] > 50) || zone[i] !== Zone.T3 || flags[i] & FLAG_RETREAT || !outside(i)) continue;
+    (domain[i] === Domain.Vacant ? vacant : other).push(i);
+  }
+  const far = (a: number, b: number) => radius(b) - radius(a);
+  return [...vacant.sort(far), ...other.sort(far)];
+}
+
+/**
+ * Population decline (negative "New residents to welcome"): -target residents leave, from the cells that suit
+ * residents least. Order: land exposed to flood, wildfire or nuisances first (the more exposed, the earlier), then
+ * the least central (lowest access to a center), with sprawl residential land ahead of walkable fabric. A cell is
+ * vacated whole before the next starts, so most of the loss shows as cleared buildings (#109 red ghosts) rather
+ * than a thin loss everywhere; the last cell is partly vacated. Vacated lots become open space. Never more than
+ * the residents who remain.
+ */
+export function decline(
+  d: CellData, p: Params, domain: Uint8Array, access: Float32Array, taken: Float32Array, flags: Uint8Array,
+): Move {
+  const n = d.n, f = d.fields;
+  const out: Move = { pop: new Float32Array(n), land: new Float32Array(n), moved: 0 };
+  const want = p.growthMode === 'buildout' ? 0 : -(p.targetResidents ?? 0);
+  if (!(want > 0)) return out;
+  const x = exposedLand(d, p, domain);
+  const score = new Float32Array(n);
+  const cand: number[] = [];
+  for (let i = 0; i < n; i++) {
+    if (domain[i] === Domain.Outside || !(f.pop0[i] - taken[i] > 0)) continue;
+    score[i] = 2 * x.score[i] + (1 - access[i]) + (domain[i] === Domain.SprawlResidential ? 0.25 : 0);
+    cand.push(i);
+  }
+  cand.sort((a, b) => score[b] - score[a] || a - b);
+  let need = want;
+  for (const i of cand) {
+    if (!(need > 0)) break;
+    const left = f.pop0[i] - taken[i];
+    const r = Math.min(left, need);
+    out.pop[i] = r;
+    out.moved += r;
+    need -= r;
+    out.land[i] = (r / f.pop0[i]) * clamp01(1 - f.road[i] - f.open[i] - f.water[i]);
+    flags[i] |= FLAG_RETREAT;
   }
   return out;
 }

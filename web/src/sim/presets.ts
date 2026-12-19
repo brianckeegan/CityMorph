@@ -113,6 +113,10 @@ export const STORIES_RANGE = { min: 2, max: 10 };
 export const FIRE_BUFFER_MAX = 1500;
 /** The most of the residents in outlying low-density cells that consolidation moves (issue #116). */
 export const CONSOLIDATION_MAX = 0.5;
+/** The provocation side of that slider (issue #121): the most of the residents in the centers' walk sheds that move to the periphery. */
+export const CONSOLIDATION_MIN = -0.25;
+/** The provocation side of the growth target: the city may lose up to this share of today's residents. */
+export const DECLINE_MAX = 0.25;
 /** Aviation noise levels (dB) the data has contours for; any other threshold gives the same map as the band above it. */
 export const NOISE_BANDS = [0, 45, 50, 55, 60, 70, 80] as const;
 
@@ -133,7 +137,8 @@ export function clampParams(p: Params): Params {
   p.maxStories = clampTo(Math.round(p.maxStories), STORIES_RANGE.min, STORIES_RANGE.max);
   p.exposure.fireBuffer = clampTo(p.exposure.fireBuffer ?? 0, 0, FIRE_BUFFER_MAX);
   p.exposure.noise = snapNoise(p.exposure.noise);
-  p.consolidation = clampTo(p.consolidation ?? 0, 0, CONSOLIDATION_MAX);
+  p.consolidation = clampTo(p.consolidation ?? 0, CONSOLIDATION_MIN, CONSOLIDATION_MAX);
+  p.hazardInto = clampTo(p.hazardInto ?? 0, 0, 1);
   return p;
 }
 
@@ -154,6 +159,12 @@ export function targetRange(baselinePopulation: number): { min: number; max: num
 }
 
 /** Default growth: about a quarter of today's residents (Boulder: +30,000), on the slider's steps. */
+/** The lowest growth target (a shrinking city, issue #121): -25% of today's residents, in steps. */
+export function targetFloor(baselinePopulation: number): number {
+  const step = targetStep(baselinePopulation);
+  return -Math.floor((DECLINE_MAX * baselinePopulation) / step) * step;
+}
+
 export function defaultTarget(baselinePopulation: number): number {
   const { min, max, step } = targetRange(baselinePopulation);
   return Math.min(max, Math.max(min, Math.round((0.25 * baselinePopulation) / step) * step));
@@ -202,6 +213,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     consolidation: 0,
+    hazardInto: 0,
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

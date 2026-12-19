@@ -5,13 +5,13 @@ import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type Nuisance, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
-import { movesNote, planFitNote, retreatSummary } from './fit';
+import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, retreatSummary } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
 import { applyPlan, onlyIn } from './plans';
 import { hazardMove, setHazardMove } from '../sim/hazardMove';
-import { CONSOLIDATION_MAX } from '../sim/presets';
+import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, targetFloor } from '../sim/presets';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
 /** Growth models that find their own centers, so have no seeds to place. */
@@ -44,9 +44,10 @@ export class ControlPanel {
   private paintPlan: () => void = () => {};
   private paintMode: () => void = () => {};
   private baselinePop: number | null = null;
-  private targetNone = 0;
+  /** The target slider counts from "None" and runs below 0 (issue #121): its position for a growth target. */
+  private toU: (target: number) => number = (t) => t;
   /** The shares the latest result was run with: the counts on the two moving sliders belong to these. */
-  private shownShares = { consolidation: 0, hazard: 0 };
+  private shownShares = { consolidation: 0, hazard: 0, target: 0 };
   private paintNetwork: () => void = () => {};
   private paintGrowth: () => void = () => {};
   private paintStreetPattern: () => void = () => {};
@@ -160,6 +161,8 @@ export class ControlPanel {
   }
 
   private change() {
+    // A Step 6 retreat (a scenario's, or a switch turned on) and "into hazard zones" cannot both run: the later one wins.
+    if (this.params.hazardInto > 0 && hazardMove(this.params.retreat).value > 0) this.params.hazardInto = 0;
     this.paintMoves();
     this.paintLevelNote();
     this.onChange();
@@ -210,7 +213,13 @@ export class ControlPanel {
     const today = this.manifest.baseline.population;
     const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
     const range = targetRange(today);
+    // The slider counts from "None" (0) so that the 20% gap below the first real target is skipped, and runs below 0 into the
+    // provocation side (a shrinking city, issue #121): position u below 0 is that target; above 0 it is u + `none`.
     const none = range.min - range.step;
+    const floor = targetFloor(today);
+    const toU = (t: number) => (t < 0 ? Math.max(floor, t) : t < range.min ? 0 : t - none);
+    const fromU = (u: number) => (u < 0 ? u : u <= 0 ? 0 : u + none);
+    this.toU = toU;
     const modeSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Growth mode' });
     const modes: [GrowthMode, string][] = [['target', 'Build to a target'], ['buildout', 'Build out the zoning']];
     const modeButtons = modes.map(([value, label]) => {
@@ -228,20 +237,24 @@ export class ControlPanel {
     const modeField = onlyIn(el('div', {}, fieldHead('Growth', HELP.growthMode), modeSeg), 'repair', 'clean');
     const modeNote = onlyIn(el('p', { class: 'intro' }, 'The growth plan always builds to a target.'), 'growth');
     const target = slider({
-      label: 'New residents to welcome', min: none, max: range.max, step: range.step,
-      value: Math.max(none, p.targetResidents),
-      format: (v) => (v <= none ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / todayNow())}%)`),
+      label: 'New residents to welcome', min: floor, max: range.max - none, step: range.step,
+      value: toU(p.targetResidents),
+      format: (u) => {
+        const v = fromU(u);
+        return v < 0 ? `Provocation: \u2212${fmt.int(-v)} (\u2212${Math.round((-100 * v) / todayNow())}%)`
+          : v === 0 ? 'None' : `+${fmt.int(v)} (+${Math.round((100 * v) / todayNow())}%)`;
+      },
       help: targetHelp(p.plan, today),
-      onInput: (v) => { p.targetResidents = v <= none ? 0 : v; this.change(); },
+      onInput: (u) => { p.targetResidents = fromU(u); this.change(); },
     });
-    this.targetNone = none;
     // Two sliders under the target move people who live here today into the centers' walk sheds (issues #116, #117).
     // Under each, a line says how many move once the model has run.
     const moveNote = (key: string) => onlyIn(el('p', { class: 'move-note muted', 'data-move': key }), 'repair');
     const consolidationNote = moveNote('consolidation');
+    const targetNote = moveNote('target');
     const consolidation = slider({
-      label: 'Move outlying residents to centers', min: 0, max: CONSOLIDATION_MAX, step: 0.05, value: p.consolidation,
-      format: (v) => (v <= 0 ? 'None' : fmt.pct(v)),
+      label: 'Move outlying residents to centers', min: CONSOLIDATION_MIN, max: CONSOLIDATION_MAX, step: 0.05, value: p.consolidation,
+      format: (v) => (v < 0 ? `Provocation: \u2212${fmt.pct(-v)}, toward the edge` : v <= 0 ? 'None' : fmt.pct(v)),
       help: HELP.consolidation,
       onInput: (v) => { p.consolidation = v; this.change(); },
     });
@@ -250,41 +263,68 @@ export class ControlPanel {
     // One share for the three hazards (issue #117). It sits at the largest of the three retreat shares and reads
     // "Custom" when the Step 6 switches and shares differ; moving it sets all three.
     const hazardNote = moveNote('hazardMove');
+    const hazardValue = () => (p.hazardInto > 0 ? -p.hazardInto : hazardMove(p.retreat).value);
     const hazard = slider({
-      label: 'Move people out of hazard zones', min: 0, max: 1, step: 0.05, value: hazardMove(p.retreat).value,
+      label: 'Move people out of hazard zones', min: -1, max: 1, step: 0.05, value: hazardValue(),
       format: (v) => {
         const m = hazardMove(this.params.retreat);
+        if (v < 0) return `Provocation: \u2212${fmt.pct(-v)}, into hazard zones`;
         if (v <= 0) return 'None';
         return `${m.custom && Math.abs(m.value - v) < 1e-9 ? 'Custom, up to ' : ''}${fmt.pct(v)}`;
       },
       help: HELP.hazardMove,
-      onInput: (v) => { setHazardMove(p.retreat, v); this.paintRetreat(); this.change(); },
+      onInput: (v) => {
+        // Below 0 the Step 6 shares go to 0 and the Step 2 exposure penalties relax instead (issue #121).
+        p.hazardInto = v < 0 ? -v : 0;
+        setHazardMove(p.retreat, Math.max(0, v));
+        this.paintRetreat();
+        this.change();
+      },
     });
     this.sliders.hazardMove = hazard;
     hazard.root.append(hazardNote);
+    // The provocation side of each slider shows from Intermediate up, or at Beginner when the plan already uses it (issue #121).
+    const setProvocationRanges = () => {
+      const beginner = getLevel() === 'beginner';
+      target.setMin(beginner && p.targetResidents >= 0 ? 0 : floor);
+      consolidation.setMin(beginner && p.consolidation >= 0 ? 0 : CONSOLIDATION_MIN);
+      hazard.setMin(beginner && !(p.hazardInto > 0) ? 0 : -1);
+    };
+    onLevel(setProvocationRanges);
     this.paintMoves = () => {
       const m = hazardMove(p.retreat);
+      setProvocationRanges();
       consolidation.set(p.consolidation);
-      hazard.set(m.value);
+      hazard.set(hazardValue());
+      target.set(toU(p.targetResidents));
       const r = this.lastResult;
-      const fresh = r?.plan === 'repair' && this.shownShares.consolidation === p.consolidation && this.shownShares.hazard === m.value;
-      consolidationNote.textContent = fresh && r!.consolidatedResidents >= 0.5
+      const fresh = r?.plan === 'repair' && this.shownShares.consolidation === p.consolidation && this.shownShares.hazard === hazardValue()
+        && this.shownShares.target === p.targetResidents;
+      targetNote.textContent = fresh && (r!.declinedResidents ?? 0) >= 0.5
+        ? `Population falls by ${fmt.int(r!.declinedResidents!)}: ${declineWhere(r!)}.` : '';
+      consolidationNote.textContent = fresh && (r!.dispersedResidents ?? 0) >= 0.5
+        ? `${fmt.int(r!.dispersedResidents!)} residents move out of the centers to new low-density development at the edge${(r!.dispersedPlaced ?? 0) < r!.dispersedResidents! - 0.5 ? ` (room for ${fmt.int(r!.dispersedPlaced ?? 0)})` : ''}.`
+        : fresh && r!.consolidatedResidents >= 0.5
         ? `${fmt.int(r!.consolidatedResidents)} residents move from outlying areas toward centers.` : '';
       const parts = fresh ? ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance']] as const).filter(([k]) => r!.retreat[k] >= 0.5) : [];
-      hazardNote.textContent = fresh && r!.retreatedResidents >= 0.5
+      hazardNote.textContent = fresh && (r!.intoHazard?.total ?? 0) >= 0.5
+        ? `${fmt.int(r!.intoHazard!.total)} residents move into ${intoHazardZones(r!.intoHazard!)}.`
+        : p.hazardInto > 0 ? 'Exposed land takes new residents first; with no new residents to welcome, nothing moves.'
+        : fresh && r!.retreatedResidents >= 0.5
         ? `${fmt.int(r!.retreatedResidents)} residents move out of ${parts.map(([, n]) => n).join(', ').replace(/, ([^,]*)$/, ' and $1')} zones.${m.custom ? ' Each hazard has its own share (set by the scenario or in Step 6).' : ''}`
         : m.custom ? 'Each hazard has its own share (set by the scenario or in Step 6).' : '';
     };
     this.paintMoves();
     this.sliders.target = target;
     target.root.classList.add('target-field');
+    target.root.append(targetNote);
     const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
       p.calibrateCensus = v;
       // Show the new baseline at once; the next result confirms it.
       this.baselinePop = todayPopulation(this.manifest, p);
       this.paintPlan();
       this.paintCalibrateNote();
-      this.sliders.target.set(Math.max(none, p.targetResidents));
+      this.sliders.target.set(toU(p.targetResidents));
       this.change();
     }, HELP.calibrateCensus);
     this.toggles.calibrate = calibrate;
@@ -962,7 +1002,7 @@ export class ControlPanel {
     const p = this.params;
     clampParams(p);
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
-    set('target', Math.max(this.targetNone, p.targetResidents));
+    set('target', this.toU(p.targetResidents));
     this.paintMoves();
     this.toggles.calibrate?.set(p.calibrateCensus);
     this.paintCalibrateNote();
@@ -1002,7 +1042,10 @@ export class ControlPanel {
   /** Reflect the latest model result in step summaries and the center list. */
   showResult(r: SimResult): void {
     this.lastResult = r;
-    this.shownShares = { consolidation: this.params.consolidation, hazard: hazardMove(this.params.retreat).value };
+    this.shownShares = {
+      consolidation: this.params.consolidation, target: this.params.targetResidents,
+      hazard: this.params.hazardInto > 0 ? -this.params.hazardInto : hazardMove(this.params.retreat).value,
+    };
     this.paintMoves();
     const counts = new Map<number, number>();
     for (let i = 0; i < r.domain.length; i++) if (r.domain[i]) counts.set(r.domain[i], (counts.get(r.domain[i]) ?? 0) + 1);
@@ -1016,12 +1059,13 @@ export class ControlPanel {
     this.summaries['2'].textContent = `${fmt.area(protectedHa)} preserved \u00b7 ${fmt.area(reserved)} reserved`;
     const placed = r.placedResidents;
     this.summaries['5'].textContent = [planFitNote(r)
-      ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : 'No new residents: today\u2019s city, repaired.'), movesNote(r)].filter(Boolean).join(' ');
+      ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : (r.declinedResidents ?? 0) >= 0.5 ? null : 'No new residents: today\u2019s city, repaired.'),
+    movesNote(r), provocationNote(r)].filter(Boolean).join(' ');
     this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
     if (this.baselinePop !== r.baseline.population) {
       this.baselinePop = r.baseline.population;
       this.paintPlan();
-      this.sliders.target?.set(Math.max(this.targetNone, this.params.targetResidents));
+      this.sliders.target?.set(this.toU(this.params.targetResidents));
     }
     this.paintCalibrateNote();
     if (r.plan === 'growth') {
