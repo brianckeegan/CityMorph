@@ -9,6 +9,7 @@ import type { CompareColumn, CompareFigures, FloodComparison } from '../sim/comp
 import { MEASURE_LABELS } from '../sim/mitigate';
 import { type ControlId, lv, tour } from './levels';
 import { accessBlock } from './accessMetrics';
+import { whoBlock } from './whoRetreats';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -112,6 +113,7 @@ export class MetricsPanel {
   private water = el('table', { class: 'risks water-stats' });
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
+  private who = el('div', { class: 'who-retreats' });
   private rsHead = el('div', { class: 'section-label' }, 'Right-sizing');
   private rs = el('table', { class: 'risks right-sizing' });
   private rlHead = el('div', { class: 'section-label' }, 'Relocated facilities');
@@ -157,6 +159,7 @@ export class MetricsPanel {
       lv('metrics.water', this.waterHead),
       lv('metrics.water', this.water),
       lv('metrics.retreated', this.retreated),
+      lv('metrics.who', this.who),
       lv('metrics.rightsize', this.rsHead),
       lv('metrics.rightsize', this.rs),
       lv('metrics.relocated', this.rlHead),
@@ -256,6 +259,7 @@ export class MetricsPanel {
     else if (comparing) this.compare.classList.add('stale');
     else this.lastCompare = null;
     this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
+    this.who.replaceChildren(...whoBlock(r));
     const fit = planFitNote(r);
     const runs = ens ? ` \u00b7 mean of ${ens.runs} runs` : '';
     this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms${runs}` : `Model run ${r.ms.toFixed(0)} ms${runs}`;

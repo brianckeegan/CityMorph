@@ -113,6 +113,7 @@ export const CONTROL_LEVELS = {
   'metrics.water': 'beginner', // the water-led overlay's group (#127)
   'metrics.retreated': 'intermediate',
   'metrics.relocated': 'advanced', // the relocation provocation's numbers (#154), shown only while a facility is relocated
+  'metrics.who': 'intermediate', // who the retreats move: renters, rent burden and income (#153)
   'metrics.rightsize': 'intermediate', // the right-sizing overlay's numbers (#128)
   'metrics.compare': 'advanced',
   'metrics.footnote': 'beginner',

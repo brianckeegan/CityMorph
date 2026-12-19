@@ -359,6 +359,12 @@ body:not(.explain-all) .explain { display: none; }
 }
 .tip-source { margin-top: 4px; color: #b9bdc3; font-size: 11px; font-style: italic; }
 .tile .explain, .meter .explain { margin-top: 4px; }
+.who-stats { table-layout: fixed; }
+.who-stats th[scope='row'] { width: 34%; }
+.who-stats td, .who-stats thead th:not(:first-child) { white-space: normal; padding-left: 4px; }
+.who-stats .who-income { line-height: 1.25; }
+.who-stats tr.who-city th, .who-stats tr.who-city td { font-weight: 600; }
+.who-note { font-size: 11px; margin: 6px 0 0; }
 .risks th .explain, .net-table th .explain { font-size: 11px; }
 .lg-row[tabindex] { cursor: help; border-radius: 3px; }
 .center-list li:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }

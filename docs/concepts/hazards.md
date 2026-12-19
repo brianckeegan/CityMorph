@@ -65,6 +65,36 @@ receiving areas. Retreat comes first, and consolidation takes its share of whoev
 at most once. The Step 5 note reports the two counts apart ("N move out of hazard zones, M move from outlying
 areas").
 
+## Who retreats
+
+Retreat moves people, and who they are matters. At Intermediate and Advanced, the metrics panel has a **Who retreats**
+table for sprawl repair. For the residents each retreat moves (flood, wildfire and nuisance, and all of them together
+when more than one moves anyone) it gives the share who rent, the share of renters paying 30% or more of their income
+on rent (cost-burdened, the Census's measure) and the median household income with the middle half under it. The
+result also carries the share living in a detached house (`acs_detached`), which the panel does not show. The same figures cover the residents left on exposed land, and the whole city sits at
+the top of the table for comparison. It is a report: nothing in the model reads it, and every result is identical with
+or without it.
+
+The figures come from the American Community Survey 5-year estimates (2019 to 2023) for block groups, from the Census
+keyless summary files (tenure B25003, rent as a share of income B25070, units in structure B25024, median household
+income B19013). `python -m citymorph_pipeline.acs --all` adds them to the bundles as five cell fields (`acs_owner`,
+`acs_renter`, `acs_burden`, `acs_detached`, `acs_income`):
+
+- **Counts are spread by residential floor area.** A block group's households go to the 100 m cells it overlaps, in
+  proportion to each cell's residential floor area (by land area where it has none in the map). A block group the map
+  cuts through puts only the share of itself inside the map on the grid. Detached households are estimated from the
+  block group's share of detached units, because the table counts units, not households.
+- **Median income is not split.** Each cell takes the median of the block group with most of its residential floor
+  area, and the table reports resident-weighted quartiles of those medians, so it is a median of medians.
+- **Shares, not counts.** The table weights each cell's composition by the residents who move or stay, so the
+  bundle's population estimate (from buildings, not the Census) does not enter the shares.
+
+These are estimates, and they are approximate twice over: each block-group figure carries an ACS margin of error that
+is large for small block groups, and spreading it over cells assumes households live where the floor area is. A
+group of a few hundred residents (a default flood retreat in a small city) rests on a handful of block groups, so read
+its shares as a rough indication. The app never shows a demographic value for a single cell, and there is no map layer
+for them. Bundles without the fields, and the clean slate and growth plans, show no table.
+
 ## Provocation: into hazard zones
 
 At Intermediate and Advanced, **Move people out of hazard zones** also runs below *None*, to -100%, as a

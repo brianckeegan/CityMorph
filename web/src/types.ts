@@ -127,6 +127,26 @@ export interface Hazards {
   quasiNuisances?: Record<Quasi | 'helipad', { label: string; count: number; names: string[] }>;
 }
 
+/** The residents in one group (moved by a retreat, left exposed, or the whole city): block-group estimates, resident-weighted. */
+export interface WhoGroup {
+  residents: number;
+  /** Share of households that rent, of those that pay rent 30% or more of income (of renter households), and that live in detached single-unit homes. */
+  renterShare: number;
+  burdenedShare: number;
+  detachedShare: number;
+  /** Quartiles of the block-group median household incomes (dollars), weighted by residents; 0 where no income is known. */
+  incomeLow: number;
+  incomeMedian: number;
+  incomeHigh: number;
+}
+
+/** By hazard (and all together): who a managed retreat moves, who it leaves exposed, and the whole city. Null where too few residents to report. */
+export interface WhoRetreats {
+  city: WhoGroup | null;
+  moved: { any: WhoGroup | null; flood: WhoGroup | null; fire: WhoGroup | null; nuisance: WhoGroup | null };
+  left: { any: WhoGroup | null; flood: WhoGroup | null; fire: WhoGroup | null; nuisance: WhoGroup | null };
+}
+
 /** Per-cell input fields produced by the Python pipeline (see pipeline/citymorph_pipeline/build.py). */
 export type FieldName =
   | 'city' | 'elev' | 'slope' | 'slope_p90' | 'tpi'
@@ -152,7 +172,12 @@ export type FieldName =
   | 'am_grocery' | 'am_pharmacy' | 'am_clinic' | 'am_library' | 'am_food' | 'am_culture'
   // Civic and institutional land (#135): the share of the cell, and its main category (1 education, 2 health,
   // 3 civic and municipal, 4 military; 0 none). Absent in bundles built before the layer.
-  | 'civic' | 'civic_kind';
+  | 'civic' | 'civic_kind'
+  // American Community Survey block-group estimates spread to cells by residential floor area (#153, pipeline acs.py):
+  // owner and renter households, renter households paying 30% or more of income on rent, households in detached
+  // single-unit homes, and the block group's median household income ($). Approximate (margins of error); never shown
+  // per cell. Absent in bundles built before they were added.
+  | 'acs_owner' | 'acs_renter' | 'acs_burden' | 'acs_detached' | 'acs_income';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -718,6 +743,9 @@ export interface SimResult {
   /** Residents relocated from each hazard (a cell exposed to several splits its share), and
    *  the open space created on flood and fire land (ha). */
   retreat: { flood: number; fire: number; nuisance: number; openHa: number };
+  /** Who retreats (#153): the demographics of the residents each retreat moves and of those left exposed, next to the
+   *  whole city. Block-group estimates; absent for a bundle without the `acs_*` fields. */
+  who?: WhoRetreats;
   /** Residents who consolidate from outlying low-density cells into the centers (issue #116), per cell, and the
    *  open space (ha) their land becomes. These count in `lostResidents` and `lostFloor` too, so the change map
    *  shows them as it shows retreat. */
