@@ -8,6 +8,20 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Changed
+- One color rule on every map and card (#133): green is new development and additions, red is removal and loss, and
+  nothing else is red. The transect zones, the sector map, the center markers and the walk sheds had drawn
+  intensity in red and maroon, so new construction around centers read as "removed". Intensity is now a ramp that is
+  neither green nor red (olive and gray-blue open land, then yellow, amber, violet and indigo), checked against the
+  dataviz color-vision thresholds (adjacent classes: dE at least 13 under protan and deutan, 15 for full color
+  vision); the G-5 repair sector is a teal-blue and special districts a light gray. Commercial and parking land on the
+  repair-domain map is amber, the development-penalty ramp is amber to brown, the wildfire ramp is purple, and the
+  growth-footprint ramp is green. Scenario cards draw new blocks in green and homes leaving a floodplain as red dashed
+  ghosts. The interface accent (buttons, sliders, focus, the brand mark) is indigo instead of maroon. Beginner
+  now opens on the *Where growth goes* map, which shows new floor area in green and retreat in red; Intermediate and
+  Advanced still open on the zones. Share links now carry the zones layer, and a link without a layer still opens on
+  zones, as before. A test fails on any red-family hue in these palettes. New page: *Color rules*.
+
 ### Added
 - Parking reform (#130): a new Step 5 slider, *Parking reform* (`parkingReform`, 0 to 1, default 0), at Intermediate
   and Advanced, for sprawl repair. It redevelops up to 80% of each cell's surface parking: where the cell takes

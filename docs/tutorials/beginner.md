@@ -53,7 +53,7 @@ The left panel shows three cards and three sliders.
 
 Each card is one of the ten repair profiles. Picking one sets every detail for you (cores, towns, neighborhood
 centers, height limit, protections, retreat), and the map and numbers update at once. The map shows the repaired
-Boulder: blocks colored by what the plan builds, the regional core and town centers labeled, and the transit
+Boulder: the **Where growth goes** map, which draws new floor area in green (and, with the retreat sliders, residents who leave in red), the regional core and town centers labeled, and the transit
 network drawn over it.
 
 ## 3. Choose how many new neighbors to welcome
@@ -66,14 +66,14 @@ Directly under it, **Move outlying residents to centers** moves people who alrea
 *None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
 outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
 become open space, and the city keeps the same number of people. At 20% in Boulder about 7,000 residents move and
-green and open space grows from 1,564 ha to about 1,760 ha. Switch the map color to **Change** to see red where
+green and open space grows from 1,564 ha to about 1,760 ha. The map already shows red where
 people leave and green where they arrive.
 
 The third slider, **Move people out of hazard zones**, moves residents out of flood, wildfire and nuisance zones
 (land in the mapped floodway or wildfire zone, and next to airports, landfills, wastewater and power plants or
 under loud aircraft) into the same centers. Its help says what counts as a zone. In Boulder it starts at *Custom,
 up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 550). Drag it to 50%
-and all three hazards move about 2,000 residents; the red stripes on the **Change** map mark where they leave,
+and all three hazards move about 2,000 residents; the red stripes on the map mark where they leave,
 and the count appears beside the slider. The two moves are reported apart in the Step 5 note at Intermediate and
 above. Moving this slider sets all three hazards together; Intermediate and Advanced keep a switch and a share for
 each one.

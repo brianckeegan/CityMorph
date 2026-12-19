@@ -221,6 +221,14 @@ export function initLevel(): void {
 }
 
 export const getLevel = (): Level => current;
+
+/**
+ * The map colors a level opens on (#133). Beginner opens on the change map ("Where growth goes"): it is
+ * the one map that already follows the app's color rule (green is new development, red is removal), so
+ * the first picture a newcomer sees says what the plan adds and takes away. The transect zones, an
+ * intensity ramp that is neither green nor red, are the working map for the levels that read zones.
+ */
+export const defaultMapMode = (l: Level): 'change' | 'zones' => (l === 'beginner' ? 'change' : 'zones');
 /** Whether a level was ever chosen (false until the first visitor leaves the welcome). */
 export const levelChosen = (): boolean => chosen;
 

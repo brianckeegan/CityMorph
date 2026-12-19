@@ -21,7 +21,7 @@ export interface TourStep {
 
 const MAP: TourStep = {
   target: 'map', title: 'The map',
-  text: 'This is the city. Drag to move around, scroll or pinch to zoom, and rotate with a right-click drag or by twisting two fingers. The colors show what the plan builds.',
+  text: 'This is the city. Drag to move around, scroll or pinch to zoom, and rotate with a right-click drag or by twisting two fingers. Green is what the plan builds, and red is what it removes.',
   advanceOn: { events: ['pointerdown'], hint: 'Try it: drag the map.' },
 };
 

@@ -121,6 +121,6 @@ creek (no flood depth), so it is not an engineering design.
 
 ## Seeing hazards
 
-The map's "Hazards and nuisances" mode colors flood classes in blues, wildfire in a magenta ramp, nuisance
+The map's "Hazards and nuisances" mode colors flood classes in blues, wildfire in a purple ramp (red is kept for removal), nuisance
 buffers in ochre and aviation noise in striped ochre. Land under retreat is drawn solid; exposed land that
 stays is faint. Hovering a cell lists its exposure to each hazard and why it retreated.
