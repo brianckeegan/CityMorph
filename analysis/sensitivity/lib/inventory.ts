@@ -1,0 +1,228 @@
+/**
+ * Inventory of every user-facing setting: its range, step, default, the plans it applies to, and how
+ * to write a value into `Params`. The ranges here are checked against web/src/ui/controls.ts by
+ * web/tests/sensitivityInventory.test.ts, so a slider added, removed or re-ranged in the interface
+ * fails a test until this list follows.
+ *
+ * Values are in the units of the control ("slider position"): the growth target is a share of
+ * today's population, retreat shares are 0 (off) to 1, jobs per home is 0.7 (today's jobs) to 2, and so on.
+ */
+import type { CellData, Params, PlanMode } from '../../../web/src/types';
+import { targetStep } from '../../../web/src/sim/presets';
+
+export type Val = number | string | boolean;
+export type Kind = 'num' | 'cat' | 'bool';
+export type Plan = PlanMode;
+
+export interface Setting {
+  /** Stable id, the `Params` path where there is one (e.g. `penalties.flood.weight`). */
+  id: string;
+  /** Label the interface shows. */
+  label: string;
+  /** The panel it lives in: 'Plan', '2' ... '7' for the seven steps, 'Growth', 'Network'. */
+  panel: string;
+  kind: Kind;
+  min?: number;
+  max?: number;
+  step?: number;
+  levels?: Val[];
+  /** Values past the ends of the slider that the code still accepts, swept as "beyond range". */
+  beyond?: number[];
+  /** Plans we screen and sweep it under. */
+  plans: Plan[];
+  /** Plans where the interface hides it (a hidden setting that still acts is a finding). */
+  hiddenIn?: Plan[];
+  /**
+   * Tag matched against controls.ts by the inventory test: `slider:<label>`, `pair:<key>.w|b`,
+   * `count:<key>`, `num:<key>`, or, for switches and segmented choices, a string that appears in it.
+   */
+  ctl: string | null;
+  /** Reads the value (in control units) from a full parameter set. */
+  get: (p: Params) => Val;
+  /** Writes a control value into a parameter set (mutates). */
+  set: (p: Params, v: Val, pop: number) => void;
+  /** Settings made first so this one can act (e.g. a measure and a reduction before a levee can fail). */
+  context?: (p: Params, pop: number) => void;
+  /** Describes the context, for the report. */
+  contextNote?: string;
+  /** City must satisfy this for the setting to exist there. */
+  needs?: (d: CellData) => boolean;
+  /** Not a control in the interface (set only by profiles). */
+  hidden?: boolean;
+  /** Which model part it belongs to for the run budget: 'land' (the land-use plan) or 'network' (the transit layer). */
+  layer?: 'land' | 'network';
+}
+
+const ALL: Plan[] = ['repair', 'clean', 'growth'];
+
+function getPath(o: unknown, path: string): Val {
+  return path.split('.').reduce<any>((a, k) => a[k], o) as Val;
+}
+function setPath(o: unknown, path: string, v: Val): void {
+  const ks = path.split('.');
+  const last = ks.pop()!;
+  const t = ks.reduce<any>((a, k) => a[k], o);
+  t[last] = v;
+}
+
+function num(path: string, label: string, panel: string, min: number, max: number, step: number, ctl: string | null, o: Partial<Setting> = {}): Setting {
+  return { id: path, label, panel, kind: 'num', min, max, step, plans: ALL, ctl, get: (p) => getPath(p, path), set: (p, v) => setPath(p, path, v), ...o };
+}
+function cat(path: string, label: string, panel: string, levels: Val[], ctl: string | null, o: Partial<Setting> = {}): Setting {
+  return { id: path, label, panel, kind: 'cat', levels, plans: ALL, ctl, get: (p) => getPath(p, path), set: (p, v) => setPath(p, path, v), ...o };
+}
+function bool(path: string, label: string, panel: string, ctl: string | null, o: Partial<Setting> = {}): Setting {
+  return { id: path, label, panel, kind: 'bool', levels: [false, true], plans: ALL, ctl, get: (p) => getPath(p, path), set: (p, v) => setPath(p, path, v), ...o };
+}
+
+const hasQuasi = (d: CellData) => Object.entries(d.manifest.hazards?.quasiNuisances ?? {}).filter(([k]) => k !== 'helipad').reduce((a, [, v]) => a + v.count, 0) > 0;
+const hasSchools = (d: CellData) => (d.manifest.schools?.count ?? 0) > 0;
+const hasViews = (d: CellData) => (d.manifest.viewTargets ?? 1) > 0;
+const hasBlue = (d: CellData) => d.manifest.blueLine != null;
+const hasWalk = (d: CellData) => !!d.manifest.walkGraph;
+
+/** The retreat slider is 0.05-1 with an off switch, so the swept range runs from 0 (off) to 1. */
+const retreat = (k: 'flood' | 'fire' | 'nuisance', label: string, ctl: string): Setting =>
+  num(`retreat.${k}`, `Retreat share, ${label}`, '6', 0, 1, 0.05, ctl, { plans: ALL, hiddenIn: ['clean', 'growth'] });
+
+const mitCtx = (measure?: string) => (p: Params) => { p.mitigation.reduction = 0.5; if (measure) p.mitigation.measure = measure as never; };
+
+const cleanOnly: Plan[] = ['clean'];
+const streetPlans: Plan[] = ['clean', 'growth'];
+const growthOnly: Plan[] = ['growth'];
+
+export const SETTINGS: Setting[] = [
+  // --- Plan -------------------------------------------------------------------------------------------
+  {
+    id: 'targetFrac', label: 'New residents to welcome (share of today)', panel: 'Plan', kind: 'num', min: 0, max: 2, step: 0.1, beyond: [3],
+    plans: ALL, ctl: 'slider:New residents to welcome', get: (p) => p.targetResidents, // read through defaultOf, which knows the city's population
+    set: (p, v, pop) => { const s = targetStep(pop); p.targetResidents = Math.round(((v as number) * pop) / s) * s; },
+  },
+  cat('growthMode', 'Growth mode', 'Plan', ['target', 'buildout'], 'Growth', { plans: ['repair', 'clean'] }),
+  bool('calibrateCensus', 'Calibrate to Census', 'Plan', 'Calibrate to Census'),
+
+  // --- 2 preservation ---------------------------------------------------------------------------------------
+  num('penalties.flood.weight', 'Floodplains: weight', '2', 0, 1, 0.05, 'pair:flood.w'),
+  num('penalties.flood.buffer', 'Floodplains: offset', '2', 0, 200, 10, 'pair:flood.b', { beyond: [400] }),
+  num('penalties.stream.weight', 'Creeks: weight', '2', 0, 1, 0.05, 'pair:stream.w'),
+  num('penalties.stream.buffer', 'Creeks: setback', '2', 0, 200, 5, 'pair:stream.b', { beyond: [400] }),
+  num('penalties.lake.weight', 'Lakes: weight', '2', 0, 1, 0.05, 'pair:lake.w'),
+  num('penalties.lake.buffer', 'Lakes: setback', '2', 0, 250, 5, 'pair:lake.b', { beyond: [500] }),
+  num('penalties.slope.weight', 'Steep slopes: weight', '2', 0, 1, 0.05, 'pair:slope.w'),
+  num('penalties.slope.buffer', 'Steep slopes: threshold', '2', 5, 30, 1, 'pair:slope.b', { beyond: [2, 45] }),
+  num('penalties.hilltop.weight', 'Hilltops: weight', '2', 0, 1, 0.05, 'pair:hilltop.w'),
+  num('penalties.hilltop.buffer', 'Hilltops: prominence threshold', '2', 3, 40, 1, 'pair:hilltop.b', { beyond: [1, 80] }),
+  num('penalties.quasi.weight', 'Hospitals and stations: weight', '2', 0, 1, 0.05, 'pair:quasi.w', { needs: hasQuasi }),
+  num('penalties.quasi.buffer', 'Hospitals and stations: buffer', '2', 0, 500, 25, 'pair:quasi.b', { needs: hasQuasi, beyond: [1000] }),
+  num('penalties.school.weight', 'School grounds: weight', '2', 0, 1, 0.05, 'pair:school.w', { needs: hasSchools }),
+  num('penalties.views.weight', 'View corridors: weight', '2', 0, 1, 0.05, 'pair:views.w', { needs: hasViews }),
+  num('penalties.fire.weight', 'Wildfire land: weight (no control)', '2', 0, 1, 0.05, null, { hidden: true }),
+  num('penalties.nuisance.weight', 'Nuisance land: weight (no control)', '2', 0, 1, 0.05, null, { hidden: true }),
+  bool('blueLine.enabled', 'Blue Line: no development above', '2', 'Blue Line (', { needs: hasBlue }),
+  num('viewParks', 'Public view parks', '2', 0, 20, 1, 'slider:Public view parks', { beyond: [40] }),
+  bool('natural.floodway', 'Natural by default: floodways', '2', 'Regulatory floodways'),
+  bool('natural.prominence', 'Natural by default: prominences', '2', 'Prominences above the threshold'),
+
+  // --- 3 centers ---------------------------------------------------------------------------------------------
+  num('regionalCores', 'Regional urban cores', '3', 0, 2, 1, 'count:regionalCores', { beyond: [4], hiddenIn: ['clean', 'growth'] }),
+  num('townCenters', 'Town centers', '3', 0, 6, 1, 'count:townCenters', { beyond: [10], hiddenIn: ['clean', 'growth'] }),
+  num('neighborhoodCenters', 'Neighborhood centers', '3', 0, 16, 1, 'count:neighborhoodCenters', { beyond: [28], hiddenIn: ['clean', 'growth'] }),
+  cat('centerSiting', 'Site centers by', '3', ['activity', 'terrain', 'blend'], 'Site centers by', { needs: hasWalk, hiddenIn: ['clean', 'growth'] }),
+
+  // --- 4 transit (land-use side) -------------------------------------------------------------------------
+  num('profile.transit', 'Transit emphasis', '4', 0.6, 1.6, 0.05, 'slider:Transit emphasis', { beyond: [0.3, 2.2] }),
+  bool('clean.localBus', 'Neighborhood bus routes', '4', 'Neighborhood bus routes', { plans: cleanOnly }),
+  num('clean.localStopSpacing', 'Local stop spacing', '4', 200, 800, 50, 'slider:Local stop spacing', { plans: cleanOnly, beyond: [100, 1200] }),
+
+  // --- 5 targets and form -------------------------------------------------------------------------------
+  num('profile.intensity', 'Intensity', '5', 0.6, 1.6, 0.05, 'slider:Intensity', { beyond: [0.3, 2.2] }),
+  num('maxStories', 'Height limit (stories)', '5', 2, 12, 1, 'slider:Height limit', { beyond: [1, 16, 24] }),
+  num('profile.green', 'Green budget', '5', 0.5, 2, 0.05, 'slider:Green budget', { beyond: [0.25, 3] }),
+  num('profile.streetConversion', 'Street conversion', '5', 0.6, 1.6, 0.05, 'slider:Street conversion', { beyond: [0.3, 2.2], hiddenIn: ['clean', 'growth'] }),
+  num('profile.terrainSensitivity', 'Terrain sensitivity', '5', 0.5, 1.5, 0.05, 'slider:Terrain sensitivity', { beyond: [0.2, 2.5] }),
+  cat('clean.pattern', 'Street pattern', '5', ['square', 'rotated', 'hex', 'triangular', 'voronoi', 'terrain', 'superblock'], 'Street pattern', { plans: streetPlans }),
+  num('clean.blockHa', 'Block size', '5', 0.5, 2, 0.1, 'slider:Block size', { plans: streetPlans, beyond: [0.25, 4], context: (p) => { p.clean.pattern = 'hex'; }, contextNote: 'pattern = hexagonal' }),
+  num('clean.bearing', 'Grid rotation (-46 = the city\u2019s own)', '5', -46, 45, 1, 'slider:Grid rotation', { plans: streetPlans, context: (p) => { p.clean.pattern = 'rotated'; }, contextNote: 'pattern = rotated grid',
+    get: (p) => p.clean.bearing ?? -46, set: (p, v) => { p.clean.bearing = (v as number) < -45 ? null : (v as number); } }),
+  num('clean.irregularity', 'Irregularity', '5', 0.05, 1, 0.05, 'slider:Irregularity', { plans: streetPlans, context: (p) => { p.clean.pattern = 'voronoi'; }, contextNote: 'pattern = organic (Voronoi)' }),
+  num('clean.arterial', 'Arterial spacing', '5', 400, 800, 50, 'slider:Arterial spacing', { plans: streetPlans, beyond: [200, 1200], context: (p) => { p.clean.pattern = 'superblock'; }, contextNote: 'pattern = superblocks' }),
+
+  // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
+  retreat('flood', 'floods', 'Share who move'),
+  retreat('fire', 'wildfire', 'Share who move'),
+  retreat('nuisance', 'nuisances', 'Share who move'),
+  cat('exposure.flood', 'Flood extent', '6', ['floodway', '100yr', '500yr'], 'Flood extent', { context: (p) => { p.retreat.flood = 0.5; }, contextNote: 'flood retreat = 50%' }),
+  cat('exposure.fire', 'Wildfire extent', '6', ['wildland', 'exposed'], 'Wildfire extent', { context: (p) => { p.retreat.fire = 0.5; }, contextNote: 'wildfire retreat = 50%' }),
+  num('exposure.fireBuffer', 'Fire buffer', '6', 0, 2000, 50, 'slider:Fire buffer', { beyond: [4000] }),
+  num('exposure.nuisance.industry', 'Industry buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.airport', 'Airport buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.port', 'Port buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], needs: (d) => (d.manifest.hazards?.nuisances?.port?.count ?? 0) > 0 }),
+  num('exposure.nuisance.landfill', 'Landfill buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.wastewater', 'Wastewater buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.power', 'Power plant buffer', '6', 0, 1000, 50, 'slider:nuisance', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.noise', 'Aviation noise at or above (dB)', '6', 0, 80, 5, 'slider:Aviation noise at or above', { beyond: [90], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  cat('mitigation.measure', 'Mitigation measure', '6', ['channel', 'levee', 'detention', 'fill', 'restoration'], 'Measure', { context: mitCtx(), contextNote: 'reduction = 50%', hiddenIn: ['growth'] }),
+  num('mitigation.reduction', 'Floodplain reduction', '6', 0, 1, 0.05, 'Floodplain reduction', { hiddenIn: ['growth'] }),
+  num('mitigation.penalty', 'Residual-risk penalty', '6', 0, 1, 0.05, 'slider:Residual-risk penalty', { context: mitCtx(), contextNote: 'channel at 50%', hiddenIn: ['growth'] }),
+  bool('mitigation.leveeFails', 'Levee fails', '6', 'Levee fails', { context: mitCtx('levee'), contextNote: 'levee at 50%', hiddenIn: ['growth'] }),
+  cat('mitigation.fillOrder', 'Which land to raise (fill)', '6', ['populated', 'farthest'], 'Which land to raise', { context: mitCtx('fill'), contextNote: 'fill at 50%', hiddenIn: ['growth'] }),
+  bool('clean.keepInfrastructure', 'Keep airports and seaports', '6', 'Keep airports and seaports', { plans: cleanOnly }),
+  num('clean.jobsPerHome', 'Jobs to plan (0.7 = today\u2019s jobs)', '6', 0.7, 2, 0.1, 'slider:Jobs to plan', { plans: cleanOnly, beyond: [3],
+    get: (p) => p.clean.jobsPerHome ?? 0.7, set: (p, v) => { p.clean.jobsPerHome = (v as number) < 0.75 ? null : Math.round((v as number) * 10) / 10; } }),
+
+  // --- Growth plan -----------------------------------------------------------------------------------------
+  cat('growth.model', 'Growth model', 'Growth', ['aggregation', 'annealing', 'gravity'], 'Growth model', { plans: growthOnly }),
+  num('growth.seeds', 'Seeds', 'Growth', 1, 8, 1, 'num:seeds', { plans: growthOnly, beyond: [12] }),
+  num('growth.directedness', 'Directedness (aggregation)', 'Growth', 0, 1, 0.05, 'num:directedness', { plans: growthOnly }),
+  num('growth.stick', 'Sticking probability (aggregation)', 'Growth', 0, 1, 0.05, 'num:stick', { plans: growthOnly }),
+  num('growth.coupling', 'Agglomeration J (annealing)', 'Growth', 0, 2, 0.1, 'num:coupling', { plans: growthOnly, beyond: [3], context: (p) => { p.growth.model = 'annealing'; }, contextNote: 'model = annealing' }),
+  num('growth.temperature', 'Temperature T (annealing)', 'Growth', 0.05, 1.5, 0.05, 'num:temperature', { plans: growthOnly, beyond: [2.5], context: (p) => { p.growth.model = 'annealing'; }, contextNote: 'model = annealing' }),
+  num('growth.gravity', 'Gravity (gravity and springs)', 'Growth', 0, 1, 0.05, 'num:gravity', { plans: growthOnly, context: (p) => { p.growth.model = 'gravity'; }, contextNote: 'model = gravity and springs' }),
+  num('growth.spring', 'Spring stiffness (gravity and springs)', 'Growth', 0, 1, 0.05, 'num:spring', { plans: growthOnly, context: (p) => { p.growth.model = 'gravity'; }, contextNote: 'model = gravity and springs' }),
+
+  // --- Transit network (separate layer on top of a plan) ---------------------------------------------
+  cat('network.generator', 'Network design', 'Network', ['fourstep', 'slime', 'ot'], 'Network design', { layer: 'network' }),
+  num('network.decay', 'Distance decay (\u03b3), four-step', 'Network', 0.5, 3, 0.1, 'num:decay', { layer: 'network', beyond: [0.1, 5], context: (p) => { p.network.generator = 'fourstep'; }, contextNote: 'generator = four-step' }),
+  num('network.budgetKm', 'Line budget, four-step (km)', 'Network', 10, 300, 5, 'num:budgetKm', { layer: 'network', beyond: [5, 600], context: (p) => { p.network.generator = 'fourstep'; }, contextNote: 'generator = four-step' }),
+  num('network.proximity', 'Neighbors joined (p), slime mold', 'Network', 1, 5, 1, 'num:proximity', { layer: 'network', beyond: [8], context: (p) => { p.network.generator = 'slime'; }, contextNote: 'generator = slime mold' }),
+  cat('network.attractors', 'Attractors, slime mold', 'Network', ['centers', 'density'], 'Attractors', { layer: 'network', context: (p) => { p.network.generator = 'slime'; }, contextNote: 'generator = slime mold' }),
+  num('network.beta', 'Economy of scale (\u03b2), optimal transport', 'Network', 1, 1.95, 0.05, 'num:beta', { layer: 'network', beyond: [1.99], context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
+  cat('network.od', 'Trips from, optimal transport', 'Network', ['centers', 'distributed'], 'Trips from', { layer: 'network', context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
+  num('network.topology', 'Topology (hub and spoke to wheel)', 'Network', 0, 1, 0.05, 'num:topology', { layer: 'network' }),
+];
+
+export const landSettings = () => SETTINGS.filter((s) => (s.layer ?? 'land') === 'land');
+export const networkSettings = () => SETTINGS.filter((s) => s.layer === 'network');
+
+/** The default value of a setting for a given base parameter set (control units). */
+export function defaultOf(s: Setting, base: Params, pop: number): Val {
+  if (s.id === 'targetFrac') return Math.round((base.targetResidents / pop) * 20) / 20;
+  return s.get(base);
+}
+
+/** Round to the control's step so swept values are ones the slider can reach. */
+export function snap(s: Setting, v: number): number {
+  const step = s.step ?? 0;
+  if (!step) return v;
+  const lo = s.min ?? 0;
+  const q = Math.round((v - lo) / step) * step + lo;
+  return Math.round(q * 1e6) / 1e6;
+}
+
+/** `n` in-range values across [min, max] (snapped), plus values beyond the range and the default. */
+export function sweepValues(s: Setting, base: Params, pop: number, n: number, withBeyond = true): { v: Val; zone: 'in' | 'below' | 'above' | 'default' }[] {
+  const def = defaultOf(s, base, pop);
+  const out: { v: Val; zone: 'in' | 'below' | 'above' | 'default' }[] = [];
+  if (s.kind !== 'num') {
+    for (const v of s.levels!) out.push({ v, zone: v === def ? 'default' : 'in' });
+    return out;
+  }
+  const seen = new Set<number>();
+  const add = (v: number, zone: 'in' | 'below' | 'above' | 'default') => { const k = Math.round(v * 1e6); if (!seen.has(k)) { seen.add(k); out.push({ v, zone }); } };
+  for (let i = 0; i < n; i++) add(snap(s, s.min! + ((s.max! - s.min!) * i) / (n - 1)), 'in');
+  if (withBeyond) for (const b of s.beyond ?? []) add(b, b < s.min! ? 'below' : 'above');
+  add(def as number, 'default');
+  out.sort((a, b) => (a.v as number) - (b.v as number));
+  for (const o of out) if (o.v === def) o.zone = 'default';
+  return out;
+}

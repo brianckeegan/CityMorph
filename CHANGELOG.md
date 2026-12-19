@@ -49,6 +49,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   links attractors the streets do not join with a straight segment (#75).
 
 ### Added
+- `analysis/sensitivity/`: a headless sensitivity analysis of every user-facing setting (inventory,
+  one-at-a-time sweeps, Morris screening, Sobol indices, two-way grids, growth seed noise, transit sweeps)
+  on Boulder, Tempe and Madison, with a ranked report and recommendations for the staged interface and
+  the settings reference (#82). A test keeps its inventory in step with `controls.ts`.
 - Documentation, phase 2 (#80): step-by-step tutorials for Beginner, Intermediate, Advanced and other cities, with
   screenshots and the exact settings; how-to guides (share a view, units, touch gestures, levels and tours, export
   and compare); an FAQ; a data and credits page; and a settings reference generated from the control definitions
