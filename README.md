@@ -14,9 +14,9 @@ and watch the city reorganize in 3D, with live metrics.
 
 ![CivicMorph showing where growth goes in Boulder](docs/screenshot.jpg)
 
-## Ten prebuilt cities
+## Twelve prebuilt cities
 
-Boulder is the default. Nine peers come from the similar-to-Boulder cohort in
+Boulder is the default. Eleven peers come from the similar-to-Boulder cohort in
 [charting-boulder](https://github.com/brianckeegan/charting-boulder/blob/main/2025-06%20Population/similar-boulder.json),
 chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 `?city=<slug>`.
@@ -321,8 +321,19 @@ still avoiding open water and steep ground. Beyond the limits the homes and jobs
 before) to 1 (neighbors in full), scales how much they count: in the four-step gravity model
 their homes and jobs are zones; the slime mold and optimal transport take the densest places
 outside the city (up to six, at least 1.5 km apart) as extra attractors and origins. Coverage
-still scores the city's residents. Neighbors beyond the study area (a gateway on the map edge
-for Denver or Raleigh) would need data the pipeline does not yet produce.
+still scores the city's residents.
+
+Neighbors beyond the study area are **gateways**. The pipeline finds the towns and cities within
+about 40 km (OSM `place` nodes with their `population` tags), airports with an IATA code,
+universities, rail stations and park-and-rides, projects each to the point where the straight
+line from the city's center leaves the extent (places inside the extent are used where they are),
+and weights it by people and jobs, discounted with distance (gravity: weight divided by
+(1 + distance / 10 km) squared). They are listed in the manifest (`gateways`: name, position,
+weight, kind, distance), drawn on the map with an arrow and the distance ("Denver 40 km") when
+the regional reach is above 0, and used by all three generators: external zones of the
+four-step model (the grid keeps a corridor of nodes out to each), attractors of the slime mold,
+extra sinks of optimal transport. They count at the regional reach setting, and "time to the
+region" is measured to them as well as to the neighboring hubs.
 
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
@@ -409,7 +420,15 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
   momepy       street-enclosed blocks for block-scale massing
   USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
                Flatirons view sightlines and per-cell view quality
-  FEMA NFHL    floodway / 100-yr / 500-yr hazard zones
+  FEMA NFHL    floodway / 100-yr / 500-yr hazard zones, and the share of each cell FEMA
+               has mapped at all (`fema_cov`)
+  HAND         where FEMA has not mapped: height above the nearest OSM river or stream
+               from the 10 m DEM (`hand`), and the share of the cell within 2.5 m of it and
+               300 m from it (`flood_est`), kept apart from the FEMA fields
+  road names   merged named arterial and collector polylines with OSM route numbers
+               (`roadNames` in layers.json), for the street labels
+  gateways     nearby places, airports, universities, stations and park-and-rides,
+               projected to the extent edge and gravity weighted (manifest `gateways`)
   USFS WRC     Wildfire Risk to Communities: burn probability, risk to potential
                structures, and direct-exposure / wildfire-transmission zones (30 m)
   DOT noise    National Transportation Noise Map, 2020 aviation layer, decoded from
@@ -423,7 +442,7 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
                wastewater plants and power plants (not solar, wind or hydro), as
                distance fields so any buffer can be applied in the browser
 web/        Vite + TypeScript + three.js app; the model runs in the browser
-  public/data/<city>/    ten prebuilt bundles (14-44 MB each, about a third of that gzipped)
+  public/data/<city>/    twelve prebuilt bundles (14-44 MB each, about a third of that gzipped)
   public/data/cities.json   the city picker's index
 ```
 
@@ -440,7 +459,7 @@ static site in `web/dist` that you can host anywhere (for example, GitHub Pages)
 
 GitHub Actions runs the checks on every pull request (`.github/workflows/ci.yml`):
 TypeScript, the model tests and a production build for the app, and `ruff` and `pytest`
-for the pipeline. Every push to `main` publishes the app, with the ten prebuilt cities,
+for the pipeline. Every push to `main` publishes the app, with the twelve prebuilt cities,
 to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Releases
@@ -507,7 +526,7 @@ nothing, and everything else works as before.
 pip install -e pipeline
 ```
 
-Rebuild one of the ten prebuilt cities (raw downloads are cached in `.cache/`):
+Rebuild one of the twelve prebuilt cities (raw downloads are cached in `.cache/`):
 
 ```bash
 civicmorph-build --city pasadena
@@ -538,7 +557,12 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   about 108,000 in the 2020 Census. The city table above shows how far each other city's
   estimate is from its Census count.
 - New homes are 85 m² gross with 2.1 people per household.
-- FEMA flood mapping is used where it exists. A DEM-derived fallback is not built yet.
+- FEMA flood mapping is used where it exists. Where it has not mapped (Zone D, or no
+  coverage: Pasadena's foothills, say), a **terrain estimate** takes over: land within 2.5 m
+  of the nearest OSM river or stream (by elevation) and within 300 m of it, counted as 100-year
+  land and labeled as an estimate in the inspector, the legend and the map. It is a screening
+  aid, not a flood model: the "nearest" stream is the nearest by distance, not along the flow
+  path, and channels missing from OSM give no estimate. See [docs/validation.md](docs/validation.md).
 - Exposure is a share of each 100 m cell, and homes are assumed spread evenly across it.
   A cell joins a retreat once 15% of it is exposed.
 - Wildfire exposure defaults to the Wildfire Risk to Communities *transmission zone*:
