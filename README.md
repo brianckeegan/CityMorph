@@ -555,6 +555,23 @@ assumed), the Census calibration and metro area, and a 20 m raster, where the pi
 floodplains, and the app says so. The map and the model otherwise run unchanged.
 `web/tests/live.test.ts` covers the rasterization and derivation steps on synthetic input.
 
+Each tile asks Overpass for buildings, land, shops and offices, services and bus stops in
+one merged query, split back apart at `out count` markers. If a mirror returns a complete
+merged answer in the wrong format (as opposed to a truncated or timed-out one, which is
+retried as usual), the build switches to the separate per-layer queries for the rest of the
+build instead of spending its retry budget; unit tests cover both paths on synthetic
+answers.
+
+Live check (not yet passed): on Dec. 19, 2026, a ~1 km box in Golden, CO was sent to the
+mirrors from the build environment. `overpass-api.de` and its `lz4`/`z` mirrors answered
+HTTP 503 (blocked from there). `overpass.private.coffee` requires a descriptive
+`User-Agent` (it answered HTTP 429 without one, which a browser sets itself). With one, it
+answered the buildings query (509 elements in about 1.7 s) but the merged, land, POI,
+services and bus queries failed with "open64: No such file or directory" (a broken backend,
+as on the day the merged query was written). So the merged and per-layer counts could not be
+compared, the merged query's format was not confirmed against a real mirror, and no timing
+against the earlier 3-4 minute builds was taken. Rerun this check once a mirror is healthy.
+
 ## Assumptions and limits
 
 - Today's population and jobs are **estimated from OSM footprints and levels**

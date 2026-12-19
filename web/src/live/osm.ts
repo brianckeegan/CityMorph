@@ -185,18 +185,30 @@ export const queries = {
   },
 };
 
-/** Split the answer to `queries.tile` into its layers, using the `count` markers after each. */
+/**
+ * A merged answer that arrived whole but is not in the shape `queries.tile` asks for (a mirror that
+ * ignores named sets or `out count`, say). Retrying cannot fix it, unlike a truncated answer.
+ */
+export class TileFormatError extends Error {}
+
+/**
+ * Split the answer to `queries.tile` into its layers, using the `count` markers after each.
+ * Fewer markers than layers means the answer was cut short (an ordinary, retryable error);
+ * markers in the wrong places, or none at all among elements, is a `TileFormatError`.
+ */
 export function splitTile(elements: OverpassElement[]): Record<TileLayer, OverpassElement[]> {
   const out = {} as Record<TileLayer, OverpassElement[]>;
   let cur: OverpassElement[] = [];
   let k = 0;
   for (const e of elements) {
     if ((e.type as string) === 'count') {
-      if (k >= TILE_LAYERS.length) throw new Error('the merged answer has too many sections');
+      if (k >= TILE_LAYERS.length) throw new TileFormatError('the merged answer has too many sections');
       out[TILE_LAYERS[k++]] = cur;
       cur = [];
     } else cur.push(e);
   }
+  if (k === 0 && cur.length) throw new TileFormatError('the merged answer has no section markers');
+  if (k === TILE_LAYERS.length && cur.length) throw new TileFormatError('the merged answer has elements after its last section');
   if (k !== TILE_LAYERS.length || cur.length) throw new Error('the merged answer is incomplete');
   return out;
 }
@@ -247,7 +259,7 @@ export function retryAfterMs(value: string | null | undefined, now: number): num
 }
 
 class AttemptError extends Error {
-  constructor(message: string, readonly retryAfter: number | null = null, readonly fatal = false) {
+  constructor(message: string, readonly retryAfter: number | null = null, readonly fatal = false, readonly original?: Error) {
     super(message);
   }
 }
@@ -285,7 +297,7 @@ export async function overpass(query: string, opts: OverpassOptions = {}): Promi
       return els;
     } catch (err) {
       last = err instanceof Error ? err.message : String(err);
-      if (err instanceof AttemptError && err.fatal) throw new Error(`Overpass: ${last}`);
+      if (err instanceof AttemptError && err.fatal) throw err.original ?? new Error(`Overpass: ${last}`);
       const fails = (state.get(ready)?.fails ?? 0) + 1;
       const backoff = Math.min(cap, base * 2 ** (fails - 1)) * (0.5 + 0.5 * random());
       const waitMs = Math.max(backoff, err instanceof AttemptError ? err.retryAfter ?? 0 : 0);
@@ -329,6 +341,8 @@ async function attempt(url: string, query: string, f: typeof fetch, timeoutMs: n
   try {
     validate?.(body.elements);
   } catch (err) {
+    // A format rejection is not worth retrying: surface it to the caller as it is.
+    if (err instanceof TileFormatError) throw new AttemptError(err.message, null, true, err);
     throw new AttemptError(err instanceof Error ? err.message : String(err), after);
   }
   return body.elements;
@@ -387,9 +401,25 @@ export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassO
     });
   const merged: Record<TileLayer, Feature[]> = { buildings: [], land: [], pois: [], services: [], bus: [] };
   const roads: Feature[] = [];
+  // Set once a mirror returns a complete merged answer in the wrong format: from then on, the
+  // separate per-layer queries are used for every tile, without spending the retry budget.
+  let separate = false;
   for (let t = 0; t < tiles.length; t++) {
     step(`OpenStreetMap buildings, land and services, tile ${t + 1} of ${tiles.length}`);
-    const layers = splitTile(await run(queries.tile(tiles[t]), splitTile));
+    let layers: Record<TileLayer, OverpassElement[]> | null = null;
+    if (!separate) {
+      try {
+        layers = splitTile(await run(queries.tile(tiles[t]), splitTile));
+      } catch (err) {
+        if (!(err instanceof TileFormatError)) throw err;
+        separate = true;
+        progress(`${err.message}; using separate queries for each layer`, done / total);
+      }
+    }
+    if (!layers) {
+      layers = {} as Record<TileLayer, OverpassElement[]>;
+      for (const l of TILE_LAYERS) layers[l] = await run(queries[l](tiles[t]));
+    }
     for (const l of TILE_LAYERS) merged[l].push(...parseElements(layers[l], frame));
     step(`OpenStreetMap streets, tile ${t + 1} of ${tiles.length}`);
     roads.push(...parseElements(await run(queries.roads(tiles[t])), frame));

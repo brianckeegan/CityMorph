@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- Live city builds fall back to the separate per-layer Overpass queries when a mirror
+  returns a complete merged answer in the wrong format, instead of spending the retry
+  budget; truncated answers are still retried (#66).
 - Live city builds: dead Overpass mirrors dropped, the last good mirror tried first,
   per-mirror backoff honoring Retry-After, one merged query per tile, and the mirror and
   retry count shown in the progress message (#63).
