@@ -211,3 +211,6 @@ __marimo__/
 node_modules/
 web/dist/
 pipeline/cache/
+
+# Agent worktrees
+.claude/worktrees/
