@@ -12,6 +12,8 @@ import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
 import { applyPlan, onlyIn } from './plans';
 import { hazardMove, setHazardMove } from '../sim/hazardMove';
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, targetFloor } from '../sim/presets';
+import { ACCESS_CATEGORIES, ACCESS_LABELS, ACCESS_PROXIES, accessOf } from '../sim/overlays/access';
+import { overlayCard, overlaysSection } from './overlays';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
 /** Growth models that find their own centers, so have no seeds to place. */
@@ -56,6 +58,8 @@ export class ControlPanel {
   private paintMoves: () => void = () => {};
   private parkingNote = el('p', { class: 'move-note muted', 'data-move': 'parking' });
   private paintMix: () => void = () => {};
+  private paintAccess: () => void = () => {};
+  private accessNote: HTMLElement = el('p');
   /** Proportions of regional, town and neighborhood centers that the number-of-centers slider keeps. */
   private mixRatio: Tiers = MIXES[1].ratio;
   /** Called when only the transit network settings change (no model rerun needed). */
@@ -76,7 +80,7 @@ export class ControlPanel {
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
-    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards') => void,
+    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting' | 'hazards' | 'access') => void,
   ) {
     clampParams(this.params); // settings from an older version or a link may lie outside today's ranges
     this.root = tour('steps', el('aside', { class: 'panel controls' }));
@@ -591,26 +595,12 @@ export class ControlPanel {
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
+    this.buildAccessOverlay(overlaysSection(this.root));
     this.buildOverlays();
     this.paintPlan(); // hide the controls that do nothing in the current plan
   }
 
   // --------------------------------------------------------------------------- overlays
-  /** The Overlays section: stackable frameworks that sit on the seven steps (issues #126 to #129). Made on first use. */
-  private overlaysBody?: HTMLElement;
-  private overlays(): HTMLElement {
-    if (this.overlaysBody) return this.overlaysBody;
-    const body = el('div', { class: 'step-body overlays-body' });
-    const det = el('details', { class: 'overlays-section' },
-      el('summary', {}, el('span', { class: 'step-num' }, '+'), el('span', { class: 'step-title' }, 'Overlays')),
-      el('p', { class: 'intro' }, 'Frameworks that sit on top of the seven steps. Each can be switched on alone or together with the others, and each leaves the results unchanged while it is off.'),
-      body);
-    lv('overlays', det);
-    this.root.append(det);
-    this.overlaysBody = body;
-    return body;
-  }
-
   private paintRightsize?: () => void;
   private rightsizeNoteEl = el('p', { class: 'hint rightsize-note', role: 'status' });
 
@@ -648,7 +638,71 @@ export class ControlPanel {
     paint();
     card.append(lv('overlay.rightsize', sw.root), more);
     // Nothing to shrink in a clean slate: the card is hidden there.
-    this.overlays().append(onlyIn(card, 'repair', 'growth'));
+    overlaysSection(this.root).append(onlyIn(card, 'repair', 'growth'));
+  }
+
+  /** Overlay: the 15-minute city (#129). A switch at every level; the threshold, mode, hub budget and functions from Intermediate. */
+  private buildAccessOverlay(host: HTMLElement): void {
+    const a = this.params.access;
+    const on = toggle('15-minute city', a.on, (v) => { a.on = v; this.paintAccess(); this.change(); }, HELP.access);
+    this.toggles.access = on;
+    const minutes = slider({ label: 'Minutes to reach everything', min: 10, max: 20, step: 1, value: a.minutes,
+      format: (v) => `${v} minutes`, help: HELP['access.minutes'], onInput: (v) => { a.minutes = v; this.change(); } });
+    this.sliders['access.minutes'] = minutes;
+    const hubs = slider({ label: 'Access hubs', min: 0, max: 12, step: 1, value: a.hubs,
+      format: (v) => (v === 0 ? 'None: upgrade the centers only' : `${v} land units`), help: HELP['access.hubs'],
+      onInput: (v) => { a.hubs = v; this.change(); } });
+    this.sliders['access.hubs'] = hubs;
+    onlyIn(hubs.root, 'repair');
+    const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Travel by' });
+    const modes = (['walk', 'bike'] as const).map((value) => {
+      const b = el('button', { type: 'button', role: 'radio' }, value === 'walk' ? 'Walk' : 'Bicycle');
+      b.addEventListener('click', () => { a.mode = value; this.paintAccess(); this.change(); });
+      return { b, value };
+    });
+    seg.append(...modes.map((m) => m.b));
+    const cats = ACCESS_CATEGORIES.map((c) => {
+      const t = toggle(ACCESS_LABELS[c], a.categories[c], (v) => {
+        a.categories[c] = v;
+        // At least one function always counts.
+        if (!ACCESS_CATEGORIES.some((k) => a.categories[k])) a.categories[c] = true;
+        this.paintAccess();
+        this.change();
+      }, { text: `Counts ${ACCESS_LABELS[c].toLowerCase()} toward everything. Read from ${ACCESS_PROXIES[c].proxy}; cities rebuilt with the pipeline\u2019s amenity counts use ${ACCESS_PROXIES[c].osm}.` });
+      return { c, t };
+    });
+    const note = el('p', { class: 'move-note muted', 'data-access': 'note' });
+    const show = el('button', { class: 'link', type: 'button' }, 'Show access gaps on map');
+    show.addEventListener('click', () => this.onFocusMode('access'));
+    this.paintAccess = () => {
+      for (const m of modes) {
+        m.b.classList.toggle('on', m.value === a.mode);
+        m.b.setAttribute('aria-checked', String(m.value === a.mode));
+      }
+      for (const { c, t } of cats) t.set(a.categories[c]);
+      on.set(a.on);
+      minutes.set(a.minutes);
+      hubs.set(a.hubs);
+      hubs.root.classList.toggle('muted', !a.on);
+    };
+    this.paintAccess();
+    const card = overlayCard('access', on.root,
+      el('div', { class: 'feature' }, minutes.root, el('div', {}, fieldHead('Travel by', HELP['access.mode']), seg), hubs.root,
+        fieldHead('Functions that count', HELP['access.categories']), el('div', { class: 'access-cats' }, ...cats.map((x) => x.t.root))),
+      note, show);
+    lv('access.on', on.root);
+    lv('access.more', card.more);
+    host.append(card.root);
+    this.accessNote = note;
+  }
+
+  /** The overlay card's line under its controls, from the latest result. */
+  private paintAccessNote(r: SimResult): void {
+    const a = r.access;
+    if (!a) { this.accessNote.textContent = ''; return; }
+    const all = ACCESS_CATEGORIES.every((c) => accessOf(this.params).categories[c]) ? 'all six' : `all ${a.categories.length} chosen`;
+    this.accessNote.textContent = `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes (${fmt.pct(a.today.all)} today).${
+      a.hubs.length ? ` ${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added.` : ''}`;
   }
 
   /** Clean slate and growth: the street pattern, and the settings that apply to it. */
@@ -1093,6 +1147,7 @@ export class ControlPanel {
     this.paintRetreat();
     this.paintRightsize?.();
     this.paintStreetPattern();
+    this.paintAccess();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     this.toggles.localBus?.set(p.clean.localBus);
@@ -1144,6 +1199,7 @@ export class ControlPanel {
       this.sliders.target?.set(this.toU(this.params.targetResidents));
     }
     this.paintCalibrateNote();
+    this.paintAccessNote(r);
     if (r.plan === 'growth') {
       this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;
     } else if (r.plan === 'clean') {

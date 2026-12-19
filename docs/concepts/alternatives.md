@@ -3,8 +3,8 @@
 City Morph's repair plan follows one design framework: the seven steps of Galina Tachieva's *Sprawl Repair
 Manual* ([The seven regional steps](seven-steps.md)). The ten profiles are settings inside it. This page
 summarizes a research study of other progressive retrofit and urban-design frameworks that could be offered as
-alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Nothing here is
-built yet; it describes a proposal. The full briefs, scores, citations and draft issues are in the
+alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Most of it is
+not built yet and describes a proposal; what has been built is listed at the end. The full briefs, scores, citations and draft issues are in the
 [research report](https://github.com/brianckeegan/CityMorph/blob/main/analysis/frameworks/REPORT.md).
 
 ## What was compared
@@ -47,15 +47,15 @@ al. 2020).
 
 ## How they would surface
 
-A new `framework` setting, with the seven steps as the default, would sit next to the profile cards. Each
-alternative runs the seven steps plus its own overlay step; it is not a second pipeline. Today's results do not
-change. The report covers the model changes, the interface, and how each framework interacts with the clean
-slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
-Implementation is a separate, later phase, after review.
+Each framework is an *overlay*: a switch in the **Overlays** section of the settings panel, off by default. Overlays stack, so any combination can run together; each adds its own step to the seven steps rather than replacing them, and with every overlay off the results are the seven steps' as before. The report covers the model changes, the interface, and how each framework interacts with the clean slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
 
-## Built: right-sizing, as an overlay
+## Built so far
 
-The right-sizing framework is built, as an *overlay* on the seven steps rather than a replacement: a switch in the
-**Overlays** section of the settings panel, off by default and independent of any other overlay. It ranks cells
-for distress, sorts them into stabilize, reinvent and transform tiers, decides who leaves a shrinking city and
-what the freed land becomes. See [Right-sizing](right-sizing.md), including its fairness critique.
+- **15-minute city** ([#129](https://github.com/brianckeegan/CityMorph/issues/129)): built as an *overlay*, a switch
+  under Overlays in the settings that stacks on the seven steps and on the other overlays. It measures travel time on the
+  street network to six everyday functions for every city, reports the share of residents who reach all of them, and
+  with the overlay on adds access hubs and upgrades the centers' mix of uses to close the gaps. See
+  [The 15-minute city overlay](fifteen-minute.md).
+- **Right-sizing** ([#128](https://github.com/brianckeegan/CityMorph/issues/128)): built as an *overlay*. It ranks cells
+  for distress, sorts them into stabilize, reinvent and transform tiers, and decides who leaves a shrinking city and
+  what the freed land becomes. See [Right-sizing](right-sizing.md), including its fairness critique.

@@ -31,6 +31,7 @@ import { calibratedCells, isCityCell } from './calibrate';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
 import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
+import { accessResult, withAccess, withHubs } from './overlays/access';
 
 export const UNREACHABLE = 65535;
 
@@ -261,8 +262,8 @@ const REPAIR_POTENTIAL: Record<number, number> = {
 // --------------------------------------------------------------------------- main
 export function runSimulation(d: CellData, p: Params): SimResult {
   d = mitigatedCells(calibratedCells(d, p), p);
-  if (p.plan === 'clean') return runCleanSlate(d, p);
-  if (p.plan === 'growth') return runGrowth(d, p);
+  if (p.plan === 'clean') return withAccess(runCleanSlate(d, p), d, p);
+  if (p.plan === 'growth') return withAccess(runGrowth(d, p), d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;
@@ -275,7 +276,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const pe = relaxedHazards(p);
   penalties(d, pe, penalty, viewStories);
 
-  const plan = chooseCenters(d, p, penalty);
+  // Overlay (#129, access): with it on, small mixed-use hubs join the centers where the most residents lack everyday functions.
+  const plan = withHubs(d, p, chooseCenters(d, p, penalty), penalty);
   const centers = plan.centers;
   // From here on, center rows index the per-run distance table.
   d = { ...d, centerDist: plan.dist };
@@ -495,9 +497,11 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   }
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   baseline.transitSupportiveCenters = centers.filter((c) => c.duPerAcreBefore >= 15).length;
+  // Access to the six everyday functions (#129): reported with the overlay off too, since it only reads the plan.
+  const accessOut = accessResult(d, p, centers, residents, plan.hubs.map((h) => ({ id: h.id, tier: h.tier, cell: h.cell })), { builtToday: true });
 
   return {
-    plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
+    plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - moved - disp.moved - rsMoved, shortfall: buildout ? 0 : Math.max(0, target - placed),

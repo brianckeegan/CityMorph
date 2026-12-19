@@ -8,6 +8,7 @@ import { planFitNote, retreatedLine } from './fit';
 import type { CompareColumn, CompareFigures, FloodComparison } from '../sim/compare';
 import { MEASURE_LABELS } from '../sim/mitigate';
 import { type ControlId, lv, tour } from './levels';
+import { accessBlock } from './accessMetrics';
 
 type Better = 'up' | 'down' | 'neutral';
 
@@ -95,6 +96,7 @@ export class MetricsPanel {
   private heroDelta = el('div', { class: 'hero-delta' });
   private tiles = el('div', { class: 'tiles' });
   private meters = el('div', { class: 'meters' });
+  private fifteen = el('div', { class: 'fifteen' });
   private risks = el('table', { class: 'risks' });
   private transit = el('div', { class: 'transit-line' });
   private retreated = el('p', { class: 'retreat-line' });
@@ -125,6 +127,7 @@ export class MetricsPanel {
       lv('metrics.hero', this.tiles),
       lv('metrics.access', el('div', { class: 'section-label' }, 'Access')),
       lv('metrics.access', this.meters),
+      lv('metrics.fifteen', this.fifteen),
       lv('metrics.transitLine', this.transit),
       lv('metrics.network', el('div', { class: 'section-label' }, 'Transit network')),
       tour('transit-table', lv('metrics.network', this.network)),
@@ -196,6 +199,8 @@ export class MetricsPanel {
       attachTip(meter, HELP[m.key], info);
       return lv(`metrics.${m.key}` as ControlId, meter);
     }));
+
+    this.fifteen.replaceChildren(...accessBlock(r));
 
     const n = r.centers.length;
     this.transit.replaceChildren(n

@@ -1,3 +1,4 @@
+import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
@@ -131,6 +132,20 @@ export const RIGHTSIZE_DEFAULTS: RightsizeParams = { on: false, threshold: 0.2, 
 
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Overlay settings (issue #129): the threshold to whole minutes in 10-20, the hub budget to whole units, a known mode, and at
+ *  least one function counted. A parameter set from before the overlay gets the defaults. */
+function clampAccess(p: Params): void {
+  const a = (p.access ??= defaultAccess());
+  const d = defaultAccess();
+  a.on = a.on === true;
+  a.mode = a.mode === 'bike' ? 'bike' : 'walk';
+  a.minutes = Math.round(clampTo(Number.isFinite(a.minutes) ? a.minutes : d.minutes, ACCESS_MINUTES.min, ACCESS_MINUTES.max));
+  a.hubs = Math.round(clampTo(Number.isFinite(a.hubs) ? a.hubs : d.hubs, 0, ACCESS_HUBS_MAX));
+  a.categories ??= { ...d.categories };
+  for (const c of ACCESS_CATEGORIES) a.categories[c] = a.categories[c] !== false;
+  if (!ACCESS_CATEGORIES.some((c) => a.categories[c])) for (const c of ACCESS_CATEGORIES) a.categories[c] = true;
+}
+
 /**
  * Bring settings that fall outside a control's current range back inside it (older saved or shared
  * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
@@ -148,6 +163,7 @@ export function clampParams(p: Params): Params {
   rs.on = rs.on === true;
   rs.threshold = clampTo(Number.isFinite(rs.threshold) ? rs.threshold : RIGHTSIZE_DEFAULTS.threshold, 0, 1);
   if (!RIGHTSIZE_REUSES.includes(rs.reuse)) rs.reuse = RIGHTSIZE_DEFAULTS.reuse;
+  clampAccess(p);
   return p;
 }
 
@@ -226,6 +242,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     concentration: 0,
     parkingReform: 0,
     rightsize: { ...RIGHTSIZE_DEFAULTS },
+    access: defaultAccess(),
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

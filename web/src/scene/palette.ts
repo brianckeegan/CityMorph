@@ -135,6 +135,10 @@ export const SITING_RAMP: [number, number, number][] = [
 export const FOOTPRINT_RAMP: [number, number, number][] = [
   [253, 224, 183], [244, 160, 80], [196, 88, 30], [120, 40, 10],
 ];
+/** Everyday functions within reach (15-minute city, #129): pale where homes reach few, deep teal where they reach all. */
+export const ACCESS_RAMP: [number, number, number][] = [
+  [250, 232, 205], [235, 182, 120], [96, 170, 160], [0, 96, 100],
+];
 export const CHANGE_RAMP: [number, number, number][] = [
   [232, 245, 226], [150, 210, 160], [42, 150, 112], [0, 88, 70],
 ];

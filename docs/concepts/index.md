@@ -14,6 +14,7 @@ transit
 hazards
 population
 accessibility
+fifteen-minute
 right-sizing
 alternatives
 ```

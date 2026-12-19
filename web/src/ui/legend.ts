@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, ACCESS_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
   ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import { USE_SHADE, type Use } from '../scene/landUse';
@@ -96,6 +96,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
     siting: 'Center siting score', hazards: 'Hazards & nuisances', footprint: 'Growth footprint: share of runs',
+    access: 'Access gaps: functions within reach',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -109,6 +110,10 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(el('div', { class: 'lg-note' }, 'Shown when centers are sited by terrain or blend (Step 3).'));
       break;
     case 'hazards': body.push(...hazardKey()); break;
+    case 'access':
+      body.push(...gradient(ACCESS_RAMP, 'few within reach', 'all within reach'));
+      body.push(el('div', { class: 'lg-note' }, 'Homes only. Each cell counts the chosen everyday functions (living, working, commerce, health care, education, recreation) within the travel time set in the 15-minute city overlay, on the street network. Hubs added by the overlay are centers on the map.'));
+      break;
     case 'footprint':
       body.push(...gradient(FOOTPRINT_RAMP, 'built in a few runs', 'built in every run'));
       body.push(el('div', { class: 'lg-note' }, 'Growth plan, averaged over several random seeds. Cells built in at least half the runs are the consensus footprint; the map\u2019s buildings and the transit network are the median run.'));

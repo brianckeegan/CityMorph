@@ -48,6 +48,8 @@ const DISPLAY: Record<string, string> = {
   'metrics.transitShare': 'Residents near frequent transit.',
   'metrics.nearGreenShare': 'Residents near a park or green space.',
   'metrics.walkShedShare': 'Residents within a 5-minute walk of a center.',
+  'metrics.fifteen': 'The 15-minute city headline: the share of residents who reach all six everyday functions within the chosen time, shown with the overlay off too.',
+  'metrics.fifteenMore': 'The 15-minute city detail: each function, and the land of homes that lacks it.',
   'metrics.transitLine': 'The transit summary line for the active network.',
   'metrics.network': 'The table that compares the three transit network designs.',
   'metrics.streets': 'The street-pattern table (clean slate and growth).',
@@ -205,6 +207,7 @@ export function buildSettingsDoc(): string {
     const rows: Row[] = [];
     let title: string;
     if (child.classList.contains('scenario')) title = 'Scenario and plan';
+    else if (child.classList.contains('overlays-section')) title = 'Overlays';
     else {
       const num = child.querySelector('.step-num')?.textContent ?? '';
       title = num === '+' ? (child.querySelector('.step-title')?.textContent ?? '') : `Step ${num}: ${child.querySelector('.step-title')?.textContent ?? ''}`;

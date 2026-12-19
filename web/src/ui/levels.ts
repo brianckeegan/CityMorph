@@ -82,6 +82,7 @@ export const CONTROL_LEVELS = {
   concentration: 'intermediate', // zoomed-in drawing only: spread new buildings over every block, or concentrate them on the fewest (#119)
   // ---- overlays on the seven steps (a switch for each at Beginner, its controls from Intermediate) ----
   overlays: 'beginner', 'overlay.rightsize': 'beginner', 'overlay.rightsize.more': 'intermediate',
+  'access.on': 'beginner', 'access.more': 'intermediate',
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
   'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // the shares of residents who move
@@ -99,6 +100,7 @@ export const CONTROL_LEVELS = {
   'metrics.developedHa': 'intermediate', 'metrics.jobsPerHome': 'intermediate',
   'metrics.access': 'beginner', // the "Access" meters: two at Beginner (near a bus stop, near green space), three from Intermediate
   'metrics.transitShare': 'beginner', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate', // the walk-to-a-center meter
+  'metrics.fifteen': 'beginner', 'metrics.fifteenMore': 'intermediate', // the 15-minute city: the one headline meter, then each function (#129)
   'metrics.transitLine': 'intermediate',
   'metrics.network': 'advanced',
   'metrics.streets': 'advanced',

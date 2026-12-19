@@ -13,6 +13,7 @@
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
+import { ACCESS_HUBS_MAX, ACCESS_MINUTES } from './sim/overlays/access';
 import type { Params } from './types';
 
 /** Prefix of the hash for this version of the format. A new format gets a new prefix; old links keep working. */
@@ -25,7 +26,7 @@ const LEVEL_CODES = { b: 'beginner', i: 'intermediate', a: 'advanced' } as const
 export type ShareLevel = (typeof LEVEL_CODES)[keyof typeof LEVEL_CODES];
 
 /** The map colors, as the toolbar offers them. */
-export const LAYERS = ['zones', 'sectors', 'change', 'domains', 'penalty', 'suitability', 'siting', 'hazards', 'none'] as const;
+export const LAYERS = ['zones', 'sectors', 'change', 'domains', 'penalty', 'suitability', 'siting', 'hazards', 'access', 'none'] as const;
 export type ShareLayer = (typeof LAYERS)[number];
 
 /** A city built in the visitor's browser can be rebuilt from its OpenStreetMap place. */
@@ -98,6 +99,11 @@ export const SETTINGS: Record<string, Spec> = {
   concentration: num(0, 1),
   parkingReform: num(0, 1),
   'rightsize.on': bool, 'rightsize.threshold': num(0, 1), 'rightsize.reuse': en('green', 'water', 'productive', 'mixed'),
+  // Overlay: the 15-minute city (#129).
+  'access.on': bool, 'access.minutes': num(ACCESS_MINUTES.min, ACCESS_MINUTES.max, true), 'access.mode': en('walk', 'bike'),
+  'access.hubs': num(0, ACCESS_HUBS_MAX, true),
+  'access.categories.living': bool, 'access.categories.working': bool, 'access.categories.commerce': bool,
+  'access.categories.health': bool, 'access.categories.education': bool, 'access.categories.recreation': bool,
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),
@@ -194,7 +200,7 @@ export function clampValue(spec: Spec, v: unknown, ctx: ShareContext, key = ''):
     }
     case 'ids': {
       if (!Array.isArray(v)) return undefined;
-      const ids = v.filter((x): x is string => typeof x === 'string' && /^[ac]\d{1,8}$/.test(x));
+      const ids = v.filter((x): x is string => typeof x === 'string' && /^[ach]\d{1,8}$/.test(x));
       return [...new Set(ids)].slice(0, MAX_IDS);
     }
     case 'seeds': {

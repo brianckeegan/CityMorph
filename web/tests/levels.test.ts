@@ -71,7 +71,7 @@ describe('level table', () => {
 describe('what each level shows', () => {
   it('Beginner: three scenario cards, three sliders (the target and the two that move people), no step panels', () => {
     expect(shown(controls.root, '.scenario-card', 'beginner')).toHaveLength(3);
-    expect(shown(controls.root, 'details.step', 'beginner')).toHaveLength(0);
+    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(3);
     expect(shown(controls.root, '#profile', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, '.plan-switch', 'beginner')).toHaveLength(0);
@@ -91,16 +91,26 @@ describe('what each level shows', () => {
     expect(shown(controls.root, '#profile', 'advanced')).toHaveLength(1);
     expect(shown(controls.root, '.profile-card', 'advanced')).toHaveLength(0);
     expect(controls.root.querySelectorAll('#profile option')).toHaveLength(10);
-    expect(shown(controls.root, 'details.step', 'intermediate')).toHaveLength(4); // steps 2, 4, 5 and 6: centers (step 3) moved to Advanced with #103 and the level table of #107
+    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'intermediate')).toHaveLength(4); // steps 2, 4, 5 and 6: centers (step 3) moved to Advanced with #103 and the level table of #107
     expect(shown(controls.root, '.plan-switch', 'intermediate')).toHaveLength(0);
     expect(shown(controls.root, '#growth-model', 'intermediate')).toHaveLength(0);
     // The main sliders only: fewer than Advanced shows.
     expect(shown(controls.root, 'input[type=range]', 'intermediate').length).toBeLessThan(shown(controls.root, 'input[type=range]', 'advanced').length);
   });
 
+  it('shows the Overlays section at every level: the switch at Beginner, the rest from Intermediate (#128, #129)', () => {
+    const switches = (level: Level) => shown(controls.root, '.overlay-card > .toggle-row, .overlay-card > .toggle', level);
+    expect(shown(controls.root, 'details.overlays-section', 'beginner')).toHaveLength(1);
+    // One switch per overlay card (right-sizing hides itself only in a clean slate).
+    expect(switches('beginner')).toHaveLength(controls.root.querySelectorAll('.overlay-card').length);
+    expect(switches('beginner').length).toBeGreaterThanOrEqual(2);
+    expect(shown(controls.root, '.overlay-card input[type=range]', 'beginner')).toHaveLength(0);
+    expect(shown(controls.root, '.overlay-card input[type=range]', 'intermediate').length).toBeGreaterThan(0);
+  });
+
   it('Advanced: every control', () => {
     const all = [...controls.root.querySelectorAll('input, select, button')].filter((e) => !e.closest('.beginner-only, .intermediate-only'));
-    expect(shown(controls.root, 'details.step', 'advanced')).toHaveLength(7);
+    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'advanced')).toHaveLength(7);
     expect(all.filter((e) => !shownAt(e, 'advanced'))).toEqual([]);
     expect(shown(controls.root, '.plan-switch', 'advanced')).toHaveLength(1);
     expect(shown(controls.root, '#growth-model', 'advanced')).toHaveLength(1);
