@@ -11,7 +11,7 @@ All sources answer browser requests with CORS headers:
 | Data | Source |
 |---|---|
 | City limits, place search | Nominatim |
-| Buildings, streets, land use, water, shops and offices, bus stops, nuisance land uses | An Overpass mirror: the one that last answered first, else `overpass.private.coffee`, then `overpass-api.de` and its `lz4` and `z` mirrors. A busy mirror backs off with jitter |
+| Buildings, streets, land use, water, shops and offices, bus stops, nuisance land uses | An Overpass mirror: the one that last answered first, else `overpass.openstreetmap.fr`, then `overpass.private.coffee`, then `overpass-api.de` and its `lz4` and `z` mirrors. A busy mirror backs off with jitter |
 | Elevation, slope, topographic position, hillshaded basemap | AWS terrain tiles (terrarium) |
 | Flood | FEMA National Flood Hazard Layer |
 
@@ -55,6 +55,9 @@ succeeds with no FEMA zones, and the app says so.
 ## Tests
 
 `web/tests/live.test.ts` covers the rasterization and derivation steps, the terrain flood estimate and both query
-paths on synthetic input. A real-mirror check is not yet passed:
+paths on synthetic input. The merged query passed a real-mirror check on Dec. 19, 2026 (#66):
 
-Last attempt: on Dec. 19, 2026, a ~1 km box in Golden, CO was sent to the mirrors from the build environment. `overpass-api.de` and its `lz4`/`z` mirrors answered HTTP 503 (blocked from there). `overpass.private.coffee` requires a descriptive `User-Agent` (it answered HTTP 429 without one, which a browser sets itself). With one, it answered the buildings query (509 elements in about 1.7 s) but the merged, land, POI, services and bus queries failed with "open64: No such file or directory" (a broken backend, as on the day the merged query was written). So the merged and per-layer counts could not be compared, the merged query's format was not confirmed against a real mirror, and no timing against the earlier 3-4 minute builds was taken. Rerun this check once a mirror is healthy.
+- **Merged against per-layer.** Golden, CO, framed as `buildCity` frames it (4 tiles), was fetched through `overpass.openstreetmap.fr` both ways. The merged path (one `queries.tile` request plus one roads request per tile) took 10.1 s. The per-layer path (`queries[layer]` for each layer, plus roads, per tile) took 14.1 s. After removing duplicates, the two gave the same feature counts: 15,415 buildings, 12,029 roads, 5,883 land features, 506 POIs, 92 bus stops and 58 services.
+- **Full build in the browser.** "Load another US city…" built Golden in 20 s with no retries and no page errors. The OpenStreetMap stage took about 12 s, with the progress text naming the mirror for each tile. Terrain took under 1 s and the FEMA flood zones (18 tiles) about 6 s. Earlier builds took 3-4 minutes.
+
+An earlier attempt the same day failed. `overpass-api.de` and its `lz4` and `z` mirrors answered HTTP 503 from the build environment, and `overpass.private.coffee` answered "open64: No such file or directory" to every query but buildings. The OSM France mirror now leads the rotation (#143).

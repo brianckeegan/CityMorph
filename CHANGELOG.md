@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Changed
+- The live Overpass mirror list now includes `overpass.openstreetmap.fr`, first in the cold-start order (#143). It
+  answered every query while the layers for #135 were built, when the other mirrors failed or timed out. A test
+  checks that the browser and pipeline lists name the same hosts.
 - One color rule on every map and card (#133): green is new development and additions, red is removal and loss, and
   nothing else is red. The transect zones, the sector map, the center markers and the walk sheds had drawn
   intensity in red and maroon, so new construction around centers read as "removed". Intensity is now a ramp that is

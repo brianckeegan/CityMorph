@@ -7,13 +7,16 @@
 import { type Frame, type Ring, lonLatBox, toLocal } from './geo';
 
 /**
- * The one list of Overpass mirrors the browser build tries (the pipeline's list in
- * pipeline/citymorph_pipeline/fetch.py is the same set without the `/interpreter` suffix).
+ * The one list of Overpass mirrors the browser build tries. It mirrors the pipeline's
+ * `OVERPASS_ENDPOINTS` in pipeline/citymorph_pipeline/fetch.py: the same hosts, without the
+ * `/interpreter` suffix there (a test checks that the two name the same hosts). The OSM France
+ * mirror leads because it answered every query when the others failed or timed out (#135, #143).
  * Dropped as dead in live runs: overpass.kumi.systems ("open64: No such file or directory")
  * and maps.mail.ru (HTTP 504). The first entry is the cold-start default; after a success the
  * mirror that answered goes first (see `OverpassOptions.preferred`).
  */
 export const OVERPASS_ENDPOINTS = [
+  'https://overpass.openstreetmap.fr/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
   'https://overpass-api.de/api/interpreter',
   'https://lz4.overpass-api.de/api/interpreter',
