@@ -4,6 +4,7 @@
 
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
 **Try it: [www.brianckeegan.com/CityMorph](https://www.brianckeegan.com/CityMorph/)**
+**Docs: [www.brianckeegan.com/CityMorph/docs](https://www.brianckeegan.com/CityMorph/docs/)** (architecture, modeling, reference; tutorials are coming)
 
 City Morph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
@@ -599,7 +600,7 @@ against the earlier 3-4 minute builds was taken. Rerun this check once a mirror 
   of the nearest OSM river or stream (by elevation) and within 300 m of it, counted as 100-year
   land and labeled as an estimate in the inspector, the legend and the map. It is a screening
   aid, not a flood model: the "nearest" stream is the nearest by distance, not along the flow
-  path, and channels missing from OSM give no estimate. See [docs/validation.md](docs/validation.md).
+  path, and channels missing from OSM give no estimate. See [docs/reference/validation.md](docs/reference/validation.md).
 - Exposure is a share of each 100 m cell, and homes are assumed spread evenly across it.
   A cell joins a retreat once 15% of it is exposed.
 - Wildfire exposure defaults to the Wildfire Risk to Communities *transmission zone*:
@@ -642,7 +643,7 @@ against the earlier 3-4 minute builds was taken. Rerun this check once a mirror 
 ## Data and credits
 
 How the wildfire, flood and aviation-noise layers compare with independent data is in
-[docs/validation.md](docs/validation.md).
+[docs/reference/validation.md](docs/reference/validation.md).
 
 
 OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Flood

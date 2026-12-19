@@ -1,0 +1,61 @@
+# Command line reference
+
+The pipeline installs two commands (`pip install -e pipeline`). The old `civicmorph-build` and `civicmorph-release`
+names still work as aliases from before the rename.
+
+## `citymorph-build`
+
+Also `python -m citymorph_pipeline`. Source: `pipeline/citymorph_pipeline/cli.py`.
+
+```bash
+citymorph-build                                   # Boulder
+citymorph-build --city pasadena                   # one preset
+citymorph-build --all                             # every preset, then the index
+citymorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
+citymorph-build --index                           # only rewrite cities.json
+```
+
+| Option | Meaning |
+|---|---|
+| `--city SLUG` | Build one preset city (any of the [twelve](cities.md)) |
+| `--all` | Build every preset, then the index. A failed city is reported and the batch continues |
+| `--index` | Only rewrite `cities.json` |
+| `--place NAME` | Any other place name, geocoded with OSM |
+| `--slug SLUG` | Output folder name for `--place` (default: the first part of the name, slugified) |
+| `--out DIR` | Output folder (default `web/public/data`) |
+| `--cache DIR` | Download cache (default `.cache`) |
+| `--cell METERS` | Model grid cell size (default 100) |
+| `--blue-line METERS` | Elevation above which development is barred |
+| `--backdrop METERS` | Elevation of the protected mountain backdrop's face (found from the terrain if omitted) |
+| `--view W\|E\|N\|S` | Compass direction of a mountain backdrop whose views are protected |
+| `--margin W S E N` | Extent margins around the city limits, in meters (default 2000 each for `--place`) |
+| `--fill-buildings overture` | Add Overture Maps footprints where OSM has none (needs `pip install -e "pipeline[overture]"`, which adds DuckDB; downloads are cached in `.cache/<slug>/`) |
+
+Each build rewrites `cities.json` in the output folder.
+
+## `citymorph-release`
+
+Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](../architecture/releases.md#data-releases).
+
+| Option | Meaning |
+|---|---|
+| `--data-dir DIR` | Bundles folder (default `web/public/data`) |
+| `--out DIR` | Where to write the assets (default `release-data/`) |
+| `--date YYYY-MM-DD` | Release date (default today) |
+| `--repo OWNER/NAME` | Passed to `gh` (default: gh's own choice) |
+| `--title TEXT` | Release title |
+| `--publish` | Run `gh release create` (default: print the command) |
+
+## Other commands
+
+| Command | Where | What |
+|---|---|---|
+| `npm run dev` | `web/` | Vite dev server |
+| `npm run build` | `web/` | Type-check, then a static site in `web/dist` |
+| `npm test` | `web/` | Model tests (vitest) |
+| `npm run fetch-data` | `web/` | Download the pinned data release (see [Releases](../architecture/releases.md#pinning-the-data-and-npm-run-fetch-data)) |
+| `npm run bump -- X.Y.Z` | `web/` | Set the version everywhere (`scripts/bump-version.py`; `--check` verifies) |
+| `npm run docs:shots` | `web/` | Regenerate the documentation screenshots |
+| `PYTHONPATH=pipeline pytest pipeline` | repository root | Pipeline tests |
+| `ruff check pipeline` | repository root | Pipeline lint |
+| `sphinx-build -W --keep-going -b html docs docs/_build/html` | repository root | Build these docs |

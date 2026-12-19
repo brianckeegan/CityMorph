@@ -1,0 +1,8 @@
+# Documentation build (Sphinx + MyST Markdown + Furo). Pinned so CI, Read the Docs and a local
+# build produce the same site. Install with:  pip install -r docs/requirements.txt
+sphinx==9.2.0
+furo==2025.12.19
+myst-parser==5.2.1
+sphinxcontrib-mermaid==2.1.1
+sphinx-copybutton==0.5.2
+sphinx-design==0.8.0

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "fetch-data": "node scripts/fetch-data.mjs",
     "bump": "python3 ../scripts/bump-version.py",
-    "test:perf": "vitest run -c vitest.perf.config.ts"
+    "test:perf": "vitest run -c vitest.perf.config.ts",
+    "docs:shots": "node ../docs/shots/shots.cjs"
   },
   "dependencies": {
     "three": "^0.187.0"

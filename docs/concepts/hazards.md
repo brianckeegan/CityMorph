@@ -1,0 +1,72 @@
+# Hazards, retreat and mitigation
+
+Hazards enter the model three ways: as **Step 2 penalties** that keep new growth off exposed land (see
+[the seven steps](seven-steps.md#2-preservation-and-reservation-areas)), as **Step 6 managed retreat** that moves
+residents out of it, and as **flood mitigation** that shrinks the mapped floodplain. Code:
+`web/src/sim/hazards.ts`, `model.ts` (`managedRetreat`) and `mitigate.ts`. The data behind the layers is checked
+in the [validation note](../reference/validation.md).
+
+## What counts as exposed
+
+Exposure is a share of each 100 m cell, and homes are assumed spread evenly across it. A cell joins a retreat
+once at least 15% of it is exposed (`RETREAT_MIN_EXPOSURE`).
+
+| Hazard | Source | Extent options | Default |
+|---|---|---|---|
+| Flood | FEMA NFHL zones; where FEMA has not mapped, a terrain estimate | Floodway, 100-year or 500-year | Floodway |
+| Wildfire | USFS Wildfire Risk to Communities | Transmission zone ("wildland"), or that plus directly exposed land; an optional buffer (default 400 m) widens it into neighboring built areas | Transmission zone |
+| Nuisances | OSM land uses as distance fields | Buffer per kind: airports, ports, wastewater and power plants 300 m; landfills 500 m; industry off | See left |
+| Aviation noise | DOT National Transportation Noise Map, 2020 aviation | Threshold, default 60 dB (24-hour average, LAeq) | 60 dB |
+| Hospitals, fire and police stations | OSM | A softer, never-barred nuisance: hospital 150 m (helipad 300 m), fire station 100 m, police 75 m, Step 2 weight 0.3 | n/a |
+
+Industrial land is not a nuisance by default, because retrofitting it is a core sprawl-repair move and OSM
+does not tell light industry from heavy.
+
+**Terrain flood estimate.** Where FEMA has not mapped (Zone D, or no polygon), land within 2.5 m of the nearest
+OSM river or stream by elevation (height above nearest drainage, HAND) and within 300 m of it, never over water,
+counts as 100-year land and is labeled as an estimate in the inspector, legend and map. It is a screening aid, not
+a flood model: the "nearest" stream is the nearest by distance, not along the flow path, and channels missing
+from OSM give no estimate.
+
+## Managed retreat (Step 6)
+
+Each hazard has a switch, a share of residents who move, and an extent. In each cell, each enabled hazard
+relocates its share of the residents on its exposed land. A cell exposed to several loses
+$1-\prod_h(1-s_h e_h)$ of its residents, split among the hazards in proportion.
+
+- Residents who move are rehoused first, in the T4 walk sheds of the core and town centers (the receiving
+  areas), through transfer of development rights.
+- Exposed land takes no new homes while that hazard's retreat is on, whether or not anyone lives there today.
+- Flood and fire land becomes open space (sector O-2) once its residents leave. Nuisance buffers become a special
+  district (SD) that keeps its jobs but takes no new homes.
+- Defaults: floodway retreat 25%; wildfire and nuisance retreat off.
+- Aviation-noise retreat is counted together with nuisance retreat.
+
+On a clean slate or growth plan, the retreat sliders only decide whether a hazard's extent is left unbuilt.
+
+## Flood mitigation
+
+Mitigation is an alternative or complement to retreat: engineered measures change the mapped 100- and 500-year
+floodplains so land can stay in use. The regulatory floodway never changes (building in it raises flood heights
+elsewhere). Mitigated land is **residual risk**, not safe ground: the map draws it striped teal, the inspector
+says "Mitigated: residual risk", and a Step 2-style penalty (default 0.25) still weighs on it. One measure is
+used at a time. A *reduction* slider sets the share of the extents the measure takes on. At zero reduction every
+result is unchanged.
+
+| Measure | What it does |
+|---|---|
+| Channel improvements | Remove a share of both extents, nearest the channel first |
+| Levees and floodwalls | Remove land from the 100-year extent only; the 500-year extent stays as mapped. If the levee fails, the mapped extents return for exposure and the metrics count who is exposed again |
+| Detention basins | Lower both extents like channel work but cost land: whole cells of unbuilt, unmapped land within about 2 km of the channel, area 0.3 times the floodplain removed. The reduction scales down if too little land fits. Basin land becomes open space |
+| Fill | Raised ground takes 100-year cells out of the floodplain (the most populated first, or the farthest first); fill displaces storage, so 15% of the filled footprint pushes the nearest 500-year cells into the 100-year extent. Fill volume is the footprint times 0.6 m |
+| Stream restoration | Takes half the effect of channel work but gains greenway: unbuilt land within 300 m of the channel becomes open space |
+
+A relative cost index (in points) and a retreat-versus-mitigation comparison table are reported. The shrunken
+extents feed the penalties, retreat, the clean slate and the metrics alike. This screens by distance to the
+creek (no flood depth), so it is not an engineering design.
+
+## Seeing hazards
+
+The map's "Hazards and nuisances" mode colors flood classes in blues, wildfire in a magenta ramp, nuisance
+buffers in ochre and aviation noise in striped ochre. Land under retreat is drawn solid; exposed land that
+stays is faint. Hovering a cell lists its exposure to each hazard and why it retreated.

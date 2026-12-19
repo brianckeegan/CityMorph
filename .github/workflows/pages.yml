@@ -1,6 +1,6 @@
 name: Deploy to GitHub Pages
 
-# Publishes the simulator, with the ten prebuilt city bundles, on every push to main.
+# Publishes the simulator, with the prebuilt city bundles, and the documentation (/docs/) on every push to main.
 # When web/data-version exists (#21), the pinned data release is downloaded first; until
 # then the data committed in web/public/data is published.
 
@@ -38,6 +38,19 @@ jobs:
       - run: npx vitest run
       - run: npm run test:perf # speed budgets, run alone so nothing competes for the CPU
       - run: npm run build
+      # The documentation goes to web/dist/docs, served at /CityMorph/docs/. Built after the app,
+      # which empties web/dist. Warnings (including broken internal links) fail the build.
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13" # Sphinx 9.2 needs Python 3.13
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+      - name: Build the documentation
+        working-directory: .
+        run: |
+          pip install -r docs/requirements.txt
+          sphinx-build -W --keep-going -b html docs web/dist/docs
+          rm -rf web/dist/docs/.doctrees
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

@@ -68,7 +68,7 @@ instance/
 # Scrapy stuff:
 .scrapy
 
-# Sphinx documentation
+# Sphinx documentation (docs/): build output
 docs/_build/
 
 # PyBuilder
@@ -207,6 +207,7 @@ marimo/_lsp/
 __marimo__/
 
 # City Morph web + pipeline
+.venv-docs/
 .cache/
 node_modules/
 web/dist/
