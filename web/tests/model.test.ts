@@ -4,6 +4,8 @@ import { runSimulation } from '../src/sim/model';
 import { dijkstra } from '../src/sim/network';
 import { SPACING } from '../src/sim/siting';
 import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceExposure } from '../src/sim/hazards';
+import { defaultTarget, targetRange } from '../src/sim/presets';
+import { planFitNote } from '../src/ui/fit';
 import { params, town } from './fixtures';
 import {
   type CellData, type FieldName, type Params,
@@ -421,6 +423,41 @@ describe('routing', () => {
     for (let i = 0; i < n; i++) {
       const hops = (i % nx) + Math.floor(i / nx);
       expect(out[i]).toBeCloseTo(hops * Math.fround(83.3), 1);
+    }
+  });
+});
+
+describe('growth target range', () => {
+  it('runs from 20% to 200% of today, in nice steps, with the default inside', () => {
+    expect(targetRange(30_000)).toEqual({ min: 6000, max: 60_000, step: 1000 });
+    expect(targetRange(113_684)).toEqual({ min: 25_000, max: 225_000, step: 5000 });
+    expect(targetRange(257_495)).toEqual({ min: 50_000, max: 515_000, step: 5000 });
+    expect(targetRange(640_000)).toEqual({ min: 130_000, max: 1_280_000, step: 10_000 });
+    for (const b of [2000, 30_000, 113_684, 257_495, 640_000]) {
+      const { min, max, step } = targetRange(b);
+      const d = defaultTarget(b);
+      expect(min % step).toBe(0);
+      expect(max % step).toBe(0);
+      expect(d).toBeGreaterThanOrEqual(min);
+      expect(d).toBeLessThanOrEqual(max);
+      expect(d % step).toBe(0);
+    }
+    expect(defaultTarget(113_684)).toBe(30_000);
+    expect(defaultTarget(257_495)).toBe(65_000);
+  });
+
+  it('runs every plan at no growth and at both ends of the range, and reports any shortfall', () => {
+    const d = town();
+    let today = 0;
+    for (let i = 0; i < d.n; i++) today += d.fields.pop0[i];
+    const { min, max } = targetRange(today);
+    for (const plan of ['repair', 'clean', 'growth'] as const) {
+      for (const target of [0, min, max]) {
+        const r = runSimulation(d, params((p) => { p.plan = plan; p.targetResidents = target; }));
+        expect(r.placedResidents + r.shortfall).toBeCloseTo(target, -1);
+        expect(r.proposed.population).toBeGreaterThan(0);
+        if (r.shortfall > 1) expect(planFitNote(r)).toMatch(/short|do not fit/);
+      }
     }
   });
 });

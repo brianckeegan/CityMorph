@@ -113,6 +113,6 @@ export const GENERATOR_COLORS: Record<'fourstep' | 'slime' | 'ot', string> = {
 
 export const GENERATOR_LABELS: Record<'fourstep' | 'slime' | 'ot', string> = {
   fourstep: 'Four-step model',
-  slime: 'Slime mould',
+  slime: 'Slime mold',
   ot: 'Optimal transport',
 };

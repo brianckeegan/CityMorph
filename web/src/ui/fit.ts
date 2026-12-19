@@ -41,14 +41,39 @@ export function growthFitNote(r: SimResult): string | null {
   if (r.shortfall > 1) missing.push(`${fmt.int(r.shortfall)} residents`);
   if (g.jobsShortfall > 1) missing.push(`${fmt.int(g.jobsShortfall)} of today\u2019s jobs`);
   const tail = missing.length
-    ? `. Walkers ran out of land: ${missing.join(' and ')} do not fit. Raise the height limit (Step 5) or ease the Step 2 protections.`
+    ? `. The city ran out of land: ${missing.join(' and ')} do not fit. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.`
     : '.';
   return parts.join('; ') + tail;
 }
 
-/** The clean slate's or the grown city's fit note, if any. */
+/** Rounds a count of residents for a sentence: 12,345 reads "about 12,000". */
+const about = (v: number) => fmt.int(v < 10_000 ? Math.round(v / 100) * 100 : Math.round(v / 1000) * 1000);
+
+/** Sprawl repair that ran out of room: how far short, which limits hold back the most, and what to change. */
+export function repairFitNote(r: SimResult): string | null {
+  if (r.plan !== 'repair' || !(r.shortfall > 1)) return null;
+  const head = `Placed ${fmt.int(r.placedResidents)}; capacity ran out ${fmt.int(r.shortfall)} short.`;
+  const lim = r.limits ?? { height: 0, protections: 0, views: 0, intensity: 0 };
+  const named = ([['protections', 'the Step 2 protections', 'them'], ['height', 'the height limit', 'it'],
+    ['views', 'view-corridor caps', 'them'], ['intensity', 'intensity', 'it at its top']] as const)
+    .map(([k, label, without]) => ({ label, without, v: lim[k] }))
+    .filter((x) => x.v >= 500)
+    .sort((a, b) => b.v - a.v);
+  const top = named.slice(0, 2).map((x) =>
+    x.label === 'intensity' ? `intensity (about ${about(x.v)} more with ${x.without})` : `${x.label} (about ${about(x.v)} more without ${x.without})`);
+  // Each limit is measured alone, so their sum only bounds what lifting them all would free.
+  const gap = r.shortfall - named.reduce((s, x) => s + x.v, 0);
+  const binds = top.length ? ` Most room is held back by ${top.join(' and ')}.` : '';
+  const land = gap > 500
+    ? ` Even lifting every limit leaves about ${about(gap)} short: the land zoned for building is full. Add centers (Step 3) or lower the growth target.`
+    : ' Raise the height limit or intensity (Step 5), add centers (Step 3), ease Step 2, or lower the growth target.';
+  return `${head}${binds}${land}`;
+}
+
+/** The plan's fit note: how a clean slate or grown city fit everyone, or why a plan fell short; null when
+ *  it simply fit. */
 export function planFitNote(r: SimResult): string | null {
-  return cleanFitNote(r) ?? growthFitNote(r);
+  return cleanFitNote(r) ?? growthFitNote(r) ?? repairFitNote(r);
 }
 
 /** Step 6 summary: residents relocated from each hazard and the open space it creates. */

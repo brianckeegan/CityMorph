@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
   type EdgeGraph, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
-  planNetwork, planTransport, regionGrid, settingsKey, slimeMould, snapshot,
+  planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
 import { params, town } from './fixtures';
 
@@ -54,7 +54,7 @@ describe('transport: four-step', () => {
   });
 });
 
-describe('transport: slime mould', () => {
+describe('transport: slime mold', () => {
   const d = town();
   const s = snapshot(runSimulation(d, params()));
 
@@ -66,7 +66,7 @@ describe('transport: slime mould', () => {
   });
 
   it('costs more line as each attractor joins more neighbors, and joins them all', () => {
-    const lengths = [1, 2, 3].map((p) => km(slimeMould(d, s, p, 'density').segs));
+    const lengths = [1, 2, 3].map((p) => km(slimeMold(d, s, p, 'density').segs));
     expect(lengths[1]).toBeGreaterThan(lengths[0]);
     expect(lengths[2]).toBeGreaterThanOrEqual(lengths[1]);
     const net = planNetwork(d, s, params((p) => { p.network.proximity = 1; p.network.attractors = 'density'; }), 'slime');

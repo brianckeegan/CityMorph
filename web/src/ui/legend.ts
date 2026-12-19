@@ -4,13 +4,20 @@ import {
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
 import type { TransitNetwork } from '../sim/transport';
-import { el } from './dom';
+import { attachTip, el } from './dom';
+import { DOMAIN_HELP, SECTOR_HELP, ZONE_HELP } from './help';
 
 const rgb = (c: [number, number, number]) => `rgb(${c.map(Math.round).join(',')})`;
 
-function swatches(colors: Record<number, string>, labels: Record<number, string>): HTMLElement[] {
-  return Object.keys(labels).map((k) => el('div', { class: 'lg-row' },
-    el('span', { class: 'sw', style: `background:${colors[Number(k)]}` }), labels[Number(k)]));
+/** Color key rows; each explains itself on hover, focus or tap. */
+function swatches(colors: Record<number, string>, labels: Record<number, string>, help: Record<number, string>): HTMLElement[] {
+  return Object.keys(labels).map((k) => {
+    const text = help[Number(k)];
+    const row = el('div', { class: 'lg-row', ...(text ? { tabindex: '0' } : {}) },
+      el('span', { class: 'sw', style: `background:${colors[Number(k)]}` }), labels[Number(k)]);
+    if (text) attachTip(row, { text });
+    return row;
+  });
 }
 
 function gradient(stops: [number, number, number][], lo: string, hi: string): HTMLElement[] {
@@ -35,9 +42,9 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
   };
   const body: HTMLElement[] = [];
   switch (mode) {
-    case 'zones': body.push(...swatches(ZONE_COLORS, ZONE_LABELS)); break;
-    case 'sectors': body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS)); break;
-    case 'domains': body.push(...swatches(DOMAIN_COLORS, DOMAIN_LABELS)); break;
+    case 'zones': body.push(...swatches(ZONE_COLORS, ZONE_LABELS, ZONE_HELP)); break;
+    case 'sectors': body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS, SECTOR_HELP)); break;
+    case 'domains': body.push(...swatches(DOMAIN_COLORS, DOMAIN_LABELS, DOMAIN_HELP)); break;
     case 'penalty': body.push(...gradient(PENALTY_RAMP, 'open to build', 'protected')); break;
     case 'suitability': body.push(...gradient(SUIT_RAMP, 'low', 'best sites')); break;
     case 'siting':

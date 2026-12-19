@@ -47,8 +47,12 @@ target is about a quarter of each city's estimated population.
   lays out a new city on the same landform, for today's residents and jobs plus the growth
   target (see [Clean slate](#clean-slate) below). Toggle *Today* to compare either plan
   with the real city.
-- **Set a growth target.** "+30,000 residents" is placed on the most suitable land first
-  until the target is met (or capacity runs out, which the app tells you).
+- **Set a growth target.** The slider runs from 20% to 200% of today's residents, shown
+  as a count and a share ("+30,000 (+26%)"), with a *None* stop for today's people alone.
+  New residents are placed on the most suitable land first until the target is met. If
+  capacity runs out, the app says how far short it fell, which limits hold back the most
+  room (the Step 2 protections, the height limit, view caps or intensity), and what to
+  change.
 - **Protect the landscape.** Every feature has a *weight* (how strongly it repels
   development; 1 = prohibit) and an *offset* or threshold:
   FEMA floodplains (offset from the 100-yr zone) · creeks (riparian setback) · lakes,
@@ -82,6 +86,12 @@ target is about a quarter of each city's estimated population.
   metrics panel compares all three side by side (see [Transit network](#transit-network)).
 - **Compare profiles.** The four original CivicMorph profiles (courtyard city, transit
   corridors, bike supergrid, green weave) are slider presets.
+- **Look things up.** Every setting, metric and legend color has an *i* button that
+  explains it in plain language, with a source where one applies: on hover, keyboard focus
+  or tap. The *?* button in the header shows every explanation inline at once.
+- **Make room for the map.** Each panel (plan and settings, legend, map view, comparison)
+  minimizes to a chip on its edge. *Hide* or the **H** key hides or restores them all, and
+  the city re-centers in the space left. The layout is remembered on the next visit.
 - **Read the results.** Population, homes, jobs, green space (total, per resident, within
   a 5-minute walk), share of residents within a 5-minute walk of a center or near a bus
   stop, centers reaching the manual's 15 homes/acre transit threshold, residents in the
@@ -201,7 +211,7 @@ only the network, not the plan.
 | Method | How it works | Settings |
 |---|---|---|
 | **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model (`T_ij ∝ R_i J_j d_ij^-γ`) and are assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent, so the network stays continuous. | Distance decay γ; line budget (km) |
-| **Slime mould** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
+| **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
 All three share stops (at every end and junction, then about every 500 m) and metrics:
@@ -219,14 +229,14 @@ rest.
 
 Boulder repaired at the defaults (+30,000 residents):
 
-| | Four-step | Slime mould | Optimal transport |
+| | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
 | Line length | 55 km | 43 km | 35 km |
 | Residents near a stop | 60% | 46% | 45% |
 | Center to center | 39 min | 19 min | 32 min |
 | Slowdown if a link fails | +2% | +11% | +38% |
 
-The four-step network spreads a fixed budget over the busiest corridors. The slime mould
+The four-step network spreads a fixed budget over the busiest corridors. The slime mold
 links centers directly, so it is quickest between them. Optimal transport builds the
 least line, on a few trunks to the core, and is the most fragile.
 

@@ -410,7 +410,7 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number): Lin
   return { segs, load, inputs, edgeLoad, trips };
 }
 
-// ------------------------------------------------------------------- 2. slime mould (Kay et al.)
+// ------------------------------------------------------------------- 2. slime mold (Kay et al.)
 /** The clean slate's mesh: its planned grid, 8-connected, around water and steep ground. */
 const meshCache = new WeakMap<CellData, { csr: Csr; x: Float32Array; y: Float32Array }>();
 function cellMesh(d: CellData): { csr: Csr; x: Float32Array; y: Float32Array } {
@@ -471,7 +471,7 @@ export function densityAttractors(d: CellData, s: PlanSnapshot): { x: number; y:
   return out;
 }
 
-export function slimeMould(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density'): Lines {
+export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density'): Lines {
   const pts = attractors === 'density'
     ? densityAttractors(d, s)
     : s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1 }));
@@ -869,7 +869,7 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   const t0 = performance.now();
   const n = p.network;
   let lines: Lines;
-  if (generator === 'slime') lines = slimeMould(d, s, n.proximity, n.attractors);
+  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors);
   else {
     grid ??= regionGrid(d, s);
     lines = generator === 'fourstep' ? fourStep(grid, n.decay, n.budgetKm) : optimalTransport(d, s, grid, n.beta, n.od);

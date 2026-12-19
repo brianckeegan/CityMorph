@@ -45,6 +45,8 @@ export const RINGS: Record<CenterTier, { t6: number; t5: number; t4: number; rea
 
 export const HOUSING = { unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 };
 export const FLOOR_H = 3.3;
+/** The intensity slider's top (Step 5). */
+export const MAX_INTENSITY = 1.6;
 export const ACRE = 4046.86;
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -290,22 +292,30 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const suitability = new Float32Array(n);
   const stories = new Uint8Array(n);
   const greenShare = 0.06 * p.profile.green;
+  const perResident = HOUSING.unitSize / HOUSING.householdSize;
+  // Room each limit holds back (new residents), for the shortfall message.
+  const limits = { height: 0, protections: 0, views: 0, intensity: 0 };
   for (let i = 0; i < n; i++) {
     const z = zone[i];
     const existing = f.floor_res[i] + f.floor_nonres[i];
     stories[i] = Math.max(1, Math.round(f.bldg_h[i] / FLOOR_H));
     if (z < Zone.T3 || flags[i] & (FLAG_VIEW_PARK | FLAG_RETREAT | FLAG_NO_HOMES)) continue;
     const std = ZONE_STANDARDS[z];
-    let st = Math.min(std.stories, p.maxStories);
-    if (viewStories[i] < st) {
-      st = viewStories[i];
-      flags[i] |= FLAG_VIEW_CAPPED;
-      if (st === 0) continue;
-    }
-    const usable = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - penalty[i]);
+    const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]);
     const netLand = clamp01(1 - f.road[i] - greenShare);
-    const far = Math.min(std.far * p.profile.intensity, st * std.coverage * netLand);
-    capacity[i] = Math.max(0, far * usable * cellArea - existing);
+    const room = (st: number, pen: number, k = p.profile.intensity) =>
+      Math.max(0, Math.min(std.far * k, st * std.coverage * netLand) * open * (1 - pen) * cellArea - existing);
+    const capped = Math.min(std.stories, p.maxStories);
+    const st = Math.min(capped, viewStories[i]);
+    if (st < capped) flags[i] |= FLAG_VIEW_CAPPED;
+    const cap = st > 0 ? room(st, penalty[i]) : 0;
+    const toResidents = std.resShare / perResident;
+    limits.height += (room(Math.min(std.stories, viewStories[i]), penalty[i]) - cap) * toResidents;
+    limits.views += (room(capped, penalty[i]) - cap) * toResidents;
+    limits.protections += (st > 0 ? room(st, 0) - cap : 0) * toResidents;
+    limits.intensity += (st > 0 ? room(st, penalty[i], Math.max(MAX_INTENSITY, p.profile.intensity)) - cap : 0) * toResidents;
+    if (st === 0) continue;
+    capacity[i] = cap;
     const connectivity = clamp01(f.int_density[i] / 100);
     const transit = clamp01(1 - f.d_bus[i] / 800) * p.profile.transit;
     const newStreets = (p.profile.streetConversion - 1) * (1 - connectivity);
@@ -319,7 +329,6 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
   const target = p.targetResidents + retreated;
-  const perResident = HOUSING.unitSize / HOUSING.householdSize;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean) => {
@@ -371,7 +380,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
-    retreatedResidents: retreated,
+    retreatedResidents: retreated, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     ms: performance.now() - t0,
   };

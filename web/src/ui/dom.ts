@@ -1,4 +1,5 @@
-/** Tiny DOM helpers: no framework, just typed element builders. */
+/** Tiny DOM helpers: no framework, just typed element builders, plus one tooltip. */
+import type { Help } from './help';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, attrs: Record<string, string> = {}, ...children: (Node | string | null)[]
@@ -20,13 +21,16 @@ export interface SliderOpts {
   step: number;
   value: number;
   format: (v: number) => string;
-  hint?: string;
+  /** Explanation behind the label's info button, and inline when "Explain everything" is on. */
+  help?: Help;
   onInput: (v: number) => void;
 }
 
 export interface Slider {
   root: HTMLElement;
   set: (v: number) => void;
+  /** Swap the explanation (when it depends on other settings). */
+  setHelp: (h: Help) => void;
 }
 
 let uid = 0;
@@ -48,10 +52,15 @@ export function slider(o: SliderOpts): Slider {
     o.onInput(v);
   });
   paint();
+  let help = o.help;
+  const explainer = el('div', { class: 'explain' });
+  const fillExplain = () => explainer.replaceChildren(...explain(help));
+  fillExplain();
   const root = el('div', { class: 'slider' },
-    el('div', { class: 'slider-head' }, el('label', { for: id }, o.label), out),
+    el('div', { class: 'slider-head' },
+      el('span', { class: 'label-with-info' }, el('label', { for: id }, o.label), help ? infoButton(() => help!, o.label) : null), out),
     input,
-    o.hint ? el('div', { class: 'hint' }, o.hint) : null,
+    help ? explainer : null,
   );
   return {
     root,
@@ -60,15 +69,118 @@ export function slider(o: SliderOpts): Slider {
       out.textContent = o.format(v);
       paint();
     },
+    setHelp(h: Help) {
+      help = h;
+      fillExplain();
+    },
   };
 }
 
-export function toggle(label: string, checked: boolean, onChange: (v: boolean) => void): { root: HTMLElement; set: (v: boolean) => void } {
+export function toggle(label: string, checked: boolean, onChange: (v: boolean) => void, help?: Help): { root: HTMLElement; set: (v: boolean) => void } {
   const input = el('input', { type: 'checkbox' });
   input.checked = checked;
   input.addEventListener('change', () => onChange(input.checked));
-  const root = el('label', { class: 'toggle' }, input, el('span', {}, label));
+  const box = el('label', { class: 'toggle' }, input, el('span', {}, label));
+  const root = help
+    ? el('div', { class: 'toggle-row' }, el('div', { class: 'label-with-info' }, box, infoButton(help, label)), explainBlock(help))
+    : box;
   return { root, set: (v) => (input.checked = v) };
+}
+
+/** A small uppercase field label with an info button, and its inline explanation. */
+export function fieldHead(text: string, help?: Help, attrs: Record<string, string> = {}): HTMLElement {
+  const label = attrs.for ? el('label', { class: 'field-label', ...attrs }, text) : el('div', { class: 'field-label', ...attrs }, text);
+  return el('div', { class: 'field-head' },
+    el('div', { class: 'label-with-info' }, label, help ? infoButton(help, text) : null),
+    help ? explainBlock(help) : null);
+}
+
+// ------------------------------------------------------------------------------- tooltips
+
+/** The explanation's text and source, for a popover or an inline block. */
+function explain(h: Help | undefined): (Node | string)[] {
+  if (!h) return [];
+  return [h.text, ...(h.source ? [' ', el('span', { class: 'source' }, h.source)] : [])];
+}
+
+/** An inline explanation, shown only while "Explain everything" is on. */
+export function explainBlock(h: Help): HTMLElement {
+  return el('div', { class: 'explain' }, ...explain(h));
+}
+
+export type HelpSource = Help | (() => Help);
+
+let tip: HTMLElement | null = null;
+let owner: HTMLElement | null = null;
+let pinned = false;
+
+function tipNode(): HTMLElement {
+  if (tip) return tip;
+  tip = el('div', { class: 'tip', role: 'tooltip', id: 'cm-tip' });
+  tip.hidden = true;
+  document.body.append(tip);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && owner) hideTip();
+  });
+  // A tap or click anywhere else closes it; so does scrolling the panel underneath.
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target as Node;
+    if (owner && !owner.contains(t) && !tip!.contains(t)) hideTip();
+  }, true);
+  document.addEventListener('scroll', () => { if (owner) hideTip(); }, true);
+  return tip;
+}
+
+/** Show the one shared tooltip next to `anchor`, kept on screen. */
+export function showTip(anchor: HTMLElement, help: Help): void {
+  const t = tipNode();
+  t.replaceChildren(el('div', {}, help.text), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
+  if (owner && owner !== anchor) owner.removeAttribute('aria-describedby');
+  owner = anchor;
+  anchor.setAttribute('aria-describedby', t.id);
+  t.hidden = false;
+  const a = anchor.getBoundingClientRect();
+  const w = t.offsetWidth, h = t.offsetHeight, m = 8;
+  const x = Math.min(Math.max(m, a.left + a.width / 2 - w / 2), window.innerWidth - w - m);
+  let y = a.bottom + 6;
+  if (y + h > window.innerHeight - m) y = Math.max(m, a.top - h - 6);
+  t.style.left = `${x}px`;
+  t.style.top = `${y}px`;
+}
+
+export function hideTip(): void {
+  if (!tip) return;
+  tip.hidden = true;
+  owner?.removeAttribute('aria-describedby');
+  owner = null;
+  pinned = false;
+}
+
+/** Explain `target` on mouse hover and keyboard focus (anchored at `anchor`). */
+export function attachTip(target: HTMLElement, help: HelpSource, anchor: HTMLElement = target): void {
+  const get = () => (typeof help === 'function' ? help() : help);
+  target.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse' && !pinned) showTip(anchor, get()); });
+  target.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !pinned && owner === anchor) hideTip(); });
+  target.addEventListener('focus', () => showTip(anchor, get()));
+  target.addEventListener('blur', () => { if (owner === anchor) hideTip(); });
+}
+
+/** An "i" button that explains a setting or metric: on hover, on focus, and on tap or click (which pins it
+ *  open until the next tap, click elsewhere, or Escape). */
+export function infoButton(help: HelpSource, label: string): HTMLButtonElement {
+  const b = el('button', { type: 'button', class: 'info', 'aria-label': `About ${label}` }, 'i');
+  const get = () => (typeof help === 'function' ? help() : help);
+  attachTip(b, help);
+  b.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (owner === b && pinned) hideTip();
+    else {
+      showTip(b, get());
+      pinned = true;
+    }
+  });
+  return b;
 }
 
 export const fmt = {
