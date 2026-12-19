@@ -7,7 +7,7 @@ Output layout (``<out>/<slug>/``)::
     center_dist.bin   uint16 [n_centers, nx*ny] walking meters (65535 = beyond reach)
     heightmap.bin     uint16 decimeters above manifest.heightmap.min, row 0 = south
     basemap.jpg       hillshaded terrain, north-up
-    layers.json       roads, water, flood, open space, nuisances, bus stops, view corridors (local m)
+    layers.json       roads, road names, water, flood, open space, nuisances, bus stops, view corridors (local m)
     buildings.json    existing footprints (local m) with heights and use
     blocks.json       street-enclosed blocks (local m)
 
@@ -24,10 +24,11 @@ import geopandas as gpd
 import numpy as np
 import pandas as pd
 from PIL import Image
+from rasterio.features import shapes as rasterio_shapes
 from scipy.ndimage import zoom
-from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
+from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon, shape
 
-from . import fetch, network, nuisance, raster, views
+from . import fetch, gateways, hydro, network, nuisance, raster, views
 from . import schools as schools_mod
 
 # --- assumptions surfaced in the app -----------------------------------------------------
@@ -170,6 +171,16 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     d100 = g.distance(fl >= 2)
     fields["d_flood_min"] = g.agg(d100, "min")
     fields["d_flood_max"] = g.agg(d100, "max")
+    # Where FEMA has not mapped (Zone D, or no polygon of any kind), estimate the floodplain from
+    # the terrain: low ground close to a stream (HAND, see hydro.py). Kept apart from the FEMA
+    # fields so the app can label it as an estimate.
+    mapped = g.mask(flood) if len(flood) else np.zeros((g.h, g.w), bool)
+    fields["fema_cov"] = g.agg(mapped)
+    hand, est = hydro.flood_estimate(dem, stream_mask, g.res, ~mapped, water=lake_mask)
+    fields["hand"] = g.agg(hand)
+    fields["flood_est"] = g.agg(est)
+    print(f"[build] FEMA maps {mapped.mean():.0%} of the extent; terrain-estimated floodplain "
+          f"{est.mean():.1%} of the extent ({est.sum() / max((~mapped).sum(), 1):.1%} of the unmapped)")
 
     # ---- land use ------------------------------------------------------------------------
     open_space = pd.concat([
@@ -278,6 +289,11 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     cell_node, snap = network.snap_cells(wg["xy"], Xc, Yc, active, (xmin, ymin))
     fields["snap"] = snap
     street_names, street_ids = network.nearest_street(G_drive, cell_pts)
+    road_names = network.road_names(roads, origin=(xmin, ymin))
+    gw = gateways.compute_gateways(fetch.fetch_gateway_sources(area, cache), area.extent,
+                                   gateways.center_of(area.boundary), area.boundary.geometry.union_all())
+    print(f"[build] {len(road_names)} named road runs; {len(gw)} gateways: "
+          + ", ".join(f"{x['name']} ({x['kind']}, {x['distanceKm']} km)" for x in gw[:6]))
     sid = np.full(n, -1, np.float32)
     sid[active] = street_ids
     fields["street"] = sid
@@ -348,6 +364,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                 + [np.round(np.asarray(r.coords)[:, :2] - [xmin, ymin], 1).ravel().tolist() for r in p.interiors]
                 for p in polys if p.area > 50]
 
+    est_polys = gpd.GeoDataFrame(geometry=[shape(s) for s, v in rasterio_shapes(
+        est.astype("uint8"), mask=est, transform=g.transform) if v == 1], crs=area.crs)
+    if len(est_polys):
+        est_polys = est_polys.dissolve().explode(index_parts=False).reset_index(drop=True)
     ext_poly = area.extent_gdf.geometry.iloc[0]
     clip = lambda gdf: gdf.clip(ext_poly) if len(gdf) else gdf  # noqa: E731
     layers = {
@@ -360,9 +380,11 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "ditches": sum((local_line(gm) for gm in clip(ditch).geometry
                         if isinstance(gm, (LineString, MultiLineString))), []),
         "lakes": sum((local_poly(gm) for gm in clip(water_polys).geometry), []),
-        "flood": {str(c): sum((local_poly(gm, 4) for gm in
-                               clip(flood[flood["flood_class"] == c].dissolve()).geometry), [])
-                  for c in (1, 2, 3)} if len(flood) else {},
+        # Classes 1-3 are FEMA zones; "4" is the terrain-derived estimate where FEMA is unmapped.
+        "flood": {**({str(c): sum((local_poly(gm, 4) for gm in
+                                   clip(flood[flood["flood_class"] == c].dissolve()).geometry), [])
+                      for c in (1, 2, 3)} if len(flood) else {}),
+                  **({"4": sum((local_poly(gm, 6) for gm in clip(est_polys).geometry), [])} if len(est_polys) else {})},
         "open": sum((local_poly(gm, 4) for gm in clip(open_space.dissolve()).geometry), []),
         "nuisances": {c: sum((local_poly(gm, 5) for gm in clip(nz[c].dissolve()).geometry), [])
                       for c in nuisance.CATEGORIES if len(nz[c])},
@@ -372,6 +394,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         if len(school_grounds) else [],
         "busStops": np.round(np.c_[stops.geometry.x - xmin, stops.geometry.y - ymin], 1).ravel().tolist()
         if len(stops) else [],
+        "roadNames": road_names,
         "viewpoints": np.round(viewpoints - [xmin, ymin], 1).tolist(),
         "viewTargets": np.round(targets - [xmin, ymin, 0], 1).tolist(),
         "sightlines": open_pairs,
@@ -407,6 +430,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "fields": names,
         "walkGraph": {"nodes": int(len(wg["offsets"]) - 1), "arcs": int(len(wg["targets"])), "cls": True},
         "streetNames": street_names,
+        "gateways": gw,
         "heightmap": {"w": int(hm.shape[1]), "h": int(hm.shape[0]), "res": hm_res, "min": hmin,
                       "scale": 0.1},
         "centers": [{"name": nm, "x": round(p.x - xmin, 1), "y": round(p.y - ymin, 1),
@@ -417,6 +441,10 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         "viewDirection": view_direction,
         "viewTargets": len(targets),
         "hazards": {
+            "floodEstimate": {"method": "HAND", "maxHeightM": hydro.HAND_FLOOD_M, "reachM": hydro.HAND_REACH_M,
+                              "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM "
+                                      "river or stream is flagged from the 10 m DEM. A screening estimate, "
+                                      "not a regulatory zone."},
             "fireZones": {str(k): v for k, v in fetch.FIRE_ZONES.items()},
             "fireNote": "Wildfire values are relative indices: the image service rescales the "
                         "published rasters for display.",
@@ -441,7 +469,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                      "jobs": round(float(fields["jobs0"][fields["city"] > 0.5].sum())),
                      "buildings": len(heights)},
         "sources": ["OpenStreetMap contributors (ODbL) via OSMnx", "USGS 3DEP 1/3 arc-second DEM",
-                    "FEMA National Flood Hazard Layer",
+                    "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
                     "USDA Forest Service Wildfire Risk to Communities (2024)",
                     "U.S. DOT National Transportation Noise Map (2020 aviation)",
                     "city2graph network_cost_matrix"],

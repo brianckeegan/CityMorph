@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -826,6 +829,224 @@
   "Wets Pace East Townhouses",
   "Wilson St"
  ],
+ "gateways": [
+  {
+   "name": "Phoenix",
+   "x": 0.0,
+   "y": 12120.3,
+   "weight": 407726.4,
+   "kind": "place",
+   "distanceKm": 14.8,
+   "inside": false
+  },
+  {
+   "name": "Mesa",
+   "x": 12500.0,
+   "y": 11190.0,
+   "weight": 194704.5,
+   "kind": "place",
+   "distanceKm": 9.9,
+   "inside": false
+  },
+  {
+   "name": "Chandler",
+   "x": 12500.0,
+   "y": 1275.0,
+   "weight": 81144.2,
+   "kind": "place",
+   "distanceKm": 12.8,
+   "inside": false
+  },
+  {
+   "name": "Gilbert",
+   "x": 12500.0,
+   "y": 5920.0,
+   "weight": 68792.7,
+   "kind": "place",
+   "distanceKm": 14.7,
+   "inside": false
+  },
+  {
+   "name": "Scottsdale",
+   "x": 7561.5,
+   "y": 19100.0,
+   "weight": 33009.0,
+   "kind": "place",
+   "distanceKm": 23.4,
+   "inside": false
+  },
+  {
+   "name": "Glendale",
+   "x": 0.0,
+   "y": 13312.6,
+   "weight": 25456.4,
+   "kind": "place",
+   "distanceKm": 28.9,
+   "inside": false
+  },
+  {
+   "name": "Avondale",
+   "x": 0.0,
+   "y": 10177.6,
+   "weight": 7010.8,
+   "kind": "place",
+   "distanceKm": 35.4,
+   "inside": false
+  },
+  {
+   "name": "Maricopa",
+   "x": 3050.4,
+   "y": 0.0,
+   "weight": 5120.7,
+   "kind": "place",
+   "distanceKm": 38.1,
+   "inside": false
+  },
+  {
+   "name": "Phoenix Sky Harbor International Airport",
+   "x": 0.0,
+   "y": 13362.6,
+   "weight": 4367.4,
+   "kind": "airport",
+   "distanceKm": 8.5,
+   "inside": false
+  },
+  {
+   "name": "Guadalupe",
+   "x": 2952.7,
+   "y": 6357.9,
+   "weight": 4241.5,
+   "kind": "place",
+   "distanceKm": 4.0,
+   "inside": true
+  },
+  {
+   "name": "Apache Junction",
+   "x": 12500.0,
+   "y": 9610.1,
+   "weight": 3071.3,
+   "kind": "place",
+   "distanceKm": 35.7,
+   "inside": false
+  },
+  {
+   "name": "Paradise Valley",
+   "x": 4839.4,
+   "y": 19100.0,
+   "weight": 2787.9,
+   "kind": "place",
+   "distanceKm": 16.1,
+   "inside": false
+  },
+  {
+   "name": "University of Arizona Maricopa County Cooperative Extension",
+   "x": 652.8,
+   "y": 11215.5,
+   "weight": 2467.6,
+   "kind": "university",
+   "distanceKm": 5.6,
+   "inside": true
+  },
+  {
+   "name": "Sun Lakes",
+   "x": 8184.6,
+   "y": 0.0,
+   "weight": 2317.0,
+   "kind": "place",
+   "distanceKm": 20.3,
+   "inside": false
+  },
+  {
+   "name": "Alverno College",
+   "x": 12500.0,
+   "y": 9518.2,
+   "weight": 2068.8,
+   "kind": "university",
+   "distanceKm": 7.0,
+   "inside": false
+  },
+  {
+   "name": "Fountain Hills",
+   "x": 12500.0,
+   "y": 17265.5,
+   "weight": 2011.1,
+   "kind": "place",
+   "distanceKm": 31.8,
+   "inside": false
+  },
+  {
+   "name": "Arizona State University - SkySong Campus",
+   "x": 6631.5,
+   "y": 17473.5,
+   "weight": 1770.1,
+   "kind": "university",
+   "distanceKm": 8.4,
+   "inside": true
+  },
+  {
+   "name": "Falcon Field",
+   "x": 12500.0,
+   "y": 11832.5,
+   "weight": 1626.5,
+   "kind": "airport",
+   "distanceKm": 20.4,
+   "inside": false
+  },
+  {
+   "name": "University",
+   "x": 12500.0,
+   "y": 11026.2,
+   "weight": 1455.2,
+   "kind": "university",
+   "distanceKm": 10.3,
+   "inside": false
+  },
+  {
+   "name": "University of Arizona - Chandler",
+   "x": 12500.0,
+   "y": 1650.1,
+   "weight": 1157.9,
+   "kind": "university",
+   "distanceKm": 12.8,
+   "inside": false
+  },
+  {
+   "name": "Scottsdale Airport",
+   "x": 6609.5,
+   "y": 19100.0,
+   "weight": 1156.9,
+   "kind": "airport",
+   "distanceKm": 26.0,
+   "inside": false
+  },
+  {
+   "name": "Park University - Gilbert",
+   "x": 12500.0,
+   "y": 7245.6,
+   "weight": 1091.1,
+   "kind": "university",
+   "distanceKm": 13.4,
+   "inside": false
+  },
+  {
+   "name": "Mesa Gateway Airport",
+   "x": 12500.0,
+   "y": 6703.3,
+   "weight": 1066.3,
+   "kind": "airport",
+   "distanceKm": 27.5,
+   "inside": false
+  },
+  {
+   "name": "University of Arizona",
+   "x": 0.0,
+   "y": 12549.4,
+   "weight": 1027.9,
+   "kind": "university",
+   "distanceKm": 14.2,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 417,
   "h": 637,
@@ -1032,6 +1253,12 @@
  "viewDirection": null,
  "viewTargets": 0,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -1217,7 +1444,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"

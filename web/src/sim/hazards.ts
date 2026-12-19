@@ -328,7 +328,10 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
   };
   const fl = p.exposure.flood;
   add('flood', 'Regulatory floodway', f.flood_fw[i]);
-  add('flood', '100-year floodplain', f.flood_100[i], fl !== 'floodway');
+  // `flood_100` includes the terrain estimate (see load.ts); the two are listed apart.
+  const est = Math.min(f.flood_est?.[i] ?? 0, f.flood_100[i]);
+  add('flood', '100-year floodplain', f.flood_100[i] - est, fl !== 'floodway');
+  add('flood', 'Estimated floodplain (from terrain; FEMA has not mapped this land)', est, fl !== 'floodway');
   add('flood', '500-year floodplain', f.flood_500[i], fl === '500yr');
   if (mitigated && mitigated.residual[i] > 0.01) {
     const what = { levee: 'behind a levee or floodwall', channel: 'channel improvements', detention: 'detention basins upstream', fill: 'raised ground', restoration: 'a restored stream corridor' }[mitigated.measure];
@@ -374,7 +377,7 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
 }
 
 /** The hazard that drives a cell on the "Hazards & nuisances" map. */
-export type HazardClass = 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'displaced' | 'fire' | 'buffer' | 'noise';
+export type HazardClass = 'floodway' | 'flood100' | 'floodEst' | 'flood500' | 'mitigated' | 'displaced' | 'fire' | 'buffer' | 'noise';
 
 export interface HazardCell {
   cls: HazardClass;
@@ -398,7 +401,11 @@ export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireB
   if (fw >= min) flood = { cls: 'floodway', strength: clamp01(fw), retreat: false };
   // Land fill pushed into the 100-year floodplain (displaced storage) is its own class, not plain 100-year land.
   else if (displaced && displaced[i] >= min) flood = { cls: 'displaced', strength: clamp01(displaced[i]), retreat: false };
-  else if (f100 >= min) flood = { cls: 'flood100', strength: clamp01(f100), retreat: false };
+  else if (f100 >= min) {
+    // Mostly terrain-estimated land (FEMA unmapped) reads as an estimate, not a regulatory zone.
+    const estimated = (f.flood_est?.[i] ?? 0) > 0.5 * (f100 - fw);
+    flood = { cls: estimated ? 'floodEst' : 'flood100', strength: clamp01(f100), retreat: false };
+  }
   else if (f500 >= min) flood = { cls: 'flood500', strength: clamp01(f500), retreat: false };
   // Land the flood measures took out of the mapped floodplain stays a residual risk.
   else if (mitigated && mitigated[i] >= min) flood = { cls: 'mitigated', strength: clamp01(mitigated[i]), retreat: false };

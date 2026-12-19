@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -2918,6 +2921,224 @@
   "Zor Shrine Pl",
   "Zwerg Dr"
  ],
+ "gateways": [
+  {
+   "name": "Fitchburg",
+   "x": 13941.2,
+   "y": 2298.0,
+   "weight": 12026.8,
+   "kind": "place",
+   "distanceKm": 9.2,
+   "inside": true
+  },
+  {
+   "name": "Middleton",
+   "x": 7070.1,
+   "y": 12970.7,
+   "weight": 8176.2,
+   "kind": "place",
+   "distanceKm": 10.0,
+   "inside": true
+  },
+  {
+   "name": "Sun Prairie",
+   "x": 31670.0,
+   "y": 21944.9,
+   "weight": 6701.9,
+   "kind": "place",
+   "distanceKm": 18.4,
+   "inside": true
+  },
+  {
+   "name": "Monona",
+   "x": 21447.4,
+   "y": 8768.0,
+   "weight": 5700.4,
+   "kind": "place",
+   "distanceKm": 5.1,
+   "inside": true
+  },
+  {
+   "name": "Waunakee",
+   "x": 12209.2,
+   "y": 23000.0,
+   "weight": 4095.3,
+   "kind": "place",
+   "distanceKm": 13.3,
+   "inside": false
+  },
+  {
+   "name": "McFarland",
+   "x": 24898.9,
+   "y": 3130.3,
+   "weight": 2493.0,
+   "kind": "place",
+   "distanceKm": 11.2,
+   "inside": true
+  },
+  {
+   "name": "Verona",
+   "x": 4957.4,
+   "y": 1280.2,
+   "weight": 2334.3,
+   "kind": "place",
+   "distanceKm": 15.4,
+   "inside": true
+  },
+  {
+   "name": "DeForest",
+   "x": 19720.6,
+   "y": 23000.0,
+   "weight": 1977.3,
+   "kind": "place",
+   "distanceKm": 18.9,
+   "inside": false
+  },
+  {
+   "name": "Town of Westport",
+   "x": 14028.4,
+   "y": 18648.9,
+   "weight": 1907.0,
+   "kind": "place",
+   "distanceKm": 8.1,
+   "inside": true
+  },
+  {
+   "name": "Windsor",
+   "x": 20531.9,
+   "y": 23000.0,
+   "weight": 1852.0,
+   "kind": "place",
+   "distanceKm": 15.6,
+   "inside": false
+  },
+  {
+   "name": "Oregon",
+   "x": 16912.2,
+   "y": 0.0,
+   "weight": 1775.9,
+   "kind": "place",
+   "distanceKm": 17.3,
+   "inside": false
+  },
+  {
+   "name": "Stoughton",
+   "x": 24914.5,
+   "y": 0.0,
+   "weight": 1727.3,
+   "kind": "place",
+   "distanceKm": 23.1,
+   "inside": false
+  },
+  {
+   "name": "Cottage Grove",
+   "x": 31800.0,
+   "y": 10316.5,
+   "weight": 1223.8,
+   "kind": "place",
+   "distanceKm": 15.5,
+   "inside": false
+  },
+  {
+   "name": "Mount Horeb",
+   "x": 0.0,
+   "y": 6762.6,
+   "weight": 674.8,
+   "kind": "place",
+   "distanceKm": 29.5,
+   "inside": false
+  },
+  {
+   "name": "Cross Plains",
+   "x": 0.0,
+   "y": 14295.7,
+   "weight": 552.4,
+   "kind": "place",
+   "distanceKm": 21.0,
+   "inside": false
+  },
+  {
+   "name": "Town of Bristol",
+   "x": 25569.4,
+   "y": 23000.0,
+   "weight": 520.4,
+   "kind": "place",
+   "distanceKm": 25.8,
+   "inside": false
+  },
+  {
+   "name": "Town of Springfield",
+   "x": 4544.9,
+   "y": 23000.0,
+   "weight": 511.1,
+   "kind": "place",
+   "distanceKm": 19.3,
+   "inside": false
+  },
+  {
+   "name": "Edgerton",
+   "x": 26845.8,
+   "y": 0.0,
+   "weight": 386.6,
+   "kind": "place",
+   "distanceKm": 38.0,
+   "inside": false
+  },
+  {
+   "name": "Evansville",
+   "x": 19032.9,
+   "y": 0.0,
+   "weight": 374.6,
+   "kind": "place",
+   "distanceKm": 34.3,
+   "inside": false
+  },
+  {
+   "name": "Marshall",
+   "x": 31800.0,
+   "y": 15967.2,
+   "weight": 367.6,
+   "kind": "place",
+   "distanceKm": 28.2,
+   "inside": false
+  },
+  {
+   "name": "Middleton Park and Ride",
+   "x": 7041.2,
+   "y": 16105.2,
+   "weight": 270.0,
+   "kind": "park_ride",
+   "distanceKm": 11.1,
+   "inside": true
+  },
+  {
+   "name": "Belleville",
+   "x": 11232.1,
+   "y": 0.0,
+   "weight": 261.6,
+   "kind": "place",
+   "distanceKm": 27.3,
+   "inside": false
+  },
+  {
+   "name": "Deerfield",
+   "x": 31800.0,
+   "y": 8848.9,
+   "weight": 261.5,
+   "kind": "place",
+   "distanceKm": 25.9,
+   "inside": false
+  },
+  {
+   "name": "Sauk City",
+   "x": 2525.4,
+   "y": 23000.0,
+   "weight": 260.8,
+   "kind": "place",
+   "distanceKm": 34.3,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 1060,
   "h": 767,
@@ -3124,6 +3345,12 @@
  "viewDirection": null,
  "viewTargets": 0,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -3335,7 +3562,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"

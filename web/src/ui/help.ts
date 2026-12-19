@@ -372,7 +372,7 @@ export const HELP = {
   },
   'view.plan': { text: 'Look straight down with north at the top, like a printed plan.' },
   'view.reset': { text: 'Return to the default view of the city: north-up, default angle and zoom.' },
-  'layer.flood': { text: 'FEMA floodway, 100-year and 500-year floodplains.', source: 'FEMA National Flood Hazard Layer' },
+  'layer.flood': { text: 'FEMA floodway, 100-year and 500-year floodplains. Where FEMA has not mapped, a lighter shade marks an estimate from the terrain (low ground near a stream).', source: 'FEMA National Flood Hazard Layer; USGS 3DEP elevation' },
   'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
   'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
   'layer.roads': { text: 'Today\u2019s streets from OpenStreetMap, or a clean slate\u2019s new grid.' },
@@ -562,6 +562,7 @@ export const DOMAIN_HELP: Record<number, string> = {
 export const HAZARD_HELP: Record<string, string> = {
   floodway: 'The regulatory floodway: the channel and the land that must stay clear to carry the 100-year flood.',
   flood100: 'The 100-year floodplain: land with a 1% chance of flooding in any year.',
+  floodEst: 'An estimate, not a FEMA zone. Where FEMA has not mapped (Zone D, or no coverage), low ground near a mapped river or stream is flagged from the elevation model: within {depth:2.5} of the stream\u2019s bed and within {len:300} of it. It counts as 100-year land in the model. Check it against the local floodplain map before relying on it.',
   flood500: 'The 500-year floodplain: land with a 0.2% chance of flooding in any year.',
   mitigated: 'Land that Step 6 flood mitigation took out of the mapped 100- and 500-year floodplains. It is not safe: channels can be overtopped and levees can fail, so it stays a residual risk. It does not count as floodplain in the metrics, which list it on its own row.',
   displaced: 'Land that Step 6 fill pushed into the 100-year floodplain: raised ground displaces flood storage, so a share of the nearest 500-year land joins the 100-year extent. Residents here are newly exposed; the metrics count them beside the residents the fill protects.',

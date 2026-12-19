@@ -1,0 +1,275 @@
+{
+ "boulder": {
+  "extent_km2": 333.06,
+  "mapped_share": 0.9940551252026661,
+  "unmapped_share": 0.0059448747973338545,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.06623431213595148,
+  "hazard_cell_share_any_incl_500yr": 0.10013210832882964,
+  "hazard_cells_outside_mapped": 132,
+  "baseline_residents_unmapped_share": 0.01616043411195278,
+  "baseline_residents_in_100yr_or_floodway_share": 0.06724487245082855,
+  "polygons": 3535,
+  "panel_types": [
+   "Community Based, Not Printed",
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 2,
+  "panel_effective_years": [
+   2004,
+   2012,
+   2017,
+   2019,
+   2021,
+   2024
+  ]
+ },
+ "ann-arbor": {
+  "extent_km2": 218.79,
+  "mapped_share": 0.9988116458704694,
+  "unmapped_share": 0.0011883541295305555,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.038712921065862244,
+  "hazard_cell_share_any_incl_500yr": 0.04785410667763609,
+  "hazard_cells_outside_mapped": 12,
+  "baseline_residents_unmapped_share": 0.0005333115113899112,
+  "baseline_residents_in_100yr_or_floodway_share": 0.01391109824180603,
+  "polygons": 596,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2012
+  ]
+ },
+ "cambridge": {
+  "extent_km2": 97.9,
+  "mapped_share": 0.9925434116445352,
+  "unmapped_share": 0.0074565883554648105,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.12247191011235956,
+  "hazard_cell_share_any_incl_500yr": 0.18283963227783454,
+  "hazard_cells_outside_mapped": 56,
+  "baseline_residents_unmapped_share": 0.006289381068199873,
+  "baseline_residents_in_100yr_or_floodway_share": 0.033580731600522995,
+  "polygons": 504,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2009,
+   2012,
+   2016,
+   2024,
+   2025
+  ]
+ },
+ "berkeley": {
+  "extent_km2": 182.04,
+  "mapped_share": 0.9962096242584048,
+  "unmapped_share": 0.003790375741595242,
+  "zone_d_or_not_included_share": 0.0012634585805317512,
+  "hazard_cell_share_100yr_or_floodway": 0.10431773236651286,
+  "hazard_cell_share_any_incl_500yr": 0.12414853878268513,
+  "hazard_cells_outside_mapped": 25,
+  "baseline_residents_unmapped_share": 0.0012727800058200955,
+  "baseline_residents_in_100yr_or_floodway_share": 0.012459628283977509,
+  "polygons": 288,
+  "panel_types": [
+   "Community Based, Not Printed",
+   "Community Based, Panel Printed",
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2009,
+   2015,
+   2016,
+   2018,
+   2021
+  ]
+ },
+ "madison": {
+  "extent_km2": 731.4,
+  "mapped_share": 0.9964041564123599,
+  "unmapped_share": 0.0035958435876400907,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.1743642329778507,
+  "hazard_cell_share_any_incl_500yr": 0.19186491659830462,
+  "hazard_cells_outside_mapped": 168,
+  "baseline_residents_unmapped_share": 0.0010401597246527672,
+  "baseline_residents_in_100yr_or_floodway_share": 0.005249145906418562,
+  "polygons": 3032,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2009,
+   2014,
+   2016,
+   2025
+  ]
+ },
+ "chapel-hill": {
+  "extent_km2": 166.5,
+  "mapped_share": 0.9957957957957958,
+  "unmapped_share": 0.004204204204204198,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.11837837837837838,
+  "hazard_cell_share_any_incl_500yr": 0.12222222222222222,
+  "hazard_cells_outside_mapped": 28,
+  "baseline_residents_unmapped_share": 0.0022341699805110693,
+  "baseline_residents_in_100yr_or_floodway_share": 0.027145078405737877,
+  "polygons": 1459,
+  "panel_types": [
+   "Statewide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2007,
+   2017,
+   2018
+  ]
+ },
+ "pasadena": {
+  "extent_km2": 348.3,
+  "mapped_share": 0.45222509331036465,
+  "unmapped_share": 0.5477749066896354,
+  "zone_d_or_not_included_share": 0.5478897502153316,
+  "hazard_cell_share_100yr_or_floodway": 0.0,
+  "hazard_cell_share_any_incl_500yr": 0.00203847258110824,
+  "hazard_cells_outside_mapped": 10,
+  "baseline_residents_unmapped_share": 0.020121078938245773,
+  "baseline_residents_in_100yr_or_floodway_share": 0.0,
+  "polygons": 59,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2008
+  ]
+ },
+ "fort-collins": {
+  "extent_km2": 464.40000000000003,
+  "mapped_share": 0.9973298880275624,
+  "unmapped_share": 0.0026701119724376055,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.07181309216192937,
+  "hazard_cell_share_any_incl_500yr": 0.08824289405684754,
+  "hazard_cells_outside_mapped": 83,
+  "baseline_residents_unmapped_share": 0.0009623396908864379,
+  "baseline_residents_in_100yr_or_floodway_share": 0.0070644523948431015,
+  "polygons": 1363,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2006,
+   2008,
+   2012,
+   2016,
+   2023,
+   2026
+  ]
+ },
+ "tempe": {
+  "extent_km2": 238.75,
+  "mapped_share": 0.9667015706806282,
+  "unmapped_share": 0.03329842931937177,
+  "zone_d_or_not_included_share": 0.03220942408376963,
+  "hazard_cell_share_100yr_or_floodway": 0.03589528795811518,
+  "hazard_cell_share_any_incl_500yr": 0.9213821989528795,
+  "hazard_cells_outside_mapped": 16,
+  "baseline_residents_unmapped_share": 0.005222791340202093,
+  "baseline_residents_in_100yr_or_floodway_share": 0.0037806532345712185,
+  "polygons": 212,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2013,
+   2015,
+   2020
+  ]
+ },
+ "eugene": {
+  "extent_km2": 410.7,
+  "mapped_share": 0.997199902605308,
+  "unmapped_share": 0.0028000973946920027,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.14346238130021913,
+  "hazard_cell_share_any_incl_500yr": 0.16744582420258097,
+  "hazard_cells_outside_mapped": 72,
+  "baseline_residents_unmapped_share": 0.0018138051964342594,
+  "baseline_residents_in_100yr_or_floodway_share": 0.04723474383354187,
+  "polygons": 464,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   1999,
+   2010
+  ]
+ },
+ "new-haven": {
+  "extent_km2": 224.75,
+  "mapped_share": 0.8231813125695217,
+  "unmapped_share": 0.17681868743047835,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.16324805339265852,
+  "hazard_cell_share_any_incl_500yr": 0.17664071190211347,
+  "hazard_cells_outside_mapped": 88,
+  "baseline_residents_unmapped_share": 0.0036968132480978966,
+  "baseline_residents_in_100yr_or_floodway_share": 0.05593832954764366,
+  "polygons": 1154,
+  "panel_types": [
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2010,
+   2013,
+   2017
+  ]
+ },
+ "baton-rouge": {
+  "extent_km2": 785.9,
+  "mapped_share": 0.9956483013105993,
+  "unmapped_share": 0.004351698689400663,
+  "zone_d_or_not_included_share": 0.0,
+  "hazard_cell_share_100yr_or_floodway": 0.4041735589769691,
+  "hazard_cell_share_any_incl_500yr": 0.7701107011070111,
+  "hazard_cells_outside_mapped": 252,
+  "baseline_residents_unmapped_share": 0.005623113829642534,
+  "baseline_residents_in_100yr_or_floodway_share": 0.20849917829036713,
+  "polygons": 1215,
+  "panel_types": [
+   "Countywide, Not Printed",
+   "Countywide, Panel Printed"
+  ],
+  "panels_outside_study_area": 0,
+  "panel_effective_years": [
+   2007,
+   2008,
+   2012,
+   2013,
+   2014
+  ]
+ }
+}

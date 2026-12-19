@@ -69,6 +69,8 @@ export const FLOOD_COLORS: Record<string, string> = {
   '1': 'rgba(120, 170, 220, 0.35)',
   '2': 'rgba(60, 125, 200, 0.5)',
   '3': 'rgba(25, 80, 170, 0.6)',
+  // Terrain-derived estimate where FEMA is unmapped: lighter, so it does not read as a mapped zone.
+  '4': 'rgba(60, 125, 200, 0.28)',
 };
 
 /**
@@ -78,20 +80,24 @@ export const FLOOD_COLORS: Record<string, string> = {
  * penalty ramp), ochre for nuisances. Aviation noise shares ochre and adds diagonal stripes,
  * so it never rests on color alone. Classes are named in the legend and the inspector.
  */
-export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'displaced', [number, number, number]> = {
+export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'floodEst' | 'flood500' | 'mitigated' | 'displaced', [number, number, number]> = {
   floodway: [20, 58, 115], flood100: [43, 108, 176], flood500: [127, 169, 216],
+  // Terrain-estimated floodplain: the 100-year blue, drawn striped (an estimate, not a mapped zone).
+  floodEst: [43, 108, 176],
   // Mitigated land: a teal blue, drawn hatched, so it reads as flood-related but not as mapped floodplain.
   mitigated: [38, 150, 150],
   // Land fill pushed into the 100-year floodplain: vermillion (CVD dE >= 18 from every other class), hatched.
   displaced: [213, 94, 0],
 };
-export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', flood500: '500-year floodplain', mitigated: 'Mitigated: residual risk (striped)',
+export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', floodEst: 'Estimated floodplain: terrain, where FEMA is unmapped (striped)', flood500: '500-year floodplain', mitigated: 'Mitigated: residual risk (striped)',
   displaced: 'Now in the 100-year floodplain (displaced by fill, striped)' };
 export const HAZARD_FIRE_RAMP: [number, number, number][] = [[232, 139, 179], [194, 24, 91], [109, 10, 63]];
 export const HAZARD_NUISANCE: [number, number, number] = [168, 111, 0];
 
+type HazardClassName = keyof typeof HAZARD_FLOOD | 'fire' | 'buffer' | 'noise';
+
 /** Color of a hazard-map class; wildfire by its intensity (0-1). */
-export function hazardColor(cls: 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'displaced' | 'fire' | 'buffer' | 'noise', strength: number): [number, number, number] {
+export function hazardColor(cls: HazardClassName, strength: number): [number, number, number] {
   if (cls === 'fire') return ramp(strength, HAZARD_FIRE_RAMP);
   if (cls === 'buffer' || cls === 'noise') return HAZARD_NUISANCE;
   return HAZARD_FLOOD[cls];

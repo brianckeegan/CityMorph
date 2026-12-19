@@ -45,6 +45,8 @@ export interface Manifest {
   streetNames?: string[];
   /** Set on cities built in the browser (src/live/): the data they lack, and where they came from. */
   live?: { unavailable: ('flood' | 'fire' | 'noise' | 'views')[]; note: string };
+  /** Regional destinations beyond the extent (absent in older bundles). */
+  gateways?: Gateway[];
   sources: string[];
   built: string;
 }
@@ -62,7 +64,23 @@ export type Nuisance = (typeof NUISANCES)[number];
 export const QUASI = ['hospital', 'fire_station', 'police'] as const;
 export type Quasi = (typeof QUASI)[number];
 
+/** A regional destination: a point on (or inside) the extent's edge standing for a place beyond it. */
+export interface Gateway {
+  name: string;
+  /** Local meters, east and north of the extent's south-west corner. */
+  x: number;
+  y: number;
+  /** Gravity weight: people and jobs there, discounted by distance. */
+  weight: number;
+  kind: 'place' | 'airport' | 'university' | 'station' | 'park_ride';
+  distanceKm: number;
+  /** True when the destination itself lies inside the extent. */
+  inside: boolean;
+}
+
 export interface Hazards {
+  /** How the terrain-derived flood estimate was made (absent in older bundles). */
+  floodEstimate?: { method: string; maxHeightM: number; reachM: number; note: string };
   /** Wildfire Risk to Communities zone codes and labels. */
   fireZones: Record<string, string>;
   fireNote: string;
@@ -81,6 +99,10 @@ export type FieldName =
   | 'city' | 'elev' | 'slope' | 'slope_p90' | 'tpi'
   | 'd_stream_min' | 'd_stream_max' | 'd_lake_min' | 'd_lake_max' | 'ditch' | 'water'
   | 'flood_fw' | 'flood_100' | 'flood_500' | 'd_flood_min' | 'd_flood_max'
+  // Terrain-derived flood estimate where FEMA has not mapped: `flood_est` is the estimated share of the
+  // cell (the loader adds it to `flood_100`), `fema_cov` the share FEMA has mapped, `hand` the mean height
+  // (m) above the nearest stream. All absent in bundles built before they were added.
+  | 'flood_est' | 'fema_cov' | 'hand'
   | 'open' | 'park' | 'parking' | 'campus' | 'lu_res' | 'lu_com' | 'lu_ind' | 'farm'
   | 'bldg_cov' | 'floor_res' | 'floor_nonres' | 'pop0' | 'jobs0' | 'bldg_h'
   | 'int_density' | 'deadend' | 'road' | 'd_bus' | 'poi' | 'view_score' | 'view_cap'

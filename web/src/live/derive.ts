@@ -136,6 +136,11 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   fields.flood_fw = agg(g, is(3));
   fields.flood_100 = agg(g, is(2));
   fields.flood_500 = agg(g, is(1));
+  // The terrain flood estimate (#11) is not computed for live builds yet: no estimate, FEMA counted as
+  // covering the extent when its query answered, and no height above the nearest stream.
+  fields.flood_est = new Float32Array(fields.flood_100.length);
+  fields.fema_cov = new Float32Array(fields.flood_100.length).fill(inp.flood ? 1 : 0);
+  fields.hand = new Float32Array(fields.flood_100.length);
   const d100 = distance(g, ge2);
   fields.d_flood_min = agg(g, d100, 'min');
   fields.d_flood_max = agg(g, d100, 'max');

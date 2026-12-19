@@ -187,3 +187,66 @@ def test_walk_graph_edges_carry_a_street_class():
     assert by_pair[(1, 2)] == 1  # parallel edges keep the shortest one's class
     assert by_pair[(2, 3)] == 0
     assert ox is not None
+
+
+def test_flood_classes_cover_every_zone_flavor():
+    sub = [None, "FLOODWAY", "0.2 PCT ANNUAL CHANCE FLOOD HAZARD", "AREA WITH REDUCED FLOOD RISK DUE TO LEVEE",
+           "1 PCT DEPTH LESS THAN 1 FOOT", "AREA OF MINIMAL FLOOD HAZARD", None]
+    sfha = ["T", "T", "F", "F", "F", "F", "F"]
+    # SFHA zones (AE, A, AH, AO) have no subtype; the floodway wins over the SFHA flag; Zone D (no
+    # subtype, not SFHA) is "unmapped" and is not fetched, but would classify as minimal.
+    assert fetch.classify_flood(sub, sfha).tolist() == [2, 3, 1, 1, 2, 0, 0]
+
+
+def test_unmapped_ground_is_every_pixel_no_nfhl_polygon_covers():
+    g = raster.FineGrid((0, 0, 1000, 1000), 10.0, 100.0)
+    polys = gpd.GeoDataFrame({"flood_class": [0, 1]}, crs=CRS,
+                             geometry=[box(0, 0, 500, 1000), box(600, 0, 700, 1000)])
+    mapped = g.mask(polys)
+    assert mapped.mean() == pytest.approx(0.6)
+    assert g.agg(mapped).reshape(10, 10)[:, :5].min() == 1.0
+
+
+def synthetic_valley(h=100, w=100, res=10.0):
+    """A V-shaped valley (north-south axis at x = 500 m) with 6 % side slopes, on a 100 m ridge-free
+    plain, plus a stream pixel column along the axis."""
+    x = (np.arange(w) + 0.5) * res
+    dem = np.tile(100.0 + 0.06 * np.abs(x - 500.0), (h, 1)).astype(np.float32)
+    stream = np.zeros((h, w), bool)
+    stream[:, w // 2 - 1:w // 2 + 1] = True
+    return dem, stream, res
+
+
+def test_hand_is_height_above_the_nearest_stream():
+    from civicmorph_pipeline import hydro
+
+    dem, stream, res = synthetic_valley()
+    h, dist = hydro.hand(dem, stream, res)
+    assert h[50, 50] == pytest.approx(0.0, abs=0.1)  # on the stream
+    assert h[50, 70] == pytest.approx(0.06 * 200, abs=0.4)  # 200 m east of the axis
+    assert dist[50, 70] == pytest.approx(200 - res, abs=res)
+    # beyond the reach the value is the cap
+    assert h[50, 5] == hydro.HAND_CAP_M
+    # no drainage at all: no estimate anywhere
+    h0, _ = hydro.hand(dem, np.zeros_like(stream), res)
+    assert (h0 == hydro.HAND_CAP_M).all()
+
+
+def test_flood_estimate_flags_low_ground_near_a_stream_only_where_unmapped():
+    from civicmorph_pipeline import hydro
+
+    dem, stream, res = synthetic_valley()
+    unmapped = np.ones_like(stream)
+    _, est = hydro.flood_estimate(dem, stream, res, unmapped)
+    cols = np.nonzero(est[50])[0]
+    # 2.5 m of height at 6 %: about 40 m either side of the axis, nothing on the slopes
+    assert 6 <= len(cols) <= 12
+    assert abs(cols.mean() - 49.5) < 1.5
+    # FEMA-mapped ground keeps its FEMA class: no estimate there
+    mapped = np.zeros_like(stream)
+    mapped[:, :50] = True
+    _, est2 = hydro.flood_estimate(dem, stream, res, ~mapped)
+    assert not est2[:, :50].any() and est2[:, 50:].any()
+    # open water is not floodplain
+    _, est3 = hydro.flood_estimate(dem, stream, res, unmapped, water=stream)
+    assert not est3[stream].any()
