@@ -15,12 +15,13 @@ import { defaultParams } from './sim/presets';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Params, SimResult } from './types';
 import { ControlPanel } from './ui/controls';
-import { attachTip, el, fieldHead, infoButton, toggle } from './ui/dom';
+import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
+import { ViewCluster } from './ui/viewcluster';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
 const BLOCK_SCALE_DISTANCE = 4200;
@@ -46,6 +47,7 @@ class App {
   private legendBody = el('div', { class: 'legend-body' });
   private legend = el('div', { class: 'legend panel' }, this.legendBody);
   private dock!: PanelDock;
+  private view!: ViewCluster;
   private centerLabels = new THREE.Group();
   private seedEditor!: SeedEditor;
   private epoch: Epoch = 'proposed';
@@ -98,13 +100,16 @@ class App {
 
     const shell = document.getElementById('app')!;
     const toolbar = this.toolbar();
-    shell.append(this.controls.root, this.metrics.root, toolbar, this.legend, this.inspector.root);
+    this.view = new ViewCluster(this.world, this.terrain.exaggeration, (v) => this.setExaggeration(v));
+    shell.append(this.controls.root, this.metrics.root, toolbar, this.legend, this.view.root, this.inspector.root);
     this.dock = new PanelDock(shell);
     this.controls.root.prepend(el('div', { class: 'panel-head sticky' },
       el('div', { class: 'panel-title' }, 'Plan & settings'), this.dock.add('controls', this.controls.root, 'Plan & settings')));
     this.metrics.head.append(this.dock.add('metrics', this.metrics.root, 'Compared to today'));
     this.legend.prepend(this.dock.add('legend', this.legend, 'Legend'));
     toolbar.append(this.dock.add('toolbar', toolbar, 'Map view'));
+    this.view.root.prepend(el('div', { class: 'panel-head' }, el('div', { class: 'panel-title' }, 'View'),
+      this.dock.add('view', this.view.root, 'View controls')));
     this.dock.onChange = () => this.refocus();
     this.brandTools();
     window.addEventListener('resize', () => this.refocus());
@@ -117,6 +122,7 @@ class App {
     this.world.onFrame(() => this.checkScale());
     this.bindPicking();
     this.loadBlockScale();
+    this.view.restore();
   }
 
   /** The footnote under the metrics: where today's population comes from, and which one is in use. */
@@ -289,13 +295,6 @@ class App {
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
         layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
         layer('transit', 'Transit network'),
-        el('div', { class: 'slider compact' },
-          fieldHead('Terrain relief', HELP.relief),
-          (() => {
-            const i = el('input', { type: 'range', min: '1', max: '3', step: '0.1', value: String(this.terrain.exaggeration) });
-            i.addEventListener('change', () => this.setExaggeration(Number(i.value)));
-            return i;
-          })()),
       ));
     // The Layers menu closes on a click outside it and on Escape.
     document.addEventListener('pointerdown', (e) => {
@@ -347,7 +346,15 @@ class App {
   }
 
   private setExaggeration(v: number): void {
+    // Keep the view's focus on the ground it was looking at as the relief rises or falls.
+    const { camera, controls } = this.world;
+    const at = this.world.toLocal(controls.target);
+    const before = this.terrain.groundY(at.x, at.y);
     this.terrain.setExaggeration(v);
+    const dy = this.terrain.groundY(at.x, at.y) - before;
+    controls.target.y += dy;
+    camera.position.y += dy;
+    this.world.invalidate(true);
     if (this.result) {
       this.prisms.update(this.result, this.epoch, this.overlay.mode, this.params);
       this.updateLabels(this.result);

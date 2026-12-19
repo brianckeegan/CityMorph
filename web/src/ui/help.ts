@@ -256,8 +256,16 @@ export const HELP = {
     text: 'What the map\u2019s colors show. Repair domains, development penalty, center siting and hazards describe today, so the map stays on today for them.',
   },
   relief: {
-    text: 'Exaggerates terrain height so landforms read at regional scale. It changes the view only, not the plan.',
+    text: 'Exaggerates terrain height so landforms read at regional scale, from 1\u00d7 (as built) to 5\u00d7. It changes the view only, not the plan.',
   },
+  'view.compass': { text: 'The direction the map faces. Click to turn the map north-up again.' },
+  'view.rotateLeft': { text: 'Turn the map 15\u00b0 counterclockwise (hold Shift for 45\u00b0). Shortcut: Q.' },
+  'view.rotateRight': { text: 'Turn the map 15\u00b0 clockwise (hold Shift for 45\u00b0). Shortcut: E.' },
+  'view.tilt': {
+    text: 'The angle of the view, from 0\u00b0 (straight down) to 80\u00b0 (nearly level). Shortcuts: R tilts toward level, F toward straight down.',
+  },
+  'view.plan': { text: 'Look straight down with north at the top, like a printed plan.' },
+  'view.reset': { text: 'Return to the default view of the city: north-up, default angle and zoom.' },
   'layer.flood': { text: 'FEMA floodway, 100-year and 500-year floodplains.', source: 'FEMA National Flood Hazard Layer' },
   'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
   'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
