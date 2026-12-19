@@ -299,8 +299,20 @@ export const HELP = {
   'streetPattern.voronoi': {
     text: 'Organic (Voronoi): blocks grown around jittered points, with streets along their edges, like a medieval town. Mostly three-way intersections and fairly direct walking, but irregular lots.',
   },
+  'streetPattern.terrain': {
+    text: 'Terrain-following: streets run along the contours and straight down the fall line, so cross streets stay gentle. Blocks get shorter down steep slopes, which means more contour streets and easier grades. On flat ground this is the square grid. Best in the foothills.',
+  },
+  'streetPattern.superblock': {
+    text: 'Superblocks: arterials every {len:400} to {len:800} with local streets between them. The local streets inside each superblock connect to the arterial on one side only, so cars cannot cut through, while people on foot still can. Calmer interiors, but drivers detour onto the arterials.',
+  },
+  streetBlockSize: {
+    text: 'Average block size for the rotated, hexagonal, triangular, organic, terrain-following and superblock patterns. Small blocks, about {len:70} on a side, mean more streets, more intersections and shorter walks. Large blocks, about {len:140} on a side, mean fewer streets and more land for buildings. The square pattern stays at the model\u2019s {len:100} cells.',
+  },
+  streetArterial: {
+    text: 'Superblock pattern: how far apart the arterials run, from {len:400} to {len:800}. Wider spacing makes bigger, calmer interiors and longer drives around them.',
+  },
   streetBearing: {
-    text: 'How far the grid is turned, in degrees counterclockwise. "City\u2019s own" uses the prevailing bearing of today\u2019s street network, so new blocks line up with the old ones. Applies to the rotated, hexagonal and triangular patterns.',
+    text: 'How far the grid is turned, in degrees counterclockwise. "City\u2019s own" uses the prevailing bearing of today\u2019s street network, so new blocks line up with the old ones. Applies to the rotated, hexagonal, triangular and superblock patterns.',
   },
   streetIrregularity: {
     text: 'How far the organic pattern\u2019s block centers stray from a regular lattice. Low is nearly a square grid; high gives blocks of very different sizes and shapes.',
@@ -315,7 +327,19 @@ export const HELP = {
     text: 'Share of intersections where four streets cross. These have the most conflict points; the rest of the intersections join five or more streets.',
   },
   'street.detour': {
-    text: 'Route directness: walking distance along the streets over straight-line distance, measured on the pattern. 1.0 would be a straight line; a square grid is about 1.27.',
+    text: 'Route directness: walking distance along the streets over straight-line distance, measured on a sample of the pattern. 1.0 would be a straight line; a square grid is about 1.27.',
+  },
+  'street.cityDetour': {
+    text: 'Route directness measured on this city\u2019s own streets: street distance over straight-line distance between sampled intersections {len:300} to {len:1500} apart. Blocks cut at the edge of the built area and rivers or steep ground push it above the pattern\u2019s ideal value.',
+  },
+  'street.cityShare': {
+    text: 'Share of the land given to streets, from the length of street in this city\u2019s own network for the land it serves, scaled to the planning tables. It rises where the built area has a long, ragged edge.',
+  },
+  'street.through': {
+    text: 'Superblocks: the share of street segments open to through traffic. The rest are local streets inside the superblocks, closed to cars passing through; they are still open to walking and biking.',
+  },
+  'street.carDetour': {
+    text: 'Superblocks: route directness for cars, which cannot use the closed interior streets. It is higher than the walking value because drivers go around on the arterials.',
   },
   'street.blockHa': {
     text: 'Mean block area. Smaller blocks are more walkable and give more street frontage, but need more street.',
