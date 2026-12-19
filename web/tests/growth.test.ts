@@ -65,7 +65,7 @@ describe('growth by aggregation', () => {
     const compact = run(0.05), branching = run(1);
     expect(compact.D).toBeGreaterThan(branching.D + 0.1);
     expect(compact.land).toBeLessThan(branching.land);
-  });
+  }, 30_000); // six full growth runs: a correctness check, not a speed budget
 
   it('measures fractal dimension by box counting', () => {
     const N = 64;
