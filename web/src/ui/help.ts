@@ -67,8 +67,11 @@ export const HELP = {
     text: 'How much randomness is left as the system cools. Low: a few big, compact districts. High: a scattered mix of small pieces.',
     source: 'Ising model; Kirkpatrick, Gelatt & Vecchi (1983)',
   },
+  runs: {
+    text: 'How many random runs of the growth model to average. One run is a single draw, and chance can hide what a setting does. With several, the map shows the median run, \u201cGrowth footprint\u201d shows how often each cell was built, and the numbers are means with their range. The first run appears at once; the rest follow.',
+  },
   growAgain: {
-    text: 'A different random run with the same settings. Each run is repeatable: the same run number always grows the same city.',
+    text: 'A different random run (or set of runs, when averaging) with the same settings. Each is repeatable: the same run number always grows the same city.',
   },
 
   // ---- step 2: preservation ----------------------------------------------------------------

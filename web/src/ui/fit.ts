@@ -49,16 +49,21 @@ export function growthFitNote(r: SimResult): string | null {
   const span = g.model === 'aggregation' ? ', counting the greenways and gaps it spans' : '';
   const pieces = g.clusters > 1 ? ` in ${fmt.int(g.clusters)} pieces, the largest holding ${fmt.pct(g.largestShare)} of it,` : '';
   const parts = [`${head} across ${fmt.area(g.cells)}${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
+  if (g.ensemble) parts.push(`averaged over ${g.ensemble.runs} runs (the map and the transit network are the median run)`);
   const { hi, lo } = g.intensity;
   if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);
   if (lo > 1) parts.push(`the edge at ${lo.toFixed(2).replace(/\.?0+$/, '')}\u00d7`);
   const missing: string[] = [];
   if (r.shortfall > 1) missing.push(`${fmt.int(r.shortfall)} residents`);
   if (g.jobsShortfall > 1) missing.push(`${fmt.int(g.jobsShortfall)} of today\u2019s jobs`);
+  // The exclusions (wildfire, nuisance buffers, floodway) can close nearly all the land: fewer people fit than live here.
+  const squeezed = g.displaced > 1
+    ? ` The exclusions leave almost no room: only ${fmt.int(g.todayResidents - g.displaced)} of today\u2019s ${fmt.int(g.todayResidents)} residents fit, so per-resident figures are not comparable with today\u2019s. Ease the wildfire and nuisance exposure settings or the Step 2 protections.`
+    : '';
   const tail = missing.length
     ? `. The city ran out of land: ${missing.join(' and ')} do not fit. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.`
     : '.';
-  return parts.join('; ') + tail;
+  return parts.join('; ') + tail + squeezed;
 }
 
 /** Rounds a count of residents for a sentence: 12,345 reads "about 12,000". */

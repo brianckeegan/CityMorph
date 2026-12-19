@@ -229,7 +229,7 @@ export const GROWTH_MODELS: readonly GrowthModel[] = ['aggregation', 'annealing'
  *  percolation, ballistic aggregation, condensation, reaction-diffusion) grows by directed aggregation. */
 export const growthModelOf = (m: unknown): GrowthModel => (GROWTH_MODELS as readonly unknown[]).includes(m) ? (m as GrowthModel) : 'aggregation';
 /** Growth plan defaults for the settings of the three models. */
-export const GROWTH_DEFAULTS = { stick: 0.8, directedness: 0.35, gravity: 0.6, spring: 0.3, coupling: 1, temperature: 0.3 } as const;
+export const GROWTH_DEFAULTS = { stick: 0.8, directedness: 0.35, gravity: 0.6, spring: 0.3, coupling: 1, temperature: 0.3, runs: 4 } as const;
 
 /** 'target': place the requested new residents on the best land first. 'buildout': fill every
  *  cell with capacity to its planned intensity and report the resulting population. */
@@ -290,6 +290,9 @@ export interface Params {
    *  settings always grow the same city). */
   growth: {
     model: GrowthModel; seeds: number; seed: number;
+    /** Runs to average (1 to 8, issue #108): the growth plan runs this many random seeds (`seed`, `seed` + 101, ...) and shows the
+     *  chance each cell is built and the mean and range of every metric. 1 is a single run. */
+    runs: number;
     /** Directed aggregation: 0 grows a compact Eden-like blob, a third is DLA-like branching, 1 grows
      *  long fingers; and how firmly growth follows that (0 is compact whatever the directedness, 1 is full). */
     directedness: number; stick: number;
@@ -565,8 +568,28 @@ export interface SimResult {
     intensity: { hi: number; lo: number }; jobsShortfall: number;
     /** Hand-placed seeds that could not be built on, so were left out. */
     droppedSeeds?: number;
+    /** Several runs averaged (`Params.growth.runs` above 1); absent for a single run. */
+    ensemble?: GrowthEnsemble;
+    /** Today's residents the grown city has no room for (0 unless the exclusions close almost all the land), and today's residents. */
+    displaced: number; todayResidents: number;
   };
   ms: number;
+}
+
+/**
+ * The growth plan averaged over several random seeds (issue #108). The result's arrays and street
+ * pattern are those of the median run, the one closest to the consensus footprint; `proposed`, the
+ * placed residents and the shortfall are means over the runs.
+ */
+export interface GrowthEnsemble {
+  /** Runs asked for, and finished (fewer while the rest are still running). */
+  runs: number; done: number;
+  /** Random seed of each run, and the index of the median run among them. */
+  seeds: number[]; median: number;
+  /** Per cell, the share of runs in which it was built (0 to 1). */
+  probability: Float32Array;
+  /** Least and most each metric took over the runs, by `Metrics` key, with `placedResidents`, `shortfall` and `cells`. */
+  range: Record<string, [number, number]>;
 }
 
 export const FLAG_VIEW_PARK = 1;

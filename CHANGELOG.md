@@ -17,8 +17,19 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   values are ignored or clamped. A link to a city built in another browser names its OpenStreetMap place, and
   the app offers to build it. **Export JSON** (city, settings, today versus plan metrics, each transit
   network's summary) and **Export CSV** (the metrics table) download in SI units with the unit in every header.
+- The growth plan averages several random seeds (#108). **Runs to average** (1 to 8, default 4) runs the model
+  that many times: the new map color *Growth footprint (share of runs)* shows the chance each cell is built, and
+  the metrics are means with a range. The first run is shown at once and the rest refine it in the worker; one run
+  is today's single run. The map and the transit network use the median run, the run closest to the consensus
+  footprint. Single-seed growth is dominated by noise: averaged over 8 seeds, every growth setting is detectable.
 
 ### Fixed
+- Growth with almost no room (#100). Boulder with wildfire exposure set to "exposed" collapsed to about 100
+  developed cells and reported a negative number of residents placed (-102,579) and a shortfall larger than the
+  growth target. Residents placed are now at least 0, the shortfall is at most the target, and a warning says how
+  many of today's residents fit. Per-resident and per-home ratios read 0 below 25 residents instead of blowing up.
+  The green setting's "wrong way" steps in growth are the measure, not a bug: more lot green spreads the same
+  residents over more built cells, which use up unbuilt land that counts in full as green.
 - Growth-plan transit networks serve the grown city, not just its seeds. The slime mold and optimal
   transport networks connected only the 3 seeds of the aggregation and gravity models (4.8 km and 9
   stops in Boulder, whatever the network settings); the seeds now share the network with hubs at the

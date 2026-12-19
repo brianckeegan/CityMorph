@@ -157,7 +157,7 @@ class App {
     document.getElementById('city-name')!.textContent = manifest.name;
     void cityPicker(manifest.slug);
 
-    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net), (c) => this.metrics.showComparison(c));
+    this.sim = new SimClient(this.city.cells, (r) => this.onResult(r), (g, net) => this.onNetwork(g, net), (c) => this.metrics.showComparison(c), (done, runs) => this.metrics.setProgress(done, runs));
     this.run();
     this.refocus();
     this.world.onFrame(() => this.checkScale());
@@ -349,6 +349,7 @@ class App {
     this.planSeq++;
     this.showNetworks(false);
     this.metrics.update(r);
+    for (const o of Array.from(this.modeSelect.options)) if (o.value === 'footprint') o.disabled = r.plan !== 'growth';
     this.controls.showResult(r);
     this.repaint();
     this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
@@ -438,7 +439,7 @@ class App {
     const modes: [MapMode, string][] = [
       ['zones', 'Transect zones'], ['sectors', 'Sector map'], ['change', 'Where growth goes'],
       ['domains', 'Repair domains'], ['penalty', 'Development penalty'], ['suitability', 'Repair suitability'],
-      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'],
+      ['siting', 'Center siting score'], ['hazards', 'Hazards & nuisances'], ['footprint', 'Growth footprint (share of runs)'],
       ['none', 'Terrain only'],
     ];
     for (const [v, l] of modes) this.modeSelect.append(el('option', { value: v }, l));

@@ -173,6 +173,8 @@ export const SETTINGS: Setting[] = [
   // --- Growth plan -----------------------------------------------------------------------------------------
   cat('growth.model', 'Growth model', 'Growth', ['aggregation', 'annealing', 'gravity'], 'Growth model', { plans: growthOnly }),
   num('growth.seeds', 'Seeds', 'Growth', 1, 8, 1, 'num:seeds', { plans: growthOnly, beyond: [12] }),
+  // The headless sweeps run one seed at a time (runSimulation), so this averaging control has no effect there.
+  num('growth.runs', 'Runs to average', 'Growth', 1, 8, 1, 'num:runs', { plans: growthOnly }),
   num('growth.directedness', 'Directedness (aggregation)', 'Growth', 0, 1, 0.05, 'num:directedness', { plans: growthOnly }),
   num('growth.stick', 'Sticking probability (aggregation)', 'Growth', 0, 1, 0.05, 'num:stick', { plans: growthOnly }),
   num('growth.coupling', 'Agglomeration J (annealing)', 'Growth', 0, 2, 0.1, 'num:coupling', { plans: growthOnly, beyond: [3], context: (p) => { p.growth.model = 'annealing'; }, contextNote: 'model = annealing' }),

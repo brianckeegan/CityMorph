@@ -153,10 +153,17 @@ export class MetricsPanel {
     this.last = r;
     const b = r.baseline, p = r.proposed;
     this.title.textContent = r.plan === 'clean' ? 'Clean slate vs. today' : r.plan === 'growth' ? 'Grown city vs. today' : 'Repaired vs. today';
+    // Growth averaged over several runs: every figure is the mean, with the least and most it took.
+    const ens = r.growth?.ensemble;
+    const spread = (key: string, format: (v: number) => string): string => {
+      const range = ens?.range[key];
+      return range && format(range[0]) !== format(range[1]) ? `range ${format(range[0])}\u2013${format(range[1])}` : '';
+    };
     this.hero.textContent = fmt.int(p.population);
     this.heroDelta.replaceChildren(
       delta(p.population - b.population, 'up', fmt.signed),
       el('span', { class: 'muted' }, ` from ${fmt.int(b.population)} today`),
+      el('span', { class: 'muted' }, spread('population', fmt.int) ? ` \u00b7 ${spread('population', fmt.int)}` : ''),
     );
 
     this.tiles.replaceChildren(...TILES.map((t) => {
@@ -165,6 +172,7 @@ export class MetricsPanel {
         el('div', { class: 'tile-label label-with-info' }, t.label, info),
         el('div', { class: 'tile-value' }, t.format(p[t.key])),
         delta(p[t.key] - b[t.key], t.better, t.deltaFormat ?? fmt.signed),
+        ens ? el('div', { class: 'tile-range muted' }, spread(t.key, t.format)) : '',
         explainBlock(HELP[t.key]),
       );
       attachTip(tile, HELP[t.key], info);
@@ -212,8 +220,14 @@ export class MetricsPanel {
     else this.lastCompare = null;
     this.retreated.replaceChildren(retreatedLine(r), ' ', infoButton(HELP.retreated, 'retreated residents'));
     const fit = planFitNote(r);
-    this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms` : `Model run ${r.ms.toFixed(0)} ms`;
+    const runs = ens ? ` \u00b7 mean of ${ens.runs} runs` : '';
+    this.status.textContent = fit ? `${fit} \u00b7 ${r.ms.toFixed(0)} ms${runs}` : `Model run ${r.ms.toFixed(0)} ms${runs}`;
     this.status.classList.toggle('warn', r.shortfall > 1);
+  }
+
+  /** The growth plan averaging several runs: the first is on the map, the rest are still running. */
+  setProgress(done: number, runs: number): void {
+    if (done < runs) this.status.textContent = `Showing run 1 of ${runs}; averaging (${done} of ${runs} done)\u2026`;
   }
 
   /** The comparison of retreat alone, the measure alone and both, from the worker's extra runs. */

@@ -5,12 +5,12 @@ import { lossShare } from '../sim/loss';
 import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
-  CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
+  CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, GREENWAY_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
-export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards';
+export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint';
 
 export interface OverlayState {
   mode: MapMode;
@@ -181,6 +181,12 @@ export class OverlayPainter {
         case 'suitability':
           rgb = ramp(r.suitability[i] / 0.8, SUIT_RAMP);
           break;
+        case 'footprint': {
+          // Growth averaged over several runs: the chance a cell is built. A single run is all or nothing.
+          const pr = r.growth?.ensemble ? r.growth.ensemble.probability[i] : r.newFloor[i] > 0 ? 1 : 0;
+          if (pr > 0) { rgb = ramp(pr, FOOTPRINT_RAMP); alpha = 0.3 + 0.5 * pr; }
+          break;
+        }
         case 'siting':
           if (r.siting[i] > 0) {
             rgb = ramp(r.siting[i], SITING_RAMP);
