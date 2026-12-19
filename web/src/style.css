@@ -29,7 +29,7 @@ button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:
 
 #app { position: fixed; inset: 0; }
 #stage { position: absolute; inset: 0; }
-#stage canvas { display: block; outline: none; }
+#stage canvas { display: block; outline: none; touch-action: none; }
 /* Its own stacking context: CSS2DRenderer gives each label a depth z-index, which must stay under the panels. */
 .label-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 
@@ -202,7 +202,7 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .inspector dd { margin: 0; text-align: right; }
 .insp-flag { margin-top: 4px; color: var(--accent); font-weight: 600; }
 
-.center-label { pointer-events: auto; cursor: pointer; display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 3px 9px 3px 6px; font-size: 11px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); white-space: nowrap; transform: translateY(-14px); }
+.center-label { pointer-events: auto; touch-action: none; cursor: pointer; display: flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.92); border-radius: 999px; padding: 3px 9px 3px 6px; font-size: 11px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); white-space: nowrap; transform: translateY(-14px); }
 .center-label:hover { background: #fff; }
 .seed-marker { pointer-events: auto; cursor: grab; display: flex; align-items: center; gap: 3px; touch-action: none; transform: translateY(-2px); }
 .seed-marker.dragging { cursor: grabbing; }

@@ -465,10 +465,7 @@ class App {
     const ndc = new THREE.Vector2();
     const canvas = this.world.renderer.domElement;
     let last = 0;
-    canvas.addEventListener('pointermove', (ev) => {
-      const now = performance.now();
-      if (now - last < 50 || ev.buttons) return;
-      last = now;
+    const show = (ev: PointerEvent) => {
       if (!this.result) return;
       const rect = canvas.getBoundingClientRect();
       ndc.set(((ev.clientX - rect.left) / rect.width) * 2 - 1, -((ev.clientY - rect.top) / rect.height) * 2 + 1);
@@ -485,7 +482,26 @@ class App {
         cell = col >= 0 && row >= 0 && col < nx && row < ny ? row * nx + col : -1;
       }
       this.inspector.show(cell, this.result, ev.clientX, ev.clientY, this.params, calibrationScale(this.city.cells, this.params));
+    };
+    canvas.addEventListener('pointermove', (ev) => {
+      const now = performance.now();
+      if (now - last < 50 || ev.buttons) return;
+      last = now;
+      show(ev);
     });
+    // Touch has no hover: a quick one-finger tap shows the inspector there (a second finger makes it a map gesture).
+    let tap: { x: number; y: number; t: number } | null = null;
+    canvas.addEventListener('pointerdown', (ev) => {
+      tap = ev.pointerType === 'touch' && ev.isPrimary ? { x: ev.clientX, y: ev.clientY, t: performance.now() } : null;
+    });
+    canvas.addEventListener('pointerup', (ev) => {
+      const t = tap;
+      tap = null;
+      if (t && ev.isPrimary && Math.hypot(ev.clientX - t.x, ev.clientY - t.y) < 10 && performance.now() - t.t < 500) show(ev);
+    });
+    window.addEventListener('pointerdown', (ev) => {
+      if (ev.pointerType === 'touch' && !ev.isPrimary) tap = null;
+    }, true);
     canvas.addEventListener('pointerleave', () => this.inspector.hide());
     canvas.addEventListener('pointerdown', () => this.inspector.hide());
   }
