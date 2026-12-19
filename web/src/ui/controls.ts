@@ -153,6 +153,17 @@ export class ControlPanel {
       onInput: (v) => { p.viewParks = v; this.change(); } });
     this.sliders.viewParks = vparks;
     if (this.manifest.blueLine) s2.body.append(el('div', { class: 'feature' }, blue.root));
+    const natFloodway = toggle('Regulatory floodways', p.natural.floodway,
+      (v) => { p.natural.floodway = v; this.change(); });
+    const natProminence = toggle('Prominences above the threshold', p.natural.prominence,
+      (v) => { p.natural.prominence = v; this.change(); });
+    this.toggles.natFloodway = natFloodway;
+    this.toggles.natProminence = natProminence;
+    s2.body.append(el('div', { class: 'feature' },
+      el('div', { class: 'feature-name' }, 'Natural by default (T1)'),
+      natFloodway.root, natProminence.root,
+      el('div', { class: 'hint' },
+        'Zoned T1 natural with no new growth. Existing homes stay; Step 6 can move floodway residents.')));
     s2.body.append(el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root));
 
     // --- 3 centers ---------------------------------------------------------------------------
@@ -275,6 +286,8 @@ export class ControlPanel {
     set('terrain', p.profile.terrainSensitivity);
     set('retreat', p.floodRetreat);
     this.toggles.blue?.set(p.blueLine.enabled);
+    this.toggles.natFloodway?.set(p.natural.floodway);
+    this.toggles.natProminence?.set(p.natural.prominence);
     this.paintSiting?.();
     this.paintPlan();
   }

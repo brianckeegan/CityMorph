@@ -19,7 +19,7 @@
 
 import {
   type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
-  Domain, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
+  Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import {
   ACRE, FLOOR_H, HOUSING, RINGS, UNREACHABLE, ZONE_STANDARDS, chooseCenters, classifyDomains, greenDistance,
@@ -63,14 +63,17 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const viewStories = new Float32Array(n);
   penalties(d, p, penalty, viewStories);
   const domain = new Uint8Array(n);
+  const naturalLand = (i: number) => (p.natural.floodway && f.flood_fw[i] > 0.1) ||
+    (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
   const land = new Float32Array(n); // buildable share of each cell
   const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
   for (let i = 0; i < n; i++) {
     if (f.city[i] < 0.5) continue;
     const wet = clamp01(f.water[i]);
-    // A new city has no reason to build on marginal land: the floodway and anything more
-    // than 60% penalized becomes greenway or natural land.
-    if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || f.flood_fw[i] > 0.1) domain[i] = Domain.Preserve;
+    // A new city has no reason to build on marginal land: anything more than 60%
+    // penalized becomes greenway or natural land, and so (by default) does any cell
+    // touching the floodway and every prominence.
+    if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
     else {
       domain[i] = Domain.Vacant;
       land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]);
@@ -173,10 +176,11 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   // Public view parks and the civic green at every center.
   const flags = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && naturalLand(i)) flags[i] |= FLAG_NATURAL;
   const civic = new Set(sites.map((s) => s.cell));
   if (p.viewParks > 0) {
     const cand: number[] = [];
-    for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && f.view_score[i] >= 0.5 && !civic.has(i)) cand.push(i);
+    for (let i = 0; i < n; i++) if ((zone[i] >= Zone.T3 || flags[i] & FLAG_NATURAL) && f.view_score[i] >= 0.5 && !civic.has(i)) cand.push(i);
     cand.sort((a, b) => f.view_score[b] * (5 + f.tpi[b]) - f.view_score[a] * (5 + f.tpi[a]));
     const parks: number[] = [];
     for (const i of cand) {

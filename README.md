@@ -53,6 +53,11 @@ target is about a quarter of each city's estimated population.
   hilltops & prominences (height above the surrounding 800 m) · Flatirons view
   corridors (height caps under sightlines from public parks) · Boulder's Blue Line ·
   public view parks on the best vantage points.
+- **Keep floodways and prominences natural.** By default, cells mostly in the regulatory
+  floodway and prominences above the threshold are zoned T1 natural (sector O-1), with no
+  new growth. Existing homes stay; Step 6 can still move floodway residents. Turn either
+  rule off in Step 2 to leave that land to the penalties alone. View parks can still open
+  natural prominences to the public.
 - **Choose centers.** Regional urban cores, town centers and neighborhood centers each
   get a real walking shed on the street network. Site them three ways:
   *existing activity* (clusters of shops, offices and services in OpenStreetMap),
@@ -75,8 +80,9 @@ target is about a quarter of each city's estimated population.
 The clean slate asks what the manual's principles would build if nothing were there yet.
 It keeps only the landform and its hazards, and it uses the same Step 2 sliders:
 
-- **Land.** Anything above the Blue Line or in the floodway, any cell more than 60%
-  penalized, and open water is never built. It becomes greenway and natural land.
+- **Land.** Open water, anything above the Blue Line, and any cell more than 60% penalized
+  is never built. By default, neither is any cell touching the floodway or any prominence.
+  This land becomes greenway and natural land.
 - **Centers.** A civic core is placed on the best flat, clear ground near the middle of the
   buildable land. Neighborhood centers sit on a half-mile (800 m) hex lattice around it,
   so their 5-minute walk sheds just touch, each nudged onto the best ground nearby. Every
@@ -99,7 +105,7 @@ resident is within 400 m of green space, 61% are within a 5-minute walk of a cen
 | Step (manual ch. 3) | In CivicMorph |
 |---|---|
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
-| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, the Blue Line; view corridors cap height. |
+| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, the Blue Line; view corridors cap height. Floodways and prominences are T1 natural by default. |
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |

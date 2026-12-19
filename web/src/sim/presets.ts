@@ -59,6 +59,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     blueLine: { enabled: blueLine != null, elevation: blueLine ?? 9999 },
     viewParks: 4,
     floodRetreat: 0.25,
+    natural: { floodway: true, prominence: true },
   };
 }
 

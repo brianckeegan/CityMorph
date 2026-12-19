@@ -15,7 +15,7 @@
 
 import {
   type CellData, type CenterTier, type ChosenCenter, type Metrics, type Params, type SimResult,
-  Domain, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
+  Domain, FLAG_NATURAL, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
@@ -168,6 +168,18 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
 }
 
 // --------------------------------------------------------------------------- step 5a
+/** Share of a cell in the regulatory floodway above which it is natural land (T1). */
+export const NATURAL_FLOODWAY_SHARE = 0.5;
+
+/**
+ * Natural by default (Step 2): the regulatory floodway and prominences above the
+ * hilltop threshold are T1, whatever their centers or transit would otherwise call for.
+ */
+export function isNaturalByDefault(f: CellData['fields'], i: number, p: Params): boolean {
+  return (p.natural.floodway && f.flood_fw[i] >= NATURAL_FLOODWAY_SHARE) ||
+    (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
+}
+
 export function assignZones(
   d: CellData, p: Params, domain: Uint8Array, penalty: Float32Array, centers: ChosenCenter[],
   zone: Uint8Array, access: Float32Array,
@@ -177,6 +189,10 @@ export function assignZones(
   const transitReach = 220 * p.profile.transit;
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
+    if (isNaturalByDefault(f, i, p)) {
+      zone[i] = Zone.T1;
+      continue;
+    }
     if (domain[i] === Domain.Preserve || penalty[i] >= 0.95) {
       zone[i] = domain[i] === Domain.Preserve ? Zone.T1 : Zone.T2;
       continue;
@@ -233,10 +249,14 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 
   // Public view parks (Step 2, "public access to views"): best vantage points on prominences.
   const flags = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, p)) flags[i] |= FLAG_NATURAL;
   if (p.viewParks > 0) {
     const cand: number[] = [];
     for (let i = 0; i < n; i++) {
-      if (zone[i] < Zone.T3 || f.view_score[i] < 0.5 || f.bldg_cov[i] > 0.12) continue;
+      // Buildable land, or a natural-by-default prominence: T1 zoning keeps it unbuilt,
+      // a view park also opens it to the public.
+      const natural = zone[i] === Zone.T1 && (flags[i] & FLAG_NATURAL) !== 0;
+      if ((zone[i] < Zone.T3 && !natural) || f.view_score[i] < 0.5 || f.bldg_cov[i] > 0.12) continue;
       cand.push(i);
     }
     cand.sort((a, b) => f.view_score[b] * (5 + f.tpi[b]) - f.view_score[a] * (5 + f.tpi[a]));
@@ -359,7 +379,7 @@ function sectors(
   const n = d.n;
   for (let i = 0; i < domain.length; i++) {
     if (domain[i] === Domain.Outside) continue;
-    if (domain[i] === Domain.Preserve || flags[i] & FLAG_VIEW_PARK) out[i] = Sector.O1;
+    if (domain[i] === Domain.Preserve || zone[i] === Zone.T1 || flags[i] & FLAG_VIEW_PARK) out[i] = Sector.O1;
     else if (flags[i] & FLAG_RETREAT) out[i] = Sector.O2;
     // Reservation areas are hazard land that should become open space: mostly unbuilt.
     else if ((zone[i] === Zone.T2 || penalty[i] > 0.6) && d.fields.bldg_cov[i] < 0.08) out[i] = Sector.O2;

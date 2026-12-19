@@ -1,7 +1,7 @@
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
-import { FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, type SimResult } from '../types';
+import { FLAG_NATURAL, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, type SimResult } from '../types';
 import { el, fmt } from './dom';
 
 /** Hover card describing one 100 m cell: what it is, what protects it, what changes. */
@@ -37,6 +37,7 @@ export class Inspector {
     }
     if (best < UNREACHABLE) rows.push(['Nearest center', `${bestName}, ${fmt.int(best)} m walk`]);
     const flags: string[] = [];
+    if (r.flags[i] & FLAG_NATURAL) flags.push('Natural by default (T1): floodway or prominence');
     if (r.flags[i] & FLAG_VIEW_PARK) flags.push('New public view park');
     if (r.flags[i] & FLAG_RETREAT) flags.push('Floodway retreat (rights transferred)');
     if (r.flags[i] & FLAG_VIEW_CAPPED) flags.push('Height held down by view corridor');

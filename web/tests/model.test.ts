@@ -224,6 +224,49 @@ describe('runSimulation', () => {
     });
   });
 
+  describe('natural by default', () => {
+    const nx = 30;
+    const floodway = (i: number) => i % nx === 5; // fixture: the floodway is column 5
+    const hill = (i: number) => i % nx < 6 && Math.floor(i / nx) > 23; // tpi 30 m
+
+    it('zones floodways and prominences T1 with no new growth, as natural sector', () => {
+      const r = runSimulation(d, params((p) => (p.targetResidents = 40000)));
+      for (let i = 0; i < d.n; i++) {
+        if (!floodway(i) && !hill(i)) continue;
+        expect(r.zone[i]).toBe(1);
+        expect(r.newFloor[i]).toBe(0);
+        expect(r.sector[i]).toBe(1); // O-1
+        expect(r.flags[i] & 8).toBe(8);
+      }
+    });
+
+    it('can be switched off, leaving only the penalties', () => {
+      const r = runSimulation(d, params((p) => {
+        p.targetResidents = 40000;
+        p.natural = { floodway: false, prominence: false };
+      }));
+      let floodwayT1 = 0, hillT1 = 0, floodwayCells = 0, hillCells = 0;
+      for (let i = 0; i < d.n; i++) {
+        if (floodway(i)) { floodwayCells++; if (r.zone[i] === 1) floodwayT1++; }
+        if (hill(i) && !floodway(i)) { hillCells++; if (r.zone[i] === 1 && !(r.flags[i] & 1)) hillT1++; }
+      }
+      expect(floodwayT1).toBeLessThan(floodwayCells);
+      expect(hillT1).toBeLessThan(hillCells);
+    });
+
+    it('still lets view parks open natural prominences to the public', () => {
+      const r = runSimulation(d, params((p) => (p.viewParks = 2)));
+      let parks = 0;
+      for (let i = 0; i < d.n; i++) if (r.flags[i] & 1) { parks++; expect(hill(i)).toBe(true); }
+      expect(parks).toBeGreaterThan(0);
+    });
+
+    it('keeps a clean slate off prominences', () => {
+      const r = runSimulation(d, params((p) => { p.plan = 'clean'; p.targetResidents = 40000; }));
+      for (let i = 0; i < d.n; i++) if (hill(i)) expect(r.newFloor[i]).toBe(0);
+    });
+  });
+
   describe('clean slate', () => {
     const clean = (over: (p: Params) => void = () => {}) =>
       runSimulation(d, params((p) => { p.plan = 'clean'; p.targetResidents = 5000; over(p); }));

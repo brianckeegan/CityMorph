@@ -115,6 +115,9 @@ export interface Params {
   viewParks: number;
   /** Share (0-1) of floodway residents relocated via transfer of development rights. */
   floodRetreat: number;
+  /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
+   *  prominences above the hilltop threshold. No new growth there; existing homes stay. */
+  natural: { floodway: boolean; prominence: boolean };
 }
 
 export interface ProfileScalars {
@@ -220,6 +223,8 @@ export interface SimResult {
 export const FLAG_VIEW_PARK = 1;
 export const FLAG_RETREAT = 2;
 export const FLAG_VIEW_CAPPED = 4;
+/** Zoned T1 natural by default (floodway or prominence). */
+export const FLAG_NATURAL = 8;
 
 export const enum Domain {
   Outside = 0,
