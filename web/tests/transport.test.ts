@@ -389,7 +389,7 @@ describe('transport: growth plan (issue #93)', () => {
       expect(key(base('ot')), 'ot od').not.toBe(key(base('ot', (q) => { q.network.od = 'distributed'; })));
       expect(key(base('ot')), 'ot topology').not.toBe(key(base('ot', (q) => { q.network.topology = 1; })));
       expect(key(base('fourstep')), 'fourstep budget').not.toBe(key(base('fourstep', (q) => { q.network.budgetKm = 8; })));
-    });
+    }, 30_000); // grows a city and builds several networks: a correctness check, not a speed budget
   }
 });
 
