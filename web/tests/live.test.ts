@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
 import { deriveCity } from '../src/live/derive';
@@ -187,6 +189,19 @@ describe('Overpass requests', () => {
 
   it('lists no dead mirrors', () => {
     expect(OVERPASS_ENDPOINTS.join(' ')).not.toMatch(/kumi|mail\.ru/);
+  });
+
+  it('lists the OSM France mirror, early', () => {
+    expect(OVERPASS_ENDPOINTS.slice(0, 2)).toContain('https://overpass.openstreetmap.fr/api/interpreter');
+  });
+
+  it("names the same hosts as the pipeline's OVERPASS_ENDPOINTS", () => {
+    const src = readFileSync(fileURLToPath(new URL('../../pipeline/citymorph_pipeline/fetch.py', import.meta.url)), 'utf8');
+    const block = /^OVERPASS_ENDPOINTS = \[([\s\S]*?)^\]/m.exec(src)?.[1] ?? '';
+    const hosts = (urls: string[]) => urls.map((u) => new URL(u).host).sort();
+    const pipeline = [...block.matchAll(/"(https:[^"]+)"/g)].map((m) => m[1]);
+    expect(pipeline.length).toBeGreaterThan(0);
+    expect(hosts(OVERPASS_ENDPOINTS)).toEqual(hosts(pipeline));
   });
 
   it('tries the next mirror when one fails, and reports the one that answered', async () => {

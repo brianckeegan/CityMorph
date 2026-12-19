@@ -11,7 +11,7 @@ All sources answer browser requests with CORS headers:
 | Data | Source |
 |---|---|
 | City limits, place search | Nominatim |
-| Buildings, streets, land use, water, shops and offices, bus stops, nuisance land uses | An Overpass mirror: the one that last answered first, else `overpass.private.coffee`, then `overpass-api.de` and its `lz4` and `z` mirrors. A busy mirror backs off with jitter |
+| Buildings, streets, land use, water, shops and offices, bus stops, nuisance land uses | An Overpass mirror: the one that last answered first, else `overpass.openstreetmap.fr`, then `overpass.private.coffee`, then `overpass-api.de` and its `lz4` and `z` mirrors. A busy mirror backs off with jitter |
 | Elevation, slope, topographic position, hillshaded basemap | AWS terrain tiles (terrarium) |
 | Flood | FEMA National Flood Hazard Layer |
 
