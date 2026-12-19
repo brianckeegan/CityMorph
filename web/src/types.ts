@@ -1,0 +1,238 @@
+/** Shared types for the CivicMorph web app. */
+
+export interface CenterSpec {
+  name: string;
+  x: number;
+  y: number;
+  activity: number;
+}
+
+export interface Manifest {
+  name: string;
+  place: string;
+  slug: string;
+  crs: string;
+  extent: [number, number, number, number];
+  cellSize: number;
+  nx: number;
+  ny: number;
+  fields: string[];
+  heightmap: { w: number; h: number; res: number; min: number; scale: number };
+  centers: CenterSpec[];
+  blueLine: number | null;
+  backdropElevation: number;
+  /** Compass direction of a protected mountain backdrop, or null when the city has none. */
+  viewDirection?: 'W' | 'E' | 'N' | 'S' | null;
+  viewTargets?: number;
+  backdropName?: string | null;
+  state?: string;
+  placeFips?: string;
+  msa?: string;
+  /** 2020 Census count for the place, for reference only (the model uses the OSM estimate). */
+  census2020?: number | null;
+  assumptions: {
+    m2PerResident: Record<string, number>;
+    m2PerJob: number;
+    floorHeight: number;
+    baselineNote: string;
+  };
+  baseline: { population: number; jobs: number; buildings: number };
+  walkGraph?: { nodes: number; arcs: number };
+  streetNames?: string[];
+  sources: string[];
+  built: string;
+}
+
+/** Per-cell input fields produced by the Python pipeline (see pipeline/civicmorph_pipeline/build.py). */
+export type FieldName =
+  | 'city' | 'elev' | 'slope' | 'slope_p90' | 'tpi'
+  | 'd_stream_min' | 'd_stream_max' | 'd_lake_min' | 'd_lake_max' | 'ditch' | 'water'
+  | 'flood_fw' | 'flood_100' | 'flood_500' | 'd_flood_min' | 'd_flood_max'
+  | 'open' | 'park' | 'parking' | 'campus' | 'lu_res' | 'lu_com' | 'lu_ind' | 'farm'
+  | 'bldg_cov' | 'floor_res' | 'floor_nonres' | 'pop0' | 'jobs0' | 'bldg_h'
+  | 'int_density' | 'deadend' | 'road' | 'd_bus' | 'poi' | 'view_score' | 'view_cap'
+  | 'snap' | 'street';
+
+/** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
+export interface WalkGraph {
+  xy: Float32Array;
+  offsets: Uint32Array;
+  targets: Uint32Array;
+  lengths: Float32Array;
+  /** Nearest network node per grid cell, or -1 when none within 250 m. */
+  cellNode: Int32Array;
+}
+
+export interface CellData {
+  manifest: Manifest;
+  n: number;
+  fields: Record<FieldName, Float32Array>;
+  /** Walking meters from candidate center c to cell i at [c * n + i]; 65535 = unreachable. */
+  centerDist: Uint16Array;
+  /** Optional walking network for routing from arbitrary sites. */
+  walk?: WalkGraph;
+}
+
+export type CenterSiting = 'activity' | 'terrain' | 'blend';
+
+export interface PenaltySetting {
+  /** 0 = ignore, 1 = prohibit development on exposed land. */
+  weight: number;
+  /** Buffer/offset distance (m) or threshold, depending on the feature. */
+  buffer: number;
+}
+
+/**
+ * 'repair': retrofit today's city as mapped in OpenStreetMap (default).
+ * 'clean': ignore every built feature and lay out a new city on the same land.
+ */
+export type PlanMode = 'repair' | 'clean';
+
+export interface Params {
+  plan: PlanMode;
+  /** Additional residents to accommodate (target-driven growth). On a clean slate the
+   *  plan houses today's population plus this many. */
+  targetResidents: number;
+  profile: ProfileScalars;
+  regionalCores: number;
+  townCenters: number;
+  neighborhoodCenters: number;
+  /** How Step 3 sites centers: today's commerce, landform alone, or a blend. */
+  centerSiting: CenterSiting;
+  /** Ids of centers the user has dropped (see ChosenCenter.id). */
+  excludedCenters: string[];
+  maxStories: number;
+  penalties: {
+    flood: PenaltySetting; // buffer = offset (m) from 100-yr floodplain
+    stream: PenaltySetting; // buffer = setback (m) from creeks
+    lake: PenaltySetting; // buffer = setback (m) from lakes, reservoirs, wetlands
+    slope: PenaltySetting; // buffer = slope threshold (degrees)
+    hilltop: PenaltySetting; // buffer = prominence threshold (m above surroundings)
+    views: PenaltySetting; // weight only: enforce mountain view corridors
+  };
+  blueLine: { enabled: boolean; elevation: number };
+  /** Number of hilltop view parks to create for public access to views. */
+  viewParks: number;
+  /** Share (0-1) of floodway residents relocated via transfer of development rights. */
+  floodRetreat: number;
+  /** Land zoned T1 natural by default: cells mostly in the regulatory floodway, and
+   *  prominences above the hilltop threshold. No new growth there; existing homes stay. */
+  natural: { floodway: boolean; prominence: boolean };
+}
+
+export interface ProfileScalars {
+  intensity: number;
+  green: number;
+  transit: number;
+  streetConversion: number;
+  terrainSensitivity: number;
+}
+
+export const enum Zone {
+  None = 0,
+  T1 = 1, // natural / preserved
+  T2 = 2, // reserved (rural, restoration)
+  T3 = 3, // sub-urban
+  T4 = 4, // general urban
+  T5 = 5, // urban center
+  T6 = 6, // urban core
+}
+
+export const enum Sector {
+  None = 0,
+  O1 = 1, // preserved open
+  O2 = 2, // reserved open
+  G1 = 3, // restricted growth
+  G2 = 4, // controlled growth
+  G3 = 5, // intended growth
+  G4 = 6, // infill growth (centers)
+  G5 = 7, // sprawl repair
+}
+
+export type CenterTier = 'core' | 'town' | 'neighborhood';
+
+export interface ChosenCenter {
+  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain. */
+  id: string;
+  /** Row of this center in SimResult.centerDist. */
+  index: number;
+  name: string;
+  tier: CenterTier;
+  x: number;
+  y: number;
+  /** Dwelling units per acre inside the center's quarter-mile walk shed, after repair. */
+  duPerAcre: number;
+  duPerAcreBefore: number;
+}
+
+export interface Metrics {
+  population: number;
+  homes: number;
+  jobs: number;
+  greenHa: number;
+  greenPerResident: number;
+  nearGreenShare: number;
+  walkShedShare: number;
+  transitShare: number;
+  floodResidents: number;
+  bufferFloorArea: number;
+  viewConflicts: number;
+  hilltopHomes: number;
+  imperviousShare: number;
+  densityDuAc: number;
+  transitSupportiveCenters: number;
+  /** Land in urban use (buildings, streets, yards), hectares. */
+  developedHa: number;
+  jobsPerHome: number;
+}
+
+export interface SimResult {
+  plan: PlanMode;
+  /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
+  streets: Uint8Array;
+  /** Clean slate only: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
+  corridors: number[];
+  /** Clean slate only: transit stops as flat [x, y, ...]. */
+  stops: number[];
+  zone: Uint8Array;
+  sector: Uint8Array;
+  domain: Uint8Array;
+  penalty: Float32Array;
+  suitability: Float32Array;
+  newFloor: Float32Array;
+  totalFloor: Float32Array;
+  /** Mean built height (m) of the cell after repair, for extrusion. */
+  height: Float32Array;
+  stories: Uint8Array;
+  /** Residents per cell after repair. */
+  residents: Float32Array;
+  flags: Uint8Array; // bit 1 = view park, bit 2 = flood retreat, bit 4 = view-capped
+  centers: ChosenCenter[];
+  /** Walking meters from each chosen center (row = ChosenCenter.index) to every cell. */
+  centerDist: Uint16Array;
+  /** Siting score per cell (terrain or blend modes; zeros for activity mode). */
+  siting: Float32Array;
+  baseline: Metrics;
+  proposed: Metrics;
+  placedResidents: number;
+  shortfall: number;
+  retreatedResidents: number;
+  ms: number;
+}
+
+export const FLAG_VIEW_PARK = 1;
+export const FLAG_RETREAT = 2;
+export const FLAG_VIEW_CAPPED = 4;
+/** Zoned T1 natural by default (floodway or prominence). */
+export const FLAG_NATURAL = 8;
+
+export const enum Domain {
+  Outside = 0,
+  Preserve = 1,
+  Walkable = 2, // connected traditional fabric
+  SprawlResidential = 3,
+  Commercial = 4, // strips, malls, office parks, parking
+  Campus = 5,
+  Industrial = 6,
+  Vacant = 7,
+}

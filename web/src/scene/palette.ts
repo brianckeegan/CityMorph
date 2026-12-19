@@ -1,0 +1,102 @@
+/**
+ * Map palettes. Transect zones and sectors share one ordinal sequence (greens for open
+ * land, warm to deep red for intensity, violet for the G-5 repair sector), checked with
+ * the dataviz validator: adjacent pairs clear CVD dE >= 13 and normal-vision dE >= 15.
+ * Classes are always named in the legend and the hover inspector, never color alone.
+ */
+
+export const ZONE_COLORS: Record<number, string> = {
+  1: '#3f6e35', // T1 natural
+  2: '#2fa08a', // T2 reserved
+  3: '#e3c04a', // T3 sub-urban
+  4: '#de7d36', // T4 general urban
+  5: '#c0392f', // T5 urban center
+  6: '#7a2348', // T6 urban core
+};
+
+export const ZONE_LABELS: Record<number, string> = {
+  1: 'T1 Natural / preserved',
+  2: 'T2 Reserved',
+  3: 'T3 Sub-urban',
+  4: 'T4 General urban',
+  5: 'T5 Urban center',
+  6: 'T6 Urban core',
+};
+
+export const SECTOR_COLORS: Record<number, string> = {
+  1: '#3f6e35', // O1
+  2: '#2fa08a', // O2
+  3: '#e3c04a', // G1
+  4: '#de7d36', // G2
+  5: '#c0392f', // G3
+  6: '#7a2348', // G4
+  7: '#6a4a9e', // G5
+};
+
+export const SECTOR_LABELS: Record<number, string> = {
+  1: 'O-1 Preserved open',
+  2: 'O-2 Reserved open',
+  3: 'G-1 Restricted growth',
+  4: 'G-2 Controlled growth',
+  5: 'G-3 Intended growth',
+  6: 'G-4 Infill growth (centers)',
+  7: 'G-5 Sprawl repair',
+};
+
+export const DOMAIN_COLORS: Record<number, string> = {
+  1: '#6e9459', // preserve
+  2: '#c9b48a', // walkable fabric
+  3: '#e6cf7a', // sprawl residential
+  4: '#c45a4a', // commercial / parking
+  5: '#7f8fb0', // campus
+  6: '#8c7d72', // industrial
+  7: '#d9d4c4', // vacant
+};
+
+export const DOMAIN_LABELS: Record<number, string> = {
+  1: 'Open space & water',
+  2: 'Connected street fabric',
+  3: 'Disconnected residential (sprawl)',
+  4: 'Commercial strips, malls, parking',
+  5: 'Campus & institutional',
+  6: 'Industrial',
+  7: 'Vacant or agricultural',
+};
+
+export const FLOOD_COLORS: Record<string, string> = {
+  '1': 'rgba(120, 170, 220, 0.35)',
+  '2': 'rgba(60, 125, 200, 0.5)',
+  '3': 'rgba(25, 80, 170, 0.6)',
+};
+
+export const ROAD_STYLE: Record<string, { color: string; width: number }> = {
+  arterial: { color: '#fbfaf6', width: 3 },
+  collector: { color: '#f3f1ea', width: 2 },
+  local: { color: '#e8e5dc', width: 1 },
+  path: { color: '#7c8f5d', width: 1 },
+};
+
+export const WATER = '#5d93c4';
+
+/** Sequential ramp for 0..1 scalars (penalty, suitability). */
+export function ramp(t: number, stops: [number, number, number][]): [number, number, number] {
+  const v = Math.min(Math.max(t, 0), 1) * (stops.length - 1);
+  const i = Math.min(Math.floor(v), stops.length - 2);
+  const k = v - i;
+  const a = stops[i], b = stops[i + 1];
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+export const PENALTY_RAMP: [number, number, number][] = [
+  [255, 247, 236], [253, 204, 138], [239, 101, 72], [153, 0, 13],
+];
+export const SUIT_RAMP: [number, number, number][] = [
+  [247, 252, 245], [161, 217, 155], [65, 171, 93], [0, 90, 50],
+];
+/** Single-hue violet ramp for the center-siting score (distinct from the green suitability ramp). */
+export const SITING_RAMP: [number, number, number][] = [
+  [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
+];
+export const CHANGE_RAMP: [number, number, number][] = [
+  [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
+];

@@ -1,0 +1,348 @@
+import { PROFILES, applyProfile } from '../sim/presets';
+import type { CenterSiting, Manifest, Params, PlanMode, SimResult } from '../types';
+import { type Slider, el, fmt, slider, toggle } from './dom';
+
+type Section = { body: HTMLElement; summary: HTMLElement };
+
+/**
+ * Left-hand panel: the manual's seven regional steps, each with its controls.
+ * Every change mutates `params` and calls `onChange`; the worker coalesces runs.
+ */
+export class ControlPanel {
+  readonly root: HTMLElement;
+  private sliders: Record<string, Slider> = {};
+  private toggles: Record<string, { set: (v: boolean) => void }> = {};
+  private centerList!: HTMLElement;
+  private summaries: Record<string, HTMLElement> = {};
+  private profileSelect!: HTMLSelectElement;
+  private profileBlurb!: HTMLElement;
+  private paintSiting?: () => void;
+  private paintPlan: () => void = () => {};
+  private targetHint: Element | null = null;
+  private baselinePop: number | null = null;
+
+  constructor(
+    private params: Params, private manifest: Manifest, private onChange: () => void,
+    private onFocusMode: (mode: 'domains' | 'penalty' | 'zones' | 'sectors' | 'suitability' | 'siting') => void,
+  ) {
+    this.root = el('aside', { class: 'panel controls' });
+    this.build();
+  }
+
+  private change() {
+    this.onChange();
+  }
+
+  private section(step: string, title: string, intro: string, mode?: Parameters<ControlPanel['onFocusMode']>[0], cleanNote?: string): Section {
+    const summary = el('div', { class: 'step-summary' });
+    const show = mode ? el('button', { class: 'link', type: 'button' }, 'Show on map') : null;
+    show?.addEventListener('click', () => this.onFocusMode(mode!));
+    const body = el('div', { class: 'step-body' });
+    const det = el('details', { class: 'step', ...(step === '2' || step === '3' ? { open: '' } : {}) },
+      el('summary', {}, el('span', { class: 'step-num' }, step), el('span', { class: 'step-title' }, title)),
+      el('p', { class: 'intro' }, intro),
+      cleanNote ? el('p', { class: 'intro clean-only clean-note' }, cleanNote) : null,
+      summary,
+      show,
+      body,
+    );
+    this.root.append(det);
+    this.summaries[step] = summary;
+    return { body, summary };
+  }
+
+  private build(): void {
+    const p = this.params;
+    // --- scenario --------------------------------------------------------------------------
+    this.profileSelect = el('select', { id: 'profile' });
+    for (const [key, prof] of Object.entries(PROFILES)) this.profileSelect.append(el('option', { value: key }, prof.label));
+    this.profileBlurb = el('p', { class: 'intro' }, PROFILES.optimistic_courtyard_city.blurb);
+    this.profileSelect.addEventListener('change', () => {
+      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value));
+      this.profileBlurb.textContent = PROFILES[this.profileSelect.value].blurb;
+      this.sync();
+      this.change();
+    });
+    const target = slider({
+      label: 'New residents to welcome', min: 0, max: Math.max(80000, Math.ceil((0.7 * this.manifest.baseline.population) / 10000) * 10000), step: 1000, value: p.targetResidents,
+      format: (v) => `+${fmt.int(v)}`,
+      hint: 'Target-driven growth: the model places this many people on the most suitable land first.',
+      onInput: (v) => { p.targetResidents = v; this.change(); },
+    });
+    this.sliders.target = target;
+    this.targetHint = target.root.querySelector('.hint');
+    const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
+    const planHint = el('p', { class: 'intro' });
+    const plans: [PlanMode, string, string][] = [
+      ['repair', 'Sprawl repair', 'Retrofit today\u2019s city as mapped in OpenStreetMap: keep what works, intensify centers, protect the landscape.'],
+      ['clean', 'Clean slate', 'Ignore every building, street, and land use. Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
+    ];
+    const planButtons = plans.map(([value, label, text]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, label);
+      b.addEventListener('click', () => {
+        this.params.plan = value;
+        this.paintPlan();
+        this.change();
+      });
+      return { b, value, text };
+    });
+    this.paintPlan = () => {
+      for (const x of planButtons) {
+        const on = x.value === this.params.plan;
+        x.b.classList.toggle('on', on);
+        x.b.setAttribute('aria-checked', String(on));
+        if (on) planHint.textContent = x.text;
+      }
+      const clean = this.params.plan === 'clean';
+      this.root.classList.toggle('plan-clean', clean);
+      if (this.targetHint) {
+        this.targetHint.textContent = clean
+          ? `A clean slate houses today\u2019s ${fmt.int(this.baselinePop ?? this.manifest.baseline.population)} residents and makes room for today\u2019s jobs, plus this many new residents.`
+          : 'Target-driven growth: the model places this many people on the most suitable land first.';
+      }
+    };
+    planSeg.append(...planButtons.map((x) => x.b));
+    this.root.append(
+      el('div', { class: 'scenario' },
+        el('div', { class: 'field-label' }, 'Plan'), planSeg, planHint,
+        el('label', { class: 'field-label', for: 'profile' }, 'Profile'),
+        this.profileSelect, this.profileBlurb, target.root),
+    );
+    this.paintPlan();
+
+    // --- 1 domains ---------------------------------------------------------------------------
+    this.section('1', 'Repair domains',
+      'Classifies every hectare by its street network and land use: connected fabric, cul-de-sac residential, commercial strips and parking, campus, open space.',
+      'domains', 'Clean slate: none of this is kept. Today\u2019s domains are shown only for comparison.');
+
+    // --- 2 preservation ----------------------------------------------------------------------
+    const s2 = this.section('2', 'Preservation & reservation',
+      'Each landscape feature gets a weight (how strongly it repels development) and an offset or threshold.', 'penalty');
+    const pen = p.penalties;
+    const pair = (key: keyof Params['penalties'], name: string, bufLabel: string, min: number, max: number, step: number,
+      f: (v: number) => string, hint: string) => {
+      const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
+      const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
+        onInput: (v) => { pen[key].weight = v; this.change(); } });
+      box.append(w.root);
+      this.sliders[`${key}.w`] = w;
+      if (bufLabel) {
+        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, hint,
+          onInput: (v) => { pen[key].buffer = v; this.change(); } });
+        box.append(b.root);
+        this.sliders[`${key}.b`] = b;
+      } else box.append(el('div', { class: 'hint' }, hint));
+      s2.body.append(box);
+    };
+    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.m,
+      'Floodway and 100-year zones count fully; 500-year zones count about half.');
+    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.m, 'Mapped rivers and streams and their tributaries.');
+    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.m, '');
+    pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg, 'Land steeper than this is protected.');
+    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.m,
+      'Height above the surrounding 800 m. Lower values protect more knolls and bluffs.');
+    // Cities without a mountain backdrop (no view targets) have no corridors to protect.
+    if ((this.manifest.viewTargets ?? 1) > 0)
+      pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.m,
+        'Caps building height under sightlines from public parks to the mountain backdrop.');
+    const blue = toggle(`Blue Line (${Math.round((this.manifest.blueLine ?? 0) * 3.28084).toLocaleString('en-US')} ft): no development above`,
+      p.blueLine.enabled, (v) => { p.blueLine.enabled = v; this.change(); });
+    this.toggles.blue = blue;
+    const vparks = slider({ label: 'Public view parks', min: 0, max: 20, step: 1, value: p.viewParks, format: (v) => String(v),
+      hint: 'Turns the best hilltop vantage points into public parks.',
+      onInput: (v) => { p.viewParks = v; this.change(); } });
+    this.sliders.viewParks = vparks;
+    if (this.manifest.blueLine) s2.body.append(el('div', { class: 'feature' }, blue.root));
+    const natFloodway = toggle('Regulatory floodways', p.natural.floodway,
+      (v) => { p.natural.floodway = v; this.change(); });
+    const natProminence = toggle('Prominences above the threshold', p.natural.prominence,
+      (v) => { p.natural.prominence = v; this.change(); });
+    this.toggles.natFloodway = natFloodway;
+    this.toggles.natProminence = natProminence;
+    s2.body.append(el('div', { class: 'feature' },
+      el('div', { class: 'feature-name' }, 'Natural by default (T1)'),
+      natFloodway.root, natProminence.root,
+      el('div', { class: 'hint' },
+        'Zoned T1 natural with no new growth. Existing homes stay; Step 6 can move floodway residents.')));
+    s2.body.append(el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, 'Public access to views'), vparks.root));
+
+    // --- 3 centers ---------------------------------------------------------------------------
+    const s3 = this.section('3', 'Commercial & employment nodes',
+      'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones',
+      'Clean slate: a civic core on the best central ground, then neighborhoods on a half-mile lattice so 5-minute walk sheds just touch. Every third lattice point in each direction is a town center. Each neighborhood gets a civic green, and neighborhoods are built whole, outward from the core, until everyone is housed.');
+    s3.body.classList.add('repair-only');
+    if (this.manifest.walkGraph) {
+      const modes: [CenterSiting, string, string][] = [
+        ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
+        ['terrain', 'Terrain only', 'Ignore today\u2019s land use. Site centers on flat, even ground clear of creeks, lakes, floodplains, and knolls, using the Step 2 setbacks and thresholds. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m.'],
+        ['blend', 'Blend', 'Terrain score, weighted toward places that already have some shops and services.'],
+      ];
+      const hint = el('div', { class: 'hint' });
+      const seg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Site centers by' });
+      const buttons = modes.map(([value, label, text]) => {
+        const b = el('button', { type: 'button', role: 'radio' }, label);
+        b.addEventListener('click', () => {
+          this.params.centerSiting = value;
+          this.params.excludedCenters = [];
+          paint();
+          this.change();
+          if (value !== 'activity') this.onFocusMode('siting');
+        });
+        return { b, value, text };
+      });
+      const paint = () => {
+        for (const x of buttons) {
+          const on = x.value === this.params.centerSiting;
+          x.b.classList.toggle('on', on);
+          x.b.setAttribute('aria-checked', String(on));
+          if (on) hint.textContent = x.text;
+        }
+      };
+      this.paintSiting = paint;
+      paint();
+      seg.append(...buttons.map((x) => x.b));
+      s3.body.append(el('div', { class: 'field-label' }, 'Site centers by'), seg, hint);
+    }
+    const count = (key: 'regionalCores' | 'townCenters' | 'neighborhoodCenters', label: string, max: number, hint: string) => {
+      const s = slider({ label, min: 0, max, step: 1, value: p[key], format: (v) => String(v), hint,
+        onInput: (v) => { p[key] = v; this.change(); } });
+      this.sliders[key] = s;
+      s3.body.append(s.root);
+    };
+    count('regionalCores', 'Regional urban cores', 2, 'Up to 10 stories at the core, a half-mile of mid-rise around it.');
+    count('townCenters', 'Town centers', 6, 'Main-street intensity within a 5-minute walk.');
+    count('neighborhoodCenters', 'Neighborhood centers', 16, 'Corner-store scale; townhouses within a quarter mile.');
+    this.centerList = el('ol', { class: 'center-list' });
+    s3.body.append(el('div', { class: 'field-label' }, 'Chosen centers (click to drop)'), this.centerList);
+
+    // --- 4 transit ---------------------------------------------------------------------------
+    const s4 = this.section('4', 'Transit & infrastructure',
+      'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus.',
+      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every 600 m, on a connected street grid (100 m blocks in T4\u2013T6, 200 \u00d7 100 m in T3).');
+    const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x,
+      onInput: (v) => { p.profile.transit = v; this.change(); } });
+    this.sliders.transit = tr;
+    s4.body.append(tr.root);
+
+    // --- 5 targets ---------------------------------------------------------------------------
+    const s5 = this.section('5', 'Repair targets & form',
+      'Capacity comes from transect zone standards, limited by penalties, view caps, and your height limit.', 'suitability');
+    const add = (key: string, s: Slider) => { this.sliders[key] = s; s5.body.append(s.root); };
+    add('intensity', slider({ label: 'Intensity', min: 0.6, max: 1.6, step: 0.05, value: p.profile.intensity, format: fmt.x,
+      onInput: (v) => { p.profile.intensity = v; this.change(); } }));
+    add('maxStories', slider({ label: 'Height limit', min: 2, max: 12, step: 1, value: p.maxStories,
+      format: (v) => `${v} stories`,
+      hint: this.manifest.slug === 'boulder'
+        ? 'Human scale: Boulder caps most buildings at 55 ft (about 5 stories).'
+        : 'Human scale: the manual\u2019s town fabric is mostly 2\u20135 stories, more only at urban cores.',
+      onInput: (v) => { p.maxStories = v; this.change(); } }));
+    add('green', slider({ label: 'Green budget', min: 0.5, max: 2, step: 0.05, value: p.profile.green, format: fmt.x,
+      hint: 'Share of each repaired hectare set aside for plazas, courtyards, pocket parks.',
+      onInput: (v) => { p.profile.green = v; this.change(); } }));
+    const streets = slider({ label: 'Street conversion', min: 0.6, max: 1.6, step: 0.05, value: p.profile.streetConversion, format: fmt.x,
+      hint: 'Willingness to cut new streets through superblocks; favors disconnected sites.',
+      onInput: (v) => { p.profile.streetConversion = v; this.change(); } });
+    streets.root.classList.add('repair-only');
+    add('streets', streets);
+
+    add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
+      hint: 'Scales every preservation weight at once.',
+      onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
+
+    // --- 6 TDR --------------------------------------------------------------------------------
+    const s6 = this.section('6', 'Transfer of development rights',
+      'Homes in the regulatory floodway can be relocated to the centers; the land becomes greenway.',
+      undefined, 'Clean slate: nothing to transfer. The floodway and any land more than 60% penalized are never built; they become greenways and natural land.');
+    s6.body.classList.add('repair-only');
+    const ret = slider({ label: 'Floodway retreat', min: 0, max: 1, step: 0.05, value: p.floodRetreat, format: fmt.pct,
+      onInput: (v) => { p.floodRetreat = v; this.change(); } });
+    this.sliders.retreat = ret;
+    s6.body.append(ret.root);
+
+    // --- 7 sector map --------------------------------------------------------------------------
+    this.section('7', 'Sector map',
+      'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
+      'sectors');
+  }
+
+  /** Push params into widgets (after a profile switch). */
+  sync(): void {
+    const p = this.params;
+    const set = (k: string, v: number) => this.sliders[k]?.set(v);
+    set('target', p.targetResidents);
+    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views'] as const) {
+      set(`${k}.w`, p.penalties[k].weight);
+      set(`${k}.b`, p.penalties[k].buffer);
+    }
+    set('viewParks', p.viewParks);
+    set('regionalCores', p.regionalCores);
+    set('townCenters', p.townCenters);
+    set('neighborhoodCenters', p.neighborhoodCenters);
+    set('transit', p.profile.transit);
+    set('intensity', p.profile.intensity);
+    set('maxStories', p.maxStories);
+    set('green', p.profile.green);
+    set('streets', p.profile.streetConversion);
+    set('terrain', p.profile.terrainSensitivity);
+    set('retreat', p.floodRetreat);
+    this.toggles.blue?.set(p.blueLine.enabled);
+    this.toggles.natFloodway?.set(p.natural.floodway);
+    this.toggles.natProminence?.set(p.natural.prominence);
+    this.paintSiting?.();
+    this.paintPlan();
+  }
+
+  /** Reflect the latest model result in step summaries and the center list. */
+  showResult(r: SimResult): void {
+    const counts = new Map<number, number>();
+    for (let i = 0; i < r.domain.length; i++) if (r.domain[i]) counts.set(r.domain[i], (counts.get(r.domain[i]) ?? 0) + 1);
+    const ha = (d: number) => `${fmt.int(counts.get(d) ?? 0)} ha`;
+    this.summaries['1'].textContent = `Sprawl residential ${ha(3)} \u00b7 commercial & parking ${ha(4)} \u00b7 connected fabric ${ha(2)}`;
+    let protectedHa = 0, reserved = 0;
+    for (let i = 0; i < r.zone.length; i++) {
+      if (r.zone[i] === 1) protectedHa++;
+      if (r.zone[i] === 2) reserved++;
+    }
+    this.summaries['2'].textContent = `${fmt.int(protectedHa)} ha preserved \u00b7 ${fmt.int(reserved)} ha reserved`;
+    const placed = r.placedResidents;
+    this.summaries['5'].textContent = r.shortfall > 1
+      ? `Placed ${fmt.int(placed)}; capacity ran out ${fmt.int(r.shortfall)} short. Loosen limits or add centers.`
+      : `All ${fmt.int(placed)} new residents placed.`;
+    this.summaries['5'].classList.toggle('warn', r.shortfall > 1);
+    if (this.baselinePop !== r.baseline.population) {
+      this.baselinePop = r.baseline.population;
+      this.paintPlan();
+    }
+    if (r.plan === 'clean') {
+      const t = { core: 0, town: 0, neighborhood: 0 };
+      for (const c of r.centers) t[c.tier]++;
+      this.summaries['3'].textContent = `Civic core, ${t.town} town centers, ${t.neighborhood} neighborhoods built`;
+    } else if (this.summaries['3'].textContent) this.summaries['3'].textContent = '';
+    this.summaries['6'].textContent = r.retreatedResidents > 0
+      ? `${fmt.int(r.retreatedResidents)} residents relocated out of the floodway.` : '';
+    const sectorHa = new Map<number, number>();
+    for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
+    this.summaries['7'].textContent = `G-4 centers ${fmt.int(sectorHa.get(6) ?? 0)} ha \u00b7 G-5 repair ${fmt.int(sectorHa.get(7) ?? 0)} ha`;
+
+    this.centerList.replaceChildren(...r.centers.map((c) => {
+      const li = el('li', { class: `tier-${c.tier}`, title: 'Click to drop this center' },
+        el('span', { class: 'dot' }),
+        el('span', { class: 'cname' }, c.name),
+        el('span', { class: 'ctier' }, c.tier === 'core' ? 'core' : c.tier === 'town' ? 'town' : 'nbhd'),
+        el('span', { class: 'cdens', title: 'Homes per acre within a quarter-mile walk' },
+          `${c.duPerAcreBefore.toFixed(0)}\u2192${c.duPerAcre.toFixed(0)} du/ac`));
+      li.addEventListener('click', () => this.excludeCenter(c.id));
+      return li;
+    }));
+    if (this.params.excludedCenters.length) {
+      const reset = el('li', { class: 'reset' }, `Restore ${this.params.excludedCenters.length} dropped`);
+      reset.addEventListener('click', () => { this.params.excludedCenters = []; this.change(); });
+      this.centerList.append(reset);
+    }
+  }
+
+  excludeCenter(id: string): void {
+    if (!this.params.excludedCenters.includes(id)) this.params.excludedCenters.push(id);
+    this.change();
+  }
+}

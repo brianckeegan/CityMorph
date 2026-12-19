@@ -1,0 +1,233 @@
+"""Street-network analysis with OSMnx graphs and city2graph.
+
+* Candidate centers (Sprawl Repair Manual, regional Step Three) are detected from
+  clusters of shops, offices, and services.
+* Walking distances from each candidate center to every grid cell are computed with
+  ``city2graph.network_cost_matrix`` so the browser can redraw pedestrian sheds
+  (the 5- and 10-minute walk) instantly for any combination of chosen centers.
+* Street connectivity (intersection density, dead-end share) separates walkable
+  fabric from cul-de-sac sprawl (regional Step One, repair domains).
+* City blocks come from street enclosures (momepy, a city2graph dependency) and seed
+  the block-massing renderer.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+import city2graph as c2g
+import geopandas as gpd
+import momepy
+import networkx as nx
+import numpy as np
+import osmnx as ox
+import pandas as pd
+from scipy.ndimage import gaussian_filter, maximum_filter, uniform_filter
+from shapely.geometry import Point
+
+UNREACHABLE = 65535
+
+
+def walk_edges(G: nx.MultiDiGraph) -> gpd.GeoDataFrame:
+    """Undirected walk-network edges as a LineString GeoDataFrame for city2graph."""
+    Gu = ox.convert.to_undirected(G)
+    edges = ox.graph_to_gdfs(Gu, nodes=False)[["length", "geometry"]].reset_index(drop=True)
+    return edges
+
+
+def cost_matrix(edges: gpd.GeoDataFrame, origins: gpd.GeoSeries, dests: gpd.GeoSeries,
+                threshold: float, k: int | None = None) -> np.ndarray:
+    """Dense uint16 walking-distance matrix (m) using city2graph; UNREACHABLE where > threshold."""
+    m = c2g.network_cost_matrix(
+        gpd.GeoDataFrame(geometry=origins.reset_index(drop=True)),
+        gpd.GeoDataFrame(geometry=dests.reset_index(drop=True)),
+        graph=edges, weight="length", threshold=threshold, k=k,
+        connect_to="edge", max_connection_distance=250.0,
+    ).tocoo()
+    out = np.full((len(origins), len(dests)), UNREACHABLE, dtype=np.uint16)
+    out[m.row, m.col] = np.clip(np.round(m.data), 0, UNREACHABLE - 1).astype(np.uint16)
+    return out
+
+
+def detect_centers(pois: gpd.GeoDataFrame, grid, boundary: gpd.GeoDataFrame,
+                   max_centers: int = 32, min_pois: float = 6.0) -> gpd.GeoDataFrame:
+    """Find activity clusters: local maxima of smoothed POI density on the coarse grid."""
+    pts = pois.geometry.representative_point()
+    xmin, ymin, *_ = grid.extent
+    col = ((pts.x - xmin) // grid.cell).astype(int).to_numpy()
+    row = ((pts.y - ymin) // grid.cell).astype(int).to_numpy()
+    ok = (col >= 0) & (col < grid.nx) & (row >= 0) & (row < grid.ny)
+    counts = np.zeros((grid.ny, grid.nx), dtype=np.float32)
+    np.add.at(counts, (row[ok], col[ok]), 1)
+    # Sum of POIs within roughly a 300 m radius.
+    smooth = gaussian_filter(counts, sigma=1.5) * (2 * np.pi * 1.5**2)
+    peaks = (smooth == maximum_filter(smooth, size=7)) & (smooth >= min_pois)
+    rr, cc = np.nonzero(peaks)
+    cand = gpd.GeoDataFrame(
+        {"activity": smooth[rr, cc]},
+        geometry=[Point(xmin + (c + 0.5) * grid.cell, ymin + (r + 0.5) * grid.cell) for r, c in zip(rr, cc)],
+        crs=pois.crs,
+    )
+    city = boundary.geometry.union_all().buffer(400)
+    cand = cand[cand.within(city)].sort_values("activity", ascending=False).head(max_centers)
+    # Name each center after the streets its shops and offices front: "Baseline & 30th".
+    names = []
+    for geom in cand.geometry:
+        near = pois[pts.distance(geom) < 250]
+        vals = [v for v in near.get("addr:street", pd.Series(dtype="string")).dropna().tolist() if v]
+        top = Counter(vals).most_common(2)
+        if len(top) == 2 and top[1][1] >= 0.25 * top[0][1]:
+            label = f"{_short(top[0][0])} & {_short(top[1][0])}"
+        elif top:
+            label = _short(top[0][0])
+        else:
+            named = near["name"].dropna().tolist() if "name" in near else []
+            label = named[0] if named else "Activity node"
+        names.append(label)
+    cand["name"] = _dedupe(names)
+    return cand.reset_index(drop=True)
+
+
+_ABBR = {"Street": "St", "Avenue": "Ave", "Road": "Rd", "Boulevard": "Blvd", "Drive": "Dr",
+         "Parkway": "Pkwy", "Lane": "Ln", "Court": "Ct", "Place": "Pl", "Circle": "Cir"}
+
+
+def _short(street: str) -> str:
+    words = street.split()
+    if words and words[-1] in _ABBR:
+        words[-1] = _ABBR[words[-1]]
+    return " ".join(words)
+
+
+def _dedupe(names: list[str]) -> list[str]:
+    seen: Counter = Counter()
+    out = []
+    for n in names:
+        seen[n] += 1
+        out.append(n if seen[n] == 1 else f"{n} ({seen[n]})")
+    return out
+
+
+def connectivity(G_drive: nx.MultiDiGraph, grid, radius: float = 400.0) -> tuple[np.ndarray, np.ndarray]:
+    """Intersections per km2 and dead-end share within ~radius of each cell (south-first)."""
+    nodes = ox.graph_to_gdfs(G_drive, edges=False)
+    xmin, ymin, *_ = grid.extent
+    col = ((nodes.x - xmin) // grid.cell).astype(int).to_numpy()
+    row = ((nodes.y - ymin) // grid.cell).astype(int).to_numpy()
+    ok = (col >= 0) & (col < grid.nx) & (row >= 0) & (row < grid.ny)
+    sc = nodes["street_count"].to_numpy()
+    inter = np.zeros((grid.ny, grid.nx), np.float32)
+    dead = np.zeros((grid.ny, grid.nx), np.float32)
+    np.add.at(inter, (row[ok], col[ok]), (sc[ok] >= 3).astype(np.float32))
+    np.add.at(dead, (row[ok], col[ok]), (sc[ok] == 1).astype(np.float32))
+    size = int(2 * radius / grid.cell) | 1
+    area_km2 = (size * grid.cell / 1000.0) ** 2
+    inter_s = uniform_filter(inter, size) * size * size
+    dead_s = uniform_filter(dead, size) * size * size
+    density = inter_s / area_km2
+    dead_share = np.where(inter_s + dead_s > 0, dead_s / np.maximum(inter_s + dead_s, 1e-6), 0)
+    return density.ravel().astype(np.float32), dead_share.ravel().astype(np.float32)
+
+
+ROAD_CLASS = {
+    "motorway": "arterial", "trunk": "arterial", "primary": "arterial",
+    "motorway_link": "arterial", "trunk_link": "arterial", "primary_link": "arterial",
+    "secondary": "collector", "tertiary": "collector", "secondary_link": "collector",
+    "tertiary_link": "collector", "residential": "local", "unclassified": "local",
+    "living_street": "local",
+}
+
+
+def road_layers(G_drive: nx.MultiDiGraph, G_walk: nx.MultiDiGraph) -> gpd.GeoDataFrame:
+    """Classified street centerlines: arterial / collector / local / path."""
+    e = ox.graph_to_gdfs(ox.convert.to_undirected(G_drive), nodes=False).reset_index(drop=True)
+    hw = e["highway"].apply(lambda v: v[0] if isinstance(v, list) else v)
+    e["cls"] = hw.map(ROAD_CLASS)
+    e["lanes_n"] = pd.to_numeric(
+        e.get("lanes", pd.Series(index=e.index)).apply(lambda v: v[0] if isinstance(v, list) else v),
+        errors="coerce",
+    )
+    roads = e[e["cls"].notna()][["cls", "lanes_n", "geometry"]]
+    w = ox.graph_to_gdfs(ox.convert.to_undirected(G_walk), nodes=False).reset_index(drop=True)
+    whw = w["highway"].apply(lambda v: v[0] if isinstance(v, list) else v)
+    paths = w[whw.isin(["cycleway", "path", "bridleway"])].copy()
+    paths["cls"] = "path"
+    paths["lanes_n"] = np.nan
+    return pd.concat([roads, paths[["cls", "lanes_n", "geometry"]]], ignore_index=True)
+
+
+def blocks(roads: gpd.GeoDataFrame, boundary: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Urban blocks as street enclosures inside the city limits."""
+    barriers = roads[roads["cls"] != "path"]
+    enc = momepy.enclosures(barriers, limit=boundary.geometry.buffer(50))
+    enc = enc[["geometry"]].copy()
+    enc["area"] = enc.area
+    enc = enc[(enc["area"] > 1500) & (enc["area"] < 400_000)]
+    enc["geometry"] = enc.geometry.simplify(2.0)
+    return enc.reset_index(drop=True)
+
+
+def walk_graph_csr(G: nx.MultiDiGraph, origin: tuple[float, float]) -> dict[str, np.ndarray]:
+    """Compact undirected walking network for in-browser shortest paths.
+
+    Returns node coordinates (local meters, float32), CSR ``offsets`` (uint32), neighbor
+    ``targets`` (uint32) and edge ``lengths`` (float32, meters). Parallel edges keep the
+    shortest length.
+    """
+    Gu = ox.convert.to_undirected(G)
+    nodes = list(Gu.nodes)
+    index = {nid: k for k, nid in enumerate(nodes)}
+    xy = np.array([[Gu.nodes[v]["x"] - origin[0], Gu.nodes[v]["y"] - origin[1]] for v in nodes], np.float32)
+    best: dict[tuple[int, int], float] = {}
+    for u, v, data in Gu.edges(data=True):
+        a, b = index[u], index[v]
+        if a == b:
+            continue
+        key = (min(a, b), max(a, b))
+        length = float(data.get("length", 0.0))
+        if key not in best or length < best[key]:
+            best[key] = length
+    pairs = np.array(list(best.keys()), dtype=np.int64).reshape(-1, 2)
+    lens = np.array(list(best.values()), dtype=np.float32)
+    src = np.concatenate([pairs[:, 0], pairs[:, 1]])
+    dst = np.concatenate([pairs[:, 1], pairs[:, 0]])
+    ln = np.concatenate([lens, lens])
+    order = np.argsort(src, kind="stable")
+    src, dst, ln = src[order], dst[order], ln[order]
+    offsets = np.zeros(len(nodes) + 1, np.uint32)
+    np.add.at(offsets, src + 1, 1)
+    offsets = np.cumsum(offsets).astype(np.uint32)
+    return {"xy": xy.ravel(), "offsets": offsets, "targets": dst.astype(np.uint32), "lengths": ln}
+
+
+def snap_cells(xy_nodes: np.ndarray, X: np.ndarray, Y: np.ndarray, idx: np.ndarray,
+               origin: tuple[float, float], max_dist: float = 250.0) -> tuple[np.ndarray, np.ndarray]:
+    """Nearest walk-network node (or -1) and snap distance for each grid cell."""
+    from scipy.spatial import cKDTree
+
+    tree = cKDTree(xy_nodes.reshape(-1, 2))
+    node = np.full(len(X), -1, np.int32)
+    dist = np.full(len(X), 9999.0, np.float32)
+    d, k = tree.query(np.c_[X[idx] - origin[0], Y[idx] - origin[1]])
+    ok = d <= max_dist
+    node[idx[ok]] = k[ok]
+    dist[idx[ok]] = d[ok]
+    return node, dist
+
+
+def nearest_street(G_drive: nx.MultiDiGraph, pts: gpd.GeoSeries) -> tuple[list[str], np.ndarray]:
+    """Name of the nearest named street to each point: (names, index per point; -1 = none)."""
+    e = ox.graph_to_gdfs(ox.convert.to_undirected(G_drive), nodes=False).reset_index(drop=True)
+    e["nm"] = e["name"].apply(lambda v: v[0] if isinstance(v, list) else v)
+    e = e[e["nm"].notna()][["nm", "geometry"]]
+    joined = gpd.sjoin_nearest(gpd.GeoDataFrame(geometry=pts.reset_index(drop=True)), e, how="left")
+    joined = joined[~joined.index.duplicated()]
+    names = sorted({_short(s) for s in joined["nm"].dropna()})
+    lookup = {s: k for k, s in enumerate(names)}
+    ids = np.array([lookup[_short(s)] if isinstance(s, str) else -1 for s in joined["nm"]], np.int32)
+    return names, ids
+
+
+def cell_points(grid, idx: np.ndarray, crs) -> gpd.GeoSeries:
+    X, Y = grid.cell_centers()
+    return gpd.GeoSeries([Point(x, y) for x, y in zip(X[idx], Y[idx])], crs=crs)

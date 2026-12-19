@@ -1,0 +1,115 @@
+{
+ "default": "boulder",
+ "cities": [
+  {
+   "slug": "boulder",
+   "name": "Boulder",
+   "state": "Colorado",
+   "msa": "Boulder, CO MSA",
+   "population": 113684,
+   "census2020": 108250,
+   "jobs": 124382,
+   "cells": 33306,
+   "backdrop": "Flatirons"
+  },
+  {
+   "slug": "ann-arbor",
+   "name": "Ann Arbor",
+   "state": "Michigan",
+   "msa": "Ann Arbor, MI MSA",
+   "population": 132479,
+   "census2020": 123851,
+   "jobs": 96464,
+   "cells": 21879,
+   "backdrop": null
+  },
+  {
+   "slug": "cambridge",
+   "name": "Cambridge",
+   "state": "Massachusetts",
+   "msa": "Boston\u2013Cambridge\u2013Newton, MA\u2013NH MSA",
+   "population": 123160,
+   "census2020": 118403,
+   "jobs": 145754,
+   "cells": 9790,
+   "backdrop": null
+  },
+  {
+   "slug": "berkeley",
+   "name": "Berkeley",
+   "state": "California",
+   "msa": "San Francisco\u2013Oakland\u2013Berkeley, CA MSA",
+   "population": 93587,
+   "census2020": 124321,
+   "jobs": 72138,
+   "cells": 18204,
+   "backdrop": "Berkeley Hills"
+  },
+  {
+   "slug": "madison",
+   "name": "Madison",
+   "state": "Wisconsin",
+   "msa": "Madison, WI MSA",
+   "population": 298115,
+   "census2020": 269840,
+   "jobs": 222617,
+   "cells": 73140,
+   "backdrop": null
+  },
+  {
+   "slug": "durham",
+   "name": "Durham",
+   "state": "North Carolina",
+   "msa": "Durham\u2013Chapel Hill, NC MSA",
+   "population": 257495,
+   "census2020": 283506,
+   "jobs": 232162,
+   "cells": 85248,
+   "backdrop": null
+  },
+  {
+   "slug": "pasadena",
+   "name": "Pasadena",
+   "state": "California",
+   "msa": "Los Angeles\u2013Long Beach\u2013Anaheim, CA MSA",
+   "population": 187669,
+   "census2020": 138699,
+   "jobs": 94439,
+   "cells": 34830,
+   "backdrop": "San Gabriel Mountains"
+  },
+  {
+   "slug": "fort-collins",
+   "name": "Fort Collins",
+   "state": "Colorado",
+   "msa": "Fort Collins, CO MSA",
+   "population": 169695,
+   "census2020": 169810,
+   "jobs": 91673,
+   "cells": 46440,
+   "backdrop": "Horsetooth foothills"
+  },
+  {
+   "slug": "tempe",
+   "name": "Tempe",
+   "state": "Arizona",
+   "msa": "Phoenix\u2013Mesa\u2013Chandler, AZ MSA",
+   "population": 218547,
+   "census2020": 180587,
+   "jobs": 199595,
+   "cells": 23875,
+   "backdrop": null
+  },
+  {
+   "slug": "eugene",
+   "name": "Eugene",
+   "state": "Oregon",
+   "msa": "Eugene, OR MSA",
+   "population": 226888,
+   "census2020": 176654,
+   "jobs": 119805,
+   "cells": 41070,
+   "backdrop": "Spencer Butte & South Hills"
+  }
+ ]
+}
