@@ -114,6 +114,14 @@ Defaults are those of Boulder with the Courtyard city scenario and the default p
 | Keep airports and seaports | On or off | On | Advanced | Clean slate | Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land. |
 | Jobs to plan | Today’s jobs to 2.0 per home (step 0.1) | Today’s jobs | Advanced | Clean slate | Clean slate: how many jobs to plan. "Today’s jobs" keeps the city’s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today’s ratio is often higher where many people commute in. |
 
+## Overlays
+
+| Setting | Range | Default | Level | Applies to | What it does |
+|---|---|---|---|---|---|
+| Right-sizing: Right-size the city | On or off | Off | Beginner | Sprawl repair, Growth | An overlay on the seven steps, in Step 5b. It scores each built cell for distress (few residents, little floor area, vacant land or parking, a lot of street per resident) and sorts the city into three tiers: stabilize, reinvent and transform. With a negative “New residents to welcome”, the most distressed cells empty first, in place of the usual rule (most exposed, then least central). Otherwise the residents of the transform tier move into the stabilize tier. The freed lots take the use you choose, and the results report the street length and service area that could be decommissioned. Moving residents toward the edge (a negative “Move outlying residents to centers”) works against it. Fairness: planned shrinkage has a contested history. Plans that withdrew services from some neighborhoods, or moved their residents, often fell on poor and minority neighborhoods that had little say, and the evidence for the full program is thin (Hollander and Németh 2011). This is a what-if, not a plan: it ranks land by physical measures, not by who lives there, and shows who moves and where they go. A real program needs the consent, fair compensation and right of return of the people it moves. It is off in a clean slate, and in growth it moves only the grown city’s thinnest cells. |
+| Right-sizing: Share transformed | 5% to 60% (step 0.05) | 20% | Intermediate | Sprawl repair, Growth | The share of the city’s built cells designated transform: the most distressed ones. The next band, up to as many again, is reinvent, and the rest is stabilize. Higher values empty more of the city. |
+| Right-sizing: Freed land becomes | Green space, Stormwater, Productive, A mix | Green space | Intermediate | Sprawl repair, Growth | What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it; with the water overlay on, a mix goes wholly to stormwater land. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space. |
+
 ## Scenarios
 
 Each scenario (repair profile) sets the five scalars below and a few other settings; everything it does not name returns to the defaults. The three Beginner cards are Courtyard city, Transit corridors and Safe ground.
@@ -163,6 +171,7 @@ These controls and readouts sit outside the plan panel’s sliders and switches:
 | `metrics.streets` | Advanced | The street-pattern table (clean slate and growth). |
 | `metrics.risks` | Intermediate | Residents exposed to flood, wildfire, nuisances and noise. |
 | `metrics.retreated` | Intermediate | Residents who relocate by managed retreat. |
+| `metrics.rightsize` | Intermediate | The right-sizing overlay’s numbers: cells by tier, residents moved, land freed by use, and street and service area that could be decommissioned. |
 | `metrics.compare` | Advanced | The retreat-versus-mitigation comparison table. |
 | `metrics.footnote` | Beginner | The footnote on how the numbers are estimated. |
 | `epoch` | Beginner | The Today / Repaired switch above the map. |
@@ -175,8 +184,8 @@ These controls and readouts sit outside the plan panel’s sliders and switches:
 
 ## What each level shows
 
-**Beginner** adds 14 entries: `note.level`, `scenarios`, `target`, `consolidation`, `hazardMove`, `metrics.hero`, `metrics.homes`, `metrics.jobs`, `metrics.greenHa`, `metrics.access`, `metrics.transitShare`, `metrics.nearGreenShare`, `metrics.footnote`, `epoch`.
+**Beginner** adds 16 entries: `note.level`, `scenarios`, `target`, `consolidation`, `hazardMove`, `overlays`, `overlay.rightsize`, `metrics.hero`, `metrics.homes`, `metrics.jobs`, `metrics.greenHa`, `metrics.access`, `metrics.transitShare`, `metrics.nearGreenShare`, `metrics.footnote`, `epoch`.
 
-**Intermediate** adds 40 entries: `profile`, `growthMode`, `calibrate`, `step.2`, `step.4`, `step.5`, `step.6`, `flood.w`, `flood.b`, `transit`, `intensity`, `maxStories`, `green`, `terrain`, `parkingReform`, `concentration`, `retreat.flood.on`, `retreat.fire.on`, `retreat.nuisance.on`, `extent.flood`, `extent.fire`, `buffer.fire`, `nuisance.buffer`, `fire.w`, `nuisance.w`, `mitigation`, `showHazards`, `metrics.greenPerResident`, `metrics.densityDuAc`, `metrics.imperviousShare`, `metrics.developedHa`, `metrics.jobsPerHome`, `metrics.walkShedShare`, `metrics.transitLine`, `metrics.risks`, `metrics.retreated`, `mapColors`, `layers`, `legend`, `view`.
+**Intermediate** adds 42 entries: `profile`, `growthMode`, `calibrate`, `step.2`, `step.4`, `step.5`, `step.6`, `flood.w`, `flood.b`, `transit`, `intensity`, `maxStories`, `green`, `terrain`, `parkingReform`, `concentration`, `overlay.rightsize.more`, `retreat.flood.on`, `retreat.fire.on`, `retreat.nuisance.on`, `extent.flood`, `extent.fire`, `buffer.fire`, `nuisance.buffer`, `fire.w`, `nuisance.w`, `mitigation`, `showHazards`, `metrics.greenPerResident`, `metrics.densityDuAc`, `metrics.imperviousShare`, `metrics.developedHa`, `metrics.jobsPerHome`, `metrics.walkShedShare`, `metrics.transitLine`, `metrics.risks`, `metrics.retreated`, `metrics.rightsize`, `mapColors`, `layers`, `legend`, `view`.
 
 **Advanced** adds 39 entries: `plan`, `growth`, `step.1`, `step.3`, `step.7`, `stream.w`, `stream.b`, `lake.w`, `lake.b`, `slope.w`, `slope.b`, `hilltop.w`, `hilltop.b`, `quasi.w`, `quasi.b`, `school.w`, `views.w`, `blueLine`, `natural`, `siting`, `centerCount`, `centerMix`, `centerList`, `localBus`, `network`, `streets`, `streetPattern`, `retreat.flood.more`, `retreat.fire.more`, `retreat.nuisance.more`, `noise`, `mitigation.penalty`, `keepInfrastructure`, `cleanJobs`, `metrics.network`, `metrics.streets`, `metrics.compare`, `view.tilt`, `view.relief`.

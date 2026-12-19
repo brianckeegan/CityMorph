@@ -52,3 +52,10 @@ alternative runs the seven steps plus its own overlay step; it is not a second p
 change. The report covers the model changes, the interface, and how each framework interacts with the clean
 slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
 Implementation is a separate, later phase, after review.
+
+## Built: right-sizing, as an overlay
+
+The right-sizing framework is built, as an *overlay* on the seven steps rather than a replacement: a switch in the
+**Overlays** section of the settings panel, off by default and independent of any other overlay. It ranks cells
+for distress, sorts them into stabilize, reinvent and transform tiers, decides who leaves a shrinking city and
+what the freed land becomes. See [Right-sizing](right-sizing.md), including its fairness critique.

@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
   ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import { USE_SHADE, type Use } from '../scene/landUse';
@@ -91,7 +91,7 @@ function buildingKeyRows(k: BuildingKey): HTMLElement[] {
   return out;
 }
 
-export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null, buildings: BuildingKey | null = null): void {
+export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null, buildings: BuildingKey | null = null, tiers = false): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
@@ -118,6 +118,14 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat, consolidation, decline or dispersal: residents moved away (striped; deeper red = more of the cell)'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(GREENWAY_RGB)}` }), 'Greenway / open space (O-2)'));
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(PARKING_RGB)}` }), 'Parking lots recovered as green land (striped where new floor area replaces them)'));
+      if (tiers) {
+        body.push(el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Right-sizing tiers'));
+        for (const t of [3, 2, 1]) {
+          const row = el('div', { class: 'lg-row', tabindex: '0' }, el('span', { class: 'sw', style: `background:${rgb(TIER_RGB[t])}` }), TIER_LABELS[t]);
+          attachTip(row, { text: TIER_HELP[t] });
+          body.push(row);
+        }
+      }
       body.push(el('div', { class: 'lg-note' }, 'With retreat, consolidation, decline or dispersal on, other plan maps stripe the same cells, and 3D blocks there are lowered, with a faint ghost of today\u2019s height.'));
       break;
   }

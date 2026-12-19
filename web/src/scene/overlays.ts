@@ -6,7 +6,7 @@ import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, GREENWAY_RGB, PARKING_RGB, lossColor, ramp,
+  ZONE_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
@@ -209,6 +209,11 @@ export class OverlayPainter {
           }
           // Retreat: the red half of the key, deeper where more of the cell's residents leave.
           if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; hatch = true; }
+          // Right-sizing (issue #128): the three tiers, with new floor still green in a stabilize cell.
+          if (r.rightsize?.tier[i] && !(r.rightsize.tier[i] === 1 && r.newFloor[i] > 0)) {
+            const t = r.rightsize.tier[i];
+            rgb = TIER_RGB[t]; alpha = [0, 0.2, 0.5, 0.7][t]; hatch = (r.flags[i] & FLAG_RETREAT) !== 0;
+          }
           if (r.flags[i] & FLAG_VIEW_PARK) { rgb = GREENWAY_RGB; alpha = 0.8; }
           // Parking reform (#130): recovered parking, solid where it only turns green, striped over new floor area.
           if ((r.parkingRecovered?.[i] ?? 0) >= 0.05 && !(r.flags[i] & (FLAG_RETREAT | FLAG_VIEW_PARK))) {

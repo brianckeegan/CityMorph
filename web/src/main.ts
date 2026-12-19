@@ -414,7 +414,7 @@ class App {
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting', 'hazards'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork, this.buildingKey);
+    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork, this.buildingKey, !!this.result?.rightsize);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */

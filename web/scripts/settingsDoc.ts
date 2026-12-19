@@ -53,6 +53,7 @@ const DISPLAY: Record<string, string> = {
   'metrics.streets': 'The street-pattern table (clean slate and growth).',
   'metrics.risks': 'Residents exposed to flood, wildfire, nuisances and noise.',
   'metrics.retreated': 'Residents who relocate by managed retreat.',
+  'metrics.rightsize': 'The right-sizing overlay\u2019s numbers: cells by tier, residents moved, land freed by use, and street and service area that could be decommissioned.',
   'metrics.compare': 'The retreat-versus-mitigation comparison table.',
   'metrics.footnote': 'The footnote on how the numbers are estimated.',
   epoch: 'The Today / Repaired switch above the map.',
@@ -206,7 +207,7 @@ export function buildSettingsDoc(): string {
     if (child.classList.contains('scenario')) title = 'Scenario and plan';
     else {
       const num = child.querySelector('.step-num')?.textContent ?? '';
-      title = `Step ${num}: ${child.querySelector('.step-title')?.textContent ?? ''}`;
+      title = num === '+' ? (child.querySelector('.step-title')?.textContent ?? '') : `Step ${num}: ${child.querySelector('.step-title')?.textContent ?? ''}`;
     }
     walk(child, rows);
     if (rows.length) sections.push({ title, rows });

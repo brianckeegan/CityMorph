@@ -17,6 +17,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   more, and green space rises and impervious cover falls (Shoup 2005; Gabbe et al. 2020). The note under the
   slider reports the hectares recovered and where they went; the change map shows recovered lots in teal. At 0
   results are identical. It is in share links, the sensitivity inventory, the help and the settings reference.
+- Right-sizing overlay (#128). A new **Overlays** section in the settings panel (a switch at Beginner, its controls
+  from Intermediate) with the first overlay, off by default. Step 5b ranks every built cell by distress (few
+  residents, little floor area, vacant land or parking, a lot of street per resident) and sorts the city into
+  *stabilize*, *reinvent* and *transform* tiers, after Detroit Future City. With a negative *New residents to
+  welcome* the ranking replaces the decline rule of #121: the most distressed cells empty first, a whole cell at a
+  time. With a target of zero or more, the transform tier's residents move into the stabilize tier (consolidation by
+  a rule). In growth it moves the grown city's thinnest cells; it is off in the clean slate. Freed lots become green
+  space, stormwater land, productive landscape or a mix (stormwater when the water overlay is on). The change map
+  colors the tiers, the metrics panel reports residents moved, land freed by use and the street length and service
+  area that could be decommissioned, and the help and a docs page (*Right-sizing*) carry a fairness note on planned
+  shrinkage. New settings `rightsize.on`, `rightsize.threshold` and `rightsize.reuse` in links, the sensitivity
+  inventory and the settings reference. With the overlay off, results are bit-identical.
 - Research and design options for alternative repair frameworks (#122). `analysis/frameworks/REPORT.md` surveys
   fifteen candidates (Retrofitting Suburbia, superblocks, low-traffic neighborhoods, transit-oriented
   development, the 15-minute city, Strong Towns, lean and tactical urbanism, sponge city, landscape urbanism,

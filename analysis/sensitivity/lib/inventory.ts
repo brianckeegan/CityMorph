@@ -154,6 +154,15 @@ export const SETTINGS: Setting[] = [
   // A drawing choice for the zoomed-in view (#119): it changes no model result, so a sweep should find no effect.
   num('concentration', 'Concentrate new building (share)', '5', 0, 1, 0.05, 'slider:Concentrate new building', { plans: ALL }),
   num('parkingReform', 'Parking reform (share)', '5', 0, 1, 0.05, 'slider:Parking reform', { hiddenIn: ['clean', 'growth'] }),
+  // --- Overlays (stackable frameworks on the seven steps; off by default) ----------------------------------
+  // Right-sizing (#128): Step 5b. A sweep of its settings turns it on first, since they do nothing while it is off.
+  bool('rightsize.on', 'Right-sizing overlay', 'Overlays', 'Right-size the city', { plans: ['repair', 'growth'], hiddenIn: ['clean'] }),
+  num('rightsize.threshold', 'Right-sizing: share of the city transformed', 'Overlays', 0.05, 0.6, 0.05, 'slider:Share transformed', {
+    plans: ['repair', 'growth'], hiddenIn: ['clean'], context: (p) => { p.rightsize.on = true; }, contextNote: 'right-sizing on',
+  }),
+  cat('rightsize.reuse', 'Right-sizing: what freed land becomes', 'Overlays', ['green', 'water', 'productive', 'mixed'], 'Freed land becomes', {
+    plans: ['repair', 'growth'], hiddenIn: ['clean'], context: (p) => { p.rightsize.on = true; }, contextNote: 'right-sizing on',
+  }),
   num('profile.green', 'Green budget', '5', 0.5, 2, 0.05, 'slider:Green budget', { beyond: [0.25, 3] }),
   num('profile.streetConversion', 'Street conversion', '5', 0.6, 1.6, 0.05, 'slider:Street conversion', { beyond: [0.3, 2.2], hiddenIn: ['clean', 'growth'] }),
   num('profile.terrainSensitivity', 'Terrain sensitivity', '5', 0.5, 1.5, 0.05, 'slider:Terrain sensitivity', { beyond: [0.2, 2.5] }),

@@ -3,7 +3,7 @@ import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { mitigatedCells } from '../sim/mitigate';
 import { type ExposureLine, FACILITY_KEPT, SCHOOL_RESERVED, exposureLines, exposureMaps, facilityShare, parkReserve, schoolReserve } from '../sim/hazards';
-import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
+import { DOMAIN_LABELS, SECTOR_LABELS, TIER_LABELS, ZONE_LABELS } from '../scene/palette';
 import type { CellBuild } from '../scene/buildings';
 import { USE_LABELS } from '../scene/landUse';
 import {
@@ -68,7 +68,7 @@ export class Inspector {
     // Retreat moves the hazard's share first; consolidation (outlying low-density areas) moves a share of the rest.
     // Provocations (#121): a falling population, and dispersal to the edge, remove residents too.
     const declined = r.declinedPop?.[i] ?? 0, dispersed = r.dispersedPop?.[i] ?? 0;
-    const why = declined >= 0.5 ? 'population decline' : dispersed >= 0.5 ? 'dispersal to the edge'
+    const why = declined >= 0.5 ? (r.rightsize?.mode === 'decline' ? 'right-sizing' : 'population decline') : dispersed >= 0.5 ? 'dispersal to the edge'
       : hazardous && consolidated >= 0.5 ? `${retreatKinds(r.flags[i])} retreat and consolidation`
       : consolidated >= 0.5 ? 'consolidation' : `${retreatKinds(r.flags[i])} retreat`;
     rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${why})` : ''}`]);
@@ -78,6 +78,11 @@ export class Inspector {
     }
     const parked = r.parkingRecovered?.[i] ?? 0;
     if (parked >= 0.05) rows.push(['Parking recovered', `${fmt.pct(parked)} of the cell\u2019s area, ${r.newFloor[i] > 0 ? 'built on in part and green in part' : 'now green and stormwater land'}`]);
+    const tier = r.rightsize?.tier[i] ?? 0;
+    if (tier) {
+      const use = r.rightsize!.reuse[i];
+      rows.push(['Right-sizing', `${TIER_LABELS[tier]} tier (distress ${fmt.pct(r.rightsize!.score[i])})${use ? `; freed land becomes ${['', 'green space', 'stormwater land', 'productive landscape'][use]}` : ''}`]);
+    }
     const gone = this.removedBuildings?.(i) ?? 0;
     if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
     const built = r.newFloor[i] > 0 ? this.newBuildings?.(i) : undefined;
