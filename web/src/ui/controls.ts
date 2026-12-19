@@ -98,6 +98,20 @@ export class ControlPanel {
     }
   }
 
+  /** The profile chosen in the list (issue #92: a shared link carries it). */
+  get profileKey(): string {
+    return this.profileSelect.value;
+  }
+
+  /** Show a profile as chosen without applying it: a shared link carries the settings the profile implies. */
+  showProfile(key: string): void {
+    if (!PROFILES[key]) return;
+    this.profileSelect.value = key;
+    this.profileBlurb.textContent = `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
+    this.profileSelect.title = tpl(PROFILE_HELP[key].text);
+    this.paintLevelNote();
+  }
+
   private paintCalibrateNote(): void {
     const census = this.manifest.census2020 ?? 0;
     const est = this.manifest.baseline.population;

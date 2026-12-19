@@ -8,6 +8,16 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Added
+- Share a view by link, and export results (#92). **Copy link** in the header copies the city plus everything
+  that differs from the defaults (the plan and settings, profile, transit generator, map colors, Today or
+  Repaired, experience level and camera) as a short, versioned `#v1=...` hash; opening it restores that view
+  and the same numbers. A link is applied in memory only: it never overwrites the visitor's stored level, view
+  or units, it does not open the first-visit welcome over the shared view, and unknown, corrupt or out-of-range
+  values are ignored or clamped. A link to a city built in another browser names its OpenStreetMap place, and
+  the app offers to build it. **Export JSON** (city, settings, today versus plan metrics, each transit
+  network's summary) and **Export CSV** (the metrics table) download in SI units with the unit in every header.
+
 ### Fixed
 - Growth-plan transit networks serve the grown city, not just its seeds. The slime mold and optimal
   transport networks connected only the 3 seeds of the aggregation and gravity models (4.8 km and 9

@@ -14,6 +14,7 @@ import { tpl } from './units';
 export function liveHref(slug: string): string {
   const url = new URL(location.href);
   url.searchParams.set('city', slug);
+  url.hash = ''; // a shared view's settings belong to the city it was shared for
   return url.toString();
 }
 

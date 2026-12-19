@@ -63,6 +63,16 @@ export async function searchPlaces(query: string, f: typeof fetch = fetch): Prom
   return parsePlaces((await res.json()) as NominatimResult[]);
 }
 
+/** The place with this OpenStreetMap id, with its boundary (to rebuild a city from a shared link, issue #92); null if there is none. */
+export async function lookupPlace(osmType: 'relation' | 'way' | 'node', osmId: number, f: typeof fetch = fetch): Promise<PlaceHit | null> {
+  const params = new URLSearchParams({
+    osm_ids: `${osmType[0].toUpperCase()}${osmId}`, format: 'jsonv2', polygon_geojson: '1', polygon_threshold: '0.0003', addressdetails: '1',
+  });
+  const res = await f(`${NOMINATIM.replace(/search$/, 'lookup')}?${params}`);
+  if (!res.ok) throw new Error(`Place lookup failed (HTTP ${res.status})`);
+  return parsePlaces((await res.json()) as NominatimResult[])[0] ?? null;
+}
+
 /** Boundary polygons in local meters (outer ring first, then holes). */
 export function boundaryLocal(frame: Frame, boundary: number[][][][]): Ring[][] {
   return boundary.map((poly) => poly.map((ring) => ring.flatMap(([lo, la]) => toLocal(frame, lo, la))));

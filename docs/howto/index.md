@@ -15,11 +15,11 @@ export-and-compare
 
 | Guide | Task |
 |---|---|
-| [Share a view](share-a-view.md) | Send someone a link to a city, and what a link can and cannot carry |
+| [Share a view](share-a-view.md) | Copy a link that restores your plan, settings and camera, and what it does to the visitor's own settings |
 | [Switch units](units.md) | Metric or imperial |
 | [Use touch gestures](touch.md) | Pan, zoom, turn and tilt the map on a phone or tablet |
 | [Switch level and restart a tour](levels-and-tours.md) | Beginner, Intermediate or Advanced; the guided tours |
-| [Export and compare results](export-and-compare.md) | What can be compared in the app, and what can be read out of it |
+| [Export and compare results](export-and-compare.md) | Download the results as JSON or CSV, and what can be compared in the app |
 
 Already documented elsewhere:
 

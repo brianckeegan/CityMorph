@@ -471,3 +471,11 @@ body[data-level='beginner'] .h-full, body:not([data-level='beginner']) .h-beginn
 .tour-callout.sheet { left: 0 !important; right: 0; top: auto !important; bottom: 0; width: auto; max-width: none; border-radius: 16px 16px 0 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); transition: none; }
 .tour-callout.sheet.top { top: 0 !important; bottom: auto; border-radius: 0 0 16px 16px; }
 @media (prefers-reduced-motion: reduce) { .tour-spot, .tour-callout { transition: none; } }
+
+/* Share and export (issue #92) */
+.share-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.share-row .link { margin: 0; font-size: 11.5px; }
+.share-status { font-size: 11px; color: var(--ink-2); }
+.share-status:empty { display: none; }
+.share-status.warn { color: #8a3b0c; }
+.share-url { width: 100%; font-size: 11px; margin-top: 2px; box-sizing: border-box; }

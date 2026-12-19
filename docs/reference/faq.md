@@ -107,7 +107,7 @@ ground), not today's street network.
 You are probably at the Beginner or Intermediate level. See [Switch level](../howto/levels-and-tours.md).
 
 **Can I save or export my plan?**
-Not yet; see [Export and compare results](../howto/export-and-compare.md) and [Share a view](../howto/share-a-view.md).
+Yes. **Copy link** in the header copies a link that restores the city, plan, settings and camera, and **Export JSON** and **Export CSV** download the results; see [Share a view](../howto/share-a-view.md) and [Export and compare results](../howto/export-and-compare.md).
 
 **Can I load my own city?**
 Yes, any US city up to about 20 km across: [Other cities](../tutorials/other-cities.md). A live build lacks wildfire,

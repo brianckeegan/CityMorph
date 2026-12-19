@@ -205,9 +205,10 @@ export const getLevel = (): Level => current;
 /** Whether a level was ever chosen (false until the first visitor leaves the welcome). */
 export const levelChosen = (): boolean => chosen;
 
-export function setLevel(l: Level): void {
+/** Switch level. `persist` false (a shared link, issue #92) uses the level for this visit only and leaves the stored choice alone. */
+export function setLevel(l: Level, persist = true): void {
   chosen = true;
-  write(KEY, l);
+  if (persist) write(KEY, l);
   if (l === current) return paintBody();
   current = l;
   paintBody();
