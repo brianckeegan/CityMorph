@@ -1035,7 +1035,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
     if (open(i)) suitability[i] = 0.8 * stick * (1 - penalty[i]);
-    if (zone[i] === Zone.T1) sector[i] = Sector.O1;
+    if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
+    else if (zone[i] === Zone.T1) sector[i] = Sector.O1;
     else if (!(newFloor[i] > 0)) sector[i] = Sector.O2;
     else sector[i] = zone[i] >= Zone.T5 ? Sector.G4 : zone[i] >= Zone.T4 ? Sector.G3 : Sector.G2;
   }

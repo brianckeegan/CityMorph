@@ -15,6 +15,8 @@ describe('formatters', () => {
     expect(u.speed(22)).toBe('22 km/h');
     expect(u.elev(1800)).toBe('1,800 m');
     expect(u.area(-12, true)).toBe('\u221212 ha');
+    expect(u.volume(12345)).toBe('12,345 m\u00b3');
+    expect(u.depth(0.6)).toBe('0.6 m');
   });
 
   it('imperial, with friendly round numbers', () => {
@@ -33,6 +35,8 @@ describe('formatters', () => {
     expect(u.speed(22)).toBe('14 mph');
     expect(u.elev(1800)).toBe('5,906 ft');
     expect(u.lenFromFeet(55)).toBe('55 ft');
+    expect(u.volume(1000)).toBe('1,308 cubic yards');
+    expect(u.depth(0.6)).toBe('2 ft');
     use('metric');
     expect(u.lenFromFeet(55)).toBe('17 m');
   });

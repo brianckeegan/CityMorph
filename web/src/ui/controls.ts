@@ -483,10 +483,22 @@ export class ControlPanel {
       mitShare.root.querySelector('input')!.disabled = !on;
     };
     paints.push(paintMit);
-    mitBox.append(mitSwitch.root, mitShare.root,
+    const mitPenalty = slider({ label: 'Residual-risk penalty', min: 0, max: 1, step: 0.05, value: p.mitigation.penalty, format: fmt.weight,
+      help: HELP['mitigation.penalty'], onInput: (v) => { p.mitigation.penalty = v; this.change(); } });
+    this.sliders['mitigation.penalty'] = mitPenalty;
+    const leveeFail = toggle('Levee fails', p.mitigation.leveeFails, (on) => { p.mitigation.leveeFails = on; this.change(); }, HELP['mitigation.leveeFails']);
+    this.toggles['mitigation.leveeFails'] = leveeFail;
+    const paintLevee = () => {
+      leveeFail.set(p.mitigation.leveeFails);
+      leveeFail.root.style.display = p.mitigation.measure === 'levee' ? '' : 'none';
+      mitPenalty.set(p.mitigation.penalty);
+    };
+    paints.push(paintLevee);
+    mitBox.append(mitSwitch.root,
       extent('Measure', HELP['mitigation.measure'],
-        [['channel', 'Channel improvements'], ['levee', 'Levees']],
-        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; }));
+        [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill']],
+        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
+      mitShare.root, mitPenalty.root, leveeFail.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { exposureLines, hazardCell } from '../src/sim/hazards';
 import { mitigatedCells } from '../src/sim/mitigate';
 import { runSimulation } from '../src/sim/model';
-import type { CellData } from '../src/types';
+import { applyProfile, assignInPlace, defaultParams } from '../src/sim/presets';
+import { Sector, type CellData } from '../src/types';
+import { calibratedCells } from '../src/sim/calibrate';
 import { params, town } from './fixtures';
 
 /** The synthetic town with a 500-year band (columns 2-3 and 7-8) beside its 100-year band (4 and 6). */
@@ -18,8 +20,9 @@ function floodTown(): CellData {
 }
 
 const total = (a: Float32Array) => a.reduce((s, v) => s + v, 0);
-const withMit = (reduction: number, measure: 'channel' | 'levee' = 'channel') =>
-  params((p) => { p.mitigation = { measure, reduction }; });
+type Measure = 'channel' | 'levee' | 'detention' | 'fill';
+const withMit = (reduction: number, measure: Measure = 'channel', extra: { leveeFails?: boolean; penalty?: number } = {}) =>
+  params((p) => { p.mitigation = { measure, reduction, leveeFails: false, penalty: 0.25, ...extra }; });
 
 describe('flood mitigation', () => {
   const d = floodTown();
@@ -106,7 +109,7 @@ describe('flood mitigation', () => {
   it('combines with retreat: both act, and retreat sees the shrunken extent', () => {
     const retreat = (q: ReturnType<typeof params>) => { q.retreat.flood = 1; q.exposure.flood = '100yr'; };
     const only = runSimulation(d, params(retreat));
-    const both = runSimulation(d, params((q) => { retreat(q); q.mitigation = { measure: 'channel', reduction: 0.5 }; }));
+    const both = runSimulation(d, params((q) => { retreat(q); q.mitigation = { measure: 'channel', reduction: 0.5, leveeFails: false, penalty: 0.25 }; }));
     expect(only.retreatedResidents).toBeGreaterThan(0);
     expect(both.retreatedResidents).toBeLessThan(only.retreatedResidents);
     expect(both.proposed.mitigatedHa).toBeGreaterThan(0);
@@ -115,8 +118,172 @@ describe('flood mitigation', () => {
 
   it('feeds the clean slate the same mitigated extents', () => {
     const base = runSimulation(d, params((q) => { q.plan = 'clean'; q.retreat.flood = 1; q.exposure.flood = '100yr'; }));
-    const mit = runSimulation(d, params((q) => { q.plan = 'clean'; q.retreat.flood = 1; q.exposure.flood = '100yr'; q.mitigation = { measure: 'channel', reduction: 1 }; }));
+    const mit = runSimulation(d, params((q) => { q.plan = 'clean'; q.retreat.flood = 1; q.exposure.flood = '100yr'; q.mitigation = { measure: 'channel', reduction: 1, leveeFails: false, penalty: 0.25 }; }));
     expect(mit.proposed.mitigatedHa).toBeGreaterThan(0);
     expect(mit.proposed.floodResidents).toBeLessThanOrEqual(base.proposed.floodResidents);
   });
+
+  const MEASURES: Measure[] = ['channel', 'levee', 'detention', 'fill'];
+  const fw = (c: CellData) => Array.from(c.fields.flood_fw);
+
+  it('every measure is monotone in the reduction and leaves the floodway alone', () => {
+    const t = withLand();
+    for (const measure of MEASURES) {
+      let prev = total(t.fields.flood_100);
+      for (const r of [0.1, 0.2, 0.3]) {
+        const m = mitigatedCells(t, withMit(r, measure));
+        const now = total(m.fields.flood_100);
+        expect(now, `${measure} ${r}`).toBeLessThan(prev);
+        prev = now;
+        expect(fw(m)).toEqual(fw(t));
+        for (let i = 0; i < t.n; i++) expect(m.fields.flood_100[i]).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
+
+  it('detention turns whole unbuilt, unmapped cells near the channel into open space (sector O-2)', () => {
+    const t = withLand();
+    const m = mitigatedCells(t, withMit(0.1, 'detention'));
+    const mit = m.mitigation!;
+    const cells = Array.from(mit.basin).flatMap((v, i) => (v > 0 ? [i] : []));
+    expect(cells.length).toBe(Math.ceil(0.3 * 0.1 * (total(t.fields.flood_100) + total(t.fields.flood_500))));
+    for (const i of cells) {
+      expect(t.fields.pop0[i]).toBe(0);
+      expect(t.fields.flood_fw[i] + t.fields.flood_100[i] + t.fields.flood_500[i]).toBe(0);
+      expect(m.fields.open[i]).toBe(1);
+      expect(t.fields.d_stream_min[i]).toBeLessThanOrEqual(2000);
+    }
+    // Highest ground first.
+    const minIn = Math.min(...cells.map((i) => t.fields.elev[i]));
+    for (let i = 0; i < t.n; i++) if (landOk(t, i) && !cells.includes(i)) expect(t.fields.elev[i]).toBeLessThanOrEqual(minIn);
+    expect(mit.achieved).toBe(1);
+    const r = runSimulation(t, withMit(0.1, 'detention'));
+    for (const i of cells) expect(r.sector[i]).toBe(Sector.O2);
+    expect(r.proposed.detentionHa).toBeCloseTo((cells.length * 100 * 100) / 10_000, 6);
+    // Every plan keeps the basins open.
+    for (const plan of ['clean', 'growth'] as const) {
+      const q = runSimulation(t, params((x) => { x.plan = plan; x.mitigation = { measure: 'detention', reduction: 0.1, leveeFails: false, penalty: 0.25 }; }));
+      for (const i of cells) expect(q.newFloor[i]).toBe(0);
+    }
+  });
+
+  it('detention scales the reduction down when too little land fits, and reports it', () => {
+    const t = withLand();
+    const m = mitigatedCells(t, withMit(1, 'detention'));
+    const mit = m.mitigation!;
+    const land = Array.from({ length: t.n }, (_, i) => i).filter((i) => landOk(t, i)).length;
+    expect(land).toBeGreaterThan(0);
+    expect(mit.achieved).toBeLessThan(1);
+    expect(mit.achieved).toBeCloseTo(land / (0.3 * (total(t.fields.flood_100) + total(t.fields.flood_500))), 6);
+    expect(total(mit.basin)).toBe(land);
+    expect(total(m.fields.flood_100)).toBeCloseTo(total(t.fields.flood_100) * (1 - mit.achieved), 3);
+    expect(runSimulation(t, withMit(1, 'detention')).proposed.mitigationAchieved).toBeCloseTo(mit.achieved, 6);
+    // No land at all: nothing removed.
+    const none = mitigatedCells(d, withMit(0.5, 'detention'));
+    expect(none.mitigation!.achieved).toBe(0);
+    expect(total(none.fields.flood_100)).toBe(total(d.fields.flood_100));
+  });
+
+  it('fill raises the farthest 100-year cells first and pushes some 500-year land into the 100-year extent', () => {
+    const m = mitigatedCells(d, withMit(0.5, 'fill'));
+    const mit = m.mitigation!;
+    const removed = total(mit.removed100);
+    expect(removed).toBeCloseTo(0.5 * total(d.fields.flood_100), 3);
+    // The farthest 100-year cells (highest d_stream_min) are raised before the nearer ones.
+    const raised = Array.from(mit.removed100).flatMap((v, i) => (v > 0 ? [i] : []));
+    const kept = Array.from(d.fields.flood_100).flatMap((v, i) => (v > 0 && !(mit.removed100[i] > 0) ? [i] : []));
+    const minRaised = Math.min(...raised.map((i) => d.fields.d_stream_min[i]));
+    for (const i of kept) expect(d.fields.d_stream_min[i]).toBeLessThanOrEqual(minRaised);
+    // 15% of the footprint pushes the nearest 500-year cells into the 100-year extent.
+    expect(total(mit.added100)).toBeCloseTo(0.15 * removed, 3);
+    expect(total(m.fields.flood_500)).toBeCloseTo(total(d.fields.flood_500) - 0.15 * removed, 3);
+    expect(total(m.fields.flood_100)).toBeCloseTo(total(d.fields.flood_100) - removed + 0.15 * removed, 3);
+    for (let i = 0; i < d.n; i++) if (mit.added100[i] > 0) expect(d.fields.flood_500[i]).toBeGreaterThan(0);
+    // Volume = footprint x 0.6 m; residual risk remains on the raised land.
+    expect(mit.fillM3).toBeCloseTo(removed * 100 * 100 * 0.6, 3);
+    expect(total(mit.residual)).toBeCloseTo(removed, 3);
+  });
+
+  it('levee failure restores the mapped extents and reports who is exposed again', () => {
+    const held = runSimulation(d, withMit(1, 'levee'));
+    const failed = runSimulation(d, withMit(1, 'levee', { leveeFails: true }));
+    const base = runSimulation(d, params());
+    const m = mitigatedCells(d, withMit(1, 'levee', { leveeFails: true }));
+    expect(Array.from(m.fields.flood_100)).toEqual(Array.from(d.fields.flood_100));
+    expect(total(m.mitigation!.residual)).toBe(0);
+    expect(held.proposed.leveeAgainResidents).toBe(0);
+    expect(failed.proposed.leveeAgainResidents).toBeGreaterThan(0);
+    expect(failed.proposed.floodResidents).toBeGreaterThan(held.proposed.floodResidents);
+    expect(failed.proposed.floodResidents).toBeGreaterThanOrEqual(base.proposed.floodResidents - 1e-6);
+    expect(failed.proposed.mitigatedHa).toBe(0);
+    // The toggle changes nothing for other measures.
+    expect(mitigatedCells(d, withMit(0.5, 'channel', { leveeFails: true })).mitigation!.failed).toBe(false);
+  });
+
+  it('prices each measure as a relative cost index that grows with the reduction', () => {
+    const cost = (r: number, k: Measure) => mitigatedCells(withLand(), withMit(r, k)).mitigation!.cost;
+    for (const k of MEASURES) {
+      expect(cost(0.1, k), k).toBeGreaterThan(0);
+      expect(cost(0.3, k), k).toBeGreaterThan(cost(0.1, k));
+    }
+    const m = mitigatedCells(d, withMit(0.5, 'fill')).mitigation!;
+    expect(m.cost).toBe(Math.round(m.fillM3 / 1000));
+    const ch = mitigatedCells(d, withMit(0.5, 'channel')).mitigation!;
+    expect(ch.channelKm).toBeCloseTo(0.5 * 3, 6); // 30 cells of channel at 100 m
+    expect(runSimulation(d, withMit(0.5, 'channel')).proposed.mitigationCost).toBe(ch.cost);
+    expect(runSimulation(d, params()).proposed.mitigationCost).toBe(0);
+  });
+
+  it('weighs residual-risk land with the mitigation penalty', () => {
+    const run = (penalty: number) => runSimulation(d, withMit(1, 'channel', { penalty }));
+    const zero = run(0), some = run(0.5), full = run(1);
+    const onMitigated = (r: typeof zero) => {
+      const res = mitigatedCells(d, withMit(1)).mitigation!.residual;
+      let s = 0;
+      for (let k = 0; k < d.n; k++) if (res[k] > 0.5) s += r.newFloor[k];
+      return s;
+    };
+    expect(onMitigated(some)).toBeLessThanOrEqual(onMitigated(zero));
+    expect(onMitigated(full)).toBeLessThanOrEqual(onMitigated(some));
+    expect(onMitigated(full)).toBeLessThan(onMitigated(zero));
+    expect(new Set(['channel', 'levee', 'detention', 'fill']).has(defaultParams(null).mitigation.measure)).toBe(true);
+    expect(defaultParams(null).mitigation).toMatchObject({ reduction: 0, leveeFails: false, penalty: 0.25 });
+  });
+
+  it('keeps the same calibrated copy across runs so the mitigation cache hits', () => {
+    const cal = { ...d, manifest: { ...d.manifest, census2020: 40_000 } };
+    const p = params((q) => { q.calibrateCensus = true; q.mitigation = { measure: 'channel', reduction: 0.5, leveeFails: false, penalty: 0.25 }; });
+    const a = calibratedCells(cal, p), b = calibratedCells(cal, p);
+    expect(b).toBe(a);
+    expect(b.fields).toBe(a.fields);
+    expect(a.fields.pop0).not.toBe(cal.fields.pop0);
+    expect(mitigatedCells(b, p)).toBe(mitigatedCells(a, p));
+    // A different scale gives a new copy; the shared arrays stay untouched.
+    const other = calibratedCells({ ...cal, manifest: { ...cal.manifest, census2020: 50_000 } }, p);
+    expect(other).not.toBe(a);
+    expect(calibratedCells(cal, p)).toBe(calibratedCells(cal, p));
+  });
+
+  it('assignInPlace keeps the mitigation settings the controls hold on to', () => {
+    const p = params((q) => { q.mitigation.measure = 'fill'; q.mitigation.reduction = 0.4; });
+    const held = p.mitigation;
+    assignInPlace(p, applyProfile(p, 'optimistic_courtyard_city', 120_000));
+    expect(p.mitigation).toBe(held);
+    expect(held).toMatchObject({ measure: 'fill', reduction: 0.4, leveeFails: false, penalty: 0.25 });
+  });
 });
+
+/** The town with an unbuilt, unmapped hill (no residents or jobs in columns 0-3, rows 24-29). */
+function withLand(): CellData {
+  const t = floodTown();
+  const pop0 = new Float32Array(t.fields.pop0);
+  const nx = t.manifest.nx;
+  for (let i = 0; i < t.n; i++) if (i % nx < 4 && Math.floor(i / nx) > 23) pop0[i] = 0;
+  return { ...t, fields: { ...t.fields, pop0 } };
+}
+
+const landOk = (c: CellData, i: number): boolean => {
+  const f = c.fields;
+  return f.pop0[i] <= 0 && f.jobs0[i] <= 0 && f.bldg_cov[i] < 0.05 && f.flood_fw[i] + f.flood_100[i] + f.flood_500[i] <= 0 &&
+    f.open[i] + f.water[i] <= 0.6 && f.d_stream_min[i] <= 2000 && f.city[i] >= 0.5;
+};

@@ -480,7 +480,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const sector = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
-    if (zone[i] === Zone.T1) sector[i] = Sector.O1;
+    if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
+    else if (zone[i] === Zone.T1) sector[i] = Sector.O1;
     else if (!built(i)) sector[i] = Sector.O2;
     else if (noHomes[i]) sector[i] = Sector.SD; // jobs only
     else {
@@ -810,7 +811,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   return {
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,

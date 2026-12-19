@@ -12,6 +12,7 @@ export const M_PER_FT = 0.3048;
 export const M_PER_MI = 1609.344;
 export const ACRES_PER_HA = 2.471053814671653;
 export const SQFT_PER_SQM = 1 / (M_PER_FT * M_PER_FT);
+export const CUYD_PER_M3 = 1.3079506193143922;
 export const MPH_PER_KMH = 1000 / M_PER_MI;
 
 /** The browser's default: US English reads imperial, every other locale metric. */
@@ -87,6 +88,16 @@ export function floor(sqm: number, signed = false): string {
   return `${signed ? `${v >= 0 ? '+' : '\u2212'}${int(Math.abs(v))}` : int(v)} ${unit}`;
 }
 
+/** Volume from cubic meters: m\u00b3 or cubic yards. */
+export function volume(m3: number): string {
+  return imperial() ? `${int(m3 * CUYD_PER_M3)} cubic yards` : `${int(m3)} m\u00b3`;
+}
+
+/** A shallow depth (fill, freeboard) from meters: m or ft, one decimal under 10. */
+export function depth(m: number): string {
+  return imperial() ? `${short(m / M_PER_FT)} ft` : `${short(m)} m`;
+}
+
 /** Speed from km/h: km/h or mph. */
 export function speed(kmh: number): string {
   return imperial() ? `${int(kmh * MPH_PER_KMH)} mph` : `${int(kmh)} km/h`;
@@ -102,12 +113,12 @@ export function lenFromFeet(ft: number): string {
   return imperial() ? `${int(ft)} ft` : `${int(ft * M_PER_FT)} m`;
 }
 
-const TOKEN = /\{(len|dist|ha|floor|speed|elev|ft):(-?[\d.]+)\}/g;
+const TOKEN = /\{(len|dist|ha|floor|speed|elev|ft|vol|depth):(-?[\d.]+)\}/g;
 const FORMATTERS: Record<string, (v: number) => string> = {
-  len, dist, ha: (v) => area(v), floor: (v) => floor(v), speed, elev, ft: lenFromFeet,
+  len, dist, ha: (v) => area(v), floor: (v) => floor(v), speed, elev, ft: lenFromFeet, vol: volume, depth,
 };
 
-/** Fill a template's unit tokens: "within {len:400} of a stop", "{dist:2.4} apart", "{speed:22}", "{floor:45}", "{ha:10}", "{elev:1800}", "{ft:55}". */
+/** Fill a template's unit tokens: "within {len:400} of a stop", "{dist:2.4} apart", "{speed:22}", "{floor:45}", "{ha:10}", "{elev:1800}", "{ft:55}", "{vol:1000}". */
 export function tpl(text: string): string {
   return text.replace(TOKEN, (_, k: string, v: string) => FORMATTERS[k](Number(v)));
 }

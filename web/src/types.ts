@@ -99,7 +99,7 @@ export interface CellData {
 }
 
 /** Flood mitigation (issue #44): engineered measures that shrink the mapped floodplain. */
-export type MitigationMeasure = 'channel' | 'levee';
+export type MitigationMeasure = 'channel' | 'levee' | 'detention' | 'fill';
 
 /** Per-cell share of the cell taken out of each flood extent by mitigation; the land stays a residual risk. */
 export interface Mitigation {
@@ -109,6 +109,20 @@ export interface Mitigation {
   removed500: Float32Array;
   /** Total share of the cell mitigated (removed100 + removed500, at most 1). */
   residual: Float32Array;
+  /** Share of a cell (0-1) the fill measure pushed from the 500-year into the 100-year extent. */
+  added100: Float32Array;
+  /** Detention basins: 1 on whole cells given up to open space (sector O-2), else 0. */
+  basin: Float32Array;
+  /** Levee failure: the mapped extents are restored; `again` is the land the levee was protecting. */
+  failed: boolean;
+  again: Float32Array;
+  /** The share of the requested reduction the measure achieved (below 1 when detention runs out of land). */
+  achieved: number;
+  /** Channel or levee length (km), basin land (ha), fill volume (m3) and the relative cost index (points). */
+  channelKm: number;
+  basinHa: number;
+  fillM3: number;
+  cost: number;
   /** The city as mapped, before mitigation (the baseline "today" is measured on it). */
   base: CellData;
 }
@@ -175,10 +189,11 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
-  /** Step 6, flood mitigation: an alternative or complement to retreat. `reduction` is the share (0-1) of
-   *  the 100- and 500-year floodplain extents taken out by the measure, nearest the channel first; the
-   *  regulatory floodway never shrinks. 0 = off. Mitigated land stays a residual risk. */
-  mitigation: { measure: MitigationMeasure; reduction: number };
+  /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
+   *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
+   *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
+   *  restores the mapped extents for exposure. `penalty` is the Step 2-style weight on residual-risk land. */
+  mitigation: { measure: MitigationMeasure; reduction: number; leveeFails: boolean; penalty: number };
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
   clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number } & StreetSetting;
@@ -307,6 +322,13 @@ export interface Metrics {
   floodResidentsBefore: number;
   mitigatedResidents: number;
   mitigatedHa: number;
+  /** Flood mitigation: share of the requested reduction achieved, relative cost index (points), land given
+   *  to detention basins (ha), fill volume (m3), and residents on levee-protected land if the levee fails. */
+  mitigationAchieved: number;
+  mitigationCost: number;
+  detentionHa: number;
+  fillM3: number;
+  leveeAgainResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
   /** Residents on core wildfire land or within the fire buffer of it (equals fireResidents at 0 m). */
