@@ -180,7 +180,8 @@ describe('help text', () => {
   });
 
   it('has no hard-coded metric units at all (they come from tokens)', () => {
-    for (const t of texts) expect(t, t).not.toMatch(METRIC);
+    // Unit tokens such as {ha:10} are the allowed way to quote a unit; strip them before checking.
+    for (const t of texts) expect(t.replace(/\{\w+:[^}]*\}/g, ''), t).not.toMatch(METRIC);
   });
 });
 
@@ -195,7 +196,7 @@ describe('no stray hard-coded units in UI modules', () => {
     const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
     const out: string[] = [];
     for (const m of code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
-      const t = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '\u0000');
+      const t = (m[1] ?? m[2] ?? m[3] ?? '').replace(/\$\{[^}]*\}/g, '\u0000').replace(/\{\w+:[^}]*\}/g, '\u0000');
       if (!/^[\w.\-:/]+$/.test(t)) out.push(t);
     }
     return out;

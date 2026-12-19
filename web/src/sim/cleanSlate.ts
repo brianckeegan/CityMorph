@@ -33,7 +33,7 @@ import { mitigationMetrics, withoutMitigation } from './mitigate';
 import { cleanExclusions, civicMetrics, counted, exposureMaps, reservedShare } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
-import { buildNetwork, patternProfile, prevailingBearing, squareStats } from './streets';
+import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -51,6 +51,11 @@ export interface StreetLayout {
   /** Rotation in radians. */
   bearing: number;
   irregularity: number;
+  /** Block size in hectares, and the superblock arterial spacing in meters. */
+  blockHa: number;
+  arterial: number;
+  /** Smoothed ground for the terrain-following pattern. */
+  terrain?: TerrainField;
   /** Street right-of-way share of each hectare, by zone. */
   shares: Record<number, number>;
   /** Walking detour factor for the cell grid (1.15 for the square pattern). */
@@ -77,14 +82,28 @@ export function cityBearing(d: CellData): number {
  */
 export function streetLayout(d: CellData, p: Params): StreetLayout {
   const { pattern, bearing, irregularity } = p.clean;
-  if (pattern === 'square') return { pattern, bearing: 0, irregularity, shares: STREET_SHARE, detour: DETOUR };
+  const blockHa = Math.max(0.5, Math.min(2, p.clean.blockHa ?? 1)), arterial = Math.max(400, Math.min(800, p.clean.arterial ?? 600));
+  if (pattern === 'square') return { pattern, bearing: 0, irregularity, blockHa: 1, arterial, shares: STREET_SHARE, detour: DETOUR };
   const rad = bearing == null ? cityBearing(d) : (bearing * Math.PI) / 180;
-  const prof = patternProfile(pattern, irregularity);
+  const prof = patternProfile(pattern, irregularity, blockHa);
   const square = patternProfile('square');
   const shares: Record<number, number> = {};
   for (const z of [Zone.T3, Zone.T4, Zone.T5, Zone.T6])
     shares[z] = Math.min(0.45, STREET_SHARE[z] * (prof.density / (z === Zone.T3 ? 0.015 : 0.02)));
-  return { pattern, bearing: rad, irregularity, shares, detour: (DETOUR * prof.detour) / square.detour };
+  const terrain = pattern === 'terrain' ? cachedTerrain(d) : undefined;
+  return { pattern, bearing: rad, irregularity, blockHa, arterial, terrain, shares, detour: (DETOUR * prof.detour) / square.detour };
+}
+
+const terrainCache = new WeakMap<object, TerrainField>();
+
+/** The city's smoothed ground (cached per dataset), for terrain-following streets. */
+function cachedTerrain(d: CellData): TerrainField {
+  let t = terrainCache.get(d.fields.elev);
+  if (!t) {
+    t = terrainField(d.fields.elev, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
+    terrainCache.set(d.fields.elev, t);
+  }
+  return t;
 }
 
 /**
@@ -611,7 +630,7 @@ export function localRoutes(
  *  in T4-T6, 200 x 100 m in T3). `stories` holds each cell's cap and is updated. */
 export function massing(
   d: CellData, zone: Uint8Array, land: Float32Array, newFloor: Float32Array, stories: Uint8Array,
-  layout: StreetLayout = { pattern: 'square', bearing: 0, irregularity: 0, shares: STREET_SHARE, detour: DETOUR },
+  layout: StreetLayout = { pattern: 'square', bearing: 0, irregularity: 0, blockHa: 1, arterial: 600, shares: STREET_SHARE, detour: DETOUR },
 ): { height: Float32Array; streets: Uint8Array; network?: StreetNetwork; streetStats: StreetStats } {
   const { nx, ny, cellSize } = d.manifest;
   const cellArea = cellSize * cellSize;
@@ -634,9 +653,16 @@ export function massing(
     if (row + 1 >= ny || !built(i + nx)) e |= 8; // and the north edge
     streets[i] = e;
   }
-  if (square) return { height, streets, streetStats: { ...squareStats(streets, nx, ny, cellSize, built), streetShare: STREET_SHARE[Zone.T4] } };
-  const { network, stats } = buildNetwork(layout.pattern, layout.bearing, layout.irregularity, nx, ny, cellSize, built);
+  // The street share on this city's own network: street length for the land it serves, at the planning tables' scale.
+  const measured = (density: number) => Math.min(0.45, STREET_SHARE[Zone.T4] * (density / 0.02));
+  if (square) {
+    const sq = squareStats(streets, nx, ny, cellSize, built);
+    return { height, streets, streetStats: { ...sq.stats, streetShare: STREET_SHARE[Zone.T4], cityStreetShare: measured(sq.density) } };
+  }
+  const { network, stats, density } = buildNetwork(layout.pattern, layout.bearing, layout.irregularity, nx, ny, cellSize, built,
+    { blockHa: layout.blockHa, arterial: layout.arterial, terrain: layout.terrain });
   stats.streetShare = layout.shares[Zone.T4];
+  stats.cityStreetShare = measured(density);
   return { height, streets, network, streetStats: stats };
 }
 

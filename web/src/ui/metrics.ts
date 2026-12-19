@@ -209,10 +209,14 @@ export class MetricsPanel {
       ['street.intersections', `Intersections ${perLand(st.intersectionsPerKm2).unit}`, fmt.int(perLand(st.intersectionsPerKm2).value)],
       ['street.threeWay', 'Three-way intersections', fmt.pct(st.threeWay)],
       ['street.fourWay', 'Four-way intersections', fmt.pct(st.fourWay)],
-      ['street.detour', 'Route directness (detour)', st.detour.toFixed(2)],
+      ['street.detour', 'Route directness (pattern)', st.detour.toFixed(2)],
+      ['street.cityDetour', 'Route directness (this city)', st.cityDetour.toFixed(2)],
       ['street.blockHa', 'Mean block size', fmt.area(st.blockHa)],
-      ['street.share', 'Street share of land', fmt.pct(st.streetShare)],
+      ['street.share', 'Street share of land (planned)', fmt.pct(st.streetShare)],
+      ['street.cityShare', 'Street share of land (this city)', fmt.pct(st.cityStreetShare)],
     ];
+    if (st.throughShare !== undefined) rows.push(['street.through', 'Streets open to through traffic', fmt.pct(st.throughShare)]);
+    if (st.carDetour !== undefined) rows.push(['street.carDetour', 'Route directness for cars', st.carDetour.toFixed(2)]);
     this.streets.replaceChildren(el('tbody', {}, ...rows.map(([key, label, value]) => {
       const info = infoButton(HELP[key], label);
       const tr = el('tr', {}, el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, label, info), explainBlock(HELP[key])),

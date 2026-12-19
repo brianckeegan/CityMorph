@@ -388,6 +388,7 @@ export class ControlPanel {
     const patterns: [StreetPattern, string][] = [
       ['square', 'Square grid'], ['rotated', 'Rotated grid'], ['hex', 'Hexagonal'],
       ['triangular', 'Triangular (diagonals)'], ['voronoi', 'Organic (Voronoi)'],
+      ['terrain', 'Terrain-following'], ['superblock', 'Superblocks (hierarchical)'],
     ];
     const select = el('select', { id: 'street-pattern', 'aria-label': 'Street pattern' });
     for (const [value, label] of patterns) select.append(el('option', { value }, label));
@@ -401,19 +402,31 @@ export class ControlPanel {
       label: 'Irregularity', min: 0.05, max: 1, step: 0.05, value: c.irregularity, format: fmt.pct, help: HELP.streetIrregularity,
       onInput: (v) => { c.irregularity = v; this.change(); },
     });
+    const blockHa = slider({
+      label: 'Block size', min: 0.5, max: 2, step: 0.1, value: c.blockHa ?? 1, format: fmt.area, help: HELP.streetBlockSize,
+      onInput: (v) => { c.blockHa = v; this.change(); },
+    });
+    const arterial = slider({
+      label: 'Arterial spacing', min: 400, max: 800, step: 50, value: c.arterial ?? 600, format: fmt.len, help: HELP.streetArterial,
+      onInput: (v) => { c.arterial = v; this.change(); },
+    });
+    this.sliders.streetBlockSize = blockHa;
+    this.sliders.streetArterial = arterial;
     this.sliders.streetBearing = bearing;
     this.sliders.streetIrregularity = irregularity;
     const paint = () => {
       select.value = c.pattern;
       blurb.textContent = HELP[`streetPattern.${c.pattern}` as HelpKey].text;
-      bearing.root.hidden = !['rotated', 'hex', 'triangular'].includes(c.pattern);
+      bearing.root.hidden = !['rotated', 'hex', 'triangular', 'superblock'].includes(c.pattern);
+      blockHa.root.hidden = c.pattern === 'square';
+      arterial.root.hidden = c.pattern !== 'superblock';
       irregularity.root.hidden = c.pattern !== 'voronoi';
     };
     select.addEventListener('change', () => { c.pattern = select.value as StreetPattern; paint(); this.change(); });
-    this.paintStreetPattern = () => { paint(); bearing.set(c.bearing ?? -46); irregularity.set(c.irregularity); };
+    this.paintStreetPattern = () => { paint(); bearing.set(c.bearing ?? -46); irregularity.set(c.irregularity); blockHa.set(c.blockHa ?? 1); arterial.set(c.arterial ?? 600); };
     paint();
     return el('div', { class: 'feature street-pattern' },
-      fieldHead('Street pattern', HELP.streetPattern, { for: 'street-pattern' }), select, blurb, bearing.root, irregularity.root);
+      fieldHead('Street pattern', HELP.streetPattern, { for: 'street-pattern' }), select, blurb, blockHa.root, bearing.root, irregularity.root, arterial.root);
   }
 
   /** Step 6: one block per hazard (switch, retreat share, extent), then a block for nuisances with a buffer slider per type. */

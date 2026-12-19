@@ -377,7 +377,7 @@ export interface Metrics {
 }
 
 /** Street layouts for a clean slate or grown city (sim/streets.ts); 'square' is the cell-edge grid. */
-export type StreetPattern = 'square' | 'rotated' | 'hex' | 'triangular' | 'voronoi';
+export type StreetPattern = 'square' | 'rotated' | 'hex' | 'triangular' | 'voronoi' | 'terrain' | 'superblock';
 
 export interface StreetSetting {
   pattern: StreetPattern;
@@ -386,6 +386,10 @@ export interface StreetSetting {
   bearing: number | null;
   /** Voronoi only: how far the block centers stray from a regular lattice (0-1). */
   irregularity: number;
+  /** Target block size in hectares (0.5-2); the square pattern stays at the model's 100 m cells. */
+  blockHa: number;
+  /** Superblock only: spacing of the arterials in meters (400-800). */
+  arterial: number;
 }
 
 /** Street network of a new city in local meters, used by non-square patterns. */
@@ -396,6 +400,10 @@ export interface StreetNetwork {
   edges: Uint32Array;
   /** Closed rings [x0, y0, ..., x0, y0] of the blocks, with the model cell holding each center. */
   blocks: { ring: number[]; cell: number }[];
+  /** Superblock pattern: per street segment (edges / 2), 1 for an arterial, else 0. */
+  arterial?: Uint8Array;
+  /** Superblock pattern: per street segment, 1 when closed to through traffic (superblock interiors). */
+  closed?: Uint8Array;
 }
 
 /** How a street pattern performs, for comparing patterns. */
@@ -410,8 +418,15 @@ export interface StreetStats {
   detour: number;
   /** Mean block area, hectares. */
   blockHa: number;
-  /** Street right-of-way as a share of block land (T4-T6). */
+  /** Street right-of-way as a share of block land (T4-T6), from the planning tables. */
   streetShare: number;
+  /** Measured on this city's own street graph, from sampled origin and destination pairs. */
+  cityDetour: number;
+  /** Street right-of-way share measured from the length of this city's streets per built hectare. */
+  cityStreetShare: number;
+  /** Superblocks: share of street segments open to through traffic, and the car detour over them. */
+  throughShare?: number;
+  carDetour?: number;
 }
 
 export interface SimResult {
