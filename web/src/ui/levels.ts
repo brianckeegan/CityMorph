@@ -85,6 +85,7 @@ export const CONTROL_LEVELS = {
   // ---- overlays on the seven steps (a switch for each at Beginner, its controls from Intermediate) ----
   overlays: 'beginner', 'overlay.rightsize': 'beginner', 'overlay.rightsize.more': 'intermediate',
   'access.on': 'beginner', 'access.more': 'intermediate',
+  'overlay.street': 'beginner', 'overlay.street.more': 'intermediate',
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
   'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // the shares of residents who move
@@ -106,6 +107,7 @@ export const CONTROL_LEVELS = {
   'metrics.transitLine': 'intermediate',
   'metrics.network': 'advanced',
   'metrics.streets': 'advanced',
+  'metrics.street': 'beginner', // the street-space overlay's group: benefits and costs, only while the overlay is on
   'metrics.risks': 'intermediate',
   'metrics.water': 'beginner', // the water-led overlay's group (#127)
   'metrics.retreated': 'intermediate',
@@ -143,6 +145,7 @@ export const TOUR_TARGETS = {
   'transit-table': 'advanced',
   retreat: 'advanced',
   mitigation: 'intermediate',
+  overlays: 'beginner', // the Overlays section: stackable alternative plans on the seven steps
   'view-panel': 'intermediate',
   'view-relief': 'advanced',
   city: 'beginner',

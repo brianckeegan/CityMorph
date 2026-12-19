@@ -6,7 +6,8 @@ import { SETTINGS } from '../../analysis/sensitivity/lib/inventory';
  * offers. This keeps its inventory in step with src/ui/controls.ts: add, remove or re-range a slider
  * and this test says which entry to update.
  */
-const src = Object.values(import.meta.glob('../src/ui/controls.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)[0];
+// The Overlays cards (src/ui/<name>Overlay.ts) build their own controls; they count as part of the panel.
+const src = Object.values(import.meta.glob(['../src/ui/controls.ts', '../src/ui/*Overlay.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
 
 interface Found { tag: string; min?: number; max?: number; step?: number }
 

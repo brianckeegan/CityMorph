@@ -255,6 +255,59 @@ export interface AccessParams {
 }
 /** The water-led overlay's settings (issue #127; see sim/overlays/water.ts). */
 export interface WaterParams { on: boolean; corridorWidth: number; capture: number; depave: number }
+/** Street-space overlay settings (issue #126): `filters` closes calm cells to through traffic with modal filters;
+ *  `superblocks` also reallocates the interior street, and lets larger cells form. */
+export type StreetMode = 'filters' | 'superblocks';
+export interface StreetOverlay {
+  on: boolean;
+  mode: StreetMode;
+  /** Target width of a calm cell (m), 250 to 600. */
+  cellSize: number;
+  /** Share (0-1) of the interior street area given back as green space or plaza. */
+  reclaim: number;
+}
+
+/** What the street-space overlay reports for a run: the benefits, and next to them the costs (issue #126). */
+export interface StreetSpaceStats {
+  /** Calm cells formed, and those with a through route that the filters cut (two or more gates). */
+  cells: number;
+  filteredCells: number;
+  /** Modal filters. */
+  filters: number;
+  /** Share of the proposed residents who live in a calm cell. */
+  calmShare: number;
+  /** Interior street area (ha), the part given back as green space, plaza or frontage (ha), and the through-route length removed (km). */
+  interiorHa: number;
+  reclaimedHa: number;
+  throughKm: number;
+  /** Cost: mean extra distance (m) of a through trip that now goes around by the perimeter, and the share of the
+   *  gate pairs that had an interior route which the perimeter now serves. */
+  detourM: number;
+  displacedShare: number;
+  /** Cost: vehicle trips a day (an indicator, from the cells' residents) that move to the perimeter roads, the
+   *  extra vehicle-kilometers a day they drive, the perimeter road length around the calm cells (km) and the extra
+   *  trips a day per kilometer of it. */
+  displacedTrips: number;
+  addedVehicleKm: number;
+  perimeterKm: number;
+  perimeterTripsPerKm: number;
+  /** Gate pairs no route connected within the search reach (left out of the detour). */
+  unrouted: number;
+  /** Clean slate and growth on the superblock pattern: how much longer a car trip is than on a plain grid, as measured on the pattern. */
+  carDetour?: number;
+}
+
+/** The street-space overlay's part of a result: where the calm cells are, what is reclaimed, and the numbers. */
+export interface StreetSpaceResult {
+  mode: StreetMode;
+  /** Per cell: 1 inside a calm cell (Step 1's interior flag). */
+  calm: Uint8Array;
+  /** Per cell: share of the cell's area reclaimed from interior street. */
+  reclaim: Float32Array;
+  /** Flat [x, y, ...] midpoints of the modal filters, local meters. */
+  filters: number[];
+  stats: StreetSpaceStats;
+}
 
 export interface Params {
   plan: PlanMode;
@@ -323,6 +376,10 @@ export interface Params {
    *  corridors along drainage lines, `capture` the share of a design storm's runoff the network's storage is sized to hold
    *  (0-1), and `depave` the share (0-1) of parking and street area along the network turned into swales. Off by default. */
   water: WaterParams;
+  /** Overlay (issue #126): street space. Calm cells bounded by collectors and arterials, with modal filters inside
+   *  and the interior street area reclaimed. Off by default; with it off every result is as before. Sprawl repair
+   *  (on today's street network); the clean slate and growth plans read the superblock pattern's own hierarchy. */
+  street: StreetOverlay;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -690,6 +747,8 @@ export interface SimResult {
   };
   /** Water-led overlay only (issue #127): the blue-green network. */
   water?: WaterResult;
+  /** Street-space overlay (issue #126), when it is on and the city has street classes. */
+  street?: StreetSpaceResult;
   ms: number;
 }
 

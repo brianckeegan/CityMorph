@@ -188,6 +188,13 @@ export const SETTINGS: Setting[] = [
   num('water.corridorWidth', 'Water-led: corridor width (m)', 'Overlays', 20, 120, 10, 'slider:Corridor width', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
   num('water.capture', 'Water-led: storm capture (share)', 'Overlays', 0, 1, 0.05, 'slider:Storm capture', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
   num('water.depave', 'Water-led: depave along the network (share)', 'Overlays', 0, 1, 0.05, 'slider:Depave along the network', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
+  // --- Overlays: stackable alternatives that run on the seven steps (all off by default) ------------------
+  // Street space (#126): calm cells with modal filters and reclaimed interior street. It reads today's street
+  // network, so it acts in sprawl repair; the clean slate and growth read the superblock pattern's own hierarchy.
+  bool('street.on', 'Street space overlay', 'Overlays', 'Street space', { plans: repairOnly }),
+  cat('street.mode', 'Street space mode', 'Overlays', ['filters', 'superblocks'], 'Street space mode', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
+  num('street.cellSize', 'Calm cell size', 'Overlays', 250, 600, 50, 'slider:Calm cell size', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
+  num('street.reclaim', 'Street space reclaimed', 'Overlays', 0, 1, 0.05, 'slider:Street space reclaimed', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
 
   // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
   retreat('flood', 'floods', 'Share who move'),

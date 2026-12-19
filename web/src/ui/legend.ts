@@ -1,6 +1,6 @@
 import {
   DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, ACCESS_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
-  ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
+  ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB,
 } from '../scene/palette';
 import { USE_SHADE, type Use } from '../scene/landUse';
 import { WATER_NET, type MapMode } from '../scene/overlays';
@@ -114,6 +114,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     siting: 'Center siting score', hazards: 'Hazards & nuisances', footprint: 'Growth footprint: share of runs',
     access: 'Access gaps: functions within reach',
     water: 'Blue-green network (water overlay)',
+    street: 'Street space (overlay)',
   };
   const body: HTMLElement[] = [];
   switch (mode) {
@@ -135,6 +136,13 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     case 'footprint':
       body.push(...gradient(FOOTPRINT_RAMP, 'built in a few runs', 'built in every run'));
       body.push(el('div', { class: 'lg-note' }, 'Growth plan, averaged over several random seeds. Cells built in at least half the runs are the consensus footprint; the map\u2019s buildings and the transit network are the median run.'));
+      break;
+    case 'street':
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(STREET_CALM_RGB)}` }), 'Calm cell: local streets closed to through traffic'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(STREET_RECLAIM_RGB)}` }), 'Street space given back as green space or plaza (greener = more)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: `background:${STREET_PERIMETER}` }), 'Perimeter: collectors and arterials, which carry the through traffic'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${STREET_FILTER}` }), 'Modal filter: closed to cars, open to walking and cycling'));
+      body.push(el('div', { class: 'lg-note' }, 'Turn on Street space under Overlays. The cost is in the metrics: through trips now go around, so the perimeter roads carry more.'));
       break;
     case 'change':
       body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost (red)', 'Floor area added (green)'));

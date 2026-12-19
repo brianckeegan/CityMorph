@@ -86,6 +86,7 @@ select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-ra
 .step-num, .overlays-section .step-num { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; flex: none; }
 .overlay-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; display: grid; gap: 4px; margin-bottom: 8px; }
 .overlay-note { margin: 4px 0 0; }
+.overlay-card.disabled .toggle-row ~ * { opacity: 0.55; }
 .step-body { display: grid; gap: 4px; padding-bottom: 12px; }
 .step-summary { font-size: 12px; color: var(--ink); background: #f5f3ee; border-radius: 6px; padding: 5px 8px; margin-bottom: 6px; }
 .step-summary:empty { display: none; }
@@ -205,6 +206,8 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .transit-line { margin-top: 10px; font-size: 12px; color: var(--ink-2); }
 .risks { width: 100%; border-collapse: collapse; font-size: 12px; }
 .risks th, .risks td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
+.risks tr.group th { text-align: left; color: var(--ink-3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; padding-top: 8px; }
+.risks tr.cost td { color: #8a3b0c; }
 .risks th[scope='row'] { text-align: left; font-weight: 400; color: var(--ink-2); padding-right: 8px; }
 .risks thead th { color: var(--ink-3); font-weight: 600; font-size: 11px; }
 .risks td, .risks thead th:not(:first-child) { white-space: nowrap; padding-left: 10px; }

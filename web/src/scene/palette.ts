@@ -151,6 +151,11 @@ export const LOSS_RAMP: [number, number, number][] = [
 ];
 
 /** Open space a plan adds (greenways, O-2) on the change map: a neutral khaki, apart from both arms. */
+/** Street space (#126): the calm interior, the land reclaimed from it, the perimeter roads and the modal filters. */
+export const STREET_CALM_RGB: [number, number, number] = [64, 150, 168];
+export const STREET_RECLAIM_RGB: [number, number, number] = [74, 168, 92];
+export const STREET_PERIMETER = 'rgba(122, 35, 72, 0.85)';
+export const STREET_FILTER = '#c0392b';
 export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
 /** Surface parking recovered by parking reform (#130), on the change map. */
 export const PARKING_RGB: [number, number, number] = [64, 150, 160];

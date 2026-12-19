@@ -1,6 +1,6 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
-import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams } from '../types';
+import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -130,6 +130,19 @@ export function snapNoise(db: number): number {
 
 /** The right-sizing overlay's defaults (issue #128): off; a fifth of the city designated transform; freed land to green space. */
 export const RIGHTSIZE_DEFAULTS: RightsizeParams = { on: false, threshold: 0.2, reuse: 'green' };
+/** Street-space overlay (issue #126): the cell size and reclaim ranges, and the settings when it is switched on. */
+export const STREET_CELL = { min: 250, max: 600, step: 50 } as const;
+export const DEFAULT_STREET: StreetOverlay = { on: false, mode: 'filters', cellSize: 400, reclaim: 0.5 };
+
+export function clampStreet(s: Partial<StreetOverlay> | undefined): StreetOverlay {
+  const d = DEFAULT_STREET;
+  return {
+    on: s?.on === true,
+    mode: s?.mode === 'superblocks' ? 'superblocks' : 'filters',
+    cellSize: clampTo(Number.isFinite(s?.cellSize) ? s!.cellSize! : d.cellSize, STREET_CELL.min, STREET_CELL.max),
+    reclaim: clampTo(Number.isFinite(s?.reclaim) ? s!.reclaim! : d.reclaim, 0, 1),
+  };
+}
 
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -178,6 +191,8 @@ export function clampParams(p: Params): Params {
   if (!RIGHTSIZE_REUSES.includes(rs.reuse)) rs.reuse = RIGHTSIZE_DEFAULTS.reuse;
   clampAccess(p);
   clampWater(p);
+  // Overlays are stackable and off by default; each clamps its own settings. Street space (#126):
+  p.street = clampStreet(p.street);
   return p;
 }
 
@@ -258,6 +273,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     rightsize: { ...RIGHTSIZE_DEFAULTS },
     access: defaultAccess(),
     water: { ...WATER_DEFAULTS },
+    street: { ...DEFAULT_STREET },
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },
