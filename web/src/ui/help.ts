@@ -270,6 +270,7 @@ export const HELP = {
   'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
   'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
   'layer.roads': { text: 'Today\u2019s streets from OpenStreetMap, or a clean slate\u2019s new grid.' },
+  'layer.streetNames': { text: 'Names of the major streets, drawn along the road. Arterials show first; collectors join as you zoom in. Hidden on clean-slate and growth plans, where today\u2019s streets are gone.' },
   'layer.walksheds': { text: 'Land within a 5-minute ({len:400}) walk of each center, measured on the street network.' },
   'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
