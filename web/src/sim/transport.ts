@@ -63,6 +63,9 @@ export const TRANSIT_KMH = 22;
 export const WALK_KMH = 4.8;
 /** Hubs used for travel time and vulnerability, and links removed for vulnerability, at most. */
 const HUBS = 16;
+/** The four-step line budget is spent on routed length (issue #94): most routings tried, and the share of the budget that is close enough. */
+const ROUTE_TRIES = 4;
+const ROUTE_TOL = 0.03;
 const VULN_LINKS = 40;
 const DIAG = Math.SQRT2;
 /** Share of the peak conductivity and flow an edge needs to count as part of the OT network. */
@@ -410,7 +413,7 @@ function zones(grid: RegionGrid) {
  * paths, then lines on the most heavily loaded links up to `budgetKm`. Returns the edge loads
  * too, for tests.
  */
-export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topology = 1, hub = -1):
+export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topology = 1, hub = -1, route?: (l: Lines) => Lines):
   Lines & { edgeLoad: Float64Array; trips: number } {
   const { g } = grid;
   const csr = toCsr(g);
@@ -465,8 +468,9 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topo
   // so far, until the budget is spent: one continuous network, as a planner would draw it.
   let max = 0, first = -1;
   for (let e = 0; e < edgeLoad.length; e++) if (edgeLoad[e] > max) { max = edgeLoad[e]; first = e; }
-  const segs: number[] = [], load: number[] = [];
-  if (first >= 0) {
+  const select = (budget: number): { segs: number[]; load: number[] } => {
+    const segs: number[] = [], load: number[] = [];
+    if (first < 0) return { segs, load };
     const onNet = new Uint8Array(g.n), taken = new Uint8Array(g.ea.length);
     const frontier = new Heap();
     const reach = (v: number) => {
@@ -479,7 +483,7 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topo
     };
     frontier.push(first, -max);
     let km = 0;
-    while (frontier.size && km < budgetKm) {
+    while (frontier.size && km < budget) {
       const [e] = frontier.pop();
       if (taken[e]) continue;
       taken[e] = 1;
@@ -490,13 +494,37 @@ export function fourStep(grid: RegionGrid, decay: number, budgetKm: number, topo
       reach(a);
       reach(b);
     }
+    return { segs, load };
+  };
+  // The budget is the length of the lines as drawn. Where the lines are then laid onto real
+  // streets (`route`), those run longer than the grid's straight links (issue #94), so the
+  // straight length spent is scaled by the measured detour and the selection redone until the
+  // routed length is within a few percent of the budget (at most ROUTE_TRIES routings).
+  let chosen: Lines = { ...select(budgetKm), inputs: [] };
+  if (route) {
+    const lengthOf = (l: { segs: number[] }) => {
+      let m = 0;
+      for (let j = 0; j < l.segs.length; j += 4) m += Math.hypot(l.segs[j + 2] - l.segs[j], l.segs[j + 3] - l.segs[j + 1]) / 1000;
+      return m;
+    };
+    let spend = budgetKm, best: Lines | null = null, bestErr = Infinity;
+    for (let t = 0; t < ROUTE_TRIES; t++) {
+      const routed = route(t === 0 ? chosen : { ...select(spend), inputs: [] });
+      const km = lengthOf(routed);
+      const err = Math.abs(km - budgetKm) / budgetKm;
+      if (err < bestErr) { bestErr = err; best = routed; }
+      if (err < ROUTE_TOL || !(km > 0)) break;
+      spend *= budgetKm / km;
+    }
+    chosen = best!;
   }
+  const { segs, load } = chosen;
   // Mark the zones that generate or attract real travel (at least 5% of the busiest zone).
   let wmax = 0;
   for (let z = 0; z < nz; z++) wmax = Math.max(wmax, R[z] + J[z]);
   const inputs = node.flatMap((v, z) =>
     R[z] + J[z] >= 0.05 * wmax ? [{ x: g.x[v], y: g.y[v], kind: 'zone' as const, weight: R[z] + J[z] }] : []);
-  return { segs, load, inputs, edgeLoad, trips };
+  return { ...chosen, segs, load, inputs, edgeLoad, trips };
 }
 
 // ------------------------------------------------------------------- 2. slime mold (Kay et al.)
@@ -560,6 +588,26 @@ export function densityAttractors(d: CellData, s: PlanSnapshot): { x: number; y:
     const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
     if (out.some((a) => Math.hypot(a.x - x, a.y - y) < 1200)) continue;
     out.push({ x, y, w: sm[i] });
+  }
+  return out;
+}
+
+/**
+ * The centers the network connects. A repaired city and a clean slate have a lattice of
+ * centers. A grown city has only its seeds (3 by default; a seedless model finds a few more),
+ * so a network built on them alone joins the seeds and leaves the grown area unserved (issue
+ * #93). For growth, the seeds are kept and the densest spots of the grown city (the density
+ * attractors, at least 1.2 km from every center) are added as neighborhood hubs, up to one
+ * hub per 10,000 residents (6 to 60 in all).
+ */
+export function networkCenters(d: CellData, s: PlanSnapshot): ChosenCenter[] {
+  if (s.plan !== 'growth') return s.centers;
+  const out = [...s.centers];
+  const want = Math.min(60, Math.max(6, Math.round(Array.from(s.residents).reduce((a, b, i) => a + (isCityCell(d.fields.city[i]) ? b : 0), 0) / 10_000)));
+  for (const a of densityAttractors(d, s)) {
+    if (out.length >= want) break;
+    if (out.some((c) => Math.hypot(c.x - a.x, c.y - a.y) < 1200)) continue;
+    out.push({ id: `n${out.length}`, index: -1, name: `Hub ${out.length}`, tier: 'neighborhood', x: a.x, y: a.y, duPerAcre: 0, duPerAcreBefore: 0 });
   }
   return out;
 }
@@ -1169,19 +1217,24 @@ export function settingsKey(g: Generator, n: Params['network']): string {
 /** One generator's network for a plan. */
 export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: Generator, grid?: RegionGrid): TransitNetwork {
   const t0 = performance.now();
+  if (s.plan === 'growth') s = { ...s, centers: networkCenters(d, s) };
   const n = p.network;
   let lines: Lines;
   if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology);
   else {
     grid ??= regionGrid(d, s);
-    if (generator === 'fourstep') {
-      const hub = hubCenter(d, s);
-      lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1);
-    } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
     // A repaired city's lines follow its existing arterials and collectors (issue #51): the
     // grid's corridors are laid onto the street network. Lengths stay the streets' own.
     const road = d.road ?? (d.walk?.cls ? d.walk : undefined);
-    if (s.plan === 'repair' && road) lines = { ...lines, ...followThoroughfares(road, lines.segs, lines.load) };
+    const route = s.plan === 'repair' && road ? (l: Lines): Lines => ({ ...l, ...followThoroughfares(road, l.segs, l.load) }) : undefined;
+    if (generator === 'fourstep') {
+      const hub = hubCenter(d, s);
+      // The budget counts the lines as laid on the streets, so the selection routes as it goes.
+      lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1, route);
+    } else {
+      lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
+      if (route) lines = route(lines);
+    }
   }
   return { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n) };
 }

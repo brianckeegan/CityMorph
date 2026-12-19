@@ -53,20 +53,20 @@ On Boulder, Courtyard city, +30,000 at the default settings:
 
 | Measure | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 71 km | 32 km | 34 km |
-| Stops | 81 | 38 | 45 |
-| Residents within 400 m of a stop | 71% | 45% | 51% |
-| Center to center (door to door) | 20.6 min | 18.7 min | 22.3 min |
-| Crosstown (hub to hub) | 24.5 min | 22.3 min | 26.3 min |
-| Slowdown if a link fails | +20% | +28% | +38% |
+| Line length | 55 km | 32 km | 37 km |
+| Stops | 64 | 38 | 47 |
+| Residents within 400 m of a stop | 61% | 45% | 52% |
+| Center to center (door to door) | 23.3 min | 18.7 min | 23.1 min |
+| Crosstown (hub to hub) | 28.2 min | 22.3 min | 27.4 min |
+| Slowdown if a link fails | +21% | +28% | +35% |
 | Share of branch points | 7% | 5% | 4% |
 
 The four-step model spends its whole budget on the busiest corridors, so it reaches the most people and is the
-sturdiest, at twice the length. (Its 55 km budget becomes about 71 km once the corridors are laid onto the street
-network.) The slime mold is lean: nearly as fast between centers at under half the line. Optimal transport sits
-between them, with the most consolidated trunks. Each network also records how many of its links had to fall back
-to a straight segment because no road route existed: 4 of 116 (four-step), 0 of 249 (slime mold), 2 of 53
-(optimal transport).
+sturdiest, at well over the length of the others. The budget is the length of the lines as drawn on the streets,
+so the 55 km slider gives about 55 km of line. The slime mold is lean: the fastest between centers at under
+two-thirds of the line. Optimal transport sits between them, with the most consolidated trunks. Each network also
+records how many of its links had to fall back to a straight segment because no road route existed; at these
+settings none does.
 
 ## 3. Tune a design
 

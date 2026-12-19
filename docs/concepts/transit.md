@@ -26,11 +26,22 @@ towns, airports and universities drawn from the data bundle). That was removed i
 [Manifest fields](../reference/manifest.md)); the transit code no longer reads them.
 ```
 
+### Hubs in a grown city
+
+A repaired city and a clean slate have a lattice of centers for the network to connect. A grown city has only
+its **seeds** (3 by default, or the few biggest pieces the annealing model finds), and a network built on them
+alone would join the seeds and leave the grown area unserved. In the growth plan the seeds are therefore kept
+and the densest spots of the grown city (at least 1.2 km from every center, as the slime mold's density
+attractors are) are added as neighborhood hubs, up to one hub per 10,000 residents (6 to 60 in all). Every
+generator and every growth model uses them, so the network settings change the growth-plan network
+([#93](https://github.com/brianckeegan/CityMorph/issues/93)). On Boulder at defaults the aggregation network
+grows from 4.8 km (optimal transport) to 16.9 km, and its coverage from 19% to 41%.
+
 ## The three generators
 
 | Method | How it works | Settings (range, default) |
 |---|---|---|
-| **Four-step model** | The conventional travel-demand approach. Trips between up to 150 zones follow a production-constrained gravity model, $T_{ij} \propto R_i J_j\, d_{ij}^{-\gamma}$ (residents $R$, jobs $J$), assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent. | Distance decay $\gamma$ (0.5 to 3, default 2); line budget (10 to 300 km; the default is about 1 km per 2,000 residents, in steps of 5 km, so 55 km for Boulder) |
+| **Four-step model** | The conventional travel-demand approach. Trips between up to 150 zones follow a production-constrained gravity model, $T_{ij} \propto R_i J_j\, d_{ij}^{-\gamma}$ (residents $R$, jobs $J$), assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent. The budget is the length of the lines as drawn: in sprawl repair, where lines follow the streets, the selection is repeated (at most four routings) with the straight length scaled by the measured detour until the routed length is within about 3% of it ([#94](https://github.com/brianckeegan/CityMorph/issues/94)). | Distance decay $\gamma$ (0.5 to 3, default 2); line budget (10 to 300 km; the default is about 1 km per 2,000 residents, in steps of 5 km, so 55 km for Boulder) |
 | **Slime mold** (after Kay et al. 2022) | Each attractor is joined to its $p$ nearest attractors by the shortest walk on the street mesh (today's roads for a repaired city, the planned grid for a clean slate or a grown city). A minimum spanning tree links any islands. Links many pairs share carry the most. | Neighbors joined $p$ (1 to 5, default 2); attractors: the plan's centers (default) or population peaks at least 1.2 km apart |
 | **Optimal transport** (after Leite and De Bacco 2024) | Discrete dynamic Monge-Kantorovich dynamics on a grid whose links cost more on steep, wet or hazardous ground: $L(\mu)u=f$, $F_e=(\mu_e/\ell_e)(u_a-u_b)$, $\dot\mu_e=\lvert F_e\rvert^{\beta}-\mu_e$. The network is the links left with at least 1% of the peak conductivity and flow. At $\beta=1$ trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale $\beta$ (1 to 1.95, default 1.5); trips from the centers (default) or from every home |
 

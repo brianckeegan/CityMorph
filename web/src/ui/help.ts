@@ -144,7 +144,7 @@ export const HELP = {
     source: 'McNally, The Four-Step Model (2007)',
   },
   budgetKm: {
-    text: 'Total length of line to build. More line reaches more people but costs more to build and run.',
+    text: 'Total length of line to build, as drawn: on the streets in sprawl repair, so the network\u2019s length matches it. More line reaches more people but costs more to build and run.',
   },
   proximity: {
     text: 'Each attractor links to this many nearest attractors. 1 gives a lean tree; more adds loops, which cost length but keep working if a link breaks.',
