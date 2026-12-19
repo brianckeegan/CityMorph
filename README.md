@@ -28,7 +28,7 @@ chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 | Cambridge, MA | `cambridge` | Charles River, dense and small | none | 123,160 | 118,403 |
 | Berkeley, CA | `berkeley` | Bay shore to hills | Berkeley Hills (east) | 93,587 | 124,321 |
 | Madison, WI | `madison` | Isthmus between lakes | none | 298,115 | 269,840 |
-| Durham, NC | `durham` | Piedmont creeks, dispersed growth | none | 257,495 | 283,506 |
+| Chapel Hill, NC | `chapel-hill` | Piedmont creeks, college town | none | 73,878 | 61,960 |
 | Pasadena, CA | `pasadena` | Foothills and Arroyo Seco | San Gabriel Mountains (north) | 187,669 | 138,699 |
 | Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 |
 | Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
@@ -245,29 +245,29 @@ The metrics panel reports the city's box-counting fractal dimension, how many se
 pieces it has and the largest one's share, and how much of it grew as infill. A run takes
 about 0.1–0.7 s.
 
-Durham at the defaults (+65,000 residents, 3 seeds), against 3,068 ha on the clean slate:
+Chapel Hill at the defaults (+20,000 residents, 3 seeds), against 987 ha on the clean slate:
 
 | Model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Aggregation, sticking 0.35 | 9,690 ha | 6.4 | 1.60 | 1 |
-| Dielectric breakdown, η = 1 | 10,240 ha | 6.1 | 1.61 | 1 |
-| Ballistic aggregation, spread 0.3 | 6,840 ha | 9.1 | 1.64 | 1 |
-| Correlated percolation, α = 0.6, λ = 3 km | 3,640 ha | 17.1 | 1.18 | 199 |
-| Cluster condensation, mobility 0.5 | 4,780 ha | 13.0 | 1.29 | 31 |
-| Reaction–diffusion, spots, 3 km | 2,230 ha | 27.9 | 1.37 | 8 |
-| Simulated annealing, *J* = 1, *T* = 0.3 | 2,070 ha | 30.1 | 1.33 | 15 |
+| Aggregation, sticking 0.35 | 979 ha | 18.5 | 1.43 | 1 |
+| Dielectric breakdown, η = 1 | 918 ha | 19.7 | 1.36 | 2 |
+| Ballistic aggregation, spread 0.3 | 701 ha | 25.8 | 1.36 | 3 |
+| Correlated percolation, α = 0.6, λ = 3 km | 914 ha | 19.8 | 1.26 | 50 |
+| Cluster condensation, mobility 0.5 | 716 ha | 25.3 | 1.17 | 8 |
+| Reaction–diffusion, spots, 3 km | 771 ha | 23.5 | 1.45 | 1 |
+| Simulated annealing, *J* = 1, *T* = 0.3 | 508 ha | 35.6 | 1.01 | 7 |
 
-Other settings, in Durham:
+Other settings, in Chapel Hill:
 
 | Model | Setting | Developed land | Homes per acre |
 |---|---|---|---|
-| Dielectric breakdown | η = 0 | 3,200 ha | 19.5 |
-| Correlated percolation | λ = 1 km | 2,540 ha | 24.5 |
-| Correlated percolation | λ = 8 km | 5,550 ha | 11.2 |
+| Dielectric breakdown | η = 0 | 619 ha | 29.2 |
+| Correlated percolation | λ = 1 km | 681 ha | 26.6 |
+| Correlated percolation | λ = 8 km | 1,106 ha | 16.4 |
 
-The seedless models come out denser: they put up to eight centers on the land, so more of
-it falls in the centers' T5 and T6 rings. Annealing at *T* = 1 scatters Durham over 4,410 ha
-in 374 pieces.
+The seedless models mostly come out denser: condensation and annealing put up to eight
+centers on the land, so more of it falls in the centers' T5 and T6 rings. Annealing at
+*T* = 1 scatters Chapel Hill over 537 ha in 14 pieces.
 
 For aggregation, the sticking probability mostly changes how much of the city grows as
 infill once it reaches its limits: 6% at 0.05 and 38% at 1.
