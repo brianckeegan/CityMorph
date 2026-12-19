@@ -25,6 +25,7 @@ absence as "no data".
 | `baseline` | `{population, jobs, buildings}`: the sum over city cells (city share above one half) |
 | `hazards` | Metadata for the hazard layers: `floodEstimate` (method, thresholds), `fireZones` and `fireNote`, `noiseBands` and `noiseNote`, `nuisanceReach` (3,000 m cap on distances), `nuisances` and `quasiNuisances` (label, count, up to 20 names per kind) |
 | `schools` | `{count, names}` of school grounds found |
+| `civic` | `{threshold, categories}`: the civic-cell threshold (0.5), and the count and some names of the sites found, by category (absent in older bundles) |
 | `walkGraph` | `{nodes, arcs, cls}`: the size of `walkgraph.bin`, and whether it carries street classes |
 | `roadGraph` | `{nodes, arcs}`: the size of `roadgraph.bin`, the vehicle layer transit routes on (*newer*; absent in format 1 bundles) |
 | `formatVersion` | The bundle format: absent or 1 without the vehicle layer, 2 with it (*newer*) |
@@ -90,6 +91,8 @@ nuisances.
 | `d_<kind>_min`, `d_<kind>_max` (quasi) | The same for kind = `hospital`, `fire_station`, `police`, `helipad` (*newer*) |
 | `facility` | Share under a hospital, fire station or police station (*newer*) |
 | `school` | Share under school grounds (*newer*) |
+| `civic` | Share that is civic and institutional land: education, health care, civic and municipal sites, military (*newer*, #135) |
+| `civic_kind` | The category with the most land in the cell: 1 education, 2 health care, 3 civic and municipal, 4 military; 0 none (*newer*) |
 
 A buffer of *b* meters covers the share $(b - d_\min)/(d_\max - d_\min)$ of the cell, clamped to 0 to 1 (`withinShare` in
 `hazards.ts`).

@@ -68,6 +68,9 @@ Community Maps and Microsoft ML Buildings) only where OSM has no building. See t
 ## Assumptions and limits
 
 - Exposure is a share of each 100 m cell, with homes spread evenly across it.
+- Civic and institutional land (schools, universities, hospitals, fire and police stations, civic buildings) stays
+  as it is in every plan (sector CI, [Sectors](seven-steps.md#civic-and-institutional-land-ci)): a cell at least
+  half civic takes no new floor and loses no residents, and a partly civic cell exempts its civic share.
 - Hospitals and emergency stations stay; cells mostly under a facility take no new floor.
 - School grounds and, in sprawl repair, existing parks are ineligible for development: cells at least half
   school or park take no new floor (zone T2, sector O-2), smaller shares scale capacity down, and rehoused

@@ -37,6 +37,9 @@ export const SECTOR_COLORS: Record<number, string> = {
   6: '#33257a', // G4
   7: '#1f86a3', // G5 repair sector: teal-blue
   8: '#c9c5b8', // SD
+  // Civic and institutional land (#135): a dark brown, neither the new-development green nor the removal red, and
+  // apart from every other sector color (OKLab dE >= 11 against the rest of the ramp, 40 against SD).
+  9: '#5e4b3c', // CI
 };
 
 export const SECTOR_LABELS: Record<number, string> = {
@@ -48,6 +51,7 @@ export const SECTOR_LABELS: Record<number, string> = {
   6: 'G-4 Infill growth (centers)',
   7: 'G-5 Sprawl repair',
   8: 'SD Special district (nuisance buffer)',
+  9: 'CI Civic & institutional (kept as is)',
 };
 
 export const DOMAIN_COLORS: Record<number, string> = {

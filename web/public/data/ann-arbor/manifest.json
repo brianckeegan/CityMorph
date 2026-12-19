@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 47735,
@@ -1835,5 +1837,97 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 67,
+    "names": [
+     "abbot elementary school",
+     "allen elementary school",
+     "angell school",
+     "ann arbor steam",
+     "annie's children's center",
+     "bach elementary school",
+     "bilingual house",
+     "bryant elementary school",
+     "burns\u00a0park elementary school",
+     "carpenter elementary school",
+     "central academy",
+     "central campus",
+     "clague middle school",
+     "clonlara school",
+     "community high school",
+     "daycroft montessori school",
+     "dicken elementary school",
+     "east campus",
+     "east medical campus",
+     "eastern michigan university"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 72,
+    "names": [
+     "1st choice urgent care",
+     "allergy clinic",
+     "ambulatory surgery and medical procedures center",
+     "ann arbor dialysis of davita",
+     "ann arbor urgent care",
+     "back and pain\u00a0center",
+     "brehm tower",
+     "building 1",
+     "building 10",
+     "building 2",
+     "building 4",
+     "building 5",
+     "building 9",
+     "cardiovascular medicine clinic",
+     "center for digestive care",
+     "davita dialysis",
+     "dermatology clinic",
+     "dialysis access center of southeast michigan",
+     "east ann\u00a0arbor health and geriatrics center",
+     "ellen thompson women's health center"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 106,
+    "names": [
+     "14a-1 district court",
+     "aaps bus garage",
+     "all seasons ann arbor",
+     "american house",
+     "ann arbor area chamber of commerce",
+     "ann arbor city hall",
+     "ann arbor district library downtown",
+     "ann arbor district library traverwood",
+     "ann arbor district library westgate",
+     "ann arbor employees' retirement system",
+     "ann arbor federal building",
+     "ann arbor fire department station 5",
+     "ann arbor fire department station one",
+     "ann arbor fire station 3",
+     "ann arbor fire station 6",
+     "ann arbor housing commission",
+     "ann arbor post office",
+     "ann arbor senior center",
+     "ann arbor township fire station #2",
+     "ann\u00a0arbor charter\u00a0township hall"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 2,
+    "names": [
+     "armed forces career center",
+     "donald c. schorling army reserve center"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

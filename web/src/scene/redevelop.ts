@@ -24,7 +24,12 @@ export interface Site {
   score: number;
   /** Floor area (m2) the model puts on this block: its cell's new floor, shared among the cell's blocks by area. */
   floor: number;
+  /** Share of the block's cell that is civic or institutional land (#135); absent or 0 where none. */
+  civic?: number;
 }
+
+/** A block in a cell with at least this much civic land is never replaced: the school or clinic may stand on it. */
+export const CIVIC_KEEP = 0.05;
 
 export interface SitePlan {
   id: number;
@@ -90,7 +95,7 @@ export function planSites(sites: Site[], concentration: number): SitePlan[] {
     const extra = total - keptFloor;
     ranked.forEach((s, k) => {
       const kept = k < keep;
-      const replace = kept && k < redevelop;
+      const replace = kept && k < redevelop && !((s.civic ?? 0) >= CIVIC_KEEP);
       const target = kept ? s.floor + (keptCap > 0 ? (extra * cap(s)) / keptCap : 0) : 0;
       plans.set(s.id, {
         id: s.id, kept, replace, form: replace ? 'block' : nativeForm(s.use), target,

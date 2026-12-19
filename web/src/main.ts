@@ -366,7 +366,7 @@ class App {
     this.updateLabels(r);
   }
 
-  /** A clean-slate plan shown as proposed: nothing of today's built city is drawn. */
+  /** A clean-slate plan shown as proposed: only civic and institutional buildings of today's city are drawn. */
   private get blank(): boolean {
     return this.result?.plan !== 'repair' && this.result !== null && this.epoch === 'proposed';
   }
@@ -404,7 +404,11 @@ class App {
 
   private syncBuildings(): void {
     if (this.existing) {
-      this.existing.visible = this.blockScale && !this.blank;
+      // A clean slate or grown city keeps today's buildings only on civic and institutional land (#135).
+      const { nx: gx, cellSize: gs } = this.city.manifest;
+      const cf = this.city.cells.fields;
+      this.existing.setKeepOnly(this.blank && cf.civic ? cf : null, gx, gs);
+      this.existing.visible = this.blockScale && (!this.blank || !!cf.civic);
       // Retreat takes today's buildings out of the proposed plan; the "today" view keeps them all.
       const { nx, cellSize } = this.city.manifest;
       const repaired = this.epoch === 'proposed' && this.result?.plan === 'repair';

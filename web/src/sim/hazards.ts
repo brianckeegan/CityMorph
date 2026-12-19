@@ -6,6 +6,8 @@
 
 import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params, QUASI, type Quasi } from '../types';
 
+import { CI_THRESHOLD, civicShare } from './civic';
+
 type Fields = CellData['fields'];
 
 /** Cells less exposed than this are not part of a retreat: residents stay and new homes may come. */
@@ -180,12 +182,16 @@ export function parkReserve(f: Fields, i: number, p: Params): number {
 /**
  * Share of cell i that takes no new floor area: school grounds, kept facilities and, in sprawl
  * repair (`parks`), existing parks. A cell at least half taken by any of them takes none at all.
+ * Civic and institutional land (#135) is kept in every plan whatever the protection weight, and
+ * includes the grounds and facilities: a civic cell takes none, a partly civic one loses its share.
  */
 export function reservedShare(f: Fields, i: number, p: Params, parks = false): number {
+  const civic = civicShare(f, i);
+  if (civic >= CI_THRESHOLD) return 1;
   const school = schoolReserve(f, i, p), fac = facilityShare(f, i), park = parks ? parkReserve(f, i, p) : 0;
   const ground = Math.max(school, park);
   if (ground >= SCHOOL_RESERVED || fac >= FACILITY_KEPT) return 1;
-  return clamp01(ground + fac);
+  return Math.max(civic, clamp01(ground + fac));
 }
 
 /** Mostly school grounds, or (with `parks`) mostly existing park, under the protection: reserved open land (T2, sector O-2). */

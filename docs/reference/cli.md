@@ -33,6 +33,18 @@ citymorph-build --index                           # only rewrite cities.json
 
 Each build rewrites `cities.json` in the output folder.
 
+## `python -m citymorph_pipeline.civic`
+
+Adds the civic and institutional layer (`civic`, `civic_kind`) to existing bundles without a rebuild. A full
+`citymorph-build` writes the same fields.
+
+```bash
+python -m citymorph_pipeline.civic --all                  # every preset
+python -m citymorph_pipeline.civic --city boulder         # one preset
+```
+
+`--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
+
 ## `citymorph-release`
 
 Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](../architecture/releases.md#data-releases).

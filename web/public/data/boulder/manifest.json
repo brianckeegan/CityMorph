@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 34856,
@@ -1474,5 +1476,90 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 72,
+    "names": [
+     "active boulder kids",
+     "arapahoe ridge high school",
+     "bear creek elementary school",
+     "bixby school",
+     "boulder country day school",
+     "boulder friends school",
+     "boulder high school",
+     "boulder jewish day school",
+     "boulder montessori school",
+     "boulder prep charter high school",
+     "boulder technical education center",
+     "boulder valley waldorf school",
+     "boulder waldorf kindergarten & preschool",
+     "bridge school",
+     "casey middle school",
+     "centennial middle school",
+     "chancellor's house",
+     "coal creek elementary school",
+     "columbine school",
+     "community montessori school"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 13,
+    "names": [
+     "addiction exchange",
+     "advanced medical imaging",
+     "boulder medical center",
+     "boulder valley women's health center",
+     "bouldercentre for orthopedics & spine",
+     "concentra urgent care",
+     "dova center for health and healing",
+     "foothills hospital",
+     "iv boulder",
+     "kaiser permanente baseline medical offices",
+     "passport heath boulder travel clinic",
+     "people's medical clinic",
+     "planned parenthood"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 103,
+    "names": [
+     "11th & walnut",
+     "allen ginsberg library",
+     "boulder county clerk and recorder",
+     "boulder county courthouse",
+     "boulder county housing and human services",
+     "boulder county public health",
+     "boulder county regional fire training center",
+     "boulder county sheriff's office",
+     "boulder driver license office",
+     "boulder fire / rescue department station 1",
+     "boulder fire / rescue department station 2",
+     "boulder fire / rescue department station 3",
+     "boulder fire / rescue department station 4",
+     "boulder fire / rescue department station 5",
+     "boulder fire / rescue department station 6",
+     "boulder fire / rescue department station 7",
+     "boulder housing partners",
+     "boulder jewish community center (jcc)",
+     "boulder mountain fire protection district station 1",
+     "boulder mountain fire protection district station 2"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 2,
+    "names": [
+     "army career center",
+     "marines career center"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

@@ -28,6 +28,7 @@ import { runGrowth } from './growth';
 import { MIN_HOMES, ratio } from './ratio';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
+import { CI_THRESHOLD, civicExempt, civicShare, isCivic } from './civic';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
 import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
@@ -80,7 +81,8 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
     const blue = p.blueLine.enabled && f.elev[i] > p.blueLine.elevation;
     const floor = f.floor_res[i] + f.floor_nonres[i];
     if (f.open[i] + f.water[i] > 0.6 || (blue && floor < 500)) out[i] = Domain.Preserve;
-    else if (f.campus[i] > 0.5) out[i] = Domain.Campus;
+    // Civic and institutional land (#135) is the campus-and-institutional domain; older bundles use the campus mask.
+    else if (f.civic ? civicShare(f, i) >= CI_THRESHOLD : f.campus[i] > 0.5) out[i] = Domain.Campus;
     else if (f.lu_ind[i] > 0.4) out[i] = Domain.Industrial;
     else if (f.lu_com[i] + f.parking[i] > 0.35 || f.floor_nonres[i] > Math.max(1500, 1.5 * f.floor_res[i]))
       out[i] = Domain.Commercial;
@@ -349,7 +351,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // Parking reform (#130): the share of each cell that is parking and may be redeveloped. All zero at 0.
   const reform = p.parkingReform ?? 0;
   const parkRec = new Float32Array(n);
-  if (reform > 0) for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) parkRec[i] = reform * PARKING_RECOVERABLE * f.parking[i];
+  if (reform > 0) for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) parkRec[i] = reform * PARKING_RECOVERABLE * f.parking[i] * (1 - civicExempt(f, i));
   const wn = p.water?.on ? waterNetwork(d, p.water, 'repair') : null; // overlay (#127): impervious cap beside the network
   // Room each limit holds back (new residents), for the shortfall message.
   const limits = { height: 0, protections: 0, views: 0, intensity: 0 };
@@ -567,7 +569,7 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
   if (!(R.flood > 0 || R.fire > 0 || R.nuisance > 0)) return out;
   const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
-    if (domain[i] === Domain.Outside) continue;
+    if (domain[i] === Domain.Outside || isCivic(f, i)) continue; // civic land is kept (#135)
     const fl = R.flood > 0 ? floodExposure(f, i, p) : 0;
     const fi = R.fire > 0 ? ex.fire[i] : 0;
     const nu = R.nuisance > 0 ? ex.nuisance[i] : 0;
@@ -580,12 +582,13 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     flags[i] |= FLAG_NO_HOMES | (sFl > 0 ? FLAG_FLOOD : 0) | (sFi > 0 ? FLAG_FIRE : 0) | (sNu > 0 ? FLAG_NUISANCE : 0);
     if (f.pop0[i] <= 0) continue;
     const share = 1 - (1 - sFl) * (1 - sFi) * (1 - sNu);
-    const r = share * f.pop0[i];
+    const movable = 1 - civicExempt(f, i); // a partly civic cell keeps its civic share
+    const r = share * f.pop0[i] * movable;
     out.retreatPop[i] = r;
     out.flood += (r * sFl) / sum;
     out.fire += (r * sFi) / sum;
     out.nuisance += (r * sNu) / sum;
-    out.retreatLand[i] = 1 - (1 - sFl) * (1 - sFi);
+    out.retreatLand[i] = (1 - (1 - sFl) * (1 - sFi)) * movable;
     out.openHa += (out.retreatLand[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT;
   }
@@ -620,9 +623,9 @@ export function consolidate(
   const share = clamp01(p.consolidation ?? 0);
   if (!(share > 0)) return out;
   for (let i = 0; i < n; i++) {
-    if (domain[i] !== Domain.SprawlResidential || zone[i] !== Zone.T3 || !(f.pop0[i] > 0)) continue;
+    if (domain[i] !== Domain.SprawlResidential || zone[i] !== Zone.T3 || !(f.pop0[i] > 0) || isCivic(f, i)) continue;
     if (centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4)) continue;
-    const left = f.pop0[i] - retreatPop[i];
+    const left = f.pop0[i] * (1 - civicExempt(f, i)) - retreatPop[i];
     if (!(left > 0)) continue;
     const r = share * left;
     out.pop[i] = r;
@@ -710,9 +713,9 @@ export function disperse(
   const share = clamp01(-(p.consolidation ?? 0));
   if (!(share > 0)) return out;
   for (let i = 0; i < n; i++) {
-    if (domain[i] === Domain.Outside || !(f.pop0[i] > 0)) continue;
+    if (domain[i] === Domain.Outside || !(f.pop0[i] > 0) || isCivic(f, i)) continue;
     if (!centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4)) continue;
-    const left = f.pop0[i] - taken[i];
+    const left = f.pop0[i] * (1 - civicExempt(f, i)) - taken[i];
     if (!(left > 0)) continue;
     out.pop[i] = share * left;
     out.moved += share * left;
@@ -766,7 +769,7 @@ export function decline(
   const score = new Float32Array(n);
   const cand: number[] = [];
   for (let i = 0; i < n; i++) {
-    if (domain[i] === Domain.Outside || !(f.pop0[i] - taken[i] > 0)) continue;
+    if (domain[i] === Domain.Outside || isCivic(f, i) || !(f.pop0[i] * (1 - civicExempt(f, i)) - taken[i] > 0)) continue;
     score[i] = 2 * x.score[i] + (1 - access[i]) + (domain[i] === Domain.SprawlResidential ? 0.25 : 0);
     cand.push(i);
   }
@@ -774,7 +777,7 @@ export function decline(
   let need = want;
   for (const i of cand) {
     if (!(need > 0)) break;
-    const left = f.pop0[i] - taken[i];
+    const left = f.pop0[i] * (1 - civicExempt(f, i)) - taken[i];
     const r = Math.min(left, need);
     out.pop[i] = r;
     out.moved += r;
@@ -804,7 +807,9 @@ function sectors(
   for (let i = 0; i < domain.length; i++) {
     if (domain[i] === Domain.Outside) continue;
     // Detention basins are open space given up to flood storage.
-    if (d.mitigation && d.mitigation.basin[i] > 0) out[i] = Sector.O2;
+    // Civic and institutional land (#135) is kept as it is, whatever else the cell is.
+    if (isCivic(d.fields, i)) out[i] = Sector.CI;
+    else if (d.mitigation && d.mitigation.basin[i] > 0) out[i] = Sector.O2;
     else if (domain[i] === Domain.Preserve || zone[i] === Zone.T1 || flags[i] & FLAG_VIEW_PARK) out[i] = Sector.O1;
     // School grounds are reserved open land, buildings and all.
     else if (isSchoolGround(d.fields, i, p, true)) out[i] = Sector.O2;

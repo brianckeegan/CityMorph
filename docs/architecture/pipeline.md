@@ -11,6 +11,7 @@
 | `raster.py` | A 10 m fine grid aggregated to the model's 100 m cells (mean, min, max or percentile), plus slope, topographic position and distance transforms |
 | `hydro.py` | The terrain flood estimate (height above the nearest drainage) where FEMA is unmapped |
 | `network.py` | Street layers and names, intersection density and dead ends, candidate activity centers, the walk graph and the vehicle layer (arterials, collectors and motorways from the drive graph, joined to the walk graph) in CSR form, and walking costs from every center to every cell and from every cell to the nearest bus stop (city2graph) |
+| `civic.py` | Civic and institutional land (schools, universities, hospitals, civic and municipal sites, military): the `civic` share and `civic_kind` fields. `python -m citymorph_pipeline.civic --all` adds them to existing bundles without a rebuild |
 | `nuisance.py`, `schools.py` | Nuisance land uses (industry, airports, ports, landfills, wastewater, power), quasi-nuisances (hospitals, fire and police stations, helipads) and school grounds, as distance fields or cell shares |
 | `views.py` | Backdrop targets, per-cell view quality, designated viewpoints in public parks and the sightline height caps (view corridors) |
 | `gateways.py` | Nearby places, airports, universities and stations, projected to the extent edge and weighted by gravity |
@@ -50,7 +51,23 @@ citymorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
 
 Each build also rewrites `web/public/data/cities.json`, the city picker's index. Open the app with
 `?city=ithaca` to see it. If an Overpass server is busy or resets the connection, the pipeline moves to the
-next mirror. See [adding a city](../contributing.md#adding-a-city) for the preset checklist.
+next mirror. A mirror whose database is down can still answer "200 OK" with an error page, which the pipeline
+treats as no data; it probes each mirror with a real query before using it, and refuses to cache an empty civic
+layer. See [adding a city](../contributing.md#adding-a-city) for the preset checklist.
+
+### Adding the civic layer to bundles you already have
+
+The civic and institutional layer (`civic`, `civic_kind`; see [Sectors](../concepts/seven-steps.md#civic-and-institutional-land-ci))
+is part of every full build. To add it to existing bundles without rebuilding terrain, hazards and networks:
+
+```bash
+python -m citymorph_pipeline.civic --all                # all twelve presets
+python -m citymorph_pipeline.civic --city boulder       # one
+```
+
+It fetches only the civic features over each bundle's own extent, rasterizes them onto the bundle's grid, and
+appends the two fields to `cells.bin` and to `manifest.json` (running it again replaces them). The civic share is
+never below the older `campus`, `school` and `facility` fields, so it holds everything those protected.
 
 ## Tests
 

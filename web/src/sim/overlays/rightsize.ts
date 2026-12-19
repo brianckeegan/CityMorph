@@ -15,6 +15,7 @@
  * It reads only what the earlier steps produce, so it stacks with the other overlays. It never touches the clean
  * slate. In growth it works on the grown city: its thinnest cells move into the denser ones.
  */
+import { civicExempt, civicShare, isCivic } from '../civic';
 import { Domain, RS_TIER, RS_USE, type CellData, type Params, type RightsizeResult } from '../../types';
 
 /** A cell's share of land that is neither street, open nor water: the lots that become open space when it empties. */
@@ -81,6 +82,7 @@ export function designate(d: CellData, p: Params, domain: Uint8Array): Tiers {
   const built: number[] = [];
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside || domain[i] === Domain.Preserve || f.city[i] < 0.5) continue;
+    if (isCivic(f, i)) continue; // civic and institutional land (#135) stays as it is: never ranked, never emptied
     if (f.pop0[i] > 0 || f.bldg_cov[i] > 0.03 || f.floor_res[i] + f.floor_nonres[i] > 0) built.push(i);
   }
   const lowPop = new Float32Array(n), lowFloor = new Float32Array(n), vacancy = new Float32Array(n), perRes = new Float32Array(n);
@@ -128,6 +130,8 @@ export function rightSize(
   const t = designate(d, p, domain);
   const decline = emptyMove(n), consolidate = emptyMove(n);
   const want = p.growthMode === 'buildout' ? 0 : -(p.targetResidents ?? 0);
+  // Residents who may leave a cell: none on civic land, and only the non-civic share of a partly civic cell (#135).
+  const movable = (i: number) => f.pop0[i] * (1 - civicExempt(f, i)) - taken[i];
   const leave = (m: RsMove, i: number, r: number) => {
     m.pop[i] = r;
     m.moved += r;
@@ -138,10 +142,10 @@ export function rightSize(
     let need = want;
     // Ranked cells first (most distressed first); then any populated cell the ranking left out, by index.
     const rest: number[] = [];
-    for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && !t.tier[i] && f.pop0[i] - taken[i] > 0) rest.push(i);
+    for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && !t.tier[i] && movable(i) > 0) rest.push(i);
     for (const i of [...t.ranked, ...rest]) {
       if (!(need > 0)) break;
-      const left = f.pop0[i] - taken[i];
+      const left = movable(i);
       if (!(left > 0)) continue;
       const r = Math.min(left, need);
       leave(decline, i, r);
@@ -150,7 +154,7 @@ export function rightSize(
   } else {
     for (const i of t.ranked) {
       if (t.tier[i] !== RS_TIER.transform) break;
-      const left = f.pop0[i] - taken[i];
+      const left = movable(i);
       if (left > 0) leave(consolidate, i, left);
     }
   }
@@ -217,7 +221,9 @@ export function rightSizeGrown(d: CellData, p: Params, domain: Uint8Array, city:
   const f = d.fields, n = d.n;
   const { residents, newFloor, form, zone, perResident, resShare } = city;
   const built: number[] = [];
-  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && residents[i] > 0) built.push(i);
+  // Cells with any civic land are left out: the growth plan keeps their civic residents as they are (#135), so they
+  // could never be emptied whole.
+  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && residents[i] > 0 && !(civicShare(f, i) > 0)) built.push(i);
   const lowPop = new Float32Array(n), lowFloor = new Float32Array(n), perRes = new Float32Array(n), score = new Float32Array(n);
   rankInto(lowPop, built, (i) => -residents[i]);
   rankInto(lowFloor, built, (i) => -newFloor[i]);

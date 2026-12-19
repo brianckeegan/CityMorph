@@ -29,6 +29,7 @@ from scipy.ndimage import zoom
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon, shape
 
 from . import amenities, fetch, gateways, hydro, network, nuisance, overture, raster, views
+from . import civic as civic_mod
 from . import schools as schools_mod
 
 # --- assumptions surfaced in the app -----------------------------------------------------
@@ -244,6 +245,11 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     fields["facility"] = g.agg(facility)
     school_grounds, schools = schools_mod.classify_schools(svc, lu)
     fields["school"] = g.agg(g.mask(school_grounds))
+    # Civic and institutional land (civic.py): schools, universities, hospitals, civic and municipal sites.
+    # It is never below the campus, school and facility masks above, which it takes over from.
+    civic_sites = civic_mod.classify_civic(fetch.fetch_civic(area, cache))
+    fields.update(civic_mod.civic_fields(g, civic_sites))
+    fields["civic"] = civic_mod.merge_existing(fields["civic"], fields["campus"], fields["school"], fields["facility"])
     print("[build] quasi: " + ", ".join(f"{c} {len(qz[c])}" for c in nuisance.QUASI) + f"; schools {len(schools)}")
 
     # ---- buildings ------------------------------------------------------------------------
@@ -490,6 +496,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                                for c in nuisance.QUASI},
         },
         "amenities": {k[3:]: int(fields[k].sum()) for k in amenities.KINDS},
+        "civic": civic_mod.summary(civic_sites),
         "schools": {"count": len(schools),
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),

@@ -23,6 +23,20 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   zones, as before. A test fails on any red-family hue in these palettes. New page: *Color rules*.
 
 ### Added
+- Civic and institutional land (#135): a new sector, **CI**, for schools, universities, hospitals and civic or
+  municipal buildings (city hall, courthouse, library, fire and police stations, post office, community centers,
+  government offices, military land), kept as they are in every plan. The pipeline reads them from OpenStreetMap
+  (`pipeline/citymorph_pipeline/civic.py`) into a `civic` share and a `civic_kind` field per cell. A cell at least half
+  civic takes no new floor area and loses no buildings, residents or jobs: no retreat, consolidation, dispersal,
+  decline, block replacement, parking recovery or detention basin, whatever the plan and the settings. A partly civic
+  cell exempts its civic share. A clean slate and a growth plan keep their residents and jobs and house the rest,
+  and draw their buildings. The Sector map has a CI row (pale slate blue) and the inspector names the category.
+  Places of worship are not civic land; military land is. Bundles without the layer behave as before.
+  **Behavior change:** universities and colleges were the *campus* repair domain, intensified like a commercial
+  strip; they are now civic land, so college towns gain less new floor area and fewer homes (before and after
+  figures for every city are in the pull request). **Data:** all twelve bundles gain two fields (a data release
+  is due); `python -m citymorph_pipeline.civic --all` adds them to existing bundles without a rebuild. The pipeline
+  also tries `overpass.openstreetmap.fr` when the other mirrors fail, and caches no empty civic layer.
 - Parking reform (#130): a new Step 5 slider, *Parking reform* (`parkingReform`, 0 to 1, default 0), at Intermediate
   and Advanced, for sprawl repair. It redevelops up to 80% of each cell's surface parking: where the cell takes
   new homes, 70% of the released land is built on and 30% becomes green and stormwater land, and elsewhere all of it

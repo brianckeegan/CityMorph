@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 89863,
@@ -1456,5 +1458,108 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 148,
+    "names": [
+     "accel east campus",
+     "adams elementary school",
+     "aguilar school",
+     "arcadia montessori school",
+     "arizona college of nursing",
+     "arizona college prep middle school",
+     "arizona cultural academy & college prep",
+     "arizona medical training institute",
+     "arizona state university",
+     "arizona state university - skysong campus",
+     "arredondo elementary school",
+     "atlas ied",
+     "aventis college",
+     "az aspire academy",
+     "ball charter school at dobson",
+     "basis ahwatukee",
+     "best friends preschool",
+     "bridges preschool",
+     "bright beginnings school number 1",
+     "bright horizons"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 150,
+    "names": [
+     "access 2 care family med center",
+     "accident & injury solutions",
+     "actinodermatology limited",
+     "action behavior centers - aba therapy for autism",
+     "adobe pediatrics",
+     "advanced pain modalities",
+     "affiliated dermatology",
+     "ageless men's health",
+     "aid to women center",
+     "applied neurotherapy center",
+     "archwell health",
+     "arizona cardiology group",
+     "arizona cardiovascular care",
+     "arizona heart arrhythmia associates",
+     "arizona home care & infusion",
+     "arizona neurology care",
+     "arizona oncology - east valley cancer center",
+     "arizona specialty hospital",
+     "arizona surgical specialists center",
+     "aurora behavior health (east campus)"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 154,
+    "names": [
+     "1 stop motor vehicle services",
+     "advantage mail",
+     "ahwatukee post office",
+     "all star mailing service",
+     "allianza latina",
+     "arizona child care - food distribtion center",
+     "arizona department of transportation motor vehicle division",
+     "arizona division of emergency management",
+     "arizona fire medical authority fire station 343",
+     "arizona heritage center",
+     "arizona retirement home of scottsdale",
+     "asu police department",
+     "bella vista senior living",
+     "boys & girls club",
+     "brickyard",
+     "brookdale chandler ray road",
+     "brookdale north chandler",
+     "build up crossfit",
+     "bureau of indian affairs",
+     "chandler andersen springs post office"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 15,
+    "names": [
+     "arizona national guard",
+     "arizona national guard allen readiness center",
+     "arizona national guard joint force headquarters",
+     "arizona national guard mobile public affiars detachment",
+     "arizona national guard recruiting",
+     "arizona national guard recruiting headquarters",
+     "arizona national guard soldier support center",
+     "armed forces career center",
+     "jfhq azng",
+     "papago army air support field",
+     "rhabjohn readiness center",
+     "tempe armory",
+     "us technical"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

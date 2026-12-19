@@ -49,6 +49,8 @@ export interface Manifest {
   schools?: { count: number; names: string[] };
   /** OpenStreetMap everyday amenities counted by kind (grocery, pharmacy, clinic, library, food, culture); absent in older bundles (issue #129). */
   amenities?: Record<string, number>;
+  /** Civic and institutional land found in OpenStreetMap, by category (absent in older bundles and live builds). */
+  civic?: { threshold: number; categories: Record<string, { label: string; count: number; names: string[] }>; note?: string };
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   /** The vehicle layer (`roadgraph.bin`, issue #85): size of the road network transit lines route on. Absent in older bundles. */
   roadGraph?: { nodes: number; arcs: number };
@@ -128,7 +130,10 @@ export type FieldName =
   // station (`facility`) and under school grounds (`school`)
   | `d_${Quasi | 'helipad'}_min` | `d_${Quasi | 'helipad'}_max` | 'facility' | 'school'
   // OpenStreetMap amenity counts per cell (issue #129, pipeline amenities.py); absent in bundles built before they were added.
-  | 'am_grocery' | 'am_pharmacy' | 'am_clinic' | 'am_library' | 'am_food' | 'am_culture';
+  | 'am_grocery' | 'am_pharmacy' | 'am_clinic' | 'am_library' | 'am_food' | 'am_culture'
+  // Civic and institutional land (#135): the share of the cell, and its main category (1 education, 2 health,
+  // 3 civic and municipal, 4 military; 0 none). Absent in bundles built before the layer.
+  | 'civic' | 'civic_kind';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -479,6 +484,7 @@ export const enum Sector {
   G4 = 6, // infill growth (centers)
   G5 = 7, // sprawl repair
   SD = 8, // special district: nuisance buffer, jobs but no homes
+  CI = 9, // civic and institutional land: schools, universities, hospitals, civic buildings; kept as they are
 }
 
 export type CenterTier = 'core' | 'town' | 'neighborhood';

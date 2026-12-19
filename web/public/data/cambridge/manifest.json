@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 56131,
@@ -1222,5 +1224,104 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 261,
+    "names": [
+     "abcd head start & children's services",
+     "abcd head start and children services",
+     "adams school",
+     "advent school",
+     "albert f. argenziano school",
+     "albert n. parlin jr. high school",
+     "allston brighton apac",
+     "amigos school",
+     "amos a. lawrence school",
+     "arlington catholic high school",
+     "arlington high school",
+     "arthur d. healey school",
+     "babson college - boston",
+     "bais yaakov of boston",
+     "baldwin early learning pilot academy",
+     "bay cove academy",
+     "bay state college",
+     "belmont hill school",
+     "belmont middle and high school",
+     "benjamin banneker charter public school"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 67,
+    "names": [
+     "atrius health",
+     "beth israel deaconess medical center east campus",
+     "beth israel deaconess medical center west campus",
+     "beth israel lahey clinic primary care",
+     "boston acne specialists",
+     "boston children's hospital",
+     "boston medical center \u2013 brighton",
+     "boston tmj & orofacial pain",
+     "brighton marine health center",
+     "brightview",
+     "brookline family medicine",
+     "cambridge hospital",
+     "central street care center",
+     "cha cambridge family health north",
+     "column health",
+     "commonwealth psychology associates",
+     "concilio hispano",
+     "dana-farber cancer institute",
+     "derosa clinic",
+     "east cambridge care center"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 317,
+    "names": [
+     "2life communities brighton campus",
+     "31 milk street lobby post office",
+     "access: drug user health program",
+     "advent school library",
+     "albert alphin library",
+     "alice k. wolf center",
+     "all bright community center",
+     "allston-brighton food pantry",
+     "american academy of arts and sciences",
+     "american package express",
+     "amnesty international-northeast regional office library",
+     "arlington community center",
+     "arlington eats",
+     "arlington fire department",
+     "arlington housing authority",
+     "arlington post office",
+     "arlington town hall",
+     "assembly row police substation",
+     "baker library | bloomberg center",
+     "beacon hill friends house"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 10,
+    "names": [
+     "army recruiting center",
+     "captain john foster williams coast guard building",
+     "captain of the port",
+     "massachusetts national guard",
+     "pier 1",
+     "pier 2",
+     "pier 3",
+     "u.s marine corps recruiting office",
+     "u.s. coast guard - base boston"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

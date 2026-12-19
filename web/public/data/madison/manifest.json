@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 111177,
@@ -3574,5 +3576,100 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 144,
+    "names": [
+     "abundant life christian school",
+     "ada deer elementary school",
+     "aldo leopold elementary school",
+     "allis elementary school",
+     "arboretum elementary school",
+     "badger ridge middle school",
+     "badger rock middle school",
+     "blackhawk middle school / samuel gompers elementary school",
+     "blessed sacrament school",
+     "bright horizons at the american center",
+     "burke station school",
+     "capital high",
+     "carl sandburg elementary school",
+     "catfish school",
+     "charis classical academy",
+     "charmany instructional facility",
+     "cherokee heights middle school",
+     "clark street community school",
+     "country view elementary school",
+     "creando preschool"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 71,
+    "names": [
+     "1 south park uw health clinic",
+     "access community health center",
+     "access community health centers",
+     "access women's center",
+     "american family children's hospital",
+     "babies & beyond",
+     "care net pregnancy center of dane county",
+     "concenta urgent care - n stoughton rd",
+     "concentra urgent care - madison east",
+     "davis duehr dean waunakee",
+     "davita dialysis",
+     "dean & ssm st mary's outpatient center",
+     "dean clinic - madison east",
+     "dean clinic west",
+     "eastpark medical center",
+     "employee health services",
+     "first care clinic",
+     "float madison",
+     "fresenius kidney care",
+     "ghc hatchery hill clinic"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 378,
+    "names": [
+     "8th senate district",
+     "aging & disability resource center of dane county",
+     "agrace adult day center",
+     "agrace grief support center",
+     "alicia ashman library",
+     "american legion",
+     "arc community services",
+     "azura memory care & assisted living",
+     "badger prairie health care center",
+     "barrymore theatre",
+     "bayview community center",
+     "big brothers big sisters of dane county",
+     "boys & girls club",
+     "bridge lakepoint waunona neighborhood center",
+     "brookdale middleton stonefield alzheimer's & dementia care",
+     "capitol city lodge no. 2",
+     "capitol lakes",
+     "catholic multicultural center",
+     "central library",
+     "central wisconsin center"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 6,
+    "names": [
+     "115th fighter wing truax field",
+     "air force rotc",
+     "army national guard",
+     "army recruiting center",
+     "wisconsin army national guard"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

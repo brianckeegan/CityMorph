@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 56517,
@@ -2846,5 +2848,98 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 80,
+    "names": [
+     "avila's barber school",
+     "bacon elementary school - poudre school district",
+     "bamford elementary school",
+     "bauder elementary school",
+     "beattie elementary school",
+     "bennett elementary school",
+     "blevins middle school",
+     "boltz middle school",
+     "boxelder school",
+     "bright horizons at little acorns",
+     "bright horizons at west fort collins",
+     "cache la poudre elementary and middle school",
+     "canyon concert ballet",
+     "colorado state university",
+     "colorado state university - foothills campus",
+     "compass charter school",
+     "cottonwood plains elementary",
+     "coyote ridge elementary",
+     "csu environmental learning center",
+     "digital workshop center"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 21,
+    "names": [
+     "afc urgent care fort collins",
+     "banner fort collins medical center",
+     "banner health",
+     "banner health urgent care",
+     "banner same-day care",
+     "castle rock hormone health",
+     "concentra urgent care",
+     "fresenius kidney care",
+     "good feet",
+     "moments captured ultrasound",
+     "muscle restoration therapy",
+     "noco primary care",
+     "passport health fort collins travel clinic",
+     "planned parenthood",
+     "poudre valley hospital",
+     "salud medical center",
+     "uc health harmony campus",
+     "uchealth internal medicine - prospect",
+     "uchealth urgent care - prospect",
+     "windsor family clinic"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 359,
+    "names": [
+     "215 north mason",
+     "281 north college",
+     "affinity at fort collins",
+     "boardwalk fort collins post office",
+     "chill",
+     "city of fort collins parks dept main office",
+     "club tico",
+     "colorado department of motor vehicles: licensing",
+     "colorado parks & wildlife",
+     "colorado state patrol",
+     "csp weigh station: fort collins",
+     "early childhood council of larimer county",
+     "ensight skills center",
+     "family housing network",
+     "fcgov utilities",
+     "federal building",
+     "federal government offices",
+     "fedex",
+     "fedex office",
+     "food bank for larimer county"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 3,
+    "names": [
+     "armed forces career center",
+     "colorado national guard",
+     "marine corps officer programs"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

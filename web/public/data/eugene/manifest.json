@@ -82,7 +82,9 @@
   "snap",
   "street",
   "view_score",
-  "view_cap"
+  "view_cap",
+  "civic",
+  "civic_kind"
  ],
  "walkGraph": {
   "nodes": 43322,
@@ -2220,5 +2222,101 @@
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
  ],
- "built": "2026-12-19"
+ "built": "2026-12-19",
+ "civic": {
+  "threshold": 0.5,
+  "categories": {
+   "education": {
+    "label": "Education",
+    "count": 97,
+    "names": [
+     "academy of arts and academics",
+     "adams elementary school",
+     "awbrey park elementary school",
+     "bailey hill elementary school",
+     "buena vista spanish immersion elementary school",
+     "bushnell university",
+     "cal young middle school",
+     "cascade middle school",
+     "centennial elementary school",
+     "chambers kindercare",
+     "charlemagne at fox hollow elementary school",
+     "charlemagne french immersion elementary school",
+     "children's choice montessori school",
+     "churchill high school",
+     "ch\u00e1vez elementary school",
+     "clear lake elementary school",
+     "coburg community charter school",
+     "creative minds alternative school",
+     "danebo elementary school",
+     "early childhood cares"
+    ]
+   },
+   "health": {
+    "label": "Health care",
+    "count": 60,
+    "names": [
+     "alive integrative medicine",
+     "bestmed urgent care",
+     "cascade health",
+     "charnelton community clinic",
+     "community access center vaccine clinic",
+     "delta oaks lane county community health center",
+     "emergence",
+     "eugene va clinic",
+     "family vision center",
+     "fresenius kidney care - clinic",
+     "fresenius kidney care - offices",
+     "fresenius medical care",
+     "g street integrated health",
+     "garden way chiropractic center",
+     "hanger clinic",
+     "kahn chiropractic",
+     "kaiser permanente chase gardens medical office",
+     "lane county behavioral health outpatient clinic",
+     "looking glass community services (counseling)",
+     "mckenzie family practice"
+    ]
+   },
+   "civic": {
+    "label": "Civic and municipal",
+    "count": 139,
+    "names": [
+     "amazon community center",
+     "avamere rehabilitation of eugene",
+     "badging & credentialing office",
+     "bailey hill station",
+     "bertelsen safe spot",
+     "bogart community center",
+     "bureau of labor and industries",
+     "campbell senior center",
+     "cascade manor",
+     "churchill estates retirement community",
+     "city of eugene council chambers",
+     "coburg city hall",
+     "daily bread",
+     "department of human services - child welfare",
+     "dmv",
+     "edward p. kellenberger library",
+     "emerald park community center",
+     "emerald valley assisted living",
+     "empire pond safe spot",
+     "eugene airport fire station"
+    ]
+   },
+   "military": {
+    "label": "Military",
+    "count": 6,
+    "names": [
+     "armed forces career center",
+     "pfc edwin l webb us army reserve center",
+     "united states army recruitment",
+     "united states marine corps recruitment",
+     "us air force recruiting",
+     "us army reserve"
+    ]
+   }
+  },
+  "note": "Places of worship are not civic land. Military land is."
+ }
 }

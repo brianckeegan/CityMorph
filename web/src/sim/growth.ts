@@ -54,10 +54,11 @@ import {
   type CellData, type ChosenCenter, type Params, type SimResult, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, Sector, Zone,
 } from '../types';
 import {
-  BOOSTS, CIVIC_GREEN, PLANNED_FAR, RES_SHARE, cleanMetrics, corridorStops, gridDistances, landform, massing, streetLayout,
+  BOOSTS, CIVIC_GREEN, PLANNED_FAR, RES_SHARE, cleanMetrics, corridorStops, gridDistances, landform, massing, streetLayout, withKept,
   sumJobs, sumPop, todayMetrics, transitNetwork, xyOf,
 } from './cleanSlate';
 import { ACRE, HOUSING, ZONE_STANDARDS } from './model';
+import { civicKept, isCivic } from './civic';
 import { terrainScore } from './siting';
 import { rightSizeGrown } from './overlays/rightsize';
 
@@ -233,9 +234,11 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   }
 
   const greenShare = 0.06 * p.profile.green;
-  const baselinePop = sumPop(d);
+  // Civic and institutional land (#135) keeps its buildings, residents and jobs: the grown city houses the rest.
+  const kept = civicKept(d);
+  const baselinePop = sumPop(d) - (kept?.totalPop ?? 0);
   const target = baselinePop + p.targetResidents;
-  const jobsTarget = sumJobs(d);
+  const jobsTarget = Math.max(0, sumJobs(d) - (kept?.totalJobs ?? 0));
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
 
   const stories = new Uint8Array(n);
@@ -742,19 +745,20 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
     if (open(i)) suitability[i] = 0.8 * stick * (1 - penalty[i]);
-    if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
+    if (isCivic(f, i)) sector[i] = Sector.CI; // kept as it is
+    else if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
     else if (zone[i] === Zone.T1) sector[i] = Sector.O1;
     else if (!(newFloor[i] > 0)) sector[i] = Sector.O2;
     else sector[i] = zone[i] >= Zone.T5 ? Sector.G4 : zone[i] >= Zone.T4 ? Sector.G3 : Sector.G2;
   }
 
   const proposed = cleanMetrics(d, p, {
-    residents, newFloor, zone, land, stories, height, flags, civic: new Set(seeds), dist: centerDist, centers, dStop, greenShare, shares: layout.shares,
+    residents, newFloor, zone, land, stories, height, flags, civic: new Set(seeds), dist: centerDist, centers, dStop, greenShare, shares: layout.shares, kept,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   return {
     plan: 'growth', streets, network, streetStats, corridors, stops,
-    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
+    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p, penalty), proposed,
     // The land can hold fewer residents than live here today (a wildfire or nuisance exclusion closes most
     // of it): the new residents placed are then none, not a negative count, and the shortfall is at most the
@@ -764,7 +768,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     growth: {
       model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK,
       intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
-      displaced: Math.max(0, baselinePop - placed), todayResidents: baselinePop,
+      displaced: Math.max(0, baselinePop - placed), todayResidents: baselinePop + (kept?.totalPop ?? 0),
       clusters, largestShare: sites ? largest / sites : 0,
     },
     ...(rightsize ? { rightsize } : {}),
