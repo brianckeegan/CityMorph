@@ -140,6 +140,38 @@ const LANDUSE = 'residential|commercial|retail|industrial|recreation_ground|mead
 const LEISURE = 'park|nature_reserve|golf_course|pitch|playground|garden|common|sports_centre';
 const AMENITIES = 'restaurant|cafe|bar|pub|fast_food|bank|pharmacy|library|marketplace|post_office|theatre|cinema|community_centre|townhall|clinic|doctors|ice_cream';
 
+/**
+ * The everyday amenities the 15-minute city overlay counts (`am_*` fields), kind by kind. These are exactly the
+ * pipeline's `KINDS` in pipeline/citymorph_pipeline/amenities.py (a test compares the two), in the same order: a
+ * feature counts once, in the first kind that matches.
+ */
+export const AMENITY_KINDS: Record<string, Record<string, string[]>> = {
+  am_grocery: {
+    shop: ['supermarket', 'convenience', 'greengrocer', 'grocery', 'bakery', 'butcher', 'deli', 'general', 'farm'],
+    amenity: ['marketplace'],
+  },
+  am_pharmacy: { amenity: ['pharmacy'], shop: ['chemist'] },
+  am_clinic: { amenity: ['clinic', 'doctors', 'dentist'], healthcare: ['clinic', 'doctor', 'dentist', 'centre'] },
+  am_library: { amenity: ['library'] },
+  am_food: { amenity: ['cafe', 'restaurant', 'fast_food', 'bar', 'pub', 'ice_cream', 'food_court'] },
+  am_culture: { amenity: ['cinema', 'theatre', 'arts_centre', 'community_centre'] },
+};
+
+/** Each OSM key with the union of its values over every kind: the pipeline's `TAGS`, and what the query asks for. */
+export const AMENITY_TAGS: Record<string, string[]> = (() => {
+  const out: Record<string, Set<string>> = {};
+  for (const tags of Object.values(AMENITY_KINDS))
+    for (const [k, vs] of Object.entries(tags)) for (const v of vs) (out[k] ??= new Set()).add(v);
+  return Object.fromEntries(Object.keys(out).sort().map((k) => [k, [...out[k]].sort()]));
+})();
+
+/** The kind a feature counts in (`am_grocery`, ...), or null: the first kind with a matching tag, values compared in lower case. */
+export function amenityKind(tags: Record<string, string>): string | null {
+  for (const [name, keys] of Object.entries(AMENITY_KINDS))
+    for (const [k, vs] of Object.entries(keys)) if (tags[k] !== undefined && vs.includes(tags[k].toLowerCase())) return name;
+  return null;
+}
+
 const head = '[out:json][timeout:120];';
 
 type Box = [number, number, number, number];
@@ -158,14 +190,16 @@ const selectors = {
   pois: (bb: string) => `nwr["shop"](${bb});nwr["office"](${bb});nwr["amenity"~"^(${AMENITIES})$"](${bb});`,
   services: (bb: string) =>
     `nwr["amenity"~"^(hospital|fire_station|police|school|kindergarten|college)$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb});`,
+  amenities: (bb: string) =>
+    Object.entries(AMENITY_TAGS).map(([k, vs]) => `nwr["${k}"~"^(${vs.join('|')})$"](${bb});`).join(''),
   bus: (bb: string) => `node["highway"="bus_stop"](${bb});node["public_transport"="platform"]["bus"="yes"](${bb});`,
 };
 
 /** What each layer asks Overpass to print (a layer's result depends on it, so merging keeps it). */
-const OUT = { buildings: 'out tags geom;', land: 'out tags geom;', pois: 'out tags center;', services: 'out tags geom;', bus: 'out;' } as const;
+const OUT = { buildings: 'out tags geom;', land: 'out tags geom;', pois: 'out tags center;', amenities: 'out tags center;', services: 'out tags geom;', bus: 'out;' } as const;
 
 /** The layers a merged tile query returns, in the order it prints them. */
-export const TILE_LAYERS = ['buildings', 'land', 'pois', 'services', 'bus'] as const;
+export const TILE_LAYERS = ['buildings', 'land', 'pois', 'services', 'bus', 'amenities'] as const;
 export type TileLayer = (typeof TILE_LAYERS)[number];
 
 export const queries = {
@@ -176,8 +210,10 @@ export const queries = {
   pois: (b: Box) => `${head}(${selectors.pois(bboxText(b))});${OUT.pois}`,
   services: (b: Box) => `${head}(${selectors.services(bboxText(b))});${OUT.services}`,
   bus: (b: Box) => `${head}(${selectors.bus(bboxText(b))});${OUT.bus}`,
+  /** The everyday amenities of `AMENITY_TAGS`, as points or polygon centers. */
+  amenities: (b: Box) => `${head}(${selectors.amenities(bboxText(b))});${OUT.amenities}`,
   /**
-   * Buildings, land, POIs, services and bus stops in one request. Each layer is its own named set
+   * Buildings, land, POIs, services, bus stops and amenities in one request. Each layer is its own named set
    * with its own `out`, and a `count` element after each one marks where it ends, so the answer
    * splits back into exactly what the separate queries return (see `splitTile`).
    */
@@ -370,6 +406,8 @@ export interface OsmData {
   bus: Feature[];
   /** Hospitals, fire and police stations, helipads, schools and colleges. */
   services: Feature[];
+  /** Shops, clinics, libraries, food and drink and culture, by `AMENITY_TAGS` (the `am_*` counts). */
+  amenities: Feature[];
 }
 
 export type Progress = (message: string, fraction: number) => void;
@@ -402,13 +440,13 @@ export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassO
         progress(`${host(e)}: ${reason}; retry ${info.retries} after ${Math.ceil(info.waitMs / 1000)} s`, done / total);
       },
     });
-  const merged: Record<TileLayer, Feature[]> = { buildings: [], land: [], pois: [], services: [], bus: [] };
+  const merged: Record<TileLayer, Feature[]> = { buildings: [], land: [], pois: [], services: [], bus: [], amenities: [] };
   const roads: Feature[] = [];
   // Set once a mirror returns a complete merged answer in the wrong format: from then on, the
   // separate per-layer queries are used for every tile, without spending the retry budget.
   let separate = false;
   for (let t = 0; t < tiles.length; t++) {
-    step(`OpenStreetMap buildings, land and services, tile ${t + 1} of ${tiles.length}`);
+    step(`OpenStreetMap buildings, land, services and amenities, tile ${t + 1} of ${tiles.length}`);
     let layers: Record<TileLayer, OverpassElement[]> | null = null;
     if (!separate) {
       try {
@@ -430,6 +468,6 @@ export async function fetchOsm(frame: Frame, progress: Progress, opts: OverpassO
   progress('OpenStreetMap done', 1);
   return {
     buildings: unique(merged.buildings), roads: unique(roads), land: unique(merged.land),
-    pois: unique(merged.pois), bus: unique(merged.bus), services: unique(merged.services),
+    pois: unique(merged.pois), bus: unique(merged.bus), services: unique(merged.services), amenities: unique(merged.amenities),
   };
 }

@@ -7,8 +7,8 @@ import { fromUtm, lonLatBox, makeFrame, pointInRing, ringArea, ringCentroid, sim
 import { floodEstimate } from '../src/live/hydro';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
 import {
-  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
-  parseElements, queries, retryAfterMs, splitTile, stitchRings, tileBox,
+  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, AMENITY_KINDS, AMENITY_TAGS, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
+  amenityKind, parseElements, queries, retryAfterMs, splitTile, stitchRings, tileBox,
 } from '../src/live/osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from '../src/live/raster';
 import {
@@ -317,6 +317,44 @@ describe('Overpass requests', () => {
   });
 });
 
+describe('amenity tags', () => {
+  const py = readFileSync(fileURLToPath(new URL('../../pipeline/citymorph_pipeline/amenities.py', import.meta.url)), 'utf8');
+  // KINDS in amenities.py: each "am_*" kind, and under it each OSM key with its frozenset of values.
+  const kinds = (() => {
+    const block = /^KINDS[^=]*= \{([\s\S]*?)^\}/m.exec(py)?.[1] ?? '';
+    const out: Record<string, Record<string, string[]>> = {};
+    for (const part of block.split(/(?="am_\w+": \{)/).filter((x) => x.trim())) {
+      const name = /"(am_\w+)"/.exec(part)![1];
+      out[name] = {};
+      for (const m of part.matchAll(/"(\w+)":\s*frozenset\(\{([^}]*)\}\)/g)) out[name][m[1]] = [...m[2].matchAll(/"([^"]+)"/g)].map((v) => v[1]);
+    }
+    return out;
+  })();
+  const sorted = (o: Record<string, string[]>) => Object.fromEntries(Object.entries(o).sort().map(([k, v]) => [k, [...v].sort()]));
+
+  it("lists the pipeline's kinds, keys and values, in the same order", () => {
+    expect(Object.keys(kinds)).toHaveLength(6);
+    expect(Object.keys(AMENITY_KINDS)).toEqual(Object.keys(kinds));
+    for (const name of Object.keys(kinds)) expect(sorted(AMENITY_KINDS[name]), name).toEqual(sorted(kinds[name]));
+  });
+
+  it("asks for the union of each key's values, as the pipeline's TAGS", () => {
+    const union: Record<string, Set<string>> = {};
+    for (const tags of Object.values(kinds)) for (const [k, vs] of Object.entries(tags)) for (const v of vs) (union[k] ??= new Set()).add(v);
+    expect(AMENITY_TAGS).toEqual(Object.fromEntries(Object.keys(union).sort().map((k) => [k, [...union[k]].sort()])));
+    const q = queries.amenities([-105.3, 40, -105.2, 40.05]);
+    for (const [k, vs] of Object.entries(AMENITY_TAGS)) expect(q).toContain(`nwr["${k}"~"^(${vs.join('|')})$"]`);
+  });
+
+  it('counts a feature once, in the first kind it matches, ignoring case', () => {
+    expect(amenityKind({ shop: 'chemist', amenity: 'cafe' })).toBe('am_pharmacy');
+    expect(amenityKind({ amenity: 'Cafe' })).toBe('am_food');
+    expect(amenityKind({ healthcare: 'centre' })).toBe('am_clinic');
+    expect(amenityKind({ shop: 'clothes' })).toBeNull();
+    expect(amenityKind({})).toBeNull();
+  });
+});
+
 describe('merged tile query', () => {
   const A_URL = 'https://a.test/i';
   const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
@@ -334,6 +372,7 @@ describe('merged tile query', () => {
     // A school is both land and a service: it shows up in two sections of the merged answer, as in two queries.
     services: [{ type: 'way', id: 6, tags: { amenity: 'school' }, geometry: ring }, { type: 'way', id: 2, tags: { leisure: 'park' }, geometry: ring }],
     bus: [{ type: 'node', id: 7, lat: 40.006, lon: -105.29 }],
+    amenities: [{ type: 'node', id: 10, lat: 40.007, lon: -105.29, tags: { shop: 'bakery' } }, { type: 'way', id: 11, tags: { amenity: 'library' }, center: { lat: 40.008, lon: -105.29 } }],
   };
   const count = (n: number): OverpassElement => ({ type: 'count' as 'node', id: 0, tags: { total: String(n) } });
   const merged = (): OverpassElement[] => TILE_LAYERS.flatMap((l) => [...els[l], count(els[l].length)]);
@@ -380,6 +419,7 @@ describe('merged tile query', () => {
     expect(data.pois).toEqual(parseElements(els.pois, frame));
     expect(data.services).toEqual(parseElements(els.services, frame));
     expect(data.bus).toEqual(parseElements(els.bus, frame));
+    expect(data.amenities).toEqual(parseElements(els.amenities, frame));
     expect(data.roads).toHaveLength(1);
     // Progress names the mirror.
     expect(messages.some((m) => m.includes('via a.test'))).toBe(true);
@@ -387,7 +427,7 @@ describe('merged tile query', () => {
 
   // Which layer a separate per-layer query asks for (its selectors are distinctive).
   const layerOf = (q: string): TileLayer | 'roads' =>
-    q.includes('bus_stop') ? 'bus' : q.includes('fire_station') ? 'services' : q.includes('"shop"') ? 'pois'
+    q.includes('bus_stop') ? 'bus' : q.includes('["healthcare"~') ? 'amenities' : q.includes('fire_station') ? 'services' : q.includes('"shop"') ? 'pois'
       : q.includes('"landuse"') ? 'land' : q.includes('"building"') ? 'buildings' : 'roads';
   const road: OverpassElement = { type: 'way', id: 8, tags: { highway: 'residential' }, nodes: [1, 2], geometry: g([[-105.29, 40.001], [-105.289, 40.001]]) };
 
@@ -421,6 +461,7 @@ describe('merged tile query', () => {
     expect(data.pois.length).toBe(2);
     expect(data.services.length).toBe(2);
     expect(data.bus.length).toBe(1);
+    expect(data.amenities.length).toBe(2);
     expect(data.roads.length).toBe(1);
   });
 
@@ -821,10 +862,19 @@ describe('a whole city from synthetic sources', () => {
     feat({ id: 'cl', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [3000, 3000] }),
     feat({ id: 'sc', tags: { amenity: 'school', name: 'Lincoln High School' }, point: [2300, 2900] }),
   ];
+  const amenities = [
+    feat({ id: 'a1', tags: { shop: 'bakery' }, point: [1610, 1610] }),
+    feat({ id: 'a2', tags: { shop: 'deli' }, point: [1650, 1690] }), // the same 100 m cell as a1
+    feat({ id: 'a3', tags: { amenity: 'pharmacy' }, point: [2010, 1610] }),
+    feat({ id: 'a4', tags: { amenity: 'cafe' }, point: [2010, 2010] }),
+    feat({ id: 'a5', tags: { amenity: 'cafe' }, point: null, rings: [square(1000, 1000, 10)] }), // no point: not placed
+    feat({ id: 'a6', tags: { shop: 'clothes' }, point: [1610, 2010] }), // not an everyday kind
+    feat({ id: 'a7', tags: { amenity: 'cafe' }, point: [-50, -50] }), // outside the grid
+  ];
   const flood = { byClass: { 1: [], 2: [[square(1500, 1900, 1500).map((v, i) => (i % 2 ? v + 0 : v))]], 3: [] }, mapped: [], features: 1 } as never;
   const built = deriveCity({
     frame, name: 'Testburg', place: 'Testburg, Colorado, United States', state: 'Colorado', slug: 'live-r1',
-    boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })], services },
+    boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })], services, amenities },
     dem, elevationAt: () => 1600, flood,
   }, () => {});
 
@@ -832,12 +882,23 @@ describe('a whole city from synthetic sources', () => {
     const raw = import.meta.glob('../public/data/boulder/manifest.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const boulder = JSON.parse(Object.values(raw)[0]) as { fields: string[] };
     const have = new Set(built.fieldNames);
-    // A browser build does not fetch the pipeline's amenity counts (am_*), so the 15-minute city overlay uses its proxies there.
-    for (const f of boulder.fields.filter((name) => !name.startsWith('am_'))) expect(have.has(f as FieldName), f).toBe(true);
+    for (const f of boulder.fields) expect(have.has(f as FieldName), f).toBe(true);
     const n = built.manifest.nx * built.manifest.ny;
     for (const f of built.fieldNames) expect(built.fields[f]).toHaveLength(n);
     expect(built.centerDist).toHaveLength(built.manifest.centers.length * n);
     expect(built.heightmap).toHaveLength(built.manifest.heightmap.w * built.manifest.heightmap.h);
+  });
+
+  it('rasterizes the am_* counts with the pipeline cell rule: a point in its 100 m cell, once, in the first matching kind', () => {
+    const { nx } = built.manifest, cell = built.manifest.cellSize;
+    const at = (x: number, y: number) => Math.floor(y / cell) * nx + Math.floor(x / cell);
+    const f = built.fields;
+    expect(f.am_grocery[at(1610, 1610)]).toBe(2);
+    expect(f.am_pharmacy[at(2010, 1610)]).toBe(1);
+    expect(f.am_food[at(2010, 2010)]).toBe(1);
+    const total = (a: Float32Array) => a.reduce((s, v) => s + v, 0);
+    expect([f.am_grocery, f.am_pharmacy, f.am_clinic, f.am_library, f.am_food, f.am_culture].map(total)).toEqual([2, 1, 0, 0, 1, 0]);
+    expect(built.manifest.amenities).toEqual({ grocery: 2, pharmacy: 1, clinic: 0, library: 0, food: 1, culture: 0 });
   });
 
   it('derives residents, jobs, land use, water and flood from the sources', () => {
@@ -896,7 +957,7 @@ describe('a whole city from synthetic sources', () => {
   it('marks flood as unavailable when the zones could not be reached', () => {
     const again = deriveCity({
       frame, name: 'Testburg', place: 'Testburg', state: 'Colorado', slug: 'live-r1', boundary: [[cityRing]],
-      osm: { buildings: [], roads: streets, land: [], pois, bus: [], services: [] }, dem, elevationAt: () => 1600, flood: null,
+      osm: { buildings: [], roads: streets, land: [], pois, bus: [], services: [], amenities: [] }, dem, elevationAt: () => 1600, flood: null,
     }, () => {});
     expect(again.manifest.live?.unavailable[0]).toBe('flood');
     expect(again.manifest.baseline.population).toBe(0);
