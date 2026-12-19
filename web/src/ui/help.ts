@@ -276,6 +276,40 @@ export const HELP = {
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
 } satisfies Record<string, Help>;
 
+/** One plain-language entry per profile: what it does, the goal it aims at, and what it costs. */
+export const PROFILE_HELP: Record<string, Help> = {
+  optimistic_courtyard_city: {
+    text: 'A middle path: moderate heights, a regional core, a few town centers and many neighborhood centers. Aims for a balance rather than one goal, so nothing is pushed hard and nothing is given up.',
+  },
+  transit_corridor_city: {
+    text: 'Aims to raise the share of residents near frequent transit. Packs growth into two regional cores and up to seven stories along bus corridors, with a bit less green space to pay for it.',
+  },
+  bike_supergrid_city: {
+    text: 'Aims to raise the share of residents within a 5-minute walk of a center. Spreads many small centers over a reconnected street grid instead of building a big core.',
+  },
+  green_weave_first: {
+    text: 'Aims to raise green space per resident. Gives more land to parks, keeps wide creek setbacks, adds view parks and moves some homes out of the floodway, at the cost of lower intensity and less transit.',
+  },
+  park_city: {
+    text: 'Aims to raise green acreage, green space per resident and the share of residents near a park. Builds taller and tighter (up to seven stories) to free land, then keeps twice the usual green share and 20 view parks. The cost is bigger buildings in the centers.',
+  },
+  safe_ground: {
+    text: 'Aims to lower the number of residents in the floodplain, on wildfire-exposed land and near nuisances. Bars building on those lands (with a 100 m margin around the floodplain) and moves residents out of harm\u2019s way: all of the floodway, three quarters of the fire zone and half of the nuisance zones. The cost is less room to build, so growth goes up in height or out to other land.',
+  },
+  transit_first: {
+    text: 'Aims to raise the share of residents near a bus stop and the number of centers big enough to support frequent service. Builds up to eight stories around two regional cores and six town centers, and funds a larger bus network, designed with the four-step method. The cost is taller buildings and less green space.',
+  },
+  fifteen_minute_city: {
+    text: 'Aims to raise the share of residents within a 5-minute walk of a center. Sites 16 neighborhood centers and six town centers, with no regional core, and cuts new streets more readily to link them. The cost is more small centers, each with fewer jobs and shops.',
+  },
+  missing_middle: {
+    text: 'Aims to raise homes per acre and the number of homes while keeping to four stories: duplexes, courtyard apartments and small mid-rise buildings. Spreads them over 14 neighborhood centers, with no regional core. The cost is more land used than a taller plan would need.',
+  },
+  compact_low_carbon: {
+    text: 'Aims to lower developed land and paved-over cover per resident. Builds up to ten stories at high intensity around two regional cores and frequent transit, so the same people need less land. The cost is tall buildings and less room for yards.',
+  },
+};
+
 export type HelpKey = keyof typeof HELP;
 
 /** The growth target's explanation, which depends on the plan. */

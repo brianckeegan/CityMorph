@@ -1,10 +1,10 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
-import { PROFILES, applyProfile, targetRange } from '../sim/presets';
+import { PROFILES, PROFILE_GROUPS, applyProfile, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import type { CenterSiting, GrowthModel, Manifest, NetworkParams, Params, PlanMode, RdPattern, SimResult } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
-import { HELP, type Help, type HelpKey, targetHelp } from './help';
+import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 
 type Section = { body: HTMLElement; summary: HTMLElement; root: HTMLElement };
@@ -64,11 +64,18 @@ export class ControlPanel {
     const p = this.params;
     // --- scenario --------------------------------------------------------------------------
     this.profileSelect = el('select', { id: 'profile' });
-    for (const [key, prof] of Object.entries(PROFILES)) this.profileSelect.append(el('option', { value: key }, prof.label));
-    this.profileBlurb = el('p', { class: 'intro' }, PROFILES.optimistic_courtyard_city.blurb);
+    for (const group of PROFILE_GROUPS) {
+      const og = el('optgroup', { label: group });
+      for (const [key, prof] of Object.entries(PROFILES))
+        if (prof.group === group) og.append(el('option', { value: key }, prof.label));
+      this.profileSelect.append(og);
+    }
+    const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
+    this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value));
-      this.profileBlurb.textContent = PROFILES[this.profileSelect.value].blurb;
+      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
+      this.profileBlurb.textContent = describe(this.profileSelect.value);
+      this.profileSelect.title = PROFILE_HELP[this.profileSelect.value].text;
       this.sync();
       this.change();
     });
