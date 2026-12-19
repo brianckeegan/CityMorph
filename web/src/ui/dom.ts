@@ -1,7 +1,7 @@
 /** Tiny DOM helpers: no framework, just typed element builders, plus one tooltip. */
 import type { Help } from './help';
 import * as u from './units';
-import { bindText, onUnits, tpl } from './units';
+import { bindText, exactly, getUnits, nearestStop, onUnits, sliderStops, tpl, type SliderKind } from './units';
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K, attrs: Record<string, string> = {}, ...children: (Node | string | null)[]
@@ -23,6 +23,8 @@ export interface SliderOpts {
   step: number;
   value: number;
   format: (v: number) => string;
+  /** What the value measures. Length, distance, area and elevation sliders step in round numbers of the active unit system. */
+  kind?: SliderKind;
   /** Explanation behind the label's info button, and inline when "Explain everything" is on. */
   help?: Help;
   onInput: (v: number) => void;
@@ -40,24 +42,38 @@ let uid = 0;
 export function slider(o: SliderOpts): Slider {
   const id = `s${uid++}`;
   let cur = o.value;
-  const out = el('output', { for: id, class: 'val' }, o.format(o.value));
+  const dim = !!o.kind && o.kind !== 'none';
+  // A unit-aware slider's input counts steps (an index into `stops`), so its steps can be uneven.
+  let stops: number[] = [];
+  const label = (v: number) => exactly(() => o.format(v));
+  const out = el('output', { for: id, class: 'val' }, label(o.value));
   const input = el('input', {
     type: 'range', id, min: String(o.min), max: String(o.max), step: String(o.step), value: String(o.value),
   });
+  const read = () => (dim ? stops[Number(input.value)] : Number(input.value));
+  const place = () => { input.value = String(dim ? nearestStop(stops, cur) : cur); };
   const paint = () => {
-    const t = (Number(input.value) - o.min) / (o.max - o.min);
-    input.style.setProperty('--fill', `${t * 100}%`);
+    const lo = Number(input.min), hi = Number(input.max);
+    input.style.setProperty('--fill', `${hi > lo ? ((Number(input.value) - lo) / (hi - lo)) * 100 : 0}%`);
   };
-  input.addEventListener('input', () => {
-    const v = Number(input.value);
-    cur = v;
-    out.textContent = o.format(v);
-    paint();
-    o.onInput(v);
-  });
+  const rescale = () => {
+    if (!dim) return;
+    stops = sliderStops(getUnits(), o.kind!, o.min, o.max, o.step);
+    input.min = '0';
+    input.max = String(stops.length - 1);
+    input.step = '1';
+    place();
+  };
+  rescale();
   paint();
-  // Labels follow the units setting; the value itself never changes.
-  onUnits(() => { out.textContent = o.format(cur); });
+  input.addEventListener('input', () => {
+    cur = read();
+    out.textContent = label(cur);
+    paint();
+    o.onInput(cur);
+  });
+  // Units change the steps and the labels; the stored value itself never changes.
+  onUnits(() => { rescale(); out.textContent = label(cur); paint(); });
   let help = o.help;
   const explainer = el('div', { class: 'explain' });
   const fillExplain = () => explainer.replaceChildren(...explain(help));
@@ -72,8 +88,8 @@ export function slider(o: SliderOpts): Slider {
     root,
     set(v: number) {
       cur = v;
-      input.value = String(v);
-      out.textContent = o.format(v);
+      place();
+      out.textContent = label(v);
       paint();
     },
     setHelp(h: Help) {
