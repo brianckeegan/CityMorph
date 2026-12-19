@@ -27,7 +27,7 @@ const opt = (name, fallback) => {
 
 const pinFile = resolve(webDir, opt('pin', 'data-version'));
 const dataDir = resolve(webDir, opt('dir', 'public/data'));
-const repo = process.env.CITYMORPH_REPO || process.env.CIVICMORPH_REPO || 'brianckeegan/CivicMorph';
+const repo = process.env.CITYMORPH_REPO || process.env.CIVICMORPH_REPO || 'brianckeegan/CityMorph';
 const MARKER = '.data-version';
 
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
