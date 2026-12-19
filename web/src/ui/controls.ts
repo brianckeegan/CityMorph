@@ -2,11 +2,11 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type CenterSiting, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult } from '../types';
+import { NUISANCES, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
-import { bindText, onUnits, tpl } from './units';
+import { type SliderKind, bindText, onUnits, tpl } from './units';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['condensation', 'reaction', 'annealing'];
@@ -35,10 +35,12 @@ export class ControlPanel {
   private profileBlurb!: HTMLElement;
   private paintSiting?: () => void;
   private paintPlan: () => void = () => {};
+  private paintMode: () => void = () => {};
   private baselinePop: number | null = null;
   private targetNone = 0;
   private paintNetwork: () => void = () => {};
   private paintGrowth: () => void = () => {};
+  private paintStreetPattern: () => void = () => {};
   private paintRetreat: () => void = () => {};
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
@@ -125,6 +127,22 @@ export class ControlPanel {
     const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
     const range = targetRange(today);
     const none = range.min - range.step;
+    const modeSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Growth mode' });
+    const modes: [GrowthMode, string][] = [['target', 'Build to a target'], ['buildout', 'Build out the zoning']];
+    const modeButtons = modes.map(([value, label]) => {
+      const b = el('button', { type: 'button', role: 'radio' }, label);
+      b.addEventListener('click', () => { p.growthMode = value; this.paintPlan(); this.change(); });
+      return { b, value };
+    });
+    modeSeg.append(...modeButtons.map((x) => x.b));
+    this.paintMode = () => {
+      for (const x of modeButtons) {
+        x.b.classList.toggle('on', x.value === p.growthMode);
+        x.b.setAttribute('aria-checked', String(x.value === p.growthMode));
+      }
+    };
+    const modeField = el('div', { class: 'not-growth' }, fieldHead('Growth', HELP.growthMode), modeSeg);
+    const modeNote = el('p', { class: 'intro growth-only' }, 'The growth plan always builds to a target.');
     const target = slider({
       label: 'New residents to welcome', min: none, max: range.max, step: range.step,
       value: Math.max(none, p.targetResidents),
@@ -134,6 +152,7 @@ export class ControlPanel {
     });
     this.targetNone = none;
     this.sliders.target = target;
+    target.root.classList.add('target-field');
     const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
       p.calibrateCensus = v;
       // Show the new baseline at once; the next result confirms it.
@@ -171,6 +190,8 @@ export class ControlPanel {
       const plan = this.params.plan;
       this.root.classList.toggle('plan-clean', plan !== 'repair');
       this.root.classList.toggle('plan-growth', plan === 'growth');
+      this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
+      this.paintMode();
       this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
     };
     planSeg.append(...planButtons.map((x) => x.b));
@@ -178,7 +199,7 @@ export class ControlPanel {
       el('div', { class: 'scenario' },
         fieldHead('Plan', HELP.plan), planSeg, planHint, this.growthControls(),
         fieldHead('Profile', HELP.profile, { for: 'profile' }),
-        this.profileSelect, this.profileBlurb, target.root, calibrate.root),
+        this.profileSelect, this.profileBlurb, modeField, modeNote, target.root, calibrate.root),
     );
     this.paintPlan();
 
@@ -192,25 +213,30 @@ export class ControlPanel {
       'Each landscape feature gets a weight (how strongly it repels development) and an offset or threshold.', 'penalty');
     const pen = p.penalties;
     const pair = (key: keyof Params['penalties'] & HelpKey, name: string, bufLabel: string, min: number, max: number, step: number,
-      f: (v: number) => string) => {
+      f: (v: number) => string, kind: SliderKind = 'none') => {
       const box = el('div', { class: 'feature' }, el('div', { class: 'feature-name' }, name));
       const w = slider({ label: 'Weight', min: 0, max: 1, step: 0.05, value: pen[key].weight, format: fmt.weight,
         help: bufLabel ? HELP.weight : HELP[key], onInput: (v) => { pen[key].weight = v; this.change(); } });
       box.append(w.root);
       this.sliders[`${key}.w`] = w;
       if (bufLabel) {
-        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, help: HELP[key],
+        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, kind, help: HELP[key],
           onInput: (v) => { pen[key].buffer = v; this.change(); } });
         box.append(b.root);
         this.sliders[`${key}.b`] = b;
       }
       s2.body.append(box);
     };
-    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len);
-    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len);
-    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len);
+    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len, 'length');
+    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len, 'length');
+    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len, 'length');
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg);
-    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len);
+    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len, 'length');
+    // Older bundles (and cities with none) have no hospitals, stations or schools to treat.
+    const quasiCount = Object.entries(this.manifest.hazards?.quasiNuisances ?? {}).filter(([k]) => k !== 'helipad')
+      .reduce((a, [, v]) => a + v.count, 0);
+    if (quasiCount > 0) pair('quasi', 'Hospitals & emergency stations', 'Hospital buffer', 0, 500, 25, fmt.len, 'length');
+    if ((this.manifest.schools?.count ?? 0) > 0) pair('school', 'School grounds & existing parks (protected at 1, off at 0)', '', 0, 0, 0, fmt.len);
     // Cities without a mountain backdrop (no view targets) have no corridors to protect.
     if ((this.manifest.viewTargets ?? 1) > 0)
       pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.len);
@@ -295,7 +321,7 @@ export class ControlPanel {
     bus.root.classList.add('clean-only', 'clean-slate-only');
     this.toggles.localBus = bus;
     const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
-      format: fmt.len, help: HELP.localStopSpacing,
+      format: fmt.len, kind: 'length', help: HELP.localStopSpacing,
       onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
     busSpacing.root.classList.add('clean-only', 'clean-slate-only');
     this.sliders.localStopSpacing = busSpacing;
@@ -325,6 +351,7 @@ export class ControlPanel {
     add('terrain', slider({ label: 'Terrain sensitivity', min: 0.5, max: 1.5, step: 0.05, value: p.profile.terrainSensitivity, format: fmt.x,
       help: HELP.terrain,
       onInput: (v) => { p.profile.terrainSensitivity = v; this.change(); } }));
+    s5.body.append(this.buildStreetPattern());
 
     // --- 6 TDR --------------------------------------------------------------------------------
     const s6 = this.section('6', 'Managed retreat & transfer of development rights',
@@ -353,6 +380,40 @@ export class ControlPanel {
     this.section('7', 'Sector map',
       'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
       'sectors');
+  }
+
+  /** Clean slate and growth: the street pattern, and the settings that apply to it. */
+  private buildStreetPattern(): HTMLElement {
+    const c = this.params.clean;
+    const patterns: [StreetPattern, string][] = [
+      ['square', 'Square grid'], ['rotated', 'Rotated grid'], ['hex', 'Hexagonal'],
+      ['triangular', 'Triangular (diagonals)'], ['voronoi', 'Organic (Voronoi)'],
+    ];
+    const select = el('select', { id: 'street-pattern', 'aria-label': 'Street pattern' });
+    for (const [value, label] of patterns) select.append(el('option', { value }, label));
+    const blurb = el('p', { class: 'hint' });
+    const bearing = slider({
+      label: 'Grid rotation', min: -46, max: 45, step: 1, value: c.bearing ?? -46,
+      format: (v) => (v < -45 ? 'City\u2019s own' : `${v}\u00b0`), help: HELP.streetBearing,
+      onInput: (v) => { c.bearing = v < -45 ? null : v; this.change(); },
+    });
+    const irregularity = slider({
+      label: 'Irregularity', min: 0.05, max: 1, step: 0.05, value: c.irregularity, format: fmt.pct, help: HELP.streetIrregularity,
+      onInput: (v) => { c.irregularity = v; this.change(); },
+    });
+    this.sliders.streetBearing = bearing;
+    this.sliders.streetIrregularity = irregularity;
+    const paint = () => {
+      select.value = c.pattern;
+      blurb.textContent = HELP[`streetPattern.${c.pattern}` as HelpKey].text;
+      bearing.root.hidden = !['rotated', 'hex', 'triangular'].includes(c.pattern);
+      irregularity.root.hidden = c.pattern !== 'voronoi';
+    };
+    select.addEventListener('change', () => { c.pattern = select.value as StreetPattern; paint(); this.change(); });
+    this.paintStreetPattern = () => { paint(); bearing.set(c.bearing ?? -46); irregularity.set(c.irregularity); };
+    paint();
+    return el('div', { class: 'feature street-pattern' },
+      fieldHead('Street pattern', HELP.streetPattern, { for: 'street-pattern' }), select, blurb, bearing.root, irregularity.root);
   }
 
   /** Step 6: one block per hazard (switch, retreat share, extent), then a block for nuisances with a buffer slider per type. */
@@ -427,16 +488,28 @@ export class ControlPanel {
       mitShare.root.querySelector('input')!.disabled = !on;
     };
     paints.push(paintMit);
-    mitBox.append(mitSwitch.root, mitShare.root,
+    const mitPenalty = slider({ label: 'Residual-risk penalty', min: 0, max: 1, step: 0.05, value: p.mitigation.penalty, format: fmt.weight,
+      help: HELP['mitigation.penalty'], onInput: (v) => { p.mitigation.penalty = v; this.change(); } });
+    this.sliders['mitigation.penalty'] = mitPenalty;
+    const leveeFail = toggle('Levee fails', p.mitigation.leveeFails, (on) => { p.mitigation.leveeFails = on; this.change(); }, HELP['mitigation.leveeFails']);
+    this.toggles['mitigation.leveeFails'] = leveeFail;
+    const paintLevee = () => {
+      leveeFail.set(p.mitigation.leveeFails);
+      leveeFail.root.style.display = p.mitigation.measure === 'levee' ? '' : 'none';
+      mitPenalty.set(p.mitigation.penalty);
+    };
+    paints.push(paintLevee);
+    mitBox.append(mitSwitch.root,
       extent('Measure', HELP['mitigation.measure'],
-        [['channel', 'Channel improvements'], ['levee', 'Levees']],
-        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; }));
+        [['channel', 'Channel'], ['levee', 'Levee'], ['detention', 'Detention'], ['fill', 'Fill']],
+        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; paintLevee(); }),
+      mitShare.root, mitPenalty.root, leveeFail.root);
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
     const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
-      format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP['buffer.fire'],
+      format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
     fire.append(fireBuf.root);
@@ -447,7 +520,7 @@ export class ControlPanel {
       if (found && !(found[k]?.count > 0)) continue;
       const label = (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
       const s = slider({ label: `${label} buffer`, min: 0, max: 1000, step: 50, value: p.exposure.nuisance[k],
-        format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP[`buffer.${k}`],
+        format: (v) => (v === 0 ? 'off' : fmt.len(v)), kind: 'length', help: HELP[`buffer.${k}`],
         onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
       this.sliders[`buffer.${k}`] = s;
       nuis.append(s.root);
@@ -486,7 +559,7 @@ export class ControlPanel {
     // is registered under its model too; sync() sets every copy.
     const num = (key: NumKey, label: string, min: number, max: number, step: number, format: (v: number) => string,
       help: Help = HELP[key], under = '') => {
-      const s = slider({ label, min, max, step, value: g[key], format, help, onInput: (v) => { g[key] = v; this.change(); } });
+      const s = slider({ label, min, max, step, value: g[key], format, kind: format === fmt.dist ? 'distance' : 'none', help, onInput: (v) => { g[key] = v; this.change(); } });
       this.sliders[`growth.${key}${under ? `@${under}` : ''}`] = s;
       return s.root;
     };
@@ -618,7 +691,7 @@ export class ControlPanel {
     };
     const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology' | 'regional'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
-      const s = slider({ label, min, max, step, value: n[key], format, help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
+      const s = slider({ label, min, max, step, value: n[key], format, kind: format === fmt.dist ? 'distance' : 'none', help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
       return s.root;
     };
@@ -669,7 +742,7 @@ export class ControlPanel {
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', Math.max(this.targetNone, p.targetResidents));
     this.toggles.calibrate?.set(p.calibrateCensus);
-    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views'] as const) {
+    for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
     }
@@ -684,6 +757,7 @@ export class ControlPanel {
     set('streets', p.profile.streetConversion);
     set('terrain', p.profile.terrainSensitivity);
     this.paintRetreat();
+    this.paintStreetPattern();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     this.toggles.localBus?.set(p.clean.localBus);

@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 56517,
-  "arcs": 161926
+  "arcs": 161926,
+  "cls": true
  },
  "streetNames": [
   "10th St",
@@ -2476,7 +2487,90 @@
     "count": 0,
     "names": []
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 3,
+    "names": [
+     "Banner Fort Collins Medical Center",
+     "Poudre Valley Hospital",
+     "UC Health Harmony Campus"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 15,
+    "names": [
+     "Poudre Fire Authority",
+     "Poudre Fire Authority Station 1",
+     "Poudre Fire Authority Station 10",
+     "Poudre Fire Authority Station 12",
+     "Poudre Fire Authority Station 14",
+     "Poudre Fire Authority Station 2",
+     "Poudre Fire Authority Station 3",
+     "Poudre Fire Authority Station 4",
+     "Poudre Fire Authority Station 5",
+     "Poudre Fire Authority Station 6",
+     "Poudre Fire Authority Station 9",
+     "Poudre Fire Authority, Station 7",
+     "Windsor-Severance Fire Rescue"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 9,
+    "names": [
+     "CSP Weigh Station: Fort Collins",
+     "CSU Police Department",
+     "Colorado State Patrol",
+     "Fort Collins Police - Downtown",
+     "Fort Collins Police Services",
+     "Larimer County Sheriff's Department",
+     "Timnath Police"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 2,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 77,
+  "names": [
+   "Avila's Barber School",
+   "Bacon Elementary School - Poudre School District",
+   "Bamford Elementary School",
+   "Bauder Elementary School",
+   "Beattie Elementary School",
+   "Bennett Elementary School",
+   "Blevins Middle School",
+   "Boltz Middle School",
+   "Boxelder School",
+   "Bright Horizons at Little Acorns",
+   "Bright Horizons at West Fort Collins",
+   "Cache La Poudre Elementary and Middle School",
+   "Canyon Concert Ballet",
+   "Colorado State University Extension Office",
+   "Compass Charter School",
+   "Cottonwood Plains Elementary",
+   "Coyote Ridge Elementary",
+   "Digital Workshop Center",
+   "District Number 35 School",
+   "Dunn Elementary School",
+   "Fort Collins Christian School",
+   "Fort Collins High School",
+   "Fort Collins Montessori School",
+   "Fossil Ridge High School",
+   "Front Range Community College",
+   "Fullana Learning Center",
+   "Harmony School Christian Early Childhood Center",
+   "IBMC",
+   "Irish Elementary",
+   "Johnson Elementary"
+  ]
  },
  "state": "Colorado",
  "placeFips": "0827425",

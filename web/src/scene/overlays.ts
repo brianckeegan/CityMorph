@@ -1,5 +1,5 @@
 import type { CityBundle } from '../data/load';
-import type { Params, SimResult } from '../types';
+import type { Params, SimResult, StreetNetwork } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
 import { lossShare } from '../sim/loss';
 import { mitigatedCells } from '../sim/mitigate';
@@ -39,6 +39,7 @@ const hex = (c: string): [number, number, number] => [
 export class OverlayPainter {
   private baseKey = '';
   private overlayKey = '';
+  private netRef: StreetNetwork | null = null;
 
   constructor(private terrain: Terrain, private city: CityBundle) {}
 
@@ -57,13 +58,15 @@ export class OverlayPainter {
     // The designed network (scene/transit.ts) replaces the clean slate's own trunk corridors when shown; neighborhood routes stay.
     const trunk = !state.transit;
     const transit = blank && result ? { corridors: trunk ? result.corridors : [], stops: trunk ? result.stops : [], localRoutes: result.localRoutes ?? [], localStops: result.localStops ?? [] } : null;
+    const net = blank ? result?.network ?? null : null;
+    if (net !== this.netRef) { this.netRef = net; this.overlayKey = ''; }
     const overlayKey = JSON.stringify([
       transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
     ]);
     if (overlayKey !== this.overlayKey) {
       this.overlayKey = overlayKey;
-      this.paintOverlay(state, params, blank, transit);
+      this.paintOverlay(state, params, blank, transit, net);
     }
     this.paintCells(state.mode, result, state.walksheds, blank, params);
   }
@@ -91,7 +94,7 @@ export class OverlayPainter {
   }
 
   private paintOverlay(
-    state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[]; localRoutes: number[]; localStops: number[] } | null,
+    state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[]; localRoutes: number[]; localStops: number[] } | null, net: StreetNetwork | null,
   ): void {
     const { ctx, canvas } = this.terrain;
     const L = this.city.layers;
@@ -123,6 +126,7 @@ export class OverlayPainter {
     this.strokePolys(L.boundary, 'rgba(40, 40, 50, 0.75)', 3);
     ctx.setLineDash([]);
     if (state.viewCorridors && params.penalties.views.weight > 0) this.paintViewCorridors();
+    if (net) this.paintNetwork(net);
     if (transit) this.paintTransit(transit.corridors, transit.stops, transit.localRoutes, transit.localStops);
     ctx.restore();
     this.terrain.commitOverlay();
@@ -242,6 +246,24 @@ export class OverlayPainter {
         if (e & 4) put(row, col, t, K - 1, street, 235);
       }
     }
+  }
+
+  /** Clean slate and growth with a non-square pattern: the street network's segments. */
+  private paintNetwork(net: StreetNetwork): void {
+    const { ctx } = this.terrain;
+    const k = this.terrain.pxPerMeter;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(246, 243, 236, 0.92)';
+    ctx.lineWidth = Math.max(1, 11 * k);
+    ctx.beginPath();
+    for (let e = 0; e < net.edges.length; e += 2) {
+      const a = net.edges[e], b = net.edges[e + 1];
+      const [x0, y0] = this.terrain.px(net.nodes[a * 2], net.nodes[a * 2 + 1]);
+      const [x1, y1] = this.terrain.px(net.nodes[b * 2], net.nodes[b * 2 + 1]);
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+    }
+    ctx.stroke();
   }
 
   /** Clean slate: transit corridors linking the core and town centers, with their stops. */

@@ -2,7 +2,7 @@ import { lossShare } from '../sim/loss';
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { mitigatedCells } from '../sim/mitigate';
-import { type ExposureLine, exposureLines, exposureMaps } from '../sim/hazards';
+import { type ExposureLine, FACILITY_KEPT, SCHOOL_RESERVED, exposureLines, exposureMaps, facilityShare, parkReserve, schoolReserve } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
 import {
   FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
@@ -11,7 +11,7 @@ import {
 import { el, fmt } from './dom';
 import { onUnits, tpl } from './units';
 
-const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise' };
+const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise', quasi: 'Neighbor', school: 'School' };
 
 /** "flood", "flood and wildfire", ... for the hazards behind a cell's retreat. */
 function retreatKinds(flags: number): string {
@@ -64,10 +64,16 @@ export class Inspector {
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
     const mc = mitigatedCells(this.city.cells, params);
     const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);
-    for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
+    for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts || l.hazard === 'quasi' || (l.hazard === 'school' && l.inExtent) ? '' : l.hazard === 'school' ? ' (protection is off in Step 2)' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
+    if (mc.mitigation && mc.mitigation.basin[i] > 0) rows.push(['Mitigation', 'Detention basin: this land is given up to flood storage and kept as open space']);
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.len(f.d_stream_min[i])} away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${fmt.len(f.tpi[i])} above surroundings`]);
     if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${fmt.elev(Math.max(0, f.view_cap[i]))} tall`]);
+    if (r.plan === 'repair') {
+      if (schoolReserve(f, i, params) >= SCHOOL_RESERVED) rows.push(['Development', 'School grounds: not developed']);
+      else if (parkReserve(f, i, params) >= SCHOOL_RESERVED) rows.push(['Development', 'Existing park: not developed']);
+      else if (facilityShare(f, i) >= FACILITY_KEPT) rows.push(['Development', 'Hospital or emergency station: kept, not developed']);
+    }
     rows.push(['Penalty', fmt.pct(r.penalty[i])]);
     if (r.siting[i] > 0) rows.push(['Siting score', fmt.pct(r.siting[i])]);
     let best = UNREACHABLE, bestName = '';

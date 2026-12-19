@@ -46,6 +46,7 @@ import type { CellData, ChosenCenter, Params, SimResult } from '../types';
 import { HOUSING, ZONE_STANDARDS, greenDistance } from './model';
 import { isCityCell } from './calibrate';
 import { Heap } from './network';
+import { arcCosts, followThoroughfares, snapToThoroughfare } from './thoroughfare';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
@@ -618,9 +619,14 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     Math.min(ny - 1, Math.max(0, Math.floor(y / cellSize))) * nx + Math.min(nx - 1, Math.max(0, Math.floor(x / cellSize)));
   // The mesh: today's streets for a repaired city; the planned grid for a clean slate or growth.
   let csr: Csr, X: Float32Array, Y: Float32Array, nodeOf: (cell: number) => number;
+  // Lines in a repaired city follow today's thoroughfares (issue #51): the search runs on a cost
+  // that favors arterials and collectors, and each attractor joins the street network at a
+  // thoroughfare node. Without street classes (older bundles) it runs on plain lengths.
+  let snapPoint: ((a: { x: number; y: number }) => number) | null = null;
   if (s.plan === 'repair' && d.walk) {
     const w = d.walk;
-    csr = { n: w.offsets.length - 1, offsets: w.offsets, targets: w.targets, lengths: w.lengths };
+    csr = { n: w.offsets.length - 1, offsets: w.offsets, targets: w.targets, lengths: arcCosts(w) };
+    if (w.cls) snapPoint = (a) => snapToThoroughfare(w, a.x, a.y);
     X = new Float32Array(csr.n);
     Y = new Float32Array(csr.n);
     for (let i = 0; i < csr.n; i++) { X[i] = w.xy[2 * i]; Y[i] = w.xy[2 * i + 1]; }
@@ -630,7 +636,10 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     nodeOf = (cell) => cell;
   }
   const from = arcSources(csr);
-  const src = pts.map((a) => nodeOf(cellOf(a.x, a.y)));
+  const src = pts.map((a) => {
+    const v = snapPoint ? snapPoint(a) : -1;
+    return v >= 0 ? v : nodeOf(cellOf(a.x, a.y));
+  });
   // The core is the heaviest attractor (the core center, or the densest peak). The ring runs
   // through the towns (or the heaviest outer peaks) in angular order around it.
   let core = 0;
@@ -1219,6 +1228,9 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
       const hub = hubCenter(d, s);
       lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1);
     } else lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology, n.regional);
+    // A repaired city's lines follow its existing arterials and collectors (issue #51): the
+    // grid's corridors are laid onto the street network. Lengths stay the streets' own.
+    if (s.plan === 'repair' && d.walk?.cls) lines = { ...lines, ...followThoroughfares(d.walk, lines.segs, lines.load) };
   }
   return { ...evaluate(d, s, generator, lines, t0, n.regional), settings: settingsKey(generator, n) };
 }

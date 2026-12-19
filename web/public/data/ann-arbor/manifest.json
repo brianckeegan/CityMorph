@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 47735,
-  "arcs": 127736
+  "arcs": 127736,
+  "cls": true
  },
  "streetNames": [
   "3rd St",
@@ -1472,7 +1483,83 @@
      "NCRC Central Energy Plant"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 5,
+    "names": [
+     "Trinity Health Ann Arbor Hospital",
+     "University of Michigan Medical Center",
+     "VA Ann Arbor Healthcare System"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 9,
+    "names": [
+     "Ann Arbor Fire Department Station 5",
+     "Ann Arbor Fire Department Station One",
+     "Ann Arbor Fire Station 3",
+     "Ann Arbor Fire Station 6",
+     "Ann Arbor Township Fire Station #2",
+     "City of Ann Arbor Fire Department Station 4",
+     "Fire Station No. 1",
+     "Pittsfield Township Fire Station No. 2",
+     "Pittsfield Township Public Safety Fire Station No 3"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 4,
+    "names": [
+     "Ann Arbor Police Department",
+     "Campus Police",
+     "Campus Public Safety",
+     "Washtenaw County Sheriff's Office"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 5,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 60,
+  "names": [
+   "Abbot Elementary School",
+   "Allen Elementary School",
+   "Angell School",
+   "Ann Arbor STEAM",
+   "Annie's Children's Center",
+   "Bach Elementary School",
+   "Bilingual House",
+   "Bryant Elementary School",
+   "Burns\u00a0Park Elementary School",
+   "Carpenter Elementary School",
+   "Central Academy",
+   "Clague Middle School",
+   "Clonlara School",
+   "Community High School",
+   "Daycroft Montessori School",
+   "Dicken Elementary School",
+   "Eberwhite Elementary School",
+   "Father Gabriel\u00a0Richard High\u00a0School",
+   "Forsythe Middle School",
+   "Foundations Preschool",
+   "Freeman Environmental Education Center",
+   "Fritz School",
+   "Greenhills School",
+   "Gretchen's House Child Care",
+   "Haisley Elementary School",
+   "Holy Ghost Mission Seminary",
+   "Huron High School",
+   "Lakewood School",
+   "Lawton Elementary School",
+   "Little\u00a0Lamb Nursery\u00a0& Kindergarten"
+  ]
  },
  "state": "Michigan",
  "placeFips": "2603000",

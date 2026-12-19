@@ -19,6 +19,17 @@ CLEAN_SOURCES = {"solar", "wind", "hydro", "battery"}
 MIN_UNKNOWN_PLANT_M2 = 10_000.0
 # Sewer lift stations are sometimes tagged as treatment plants; real plants are larger.
 MIN_WASTEWATER_M2 = 5_000.0
+# Quasi-nuisances: essential services that make poor next-door neighbors (sirens, helicopters,
+# round-the-clock traffic) but stay where they are. Same distance fields as the nuisances.
+# ``helipad`` marks helipads on hospital grounds; the app gives them a wider buffer.
+QUASI = ("hospital", "fire_station", "police", "helipad")
+QUASI_LABELS = {"hospital": "Hospitals", "fire_station": "Fire stations", "police": "Police stations",
+                "helipad": "Hospital helipads"}
+# Facilities mapped only as a point get a footprint this wide (radius, meters).
+POINT_BUFFER_M = 30.0
+HELIPAD_BUFFER_M = 15.0
+# Healthcare tags that are not hospitals even when healthcare=hospital is also present.
+NOT_HOSPITALS = ["clinic", "doctors", "dentist", "pharmacy"]
 POLYS = ("Polygon", "MultiPolygon")
 LINES = ("LineString", "MultiLineString")
 
@@ -81,4 +92,43 @@ def classify(nz: gpd.GeoDataFrame, landuse: gpd.GeoDataFrame) -> dict[str, gpd.G
     out["industry"] = gpd.GeoDataFrame(
         pd.concat([industrial[["geometry"]], works[["geometry"]]], ignore_index=True),
         geometry="geometry", crs=landuse.crs)
+    return out
+
+
+def _footprints(gdf: gpd.GeoDataFrame, point_radius: float) -> gpd.GeoDataFrame:
+    """Polygons as mapped, plus points buffered to ``point_radius`` unless a polygon already covers them."""
+    if not len(gdf):
+        return gdf[["geometry"] + (["name"] if "name" in gdf else [])].reset_index(drop=True)
+    cols = ["geometry"] + (["name"] if "name" in gdf else [])
+    is_poly = gdf.geometry.geom_type.isin(POLYS)
+    polys = gdf[is_poly][cols]
+    pts = gdf[~is_poly & (gdf.geometry.geom_type == "Point")][cols]
+    if len(polys) and len(pts):
+        pts = pts[~pts.geometry.within(polys.geometry.union_all())]
+    pts = pts.assign(geometry=pts.geometry.buffer(point_radius))
+    return pd.concat([polys, pts], ignore_index=True).set_geometry("geometry", crs=gdf.crs)
+
+
+def classify_quasi(svc: gpd.GeoDataFrame) -> dict[str, gpd.GeoDataFrame]:
+    """Footprints (projected, meters) for each category in ``QUASI``.
+
+    Hospitals are ``amenity=hospital`` or ``healthcare=hospital``; clinics and doctors' offices
+    are not. Stations and hospitals mapped as points get a 30 m footprint. A helipad counts when
+    it lies on (within 60 m of) hospital grounds.
+    """
+    empty = gpd.GeoDataFrame(geometry=[], crs=svc.crs)
+    out = {c: empty for c in QUASI}
+    if not len(svc):
+        return out
+    amenity = _col(svc, "amenity")
+    hospital = amenity.eq("hospital").fillna(False) | (
+        _is(svc, "healthcare", ["hospital"]) & ~amenity.isin(NOT_HOSPITALS).fillna(False))
+    out["hospital"] = _footprints(svc[hospital], POINT_BUFFER_M)
+    out["fire_station"] = _footprints(svc[amenity.eq("fire_station").fillna(False)], POINT_BUFFER_M)
+    out["police"] = _footprints(svc[amenity.eq("police").fillna(False)], POINT_BUFFER_M)
+    pads = svc[_is(svc, "aeroway", ["helipad"])]
+    if len(pads) and len(out["hospital"]):
+        grounds = out["hospital"].geometry.union_all().buffer(60.0)
+        pads = pads[pads.geometry.intersects(grounds)]
+        out["helipad"] = _footprints(pads, HELIPAD_BUFFER_M)[["geometry"]]
     return out

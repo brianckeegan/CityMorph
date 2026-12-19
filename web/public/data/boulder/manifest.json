@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 34856,
-  "arcs": 93690
+  "arcs": 93690,
+  "cls": true
  },
  "streetNames": [
   "10th St",
@@ -1100,7 +1111,94 @@
      "Valmont Power Station"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 1,
+    "names": [
+     "Foothills Hospital"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 25,
+    "names": [
+     "Boulder County Regional Fire Training Center",
+     "Boulder Fire / Rescue Department Station 1",
+     "Boulder Fire / Rescue Department Station 2",
+     "Boulder Fire / Rescue Department Station 3",
+     "Boulder Fire / Rescue Department Station 4",
+     "Boulder Fire / Rescue Department Station 5",
+     "Boulder Fire / Rescue Department Station 6",
+     "Boulder Fire / Rescue Department Station 7",
+     "Boulder Mountain Fire Protection District Station 1",
+     "Boulder Mountain Fire Protection District Station 2",
+     "Boulder Rural Fire Department Station 1",
+     "Boulder Rural Fire Department Station 2",
+     "Four Mile Fire Department Station 1",
+     "Four Mile Fire Department Station 4",
+     "Four Mile Fire Department, Poorman Station",
+     "Lefthand Fire Protection District Station 5",
+     "Louisville Fire Department Station #2",
+     "Mountain View Fire Rescue Station 10",
+     "Mountain View Fire Rescue Station 2",
+     "Poorman Volunteer Fire Department"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 6,
+    "names": [
+     "Boulder County Sheriff's Office",
+     "Boulder County Sheriff's Office Headquarters",
+     "Boulder Police Department",
+     "Boulder Sheriff's Substation",
+     "Louisville Police Department",
+     "Police and Parking Services Center"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 2,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 64,
+  "names": [
+   "Active Boulder Kids",
+   "Arapahoe Ridge High School",
+   "Bear Creek Elementary School",
+   "Bixby School",
+   "Boulder Country Day School",
+   "Boulder Friends School",
+   "Boulder High School",
+   "Boulder Jewish Day School",
+   "Boulder Montessori School",
+   "Boulder Prep Charter High School",
+   "Boulder Technical Education Center",
+   "Boulder Valley Waldorf School",
+   "Boulder Waldorf Kindergarten & Preschool",
+   "Bridge School",
+   "Casey Middle School",
+   "Centennial Middle School",
+   "Coal Creek Elementary School",
+   "Columbine School",
+   "Community Montessori School",
+   "Creekside Elementary",
+   "Crestview Elementary School",
+   "Culinary School of the Rockies",
+   "Douglass Elementary School",
+   "Eisenhower Elementary School",
+   "Flatirons School",
+   "Foothill Elementary School",
+   "Friends School",
+   "Front Range Community College - Boulder Campus",
+   "Halcyon School",
+   "Heatherwood Elementary School"
+  ]
  },
  "state": "Colorado",
  "placeFips": "0807850",

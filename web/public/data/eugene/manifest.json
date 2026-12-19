@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 43322,
-  "arcs": 111730
+  "arcs": 111730,
+  "cls": true
  },
  "streetNames": [
   "Abbie Ln",
@@ -1981,7 +1992,94 @@
      "Seneca Sustainable Energy LLC"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 4,
+    "names": [
+     "McKenzie-Willamette Medical Center",
+     "PeaceHealth Springfield Rehabilitation Hospital",
+     "Peacehealth Barger Clinic",
+     "Sacred Heart Medical Center at Riverbend"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 18,
+    "names": [
+     "Bailey Hill Station",
+     "Eugene Airport Fire Station",
+     "Eugene Bethel Station",
+     "Eugene Springfield Fire Station #15",
+     "Eugene Springfield Fire Station #2",
+     "Eugene Springfield Fire Station 11",
+     "Eugene Springfield Fire Station 8",
+     "Eugene Springfield Fire Station 9",
+     "Eugene-Springfield Fire Station 4",
+     "Fire Station #5",
+     "Fox Hollow Volunteer Fire Station",
+     "LFA Irving Station",
+     "Santa Clara Fire Department",
+     "Santa Clara Fire Department Station 62",
+     "Sheldon Station",
+     "Station 1"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 7,
+    "names": [
+     "Eugene Police",
+     "Lane Community College Public Safety",
+     "Lane County Firearms Range",
+     "Lane County Sheriff's Office",
+     "Oregon State Police",
+     "Springfield Justice Center",
+     "University of Oregon Police Dept"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 1,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 90,
+  "names": [
+   "Academy of Arts and Academics",
+   "Adams Elementary School",
+   "Awbrey Park Elementary School",
+   "Bailey Hill Elementary School",
+   "Buena Vista Spanish Immersion Elementary School",
+   "Cal Young Middle School",
+   "Cascade Middle School",
+   "Centennial Elementary School",
+   "Chambers KinderCare",
+   "Charlemagne French Immersion Elementary School",
+   "Charlemagne at Fox Hollow Elementary School",
+   "Children's Choice Montessori School",
+   "Churchill High School",
+   "Ch\u00e1vez Elementary School",
+   "Clear Lake Elementary School",
+   "Coburg Community Charter School",
+   "Creative Minds Alternative School",
+   "Danebo Elementary School",
+   "Early Childhood CARES",
+   "Early College & Career Options",
+   "Edgewood Community Elementary School",
+   "Edison Elementary School",
+   "Elizabeth Page Elementary School",
+   "Eugene Arts & Technology Academy",
+   "Eugene Christian School",
+   "Eugene Montessori School",
+   "Eugene Waldorf School",
+   "Fairfield Elementary School",
+   "Family School",
+   "Far Horizons Montessori School"
+  ]
  },
  "state": "Oregon",
  "placeFips": "4123850",

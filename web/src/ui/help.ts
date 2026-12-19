@@ -20,6 +20,9 @@ export const HELP = {
     text: 'Three ways to house the same people on the same land. Sprawl repair retrofits today\u2019s city, a clean slate lays out a new one by the manual\u2019s principles, and growth lets one grow with no plan at all, for comparison.',
     source: TACHIEVA,
   },
+  growthMode: {
+    text: 'How much the city grows. \u201cBuild to a target\u201d places the number of new residents you choose on the best land first. \u201cBuild out the zoning\u201d ignores any target and fills every site that has room, up to the height and density its zone allows, still keeping homes off hazard land, protected views and retreat areas. The population is then whatever that adds up to. The Growth plan always builds to a target.',
+  },
   profile: {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
   },
@@ -108,6 +111,14 @@ export const HELP = {
   views: {
     text: 'Caps building height under sightlines from public parks to the mountain backdrop. A higher weight holds more buildings below the sightlines.',
   },
+  quasi: {
+    text: 'Hospitals, fire stations and police stations make poor next-door neighbors (sirens, helicopters, round-the-clock traffic and lights), but they are essential and stay where they are. Land within the buffer takes a penalty by the weight, so fewer homes are added there. Nothing is barred and retreat never moves anyone. The buffer is the hospital\u2019s; fire stations get two thirds of it, police stations half, and hospital helipads twice. Default {len:150}.',
+    source: 'OpenStreetMap',
+  },
+  school: {
+    text: 'In sprawl repair, existing parks are protected the same way as school grounds. School grounds are public land that is hard to replace and needed more as a city grows. At weight 1 they take no new floor area: cells that are mostly school grounds become reserved open land (T2, sector O-2) and their buildings stay, and a cell that is half school keeps half its capacity. At 0 the protection is off. Cells that are at least half park take no new floor either, and rehoused residents never move into them; the plan\u2019s own new parks stay open. A clean slate and a growth plan keep the grounds as civic space too.',
+    source: 'OpenStreetMap',
+  },
   blueLine: {
     text: 'An elevation set in the city charter above which the city will not extend water service, so nothing is built above it.',
     source: 'Boulder City Charter, Blue Line (1959)',
@@ -145,7 +156,7 @@ export const HELP = {
     text: 'How much frequent bus service lifts the land near stops. Higher values raise the zoning near stops and make those sites more appealing to build on.',
   },
   network: {
-    text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan.',
+    text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan. In sprawl repair, the lines follow today\u2019s arterials and collectors, and use local streets only for the last stretch to a center; travel times use the streets\u2019 true lengths.',
   },
   decay: {
     text: 'How sharply trips fall off with distance. Higher keeps trips local; lower sends more trips across the region.',
@@ -215,10 +226,16 @@ export const HELP = {
     text: 'Turns flood mitigation on or off: engineered measures that shrink the mapped floodplain so the land can stay in use, as an alternative or a complement to retreat. The Step 2 penalties, retreat, the clean slate and the metrics all read the shrunken extents. Mitigated land is not safe: it stays a residual risk on the map and in the metrics. Turning it back on restores the last reduction you chose.',
   },
   'mitigation.reduction': {
-    text: 'Share of the 100-year and 500-year floodplain extents the measure takes out, closest to the channel first. The regulatory floodway never shrinks, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek; it needs no new data and is not an engineering design.',
+    text: 'How much of the mapped floodplain the measure takes on: channel, levee and detention remove this share of the 100-year and 500-year extents (levees the 100-year only), closest to the channel first; fill removes this share of the 100-year extent, farthest cells first. The regulatory floodway never changes, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek, not an engineering design.',
   },
   'mitigation.measure': {
-    text: 'Channel improvements (widening, culverts, engineered creeks) shrink both the 100-year and the 500-year extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees; the 500-year extent stays as mapped. Either way the land is shown and counted as residual risk.',
+    text: 'One measure at a time, since stacking them would count the same land twice; retreat combines with any of them. Channel improvements (widening, culverts, engineered creeks) shrink both extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees. Detention basins take whole cells of unbuilt land within {len:2000} of the channel, highest ground first, with an area of 0.3 times the floodplain area removed; if too little land fits, the reduction scales down and the metrics report what was achieved. Basin land becomes open space in every plan. Fill raises the farthest 100-year land (a {depth:0.6} depth over the footprint, like a site-by-site LOMR-F) and pushes 15% of that footprint\u2019s area of nearest 500-year land into the 100-year extent. Whatever the measure, the land stays a residual risk.',
+  },
+  'mitigation.leveeFails': {
+    text: 'Levees only. Simulates a failure: the mapped floodplain returns for every exposure count, and the metrics show how many residents are exposed again. Off shows the levee holding.',
+  },
+  'mitigation.penalty': {
+    text: 'A Step 2-style weight on residual-risk land, the land mitigation took out of the mapped floodplain. 0 treats it as safe for new development; 100% prohibits it. Mitigated land is not safe: channels can be overtopped, levees can fail and fill displaces storage nearby.',
   },
   'retreat.on.fire': {
     text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
@@ -262,6 +279,49 @@ export const HELP = {
   },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
+  },
+
+  streetPattern: {
+    text: 'Clean slate and growth: how the new streets are laid out. Square is today\u2019s {len:100} grid. The others turn it, or swap in a different tessellation: each block is one face of the street network. Changing it changes street area, walking distances and every block\u2019s shape.',
+  },
+  'streetPattern.square': {
+    text: 'Square: {len:100} blocks, {len:200} \u00d7 {len:100} in the suburban edge. Simple, legible and efficient lots, but every corner is a four-way crossing, so there are many conflict points. The default.',
+  },
+  'streetPattern.rotated': {
+    text: 'Rotated grid: the same square grid turned to an angle, to fit the city\u2019s existing street bearing or a slope. Same efficiency and walking directness as the square grid; the buildings follow the new angle.',
+  },
+  'streetPattern.hex': {
+    text: 'Hexagonal: three-way intersections only, no four-way crossings, so fewer places where cars and walkers conflict and slower through traffic. Good for neighborhoods. Walking is about as indirect as on a square grid, and the six-sided blocks have angled lots.',
+  },
+  'streetPattern.triangular': {
+    text: 'Triangular (diagonals): a grid with diagonals, like L\u2019Enfant\u2019s Washington. Walking across town is much shorter, but every intersection joins six streets and the triangular blocks make odd, pointed lots.',
+  },
+  'streetPattern.voronoi': {
+    text: 'Organic (Voronoi): blocks grown around jittered points, with streets along their edges, like a medieval town. Mostly three-way intersections and fairly direct walking, but irregular lots.',
+  },
+  streetBearing: {
+    text: 'How far the grid is turned, in degrees counterclockwise. "City\u2019s own" uses the prevailing bearing of today\u2019s street network, so new blocks line up with the old ones. Applies to the rotated, hexagonal and triangular patterns.',
+  },
+  streetIrregularity: {
+    text: 'How far the organic pattern\u2019s block centers stray from a regular lattice. Low is nearly a square grid; high gives blocks of very different sizes and shapes.',
+  },
+  'street.intersections': {
+    text: 'Intersections of three or more streets, per square kilometer of block area. More intersections mean shorter blocks and more route choices, but also more crossings to manage.',
+  },
+  'street.threeWay': {
+    text: 'Share of intersections where three streets meet. Three-way (T) intersections have fewer conflict points and calm traffic.',
+  },
+  'street.fourWay': {
+    text: 'Share of intersections where four streets cross. These have the most conflict points; the rest of the intersections join five or more streets.',
+  },
+  'street.detour': {
+    text: 'Route directness: walking distance along the streets over straight-line distance, measured on the pattern. 1.0 would be a straight line; a square grid is about 1.27.',
+  },
+  'street.blockHa': {
+    text: 'Mean block area. Smaller blocks are more walkable and give more street frontage, but need more street.',
+  },
+  'street.share': {
+    text: 'Share of the land given to streets in a mixed-use neighborhood (T4\u2013T6). The more street, the less land for buildings and the more pavement.',
   },
 
   // ---- toolbar -----------------------------------------------------------------------------
@@ -357,6 +417,11 @@ export const HELP = {
   floodResidentsBefore: { text: 'Residents in the 100-year floodplain as mapped, before flood mitigation. Compare with the row above to see what the measures remove.', source: 'FEMA National Flood Hazard Layer' },
   mitigatedResidents: { text: 'Residents on land that flood mitigation took out of the mapped floodplain. This is residual risk, not safety: a channel can be overtopped and a levee can fail.' },
   mitigatedHa: { text: 'Land that flood mitigation took out of the mapped 100- and 500-year floodplains. It stays a residual risk.' },
+  mitigationAchieved: { text: 'The share of the reduction you asked for that the measure delivers. Detention can fall short when too little unbuilt, unmapped land lies within {len:2000} of the channel; the reduction then scales down.' },
+  detentionHa: { text: 'Land given up to detention basins. It becomes open space (sector O-2) in every plan.' },
+  fillM3: { text: 'Volume of fill placed: the filled footprint times a depth of {depth:0.6}. Fill displaces storage, so nearby 500-year land moves into the 100-year extent.' },
+  mitigationCost: { text: 'A relative index, not money: one point is about {vol:1000} of fill. Channel and levee work are priced from the length of reach treated, detention from the storage area and fill from its volume. The unit costs are rough placeholders for comparing measures, not from a verified source, so treat the index as indicative.' },
+  leveeAgainResidents: { text: 'Residents on land a levee protects, who are exposed again when it fails (the failure toggle in Step 6).' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
@@ -375,6 +440,8 @@ export const HELP = {
   },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
   viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
+  quasiNewHomes: { text: 'New homes within the Step 2 buffers of hospitals, fire stations and police stations, weighted by how much of each cell is inside. Housing next to them is discouraged, not barred.' },
+  schoolHomes: { text: 'Homes within {len:800} of school grounds, measured from the cell centers.', source: 'OpenStreetMap' },
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },
 } satisfies Record<string, Help>;
 

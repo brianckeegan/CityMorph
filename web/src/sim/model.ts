@@ -19,7 +19,8 @@ import {
   FLAG_VIEW_PARK, Sector, Zone,
 } from '../types';
 import {
-  RETREAT_MIN_EXPOSURE, counted, exposureMaps, floodExposure, withinShare,
+  RETREAT_MIN_EXPOSURE, civicMetrics, counted, exposureMaps, floodExposure, isSchoolGround, quasiExposure, reservedShare,
+  withinShare,
 } from './hazards';
 import { cellDistancesFrom } from './network';
 import { runCleanSlate } from './cleanSlate';
@@ -83,8 +84,10 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
 export function penalties(d: CellData, p: Params, out: Float32Array, viewStories: Float32Array): void {
   const f = d.fields;
   const s = p.profile.terrainSensitivity;
-  const { flood, stream, lake, slope, hilltop, views, fire, nuisance } = p.penalties;
+  const { flood, stream, lake, slope, hilltop, views, fire, nuisance, quasi } = p.penalties;
   const ex = exposureMaps(d, p);
+  const mit = d.mitigation;
+  const qx = quasiExposure(d, p);
   for (let i = 0; i < d.n; i++) {
     if (f.city[i] < 0.5) continue;
     const fl = clamp01(
@@ -98,12 +101,16 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
     const hl = smooth(hilltop.buffer, hilltop.buffer * 2, f.tpi[i]);
     let keep = 1;
     keep *= 1 - clamp01(flood.weight * s) * fl;
+    // Mitigated land is still residual risk: a Step 2-style weight keeps development off it in part.
+    if (mit) keep *= 1 - clamp01(p.mitigation.penalty * s) * mit.residual[i];
     keep *= 1 - clamp01(stream.weight * s) * st;
     keep *= 1 - clamp01(lake.weight * s) * lk;
     keep *= 1 - clamp01(slope.weight * s) * sl;
     keep *= 1 - clamp01(hilltop.weight * s) * hl;
     keep *= 1 - clamp01(fire.weight * s) * ex.fireBuffered[i];
     keep *= 1 - clamp01(nuisance.weight * s) * ex.nuisance[i];
+    // Hospitals and emergency stations: a softer nuisance. Weight only; no ban, no retreat.
+    keep *= 1 - clamp01(quasi.weight * s) * qx[i];
     if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) keep = 0;
     out[i] = 1 - keep;
     // View corridors cap height rather than reduce land; weight 1 = strict.
@@ -208,6 +215,11 @@ export function assignZones(
       zone[i] = domain[i] === Domain.Preserve ? Zone.T1 : Zone.T2;
       continue;
     }
+    // School grounds (Step 2): reserved, T2 and sector O-2. Their buildings stay; no new floor comes.
+    if (isSchoolGround(f, i, p, true)) {
+      zone[i] = Zone.T2;
+      continue;
+    }
     let z: number = Zone.T3;
     let a = 0;
     for (const c of centers) {
@@ -306,7 +318,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     stories[i] = Math.max(1, Math.round(f.bldg_h[i] / FLOOR_H));
     if (z < Zone.T3 || flags[i] & (FLAG_VIEW_PARK | FLAG_RETREAT | FLAG_NO_HOMES)) continue;
     const std = ZONE_STANDARDS[z];
-    const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]);
+    // School grounds and kept hospitals and emergency stations take no new floor; a partial cell loses its share.
+    const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedShare(f, i, p, true));
     const netLand = clamp01(1 - f.road[i] - greenShare);
     const room = (st: number, pen: number, k = p.profile.intensity) =>
       Math.max(0, Math.min(std.far * k, st * std.coverage * netLand) * open * (1 - pen) * cellArea - existing);
@@ -333,7 +346,8 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   const order: number[] = [];
   for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
-  const target = p.targetResidents + retreated;
+  const buildout = p.growthMode === 'buildout';
+  const target = buildout ? Infinity : p.targetResidents + retreated;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean) => {
@@ -369,7 +383,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     height[i] = totalFloor[i] > 30 ? stories[i] * FLOOR_H : 0;
   }
 
-  const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d);
+  const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d, p);
   const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
   const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories };
   const proposed = metrics(d, p, centers, domain, prop);
@@ -386,7 +400,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
     plan: 'repair', streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - retreated, shortfall: Math.max(0, target - placed),
+    baseline, proposed, placedResidents: placed - retreated, shortfall: buildout ? 0 : Math.max(0, target - placed),
     retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     ms: performance.now() - t0,
@@ -460,13 +474,17 @@ function inReceivingArea(d: CellData, centers: ChosenCenter[], i: number): boole
 // --------------------------------------------------------------------------- step 7
 function sectors(
   domain: Uint8Array, zone: Uint8Array, newFloor: Float32Array, penalty: Float32Array, flags: Uint8Array,
-  centers: ChosenCenter[], d: CellData,
+  centers: ChosenCenter[], d: CellData, p: Params,
 ): Uint8Array {
   const out = new Uint8Array(domain.length);
   const n = d.n;
   for (let i = 0; i < domain.length; i++) {
     if (domain[i] === Domain.Outside) continue;
-    if (domain[i] === Domain.Preserve || zone[i] === Zone.T1 || flags[i] & FLAG_VIEW_PARK) out[i] = Sector.O1;
+    // Detention basins are open space given up to flood storage.
+    if (d.mitigation && d.mitigation.basin[i] > 0) out[i] = Sector.O2;
+    else if (domain[i] === Domain.Preserve || zone[i] === Zone.T1 || flags[i] & FLAG_VIEW_PARK) out[i] = Sector.O1;
+    // School grounds are reserved open land, buildings and all.
+    else if (isSchoolGround(d.fields, i, p, true)) out[i] = Sector.O2;
     // Flood and fire land under retreat becomes open space once its residents leave, or if unbuilt.
     else if (flags[i] & (FLAG_FLOOD | FLAG_FIRE) && (flags[i] & FLAG_RETREAT || d.fields.bldg_cov[i] < 0.08)) out[i] = Sector.O2;
     // Nuisance buffers: a special district where jobs stay and homes are not added.
@@ -629,10 +647,14 @@ export function metrics(
   const gd = greenDistance(d, green);
   let nearGreen = 0;
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && gd[i] <= 400) nearGreen += residentsAt(d, i, prop);
+  const civic = civicMetrics(d, p, (i) => (domain[i] === Domain.Outside ? 0 : homesAt(d, i, prop)),
+    (i) => (domain[i] === Domain.Outside || !prop || prop.newFloor[i] <= 0 ? 0
+      : (prop.newFloor[i] * ZONE_STANDARDS[prop.zone[i]].resShare) / HOUSING.unitSize));
   return {
     population: pop,
     homes,
     jobs,
+    ...civic,
     greenHa: greenM2 / 10_000,
     greenPerResident: pop > 0 ? greenM2 / pop : 0,
     nearGreenShare: pop > 0 ? nearGreen / pop : 0,
@@ -642,6 +664,11 @@ export function metrics(
     floodResidentsBefore: mit.floodBefore,
     mitigatedResidents: mit.residents,
     mitigatedHa: mit.ha,
+    mitigationAchieved: mit.achieved,
+    mitigationCost: mit.cost,
+    detentionHa: mit.detentionHa,
+    fillM3: mit.fillM3,
+    leveeAgainResidents: mit.againResidents,
     fireResidents: fireRes,
     fireBufferedResidents: fireBufRes,
     nuisanceResidents: nuisanceRes,

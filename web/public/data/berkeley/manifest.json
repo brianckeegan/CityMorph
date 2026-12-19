@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 25520,
-  "arcs": 69204
+  "arcs": 69204,
+  "cls": true
  },
  "streetNames": [
   "61st St",
@@ -694,7 +705,101 @@
      "Central Heating Plant"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 6,
+    "names": [
+     "Alta Bates Summit Medical Center - Alta Bates Campus",
+     "Alta Bates Summit Medical Center - Herrick Campus",
+     "Alta Bates Summit Medical Center - Summit Campus",
+     "Children's Hospital & Research Center Oakland",
+     "Oakland Medical Center",
+     "Sutter Health Emeryville Campus"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 21,
+    "names": [
+     "Albany Fire Station",
+     "Berkeley Fire Department James Austin Fire Station Number 6",
+     "Berkeley Fire Department Station 3",
+     "Berkeley Fire Department Station 7",
+     "Berkeley Fire Dept Station No 1",
+     "Berkeley Fire Station Number 5",
+     "East Bay Regional Park Fire Department",
+     "El Cerrito Fire Department",
+     "Emeryville Fire Station Number 2",
+     "Emeryville Fire Station Number 34",
+     "Fire Station Number 2",
+     "Fire Station Number 4",
+     "Kensington District Fire Department",
+     "Oakland Fire Station #8",
+     "Oakland Fire Station 19",
+     "Oakland Fire Station 24",
+     "Oakland Fire Station 4",
+     "Oakland Fire Station 7",
+     "Piedmont Fire Department",
+     "Richmond Fire Department"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 8,
+    "names": [
+     "Albany Police Department",
+     "Berkeley Police Department",
+     "California Highway Patrol",
+     "El Cerrito Public Safety",
+     "Emeryville Police Department",
+     "Piedmont Police Department",
+     "Richmond Police Department",
+     "University of California Police Department"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 0,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 167,
+  "names": [
+   "APS/Pixar Child Development Center",
+   "Acupuncture and Integrative Medicine College - Berkeley",
+   "Albany Children's Center",
+   "Albany High School",
+   "Albany Middle School",
+   "Albany Preschool",
+   "Alvarado Adult School",
+   "American International Montessori",
+   "Andrew University",
+   "Anthony Chabot Elementary School",
+   "Aquatic Park center pre school",
+   "Archway School",
+   "Argosy University - San Francisco Bay Area",
+   "Balboa School",
+   "Bay Area Kinder Stube",
+   "Bentley School",
+   "Berkeley Adult School",
+   "Berkeley Arts Magnet School",
+   "Berkeley Chess School",
+   "Berkeley City College",
+   "Berkeley High School",
+   "Berkeley Rep School Of Theatre",
+   "Berkeley Technology Academy",
+   "Berkley-Maynard Academy",
+   "Berkwood Hedge School",
+   "Black Pine Circle",
+   "Black Pine Circle Lower School",
+   "Black Pine Circle Upper School",
+   "Bright Star Montessori",
+   "California Orientation Center for the Blind"
+  ]
  },
  "state": "California",
  "placeFips": "0606000",

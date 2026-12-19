@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 89863,
-  "arcs": 270030
+  "arcs": 270030,
+  "cls": true
  },
  "streetNames": [
   "Alameda Dr",
@@ -1081,7 +1092,95 @@
      "Kyrene Generating Station"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 5,
+    "names": [
+     "Arizona Specialty Hospital",
+     "Aurora Behavior Health (East Campus)",
+     "Banner Desert Medical Center",
+     "Dignity Health Arizona Specialty Hospital",
+     "HonorHealth Tempe Medical Center"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 15,
+    "names": [
+     "Arizona Fire Medical Authority Fire Station 343",
+     "Chandler Fire Health & Medical Station 284",
+     "Chandler Fire Station #289",
+     "Mesa Fire & Medical Department - Station 207",
+     "Phoenix Fire Department - Station 32",
+     "Phoenix Fire Department - Station 38",
+     "Scottsdale Fire Station Number 1",
+     "Tempe Fire Department Station #3",
+     "Tempe Fire Department Station No. 1",
+     "Tempe Fire Department Station No. 2",
+     "Tempe Fire Department Station No. 5",
+     "Tempe Fire Station #7",
+     "Tempe Fire Station 6"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 10,
+    "names": [
+     "ASU Police Department",
+     "Chandler Police Department at Desert Breeze",
+     "Mesa Police Department Metro Traffic Station",
+     "Public Safety",
+     "Scottsdale Police Department - District 1 McKellips",
+     "Tempe Police Apache Substation",
+     "Tempe Police Department",
+     "Tempe Police Hardy substation",
+     "Tempe Police Property Room",
+     "Tempe Police substation"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 3,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 136,
+  "names": [
+   "ACCEL East Campus",
+   "AZ Aspire Academy",
+   "Adams Elementary School",
+   "Aguilar School",
+   "Arcadia Montessori School",
+   "Arizona College Prep Middle School",
+   "Arizona Cultural Academy & College Prep",
+   "Arredondo Elementary School",
+   "Atlas IED",
+   "BASIS Ahwatukee",
+   "Ball Charter School at Dobson",
+   "Best Friends Preschool",
+   "Bridges Preschool",
+   "Bright Beginnings School Number 1",
+   "Bright Horizons",
+   "Broadmor Elementary School",
+   "Brunson Lee Elementary School",
+   "Bustoz Elementary School",
+   "C.I. Waggoner Elementary School",
+   "Calvary Christian Preschool & Daycare",
+   "Carminati Elementary School",
+   "Chandler Traditional Academy - Goodman Campus",
+   "Charter For Excellence School",
+   "Compadre Academy",
+   "Connolly Middle School",
+   "Corona Del Sol High School",
+   "Coronado High School",
+   "Desert Garden Montessori",
+   "Dobson High School",
+   "Eagleridge Enrichment Program"
+  ]
  },
  "state": "Arizona",
  "placeFips": "0473000",

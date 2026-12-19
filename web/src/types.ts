@@ -39,7 +39,9 @@ export interface Manifest {
   baseline: { population: number; jobs: number; buildings: number };
   /** Wildfire, aviation noise and nuisance inputs (see pipeline/civicmorph_pipeline/nuisance.py). */
   hazards?: Hazards;
-  walkGraph?: { nodes: number; arcs: number };
+  /** School grounds found in OpenStreetMap (absent in older bundles). */
+  schools?: { count: number; names: string[] };
+  walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   streetNames?: string[];
   /** Set on cities built in the browser (src/live/): the data they lack, and where they came from. */
   live?: { unavailable: ('flood' | 'fire' | 'noise' | 'views')[]; note: string };
@@ -51,6 +53,15 @@ export interface Manifest {
 export const NUISANCES = ['industry', 'airport', 'port', 'landfill', 'wastewater', 'power'] as const;
 export type Nuisance = (typeof NUISANCES)[number];
 
+/**
+ * Quasi-nuisances (issue #36): hospitals and emergency stations. Housing next door is
+ * discouraged (sirens, helicopters, round-the-clock traffic) but not barred, and the facilities
+ * stay. They have the same distance fields as the nuisances, plus `helipad` for helipads on
+ * hospital grounds, which carry a wider buffer.
+ */
+export const QUASI = ['hospital', 'fire_station', 'police'] as const;
+export type Quasi = (typeof QUASI)[number];
+
 export interface Hazards {
   /** Wildfire Risk to Communities zone codes and labels. */
   fireZones: Record<string, string>;
@@ -61,6 +72,8 @@ export interface Hazards {
   /** Distances (m) are capped at this reach. */
   nuisanceReach: number;
   nuisances: Record<Nuisance, { label: string; count: number; names: string[] }>;
+  /** Hospitals, fire stations, police stations and hospital helipads (absent in older bundles). */
+  quasiNuisances?: Record<Quasi | 'helipad', { label: string; count: number; names: string[] }>;
 }
 
 /** Per-cell input fields produced by the Python pipeline (see pipeline/civicmorph_pipeline/build.py). */
@@ -76,7 +89,10 @@ export type FieldName =
   | 'fire_bp' | 'fire_rps' | 'fire_direct' | 'fire_wild'
   // Aviation noise: lower bound (dB) of the cell's median band, 0 below 45 dB
   | 'noise_av'
-  | `d_${Nuisance}_min` | `d_${Nuisance}_max`;
+  | `d_${Nuisance}_min` | `d_${Nuisance}_max`
+  // Quasi-nuisances: distance fields, and the shares of a cell under a hospital, fire station or police
+  // station (`facility`) and under school grounds (`school`)
+  | `d_${Quasi | 'helipad'}_min` | `d_${Quasi | 'helipad'}_max` | 'facility' | 'school';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -86,6 +102,9 @@ export interface WalkGraph {
   lengths: Float32Array;
   /** Nearest network node per grid cell, or -1 when none within 250 m. */
   cellNode: Int32Array;
+  /** Street class of each arc: 0 path (footpaths, service roads), 1 local, 2 collector, 3 arterial.
+   *  Absent in bundles built before the classes existed. */
+  cls?: Uint8Array;
 }
 
 export interface CellData {
@@ -101,7 +120,7 @@ export interface CellData {
 }
 
 /** Flood mitigation (issue #44): engineered measures that shrink the mapped floodplain. */
-export type MitigationMeasure = 'channel' | 'levee';
+export type MitigationMeasure = 'channel' | 'levee' | 'detention' | 'fill';
 
 /** Per-cell share of the cell taken out of each flood extent by mitigation; the land stays a residual risk. */
 export interface Mitigation {
@@ -111,6 +130,20 @@ export interface Mitigation {
   removed500: Float32Array;
   /** Total share of the cell mitigated (removed100 + removed500, at most 1). */
   residual: Float32Array;
+  /** Share of a cell (0-1) the fill measure pushed from the 500-year into the 100-year extent. */
+  added100: Float32Array;
+  /** Detention basins: 1 on whole cells given up to open space (sector O-2), else 0. */
+  basin: Float32Array;
+  /** Levee failure: the mapped extents are restored; `again` is the land the levee was protecting. */
+  failed: boolean;
+  again: Float32Array;
+  /** The share of the requested reduction the measure achieved (below 1 when detention runs out of land). */
+  achieved: number;
+  /** Channel or levee length (km), basin land (ha), fill volume (m3) and the relative cost index (points). */
+  channelKm: number;
+  basinHa: number;
+  fillM3: number;
+  cost: number;
   /** The city as mapped, before mitigation (the baseline "today" is measured on it). */
   base: CellData;
 }
@@ -137,8 +170,14 @@ export type GrowthModel = 'dla' | 'dbm' | 'percolation' | 'ballistic' | 'condens
 /** Reaction-diffusion patterns (Gray-Scott feed and kill rates). */
 export type RdPattern = 'spots' | 'stripes' | 'maze';
 
+/** 'target': place the requested new residents on the best land first. 'buildout': fill every
+ *  cell with capacity to its planned intensity and report the resulting population. */
+export type GrowthMode = 'target' | 'buildout';
+
 export interface Params {
   plan: PlanMode;
+  /** How growth is sized (sprawl repair and clean slate; the growth plan is always target-driven). */
+  growthMode: GrowthMode;
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;
@@ -162,6 +201,11 @@ export interface Params {
     views: PenaltySetting; // weight only: enforce mountain view corridors
     fire: PenaltySetting; // weight only: land exposed to wildfire (see exposure.fire)
     nuisance: PenaltySetting; // weight only: land near nuisances (see exposure.nuisance)
+    /** Hospitals and emergency stations: a softer nuisance (weight only, no retreat, never barred). The
+     *  buffer is the hospital's, in m; fire stations get 2/3 of it, police stations half, helipads twice. */
+    quasi: PenaltySetting;
+    /** School grounds: weight 1 holds back all new floor area on them, 0 turns the protection off (the buffer is unused). */
+    school: PenaltySetting;
   };
   /** What counts as exposed land, shared by the Step 2 penalties and Step 6 retreat. */
   exposure: Exposure;
@@ -171,13 +215,14 @@ export interface Params {
   /** Step 6, managed retreat: share (0-1) of residents on exposed land who relocate to the
    *  centers through transfer of development rights; 0 turns a hazard off. */
   retreat: { flood: number; fire: number; nuisance: number };
-  /** Step 6, flood mitigation: an alternative or complement to retreat. `reduction` is the share (0-1) of
-   *  the 100- and 500-year floodplain extents taken out by the measure, nearest the channel first; the
-   *  regulatory floodway never shrinks. 0 = off. Mitigated land stays a residual risk. */
-  mitigation: { measure: MitigationMeasure; reduction: number };
+  /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
+   *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
+   *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
+   *  restores the mapped extents for exposure. `penalty` is the Step 2-style weight on residual-risk land. */
+  mitigation: { measure: MitigationMeasure; reduction: number; leveeFails: boolean; penalty: number };
   /** Clean slate only: keep airports and seaports (unbuilt footprints, no homes in their buffers); and the
    *  jobs to plan for, as jobs per home, or null for today's jobs. */
-  clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number };
+  clean: { keepInfrastructure: boolean; jobsPerHome: number | null; localBus: boolean; localStopSpacing: number } & StreetSetting;
   /** Growth plan (sim/growth.ts): the model; its settings (DLA: sticking probability 0-1;
    *  dielectric breakdown: exponent eta; correlated percolation: correlation exponent alpha
    *  and density gradient length lambda in km); the number of seed centers; and the random
@@ -303,6 +348,13 @@ export interface Metrics {
   floodResidentsBefore: number;
   mitigatedResidents: number;
   mitigatedHa: number;
+  /** Flood mitigation: share of the requested reduction achieved, relative cost index (points), land given
+   *  to detention basins (ha), fill volume (m3), and residents on levee-protected land if the levee fails. */
+  mitigationAchieved: number;
+  mitigationCost: number;
+  detentionHa: number;
+  fillM3: number;
+  leveeAgainResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
   /** Residents on core wildfire land or within the fire buffer of it (equals fireResidents at 0 m). */
@@ -313,6 +365,10 @@ export interface Metrics {
   noiseResidents: number;
   bufferFloorArea: number;
   viewConflicts: number;
+  /** New homes within the buffers of hospitals and emergency stations (absent in older results). */
+  quasiNewHomes: number;
+  /** Homes within 800 m of school grounds (absent in older results or cities without schools). */
+  schoolHomes: number;
   hilltopHomes: number;
   imperviousShare: number;
   densityDuAc: number;
@@ -322,10 +378,52 @@ export interface Metrics {
   jobsPerHome: number;
 }
 
+/** Street layouts for a clean slate or grown city (sim/streets.ts); 'square' is the cell-edge grid. */
+export type StreetPattern = 'square' | 'rotated' | 'hex' | 'triangular' | 'voronoi';
+
+export interface StreetSetting {
+  pattern: StreetPattern;
+  /** Grid rotation in degrees (counterclockwise from east-west and north-south), or null for the
+   *  city's prevailing street bearing. Used by the rotated, hexagonal and triangular patterns. */
+  bearing: number | null;
+  /** Voronoi only: how far the block centers stray from a regular lattice (0-1). */
+  irregularity: number;
+}
+
+/** Street network of a new city in local meters, used by non-square patterns. */
+export interface StreetNetwork {
+  /** Flat [x, y, ...] of intersections. */
+  nodes: Float32Array;
+  /** Flat [a, b, ...] node pairs, one per street segment. */
+  edges: Uint32Array;
+  /** Closed rings [x0, y0, ..., x0, y0] of the blocks, with the model cell holding each center. */
+  blocks: { ring: number[]; cell: number }[];
+}
+
+/** How a street pattern performs, for comparing patterns. */
+export interface StreetStats {
+  pattern: StreetPattern;
+  /** Intersections (three or more streets) per square kilometer of block area. */
+  intersectionsPerKm2: number;
+  /** Shares of intersections with three and with four streets (the rest have five or more). */
+  threeWay: number;
+  fourWay: number;
+  /** Walking route over straight-line distance, measured on the pattern. */
+  detour: number;
+  /** Mean block area, hectares. */
+  blockHa: number;
+  /** Street right-of-way as a share of block land (T4-T6). */
+  streetShare: number;
+}
+
 export interface SimResult {
   plan: PlanMode;
   /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
   streets: Uint8Array;
+  /** Clean slate and growth with a non-square street pattern: the street network and its blocks. */
+  network?: StreetNetwork;
+  /** Clean slate and growth: how the street pattern performs. */
+  streetStats?: StreetStats;
   /** Clean slate only: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
   corridors: number[];
   /** Clean slate only: transit stops as flat [x, y, ...]. */

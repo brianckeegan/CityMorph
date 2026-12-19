@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 36182,
-  "arcs": 94666
+  "arcs": 94666,
+  "cls": true
  },
  "streetNames": [
   "Adelaide Dr",
@@ -1017,7 +1028,101 @@
      "Scholl Biogas Renewable Generation Project"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 6,
+    "names": [
+     "Hathaway-Sycamores",
+     "Huntington Hospital",
+     "Kaiser Permanente",
+     "Las Encinas Hospital",
+     "USC Arcadia Hospital",
+     "USC Verdugo Hills Hospital"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 23,
+    "names": [
+     "Angeles Crest Station",
+     "Arcadia Fire Department Station 106",
+     "Clear Creek Fire Station",
+     "Glendale Fire Station 23",
+     "Los Angeles County Fire Department Camp #2",
+     "Los Angeles County Fire Department Station #12",
+     "Los Angeles County Fire Department Station #19",
+     "Los Angeles County Fire Department Station #47",
+     "Los Angeles County Fire Department Station #5",
+     "Los Angeles County Fire Department Station #66",
+     "Los Angeles County Fire Department Station #82",
+     "Los Angeles County Fire Department Station 11",
+     "Los Angeles Fire Department Fire Station 12",
+     "Los Angeles Fire Department Fire Station 42",
+     "Los Angeles Fire Department Fire Station 55",
+     "Pasadena Fire Department Station 31",
+     "Pasadena Fire Department Station 36",
+     "Pasadena Fire Department Station 38",
+     "Pasadena Fire Station 34",
+     "San Marino Fire Department"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 8,
+    "names": [
+     "Altadena Area CHP",
+     "Altadena Sheriffs Station",
+     "LA County Sheriff's Department",
+     "Pasadena Police Department",
+     "Police & College Safety",
+     "San Marino Police Department",
+     "Sierra Madre Police Department",
+     "South Pasadena Police Department"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 3,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 150,
+  "names": [
+   "Allendale Elementary School",
+   "Altadena Elementary School",
+   "Annandale Elementary School",
+   "Arcadia Christian School",
+   "Arroyo Seco School",
+   "Arroyo Vista Elementary School",
+   "ArtCenter College of Design South Campus (Buildings 870, 950, and 1111)",
+   "Aveson Global Leadership Academy",
+   "Baldwin Stocker Elementary School",
+   "Blair High School",
+   "Buchanan Street Elementary School",
+   "Building 1111",
+   "Building 870",
+   "Building 950",
+   "Bushnell Way Elementary School",
+   "California School of Culinary Arts",
+   "Camp Hi-Hill",
+   "Camp Skyhook at Clear Creek",
+   "Chaim Weizmann Jewish School",
+   "Charles W. Eliot Arts Magnet Academy",
+   "Clairbourn School",
+   "Colonial House Preschool",
+   "Coolidge Elementary School",
+   "Crescenta-Canada Nursery School",
+   "Dahlia Heights Elementary School Grounds",
+   "Daniel Webster Elementary School",
+   "Don Benito Fundamental School",
+   "Eagle Rock Elementary School",
+   "Eagle Rock High School",
+   "Emperor Elementary School"
+  ]
  },
  "state": "California",
  "placeFips": "0656000",
