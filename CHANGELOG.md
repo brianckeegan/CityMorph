@@ -12,6 +12,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - Versioned releases: this changelog, `scripts/bump-version.py`, a workflow that publishes a
   GitHub Release when a `v*` tag is pushed, a packer for data releases, and
   `npm run fetch-data` to download a pinned data release (#21).
+- Retreat shown on the map: a diverging change key (red for residents lost, green for floor
+  area added), lowered prisms with a ghost of today's height, faded or cleared buildings,
+  and per-cell losses in the inspector (#48).
+- A Metric/Imperial units switch (#46).
+- Street names along major thoroughfares (#34).
+- Flood mitigation in Step 6 as an alternative to retreat: channel improvements or levees
+  shrink the mapped floodplains, with residual risk shown and counted (#44).
+- Neighborhood bus routes in the clean slate (#6).
+
+### Fixed
+- Choosing a profile no longer cuts the transit and Step 2 penalty controls off from the
+  model (#50).
 
 ## [0.2.0] - 2026-12-19
 
