@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -1250,6 +1253,224 @@
   "Yost Blvd",
   "Zina Pitcher Pl"
  ],
+ "gateways": [
+  {
+   "name": "Pittsfield Charter Township",
+   "x": 8032.0,
+   "y": 720.9,
+   "weight": 19584.5,
+   "kind": "place",
+   "distanceKm": 7.3,
+   "inside": true
+  },
+  {
+   "name": "Saline",
+   "x": 5066.6,
+   "y": 0.0,
+   "weight": 19390.1,
+   "kind": "place",
+   "distanceKm": 11.5,
+   "inside": false
+  },
+  {
+   "name": "Dexter",
+   "x": 0.0,
+   "y": 12421.5,
+   "weight": 15996.0,
+   "kind": "place",
+   "distanceKm": 13.7,
+   "inside": false
+  },
+  {
+   "name": "Canton Charter Township",
+   "x": 14300.0,
+   "y": 8975.3,
+   "weight": 15981.6,
+   "kind": "place",
+   "distanceKm": 20.4,
+   "inside": false
+  },
+  {
+   "name": "Ypsilanti Charter Township",
+   "x": 14300.0,
+   "y": 2395.9,
+   "weight": 15913.5,
+   "kind": "place",
+   "distanceKm": 12.9,
+   "inside": false
+  },
+  {
+   "name": "South Lyon",
+   "x": 10315.1,
+   "y": 15300.0,
+   "weight": 9213.8,
+   "kind": "place",
+   "distanceKm": 21.3,
+   "inside": false
+  },
+  {
+   "name": "Milan",
+   "x": 9007.3,
+   "y": 0.0,
+   "weight": 9041.9,
+   "kind": "place",
+   "distanceKm": 21.5,
+   "inside": false
+  },
+  {
+   "name": "Belleville",
+   "x": 14300.0,
+   "y": 5086.6,
+   "weight": 8920.1,
+   "kind": "place",
+   "distanceKm": 21.8,
+   "inside": false
+  },
+  {
+   "name": "Livonia",
+   "x": 14300.0,
+   "y": 10809.4,
+   "weight": 8070.3,
+   "kind": "place",
+   "distanceKm": 32.4,
+   "inside": false
+  },
+  {
+   "name": "Chelsea",
+   "x": 0.0,
+   "y": 9652.3,
+   "weight": 7624.3,
+   "kind": "place",
+   "distanceKm": 24.4,
+   "inside": false
+  },
+  {
+   "name": "Northville",
+   "x": 14300.0,
+   "y": 13315.6,
+   "weight": 6649.8,
+   "kind": "place",
+   "distanceKm": 26.8,
+   "inside": false
+  },
+  {
+   "name": "Brighton",
+   "x": 6885.3,
+   "y": 15300.0,
+   "weight": 6064.1,
+   "kind": "place",
+   "distanceKm": 28.5,
+   "inside": false
+  },
+  {
+   "name": "Novi",
+   "x": 14300.0,
+   "y": 14730.0,
+   "weight": 5918.9,
+   "kind": "place",
+   "distanceKm": 31.0,
+   "inside": false
+  },
+  {
+   "name": "Ann Arbor Municipal Airport",
+   "x": 6179.4,
+   "y": 2033.5,
+   "weight": 5724.5,
+   "kind": "airport",
+   "distanceKm": 6.2,
+   "inside": true
+  },
+  {
+   "name": "Wixom",
+   "x": 12202.7,
+   "y": 15300.0,
+   "weight": 5097.8,
+   "kind": "place",
+   "distanceKm": 32.0,
+   "inside": false
+  },
+  {
+   "name": "Superior Charter Township",
+   "x": 14300.0,
+   "y": 9838.2,
+   "weight": 5072.9,
+   "kind": "place",
+   "distanceKm": 10.9,
+   "inside": false
+  },
+  {
+   "name": "Walled Lake",
+   "x": 13187.0,
+   "y": 15300.0,
+   "weight": 4206.3,
+   "kind": "place",
+   "distanceKm": 36.3,
+   "inside": false
+  },
+  {
+   "name": "Taylor",
+   "x": 14300.0,
+   "y": 7157.7,
+   "weight": 4137.1,
+   "kind": "place",
+   "distanceKm": 38.3,
+   "inside": false
+  },
+  {
+   "name": "Lyon Charter Township",
+   "x": 11145.3,
+   "y": 15300.0,
+   "weight": 2968.5,
+   "kind": "place",
+   "distanceKm": 24.3,
+   "inside": false
+  },
+  {
+   "name": "Green Oak Charter Township",
+   "x": 8025.8,
+   "y": 15300.0,
+   "weight": 2897.2,
+   "kind": "place",
+   "distanceKm": 21.8,
+   "inside": false
+  },
+  {
+   "name": "Hamburg Township",
+   "x": 4699.1,
+   "y": 15300.0,
+   "weight": 2819.5,
+   "kind": "place",
+   "distanceKm": 23.6,
+   "inside": false
+  },
+  {
+   "name": "Ann\u00a0Arbor Charter Township",
+   "x": 9613.0,
+   "y": 14055.0,
+   "weight": 2631.8,
+   "kind": "place",
+   "distanceKm": 6.3,
+   "inside": true
+  },
+  {
+   "name": "Lodi Township",
+   "x": 0.0,
+   "y": 2228.4,
+   "weight": 2095.2,
+   "kind": "place",
+   "distanceKm": 11.4,
+   "inside": false
+  },
+  {
+   "name": "Willow Run Airport",
+   "x": 14300.0,
+   "y": 6039.7,
+   "weight": 1979.1,
+   "kind": "airport",
+   "distanceKm": 17.5,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 477,
   "h": 510,
@@ -1426,6 +1647,12 @@
  "viewDirection": null,
  "viewTargets": 0,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -1596,7 +1823,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"

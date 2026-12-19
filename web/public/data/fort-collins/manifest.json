@@ -29,6 +29,9 @@
   "flood_500",
   "d_flood_min",
   "d_flood_max",
+  "fema_cov",
+  "hand",
+  "flood_est",
   "open",
   "park",
   "parking",
@@ -2222,6 +2225,224 @@
   "Zuni Cir",
   "Zurich Dr"
  ],
+ "gateways": [
+  {
+   "name": "Loveland",
+   "x": 12204.2,
+   "y": 0.0,
+   "weight": 13935.7,
+   "kind": "place",
+   "distanceKm": 15.6,
+   "inside": false
+  },
+  {
+   "name": "Greeley",
+   "x": 21500.0,
+   "y": 5940.9,
+   "weight": 8335.8,
+   "kind": "place",
+   "distanceKm": 33.3,
+   "inside": false
+  },
+  {
+   "name": "Windsor",
+   "x": 21500.0,
+   "y": 4398.0,
+   "weight": 7804.5,
+   "kind": "place",
+   "distanceKm": 15.1,
+   "inside": false
+  },
+  {
+   "name": "Northern Colorado Regional Airport",
+   "x": 17114.5,
+   "y": 0.0,
+   "weight": 3063.4,
+   "kind": "airport",
+   "distanceKm": 12.1,
+   "inside": false
+  },
+  {
+   "name": "Johnstown",
+   "x": 17688.5,
+   "y": 0.0,
+   "weight": 2442.4,
+   "kind": "place",
+   "distanceKm": 22.6,
+   "inside": false
+  },
+  {
+   "name": "Severance",
+   "x": 21500.0,
+   "y": 7966.2,
+   "weight": 2110.9,
+   "kind": "place",
+   "distanceKm": 13.8,
+   "inside": false
+  },
+  {
+   "name": "Colorado State University - Foothills Campus",
+   "x": 5933.0,
+   "y": 13694.4,
+   "weight": 1880.0,
+   "kind": "university",
+   "distanceKm": 7.9,
+   "inside": true
+  },
+  {
+   "name": "Wellington",
+   "x": 16743.1,
+   "y": 21600.0,
+   "weight": 1759.1,
+   "kind": "place",
+   "distanceKm": 16.1,
+   "inside": false
+  },
+  {
+   "name": "Evans",
+   "x": 21500.0,
+   "y": 3264.7,
+   "weight": 1636.2,
+   "kind": "place",
+   "distanceKm": 35.1,
+   "inside": false
+  },
+  {
+   "name": "Berthoud",
+   "x": 10737.6,
+   "y": 0.0,
+   "weight": 989.7,
+   "kind": "place",
+   "distanceKm": 24.8,
+   "inside": false
+  },
+  {
+   "name": "Greeley-Weld County Airport",
+   "x": 21500.0,
+   "y": 7105.1,
+   "weight": 632.3,
+   "kind": "airport",
+   "distanceKm": 38.7,
+   "inside": false
+  },
+  {
+   "name": "Milliken",
+   "x": 20830.9,
+   "y": 0.0,
+   "weight": 615.9,
+   "kind": "place",
+   "distanceKm": 27.6,
+   "inside": false
+  },
+  {
+   "name": "Mead",
+   "x": 14795.6,
+   "y": 0.0,
+   "weight": 497.9,
+   "kind": "place",
+   "distanceKm": 39.1,
+   "inside": false
+  },
+  {
+   "name": "Rail station",
+   "x": 11075.3,
+   "y": 0.0,
+   "weight": 420.7,
+   "kind": "station",
+   "distanceKm": 14.4,
+   "inside": false
+  },
+  {
+   "name": "Eaton",
+   "x": 21500.0,
+   "y": 9305.5,
+   "weight": 396.7,
+   "kind": "place",
+   "distanceKm": 29.1,
+   "inside": false
+  },
+  {
+   "name": "University of Northern Colorado",
+   "x": 21500.0,
+   "y": 5381.3,
+   "weight": 298.5,
+   "kind": "university",
+   "distanceKm": 34.8,
+   "inside": false
+  },
+  {
+   "name": "Loveland Greeley Park-n-Ride",
+   "x": 16577.2,
+   "y": 0.0,
+   "weight": 168.9,
+   "kind": "park_ride",
+   "distanceKm": 16.7,
+   "inside": false
+  },
+  {
+   "name": "Ault",
+   "x": 21500.0,
+   "y": 11122.2,
+   "weight": 146.3,
+   "kind": "place",
+   "distanceKm": 28.2,
+   "inside": false
+  },
+  {
+   "name": "Greeley Park-n-Ride",
+   "x": 21500.0,
+   "y": 1802.0,
+   "weight": 112.9,
+   "kind": "park_ride",
+   "distanceKm": 22.6,
+   "inside": false
+  },
+  {
+   "name": "Lyons",
+   "x": 7954.6,
+   "y": 0.0,
+   "weight": 105.4,
+   "kind": "place",
+   "distanceKm": 40.0,
+   "inside": false
+  },
+  {
+   "name": "Pierce",
+   "x": 21500.0,
+   "y": 13071.8,
+   "weight": 89.4,
+   "kind": "place",
+   "distanceKm": 28.1,
+   "inside": false
+  },
+  {
+   "name": "Greeley Regional Transportation Center Parking",
+   "x": 21500.0,
+   "y": 6384.8,
+   "weight": 62.8,
+   "kind": "park_ride",
+   "distanceKm": 33.7,
+   "inside": false
+  },
+  {
+   "name": "US 85 Evans Park and Ride",
+   "x": 21500.0,
+   "y": 4442.1,
+   "weight": 53.8,
+   "kind": "park_ride",
+   "distanceKm": 37.2,
+   "inside": false
+  },
+  {
+   "name": "US287 & 21st Ave",
+   "x": 12003.1,
+   "y": 0.0,
+   "weight": 49.7,
+   "kind": "park_ride",
+   "distanceKm": 39.1,
+   "inside": false
+  }
+ ],
  "heightmap": {
   "w": 717,
   "h": 720,
@@ -2428,6 +2649,12 @@
  "viewDirection": "W",
  "viewTargets": 54,
  "hazards": {
+  "floodEstimate": {
+   "method": "HAND",
+   "maxHeightM": 2.5,
+   "reachM": 300.0,
+   "note": "Where FEMA has not mapped (Zone D or no coverage), low ground near an OSM river or stream is flagged from the 10 m DEM. A screening estimate, not a regulatory zone."
+  },
   "fireZones": {
    "0": "Minimal exposure",
    "1": "Indirect exposure",
@@ -2607,7 +2834,7 @@
  "sources": [
   "OpenStreetMap contributors (ODbL) via OSMnx",
   "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
   "city2graph network_cost_matrix"
