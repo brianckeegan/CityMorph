@@ -11,6 +11,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ### Changed
 - The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site
   zip, the wheel and `SHA256SUMS` to that release, and fills in the changelog notes when the description was left empty.
+- The app release workflow can be run by hand for an existing tag (**Actions → Release → Run workflow**, #21). It
+  builds the tagged commit with the workflow from `main`, so a failed release can be redone after a fix.
 
 ## [0.3.0] - 2026-12-19
 
