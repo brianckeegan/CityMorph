@@ -1,0 +1,552 @@
+import { describe, expect, it } from 'vitest';
+import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
+import { deriveCity } from '../src/live/derive';
+import { fromUtm, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
+import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
+import { type Feature, OVERPASS_ENDPOINTS, overpass, parseElements, queries, stitchRings, tileBox } from '../src/live/osm';
+import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from '../src/live/raster';
+import {
+  boundaryOf, chooseZoom, demOnGrid, fetchFlood, fetchMosaic, floodClass, floodFromFeatures, parsePlaces, sampleMosaic,
+  terrariumElevation, tileCoords,
+} from '../src/live/sources';
+import { maskBlocks, maskPolygons, traceLoops } from '../src/live/trace';
+import { runSimulation } from '../src/sim/model';
+import type { CellData, FieldName } from '../src/types';
+import { params } from './fixtures';
+
+const feat = (over: Partial<Feature>): Feature => ({ id: 'w1', tags: {}, rings: [], line: null, nodes: null, point: null, ...over });
+const square = (x: number, y: number, s: number): number[] => [x, y, x + s, y, x + s, y + s, x, y + s, x, y];
+
+describe('projection', () => {
+  it('matches known UTM coordinates (Boulder, southern Florida, Sydney)', () => {
+    const [e, n] = toUtm(-105.2705, 40.015, utmZone(-105.2705, 40.015));
+    expect(e).toBeCloseTo(476915.24, 1);
+    expect(n).toBeCloseTo(4429457.11, 1);
+    const fl = toUtm(-80, 26, utmZone(-80, 26));
+    expect(fl[0]).toBeCloseTo(600080.82, 1);
+    expect(fl[1]).toBeCloseTo(2876066.72, 1);
+    const sy = toUtm(151.2, -33.9, utmZone(151.2, -33.9));
+    expect(sy[1]).toBeCloseTo(6247473.34, 1);
+  });
+
+  it('round-trips', () => {
+    const u = utmZone(-105.2705, 40.015);
+    const [lon, lat] = fromUtm(...toUtm(-105.2705, 40.015, u), u);
+    expect(lon).toBeCloseTo(-105.2705, 8);
+    expect(lat).toBeCloseTo(40.015, 8);
+  });
+
+  it('snaps the extent to the cell size', () => {
+    const f = makeFrame([[[[-105.3, 40], [-105.2, 40], [-105.2, 40.05], [-105.3, 40.05], [-105.3, 40]]]], 100, 1500);
+    for (const v of f.extent) expect(v % 100).toBe(0);
+  });
+});
+
+describe('plane geometry', () => {
+  it('area, centroid, containment, simplification', () => {
+    const r = square(0, 0, 10);
+    expect(ringArea(r)).toBe(100);
+    expect(ringCentroid(r)).toEqual([5, 5]);
+    expect(pointInRing(5, 5, r)).toBe(true);
+    expect(pointInRing(15, 5, r)).toBe(false);
+    expect(simplifyLine([0, 0, 5, 0.1, 10, 0], 1)).toEqual([0, 0, 10, 0]);
+  });
+});
+
+describe('rasterization', () => {
+  const g = new Grid([0, 0, 1000, 1000], 20, 100);
+  const count = (m: Uint8Array) => m.reduce((s, v) => s + v, 0);
+
+  it('fills polygons with holes (even-odd) and strokes lines', () => {
+    const solid = fillPolygons(g, [[square(100, 100, 200)]]);
+    expect(count(solid)).toBe(100); // 10 x 10 pixels
+    const holed = fillPolygons(g, [[square(100, 100, 200), square(160, 160, 80)]]);
+    expect(count(holed)).toBe(100 - 16);
+    const line = strokeLines(g, [[0, 500, 1000, 500]], 10);
+    expect(count(line)).toBe(50 * 2); // the two pixel rows centered at 490 m and 510 m
+  });
+
+  it('aggregates to coarse cells (south first)', () => {
+    const a = new Float32Array(g.size);
+    a[0] = 25; // fine pixel (0, 0): the south-west corner
+    const mean = agg(g, a, 'mean');
+    expect(mean[0]).toBeCloseTo(1); // 25 / (5 x 5)
+    expect(agg(g, a, 'max')[0]).toBe(25);
+    expect(agg(g, a, 'sum')[0]).toBe(25);
+    expect(mean[1]).toBe(0);
+    const ramp = new Float32Array(g.size).map((_, i) => i % g.w);
+    expect(agg(g, ramp, { q: 50, lower: true })[0]).toBe(2);
+  });
+
+  it('measures distance in meters, and 1e5 when nothing is set', () => {
+    const m = new Uint8Array(g.size);
+    m[25 * g.w + 25] = 1;
+    const d = distance(g, m);
+    expect(d[25 * g.w + 25]).toBe(0);
+    expect(d[25 * g.w + 30]).toBeCloseTo(100);
+    expect(d[28 * g.w + 29]).toBeCloseTo(20 * 5, 4); // 3-4-5 triangle: 4 px across, 3 up
+    expect(distance(g, new Uint8Array(g.size))[0]).toBe(1e5);
+  });
+
+  it('derives slope, topographic position and shaded relief', () => {
+    const w = 40, h = 40;
+    const plane = new Float32Array(w * h).map((_, i) => 0.5 * (i % w) * 10); // rises 0.5 m per meter eastward
+    expect(slopeDegrees(plane, w, h, 10)[20 * w + 20]).toBeCloseTo((Math.atan(0.5) * 180) / Math.PI, 4);
+    const bump = new Float32Array(w * h);
+    bump[20 * w + 20] = 30;
+    expect(topographicPosition(bump, w, h, 10, 100)[20 * w + 20]).toBeGreaterThan(25);
+    expect(boxMean(new Float32Array(w * h).fill(3), w, h, 2)[5]).toBeCloseTo(3);
+    // A slope that faces the north-west sun is brighter than one that faces away.
+    const facesNW = new Float32Array(w * h).map((_, i) => 5 * ((i % w) - Math.floor(i / w))); // z falls toward +y (north) and -x (west)
+    const facesSE = facesNW.map((v) => -v);
+    expect(hillshade(facesNW, w, h, 10)[20 * w + 20]).toBeGreaterThan(hillshade(facesSE, w, h, 10)[20 * w + 20]);
+  });
+});
+
+describe('outlines', () => {
+  it('traces a block with a hole and keeps corner-touching pieces apart', () => {
+    const w = 12, h = 12;
+    const m = new Uint8Array(w * h);
+    for (let r = 2; r < 10; r++) for (let c = 2; c < 10; c++) m[r * w + c] = 1;
+    for (let r = 5; r < 7; r++) for (let c = 5; c < 7; c++) m[r * w + c] = 0;
+    const polys = maskPolygons(m, w, h, 10, 100, 1);
+    expect(polys).toHaveLength(1);
+    expect(polys[0]).toHaveLength(2); // outer + hole
+    expect(Math.abs(ringArea(polys[0][0]))).toBeCloseTo(8 * 8 * 100);
+    const pinch = new Uint8Array(w * h);
+    pinch[3 * w + 3] = 1;
+    pinch[4 * w + 4] = 1;
+    expect(traceLoops(pinch, w, h, 10)).toHaveLength(2);
+  });
+
+  it('cuts blocks out of a street grid', () => {
+    const g = new Grid([0, 0, 600, 600], 10, 100);
+    const barrier = strokeLines(g, [[0, 200, 600, 200], [0, 400, 600, 400], [200, 0, 200, 600], [400, 0, 400, 600]], 5.2);
+    const inside = new Uint8Array(g.size).map((_, i) => (barrier[i] ? 0 : 1));
+    const blocks = maskBlocks(inside, g.w, g.h, 10, 1500, 400_000, 2);
+    expect(blocks).toHaveLength(9);
+    for (const b of blocks) expect(b[0]).toBe(b[b.length - 2]); // closed rings
+  });
+});
+
+describe('OSM parsing', () => {
+  const frame = makeFrame([[[[-105.3, 40], [-105.2, 40], [-105.2, 40.05], [-105.3, 40.05], [-105.3, 40]]]], 100, 0);
+  const pt = (lon: number, lat: number) => ({ lon, lat });
+
+  it('reads ways, areas, points and multipolygons assembled from pieces', () => {
+    const closed = [pt(-105.29, 40.01), pt(-105.28, 40.01), pt(-105.28, 40.02), pt(-105.29, 40.02), pt(-105.29, 40.01)];
+    const out = parseElements([
+      { type: 'way', id: 1, tags: { building: 'yes' }, geometry: closed },
+      { type: 'way', id: 2, tags: { highway: 'residential' }, nodes: [1, 2], geometry: closed.slice(0, 2) },
+      { type: 'way', id: 3, tags: { highway: 'residential' }, nodes: [1, 2, 3, 4, 1], geometry: closed }, // a looped street stays a line
+      { type: 'node', id: 4, lat: 40.01, lon: -105.25, tags: { highway: 'bus_stop' } },
+      { type: 'way', id: 5, tags: { shop: 'yes' }, center: pt(-105.2, 40.04) },
+      {
+        type: 'relation', id: 6, tags: { landuse: 'forest' }, members: [
+          { type: 'way', ref: 1, role: 'outer', geometry: [pt(-105.29, 40.03), pt(-105.27, 40.03), pt(-105.27, 40.04)] },
+          { type: 'way', ref: 2, role: 'outer', geometry: [pt(-105.27, 40.04), pt(-105.29, 40.04), pt(-105.29, 40.03)] },
+        ],
+      },
+    ], frame);
+    expect(out.map((f) => f.id)).toEqual(['w1', 'w2', 'w3', 'n4', 'w5', 'r6']);
+    expect(out[0].rings).toHaveLength(1);
+    expect(out[1].line).not.toBeNull();
+    expect(out[2].line).not.toBeNull();
+    expect(out[2].rings).toHaveLength(0);
+    expect(out[3].point![0]).toBeGreaterThan(0);
+    expect(out[4].point).not.toBeNull();
+    expect(out[5].rings).toHaveLength(1); // two pieces joined into one ring
+    expect(Math.abs(ringArea(out[5].rings[0]))).toBeGreaterThan(1e6);
+  });
+
+  it('drops pieces that do not close', () => {
+    expect(stitchRings([[0, 0, 10, 0, 10, 10]])).toEqual([]);
+    expect(stitchRings([[0, 0, 10, 0, 10, 10], [10, 10, 0, 10, 0, 0]])).toHaveLength(1);
+  });
+
+  it('splits a box into tiles and writes queries with the box', () => {
+    expect(tileBox([0, 0, 0.2, 0.1], 0.07)).toHaveLength(3 * 2);
+    expect(queries.buildings([-105.3, 40, -105.2, 40.05])).toContain('(40.00000,-105.30000,40.05000,-105.20000)');
+  });
+});
+
+describe('Overpass requests', () => {
+  const ok = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+  const noSleep = () => Promise.resolve();
+
+  it('tries the next mirror when one fails, and sticks with the one that answered', async () => {
+    const calls: string[] = [];
+    const f = ((url: string) => {
+      calls.push(url);
+      return url === OVERPASS_ENDPOINTS[0] ? Promise.reject(new Error('down')) : ok({ elements: [{ type: 'node', id: 1 }] });
+    }) as unknown as typeof fetch;
+    const els = await overpass('q', { fetchImpl: f, sleep: noSleep });
+    expect(els).toHaveLength(1);
+    expect(calls.slice(0, 2)).toEqual([OVERPASS_ENDPOINTS[0], OVERPASS_ENDPOINTS[1]]);
+    await overpass('q', { fetchImpl: f, sleep: noSleep });
+    expect(calls[calls.length - 1]).toBe(OVERPASS_ENDPOINTS[1]);
+  });
+
+  it('reads the error out of an HTML answer from a busy mirror', async () => {
+    const html = '<html><body><p><strong style="color:#FF0000">Error</strong>: runtime error: Dispatcher_Client::request_read_and_idx::timeout. The server is busy.</p></body></html>';
+    const f = (() => Promise.resolve(new Response(html, { status: 200 }))) as unknown as typeof fetch;
+    await expect(overpass('q', { fetchImpl: f, sleep: noSleep, attempts: 2 })).rejects.toThrow(/Dispatcher_Client/);
+  });
+
+  it('treats a timeout remark as a failure and gives up with the reason', async () => {
+    const f = (() => ok({ elements: [], remark: 'runtime error: Query timed out' })) as unknown as typeof fetch;
+    await expect(overpass('q', { fetchImpl: f, sleep: noSleep, attempts: 3 })).rejects.toThrow(/timed out/);
+  });
+});
+
+describe('sources', () => {
+  it('decodes terrarium elevations and tile coordinates', () => {
+    expect(terrariumElevation(128, 0, 0)).toBe(0);
+    expect(terrariumElevation(134, 200, 128)).toBeCloseTo(6 * 256 + 200 + 0.5 - 0 , 5);
+    const [x, y] = tileCoords(0, 0, 1);
+    expect([x, y]).toEqual([1, 1]);
+  });
+
+  it('chooses a zoom that keeps the tile count in check', () => {
+    expect(chooseZoom([-105.3, 39.95, -105.15, 40.1])).toBe(13);
+    expect(chooseZoom([-120, 30, -100, 45], 100)).toBeLessThan(10);
+  });
+
+  it('assembles tiles into a mosaic and samples it bilinearly', async () => {
+    const box: [number, number, number, number] = [-105.3, 40.0, -105.28, 40.01];
+    const z = 13;
+    // Elevation = 1000 + 2 m per pixel eastward, in the tile's own pixel coordinates.
+    const decode = async () => {
+      const px = new Uint8ClampedArray(256 * 256 * 4);
+      for (let r = 0; r < 256; r++)
+        for (let c = 0; c < 256; c++) {
+          const e = 1000 + 2 * c + 32768;
+          const p = (r * 256 + c) * 4;
+          px[p] = Math.floor(e / 256); px[p + 1] = Math.floor(e % 256); px[p + 2] = 0; px[p + 3] = 255;
+        }
+      return px;
+    };
+    const m = await fetchMosaic(box, z, decode, () => {});
+    expect(m.w % 256).toBe(0);
+    const a = sampleMosaic(m, -105.29, 40.005);
+    const b = sampleMosaic(m, -105.289, 40.005);
+    expect(b).toBeGreaterThan(a);
+    const frame = makeFrame([[[[-105.3, 40.0], [-105.28, 40.0], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40.0]]]], 100, 0);
+    const dem = demOnGrid(frame, m, 20, 10, 10);
+    expect(dem).toHaveLength(100);
+    expect(dem.every((v) => v > 900 && v < 1600)).toBe(true);
+  });
+
+  it('reads Nominatim hits with polygon boundaries only', () => {
+    const rows = [
+      { osm_type: 'relation', osm_id: 1, display_name: 'Golden, Jefferson County, Colorado, United States', lat: '39.75', lon: '-105.22', address: { state: 'Colorado' },
+        geojson: { type: 'Polygon', coordinates: [[[0, 0], [1, 0], [1, 1], [0, 0]]] } },
+      { osm_type: 'node', osm_id: 2, display_name: 'Golden, Somewhere', lat: '1', lon: '2', geojson: { type: 'Point', coordinates: [0, 0] } },
+    ];
+    const hits = parsePlaces(rows);
+    expect(hits).toHaveLength(1);
+    expect(hits[0].name).toBe('Golden');
+    expect(hits[0].state).toBe('Colorado');
+    expect(boundaryOf({ type: 'MultiPolygon', coordinates: [[[[0, 0]]], [[[1, 1]]]] })).toHaveLength(2);
+  });
+
+  it('classifies FEMA zones and rasterizes them on the grid', () => {
+    expect(floodClass({ ZONE_SUBTY: 'FLOODWAY', SFHA_TF: 'T' })).toBe(3);
+    expect(floodClass({ ZONE_SUBTY: null, SFHA_TF: 'T' })).toBe(2);
+    expect(floodClass({ ZONE_SUBTY: '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', SFHA_TF: 'F' })).toBe(1);
+    expect(floodClass({ ZONE_SUBTY: null, SFHA_TF: 'F' })).toBe(0);
+    const frame = makeFrame([[[[-105.3, 40.0], [-105.28, 40.0], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40.0]]]], 100, 0);
+    const f = floodFromFeatures(frame, [{
+      properties: { SFHA_TF: 'T', ZONE_SUBTY: null },
+      geometry: { type: 'Polygon', coordinates: [[[-105.29, 40.002], [-105.285, 40.002], [-105.285, 40.006], [-105.29, 40.006], [-105.29, 40.002]]] },
+    }]);
+    expect(f.byClass[2]).toHaveLength(1);
+    expect(f.features).toBe(1);
+  });
+
+  it('reports the flood layer as unavailable when the service fails', async () => {
+    const frame = makeFrame([[[[-105.3, 40.0], [-105.28, 40.0], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40.0]]]], 100, 0);
+    const bad = (() => Promise.resolve(new Response('nope', { status: 500 }))) as unknown as typeof fetch;
+    expect(await fetchFlood([-105.3, 40, -105.28, 40.01], frame, () => {}, bad)).toBeNull();
+    const good = (() => Promise.resolve(new Response(JSON.stringify({ features: [] }), { status: 200 }))) as unknown as typeof fetch;
+    const none = await fetchFlood([-105.3, 40, -105.28, 40.01], frame, () => {}, good);
+    expect(none?.features).toBe(0);
+  });
+});
+
+describe('hospitals, stations and schools', () => {
+  it('sizes school sites from tags and leaves universities out', () => {
+    expect(siteKind('kindergarten', undefined, undefined)).toBe('kindergarten');
+    expect(siteKind('school', 'Foo', '1;2')).toBe('middle');
+    expect(siteKind('school', 'Boulder High School', undefined)).toBe('high');
+    expect(siteKind('school', 'Mystery', undefined)).toBe('other');
+    expect(siteRadius('high')).toBeCloseTo(Math.sqrt(100_000 / Math.PI));
+    const svc = [
+      feat({ id: 's1', tags: { amenity: 'school', name: 'Aspen Elementary' }, point: [500, 500] }),
+      feat({ id: 's2', tags: { amenity: 'college', name: 'Campus College' }, point: [5200, 5200] }),
+    ];
+    const land = [
+      feat({ id: 'u', tags: { amenity: 'university' }, rings: [square(5000, 5000, 500)] }),
+      feat({ id: 'e1', tags: { landuse: 'education' }, rings: [square(400, 400, 300)] }),
+      feat({ id: 'e2', tags: { landuse: 'education' }, rings: [square(2000, 2000, 300)] }), // holds no school
+    ];
+    const { grounds, schools } = classifySchools(svc, land);
+    expect(schools.map((s) => s.name)).toEqual(['Aspen Elementary']);
+    expect(grounds).toHaveLength(2); // the school's site and the education land around it
+  });
+
+  it('drops clinics, keeps point stations as 30 m footprints, and only helipads on hospital grounds', () => {
+    const svc = [
+      feat({ id: 'a', tags: { amenity: 'hospital' }, point: [0, 0] }),
+      feat({ id: 'b', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [900, 0] }),
+      feat({ id: 'c', tags: { aeroway: 'helipad' }, point: [40, 0] }),
+      feat({ id: 'd', tags: { aeroway: 'helipad' }, point: [500, 0] }),
+      feat({ id: 'e', tags: { amenity: 'police' }, point: [1500, 0] }),
+    ];
+    const q = classifyQuasi(svc);
+    expect(q.hospital).toHaveLength(1);
+    expect(Math.abs(ringArea(q.hospital[0].rings[0]))).toBeGreaterThan(2500);
+    expect(q.helipad).toHaveLength(1);
+    expect(q.police).toHaveLength(1);
+    expect(q.fire_station).toHaveLength(0);
+  });
+});
+
+describe('buildings, nuisances and centers', () => {
+  it('estimates residents and jobs from footprint x levels / floor area per person', () => {
+    const house = feat({ id: 'w1', tags: { building: 'house' }, rings: [square(0, 0, 10)] }); // 100 m2, 1.6 levels
+    const flats = feat({ id: 'w2', tags: { building: 'apartments', 'building:levels': '4' }, rings: [square(50, 0, 20)] }); // 400 m2 x 4
+    const shop = feat({ id: 'w3', tags: { building: 'retail', height: '6.6' }, rings: [square(100, 0, 20)] }); // 400 m2 x 2
+    const shed = feat({ id: 'w4', tags: { building: 'shed' }, rings: [square(150, 0, 20)] });
+    const tiny = feat({ id: 'w5', tags: { building: 'yes' }, rings: [square(200, 0, 3)] });
+    const hut = feat({ id: 'w6', tags: { building: 'yes' }, rings: [square(250, 0, 15)] }); // untyped and house-sized: a home
+    const b = classifyBuildings([house, flats, shop, shed, tiny, hut], () => false, () => false);
+    expect(b).toHaveLength(4);
+    expect(b[0].residents).toBeCloseTo((100 * 1.6) / 110);
+    expect(b[1].residents).toBeCloseTo((400 * 4) / 48);
+    expect(b[2].kind).toBe('nonres');
+    expect(b[2].jobs).toBeCloseTo((400 * 2) / 55);
+    expect(b[2].levels).toBeCloseTo(6.6 / FLOOR_HEIGHT);
+    expect(b[3].kind).toBe('res');
+    // The same untyped building inside employment land is a workplace.
+    expect(classifyBuildings([hut], () => false, () => true)[0].kind).toBe('nonres');
+  });
+
+  it('keeps only real airports, large wastewater plants and dirty power plants', () => {
+    const land: Feature[] = [
+      feat({ id: 'a1', tags: { aeroway: 'aerodrome', name: 'Municipal' }, rings: [square(0, 0, 2000)] }),
+      feat({ id: 'a2', tags: { aeroway: 'aerodrome' }, rings: [square(5000, 0, 200)] }), // a heliport: no runway
+      feat({ id: 'rw', tags: { aeroway: 'runway' }, line: [100, 100, 1500, 100] }),
+      feat({ id: 'ww1', tags: { man_made: 'wastewater_plant' }, rings: [square(0, 3000, 100)] }), // 10,000 m2
+      feat({ id: 'ww2', tags: { man_made: 'wastewater_plant' }, rings: [square(500, 3000, 40)] }), // a lift station
+      feat({ id: 'p1', tags: { power: 'plant', 'plant:source': 'coal' }, rings: [square(0, 4000, 50)] }),
+      feat({ id: 'p2', tags: { power: 'plant', 'plant:source': 'solar' }, rings: [square(0, 4500, 300)] }),
+      feat({ id: 'p3', tags: { power: 'plant' }, rings: [square(0, 5000, 50)] }), // unknown and small
+      feat({ id: 'i1', tags: { landuse: 'industrial' }, rings: [square(3000, 3000, 100)] }),
+    ];
+    const nz = classifyNuisances(land);
+    expect(nz.airport.map((s) => s.name)).toEqual(['Municipal']);
+    expect(nz.wastewater).toHaveLength(1);
+    expect(nz.power).toHaveLength(1);
+    expect(nz.industry).toHaveLength(1);
+    expect(nz.landfill).toHaveLength(0);
+  });
+
+  it('finds the activity cluster and names it after the street its shops front', () => {
+    const g = new Grid([0, 0, 3000, 3000], 20, 100);
+    const city = fillPolygons(g, [[square(0, 0, 3000)]]);
+    const pois: { x: number; y: number; street?: string }[] = [];
+    for (let i = 0; i < 40; i++) pois.push({ x: 1500 + (i % 8) * 12, y: 1500 + Math.floor(i / 8) * 12, street: 'Pearl Street' });
+    pois.push({ x: 200, y: 200 });
+    const centers = detectCenters(pois, g, city);
+    expect(centers).toHaveLength(1);
+    expect(centers[0].name).toBe('Pearl St');
+    expect(Math.hypot(centers[0].x - 1550, centers[0].y - 1530)).toBeLessThan(150);
+    expect(gaussianBlur(new Float32Array(25).fill(1), 5, 5, 1.5)[12]).toBeCloseTo(1, 5);
+  });
+
+  it('falls back to a single center in a town with too few shops to cluster', () => {
+    const g = new Grid([0, 0, 2000, 2000], 20, 100);
+    const city = fillPolygons(g, [[square(0, 0, 2000)]]);
+    expect(detectCenters([{ x: 900, y: 900 }, { x: 910, y: 900 }], g, city)).toHaveLength(1);
+  });
+});
+
+/** Streets every 200 m through a 2 km square, each way listing its intersections as nodes. */
+function streetGrid(origin: number, n: number): Feature[] {
+  const ways: Feature[] = [];
+  for (let k = 0; k < n; k++) {
+    const h: number[] = [], v: number[] = [], ids: number[] = [], idv: number[] = [];
+    for (let j = 0; j < n; j++) {
+      h.push(origin + j * 200, origin + k * 200);
+      v.push(origin + k * 200, origin + j * 200);
+      ids.push(k * 100 + j);
+      idv.push(j * 100 + k);
+    }
+    ways.push(feat({ id: `h${k}`, tags: { highway: k === 3 ? 'secondary' : 'residential', name: k === 3 ? 'Baseline Road' : `${k} Street` }, line: h, nodes: ids }));
+    ways.push(feat({ id: `v${k}`, tags: { highway: 'residential', name: `${k} Avenue` }, line: v, nodes: idv }));
+  }
+  return ways;
+}
+
+describe('street network', () => {
+  const g = new Grid([0, 0, 3000, 3000], 20, 100);
+  const roads = streetGrid(500, 10);
+
+  it('builds an undirected graph with junction nodes and real lengths', () => {
+    const net = buildNetwork(roads);
+    expect(net.xy.length / 2).toBe(100 + 0); // 10 x 10 intersections, none in between (the ways have no extra vertices)
+    expect(net.offsets[net.offsets.length - 1]).toBe(net.targets.length);
+    expect(net.targets.length).toBe(2 * 2 * 10 * 9); // 180 undirected edges, stored both ways
+    expect(Math.min(...net.lengths)).toBeCloseTo(200);
+    expect(net.cls).toHaveLength(net.targets.length);
+    expect(new Set(net.cls)).toEqual(new Set([1, 2])); // residential streets are local; the secondary road is a collector
+  });
+
+  it('counts intersections and dead ends of drivable streets', () => {
+    const { inter, dead } = driveNodes(roads, g);
+    expect(inter.reduce((s, v) => s + v, 0)).toBe(96); // 8 x 8 crossings plus 32 T junctions along the edges; the 4 corners are bends
+    expect(dead.reduce((s, v) => s + v, 0)).toBe(0);
+  });
+
+  it('routes from centers and bus stops along streets, in walking meters', () => {
+    const net = buildNetwork(roads);
+    const cells = Array.from({ length: g.nx * g.ny }, (_, i) => i);
+    const { node, dist } = snapCells(net.xy, g, cells, 250);
+    const walk = { xy: net.xy, offsets: net.offsets, targets: net.targets, lengths: net.lengths, cellNode: node };
+    const n = g.nx * g.ny;
+    const c0 = g.cellOf(1050, 1050);
+    const out = centerDistances(walk, [c0], dist, n, 2400);
+    expect(out[c0]).toBe(0);
+    const east = g.cellOf(1450, 1050); // 400 m east along a street
+    expect(out[east]).toBeGreaterThanOrEqual(380);
+    expect(out[east]).toBeLessThan(520);
+    expect(out[g.cellOf(2950, 2950)]).toBe(65535); // beyond the reach
+    const bus = busDistances(walk, [[1050, 1050]], g, dist, 1600);
+    expect(bus[c0]).toBeLessThan(200);
+    expect(bus[east]).toBeGreaterThan(300);
+    expect(bus[g.cellOf(2950, 2950)]).toBe(65535);
+  });
+
+  it('names the nearest street, abbreviated', () => {
+    const named = [feat({ id: 'x', tags: { highway: 'residential', name: 'Baseline Road' }, line: [0, 1000, 3000, 1000], nodes: [1, 2] })];
+    const { names, ids } = nearestStreets(named, g, [g.cellOf(1050, 1150), g.cellOf(1050, 2950)]);
+    expect(names).toEqual(['Baseline Rd']);
+    expect(ids[g.cellOf(1050, 1150)]).toBe(0);
+    expect(ids[g.cellOf(1050, 2950)]).toBe(-1);
+  });
+});
+
+describe('a whole city from synthetic sources', () => {
+  const boundaryLonLat = [[[[-105.3, 40.0], [-105.285, 40.0], [-105.285, 40.012], [-105.3, 40.012], [-105.3, 40.0]]]];
+  const frame = makeFrame(boundaryLonLat, 100, 1500);
+  const W = frame.extent[2] - frame.extent[0], H = frame.extent[3] - frame.extent[1];
+  const cityRing = [1500, 1500, W - 1500, 1500, W - 1500, H - 1500, 1500, H - 1500, 1500, 1500];
+  const fw = Math.round(W / 20), fh = Math.round(H / 20);
+  // A hill in the south-west corner, flat elsewhere.
+  const dem = new Float32Array(fw * fh).map((_, i) => 1600 + Math.max(0, 40 - Math.hypot(i % fw, Math.floor(i / fw)) * 0.5));
+  const streets = streetGrid(1500, Math.floor((Math.min(W, H) - 3000) / 200));
+  const buildings: Feature[] = [];
+  const pois: Feature[] = [];
+  for (let i = 0; i < 12; i++)
+    for (let j = 0; j < 12; j++) {
+      buildings.push(feat({ id: `b${i}_${j}`, tags: { building: j < 2 ? 'retail' : 'house' }, rings: [square(1600 + i * 60, 1600 + j * 60, 12)] }));
+      if (j < 2) pois.push(feat({ id: `p${i}_${j}`, tags: { shop: 'yes', 'addr:street': 'Main Street' }, point: [1606 + i * 60, 1606 + j * 60] }));
+    }
+  const land = [
+    feat({ id: 'park', tags: { leisure: 'park' }, rings: [square(2600, 2600, 400)] }),
+    feat({ id: 'lake', tags: { natural: 'water' }, rings: [square(2200, 1600, 150)] }),
+    feat({ id: 'creek', tags: { waterway: 'stream' }, line: [1500, 2000, W - 1500, 2300], nodes: null }),
+    feat({ id: 'res', tags: { landuse: 'residential' }, rings: [square(1500, 1500, 1500)] }),
+  ];
+  const services = [
+    feat({ id: 'h', tags: { amenity: 'hospital', name: 'General Hospital' }, rings: [square(1800, 2400, 150)] }),
+    feat({ id: 'hp', tags: { aeroway: 'helipad' }, point: [1850, 2450] }), // on hospital grounds
+    feat({ id: 'hp2', tags: { aeroway: 'helipad' }, point: [3300, 3300] }), // not
+    feat({ id: 'fs', tags: { amenity: 'fire_station', name: 'Station 1' }, point: [2800, 1700] }),
+    feat({ id: 'cl', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [3000, 3000] }),
+    feat({ id: 'sc', tags: { amenity: 'school', name: 'Lincoln High School' }, point: [2300, 2900] }),
+  ];
+  const flood = { byClass: { 1: [], 2: [[square(1500, 1900, 1500).map((v, i) => (i % 2 ? v + 0 : v))]], 3: [] }, features: 1 } as never;
+  const built = deriveCity({
+    frame, name: 'Testburg', place: 'Testburg, Colorado, United States', state: 'Colorado', slug: 'live-r1',
+    boundary: [[cityRing]], osm: { buildings, roads: streets, land, pois, bus: [feat({ id: 'bus', point: [1700, 1700] })], services },
+    dem, elevationAt: () => 1600, flood,
+  }, () => {});
+
+  it('produces every field the prebuilt cities have, at the grid size', () => {
+    const raw = import.meta.glob('../public/data/boulder/manifest.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const boulder = JSON.parse(Object.values(raw)[0]) as { fields: string[] };
+    const have = new Set(built.fieldNames);
+    for (const f of boulder.fields) expect(have.has(f as FieldName), f).toBe(true);
+    const n = built.manifest.nx * built.manifest.ny;
+    for (const f of built.fieldNames) expect(built.fields[f]).toHaveLength(n);
+    expect(built.centerDist).toHaveLength(built.manifest.centers.length * n);
+    expect(built.heightmap).toHaveLength(built.manifest.heightmap.w * built.manifest.heightmap.h);
+  });
+
+  it('derives residents, jobs, land use, water and flood from the sources', () => {
+    const f = built.fields;
+    const homes = 12 * 10, shops = 12 * 2;
+    expect(built.manifest.baseline.buildings).toBe(homes + shops);
+    expect(built.manifest.baseline.population).toBeCloseTo((homes * 144 * 1.6) / 110, 0);
+    expect(built.manifest.baseline.jobs).toBeCloseTo((shops * 144 * 1.2) / 55, 0);
+    const sum = (a: Float32Array) => a.reduce((s, v) => s + v, 0);
+    expect(sum(f.park)).toBeCloseTo((400 * 400) / (100 * 100), 0);
+    expect(sum(f.water)).toBeGreaterThan(1.5);
+    expect(sum(f.lu_res)).toBeCloseTo(225, 0);
+    expect(sum(f.flood_100)).toBeGreaterThan(100);
+    expect(sum(f.flood_fw)).toBe(0);
+    expect(sum(f.poi)).toBe(24);
+    expect(Math.max(...f.d_stream_min)).toBeGreaterThan(500);
+    expect(Math.max(...f.d_airport_min)).toBe(3000); // no airports: distances stay at the cap
+    expect(Math.max(...f.slope)).toBeGreaterThan(0);
+    expect(sum(f.noise_av)).toBe(0);
+    expect(sum(f.facility)).toBeGreaterThan(2); // the hospital grounds and the fire station
+    expect(sum(f.school)).toBeCloseTo(10, 0); // a high school's typical 10 ha site, in 1 ha cells
+    expect(Math.min(...f.d_hospital_min)).toBe(0);
+    expect(Math.max(...f.d_police_min)).toBe(3000);
+    expect(Math.min(...f.d_helipad_min)).toBe(0);
+    expect(f.view_cap.every((v) => v === 999)).toBe(true);
+  });
+
+  it('finds a center, streets, blocks, and says what is missing', () => {
+    const m = built.manifest;
+    expect(m.centers.length).toBeGreaterThanOrEqual(1);
+    expect(m.centers[0].name).toContain('Main St');
+    expect(m.streetNames).toContain('Baseline Rd');
+    expect(built.blocks.length).toBeGreaterThan(20);
+    expect(m.live?.unavailable).toEqual(['fire', 'noise', 'views']);
+    expect(m.viewDirection).toBeNull();
+    expect(m.walkGraph!.nodes).toBeGreaterThan(40);
+    expect(m.walkGraph!.cls).toBe(true);
+    expect(m.hazards!.quasiNuisances!.hospital).toMatchObject({ count: 1, names: ['General Hospital'] });
+    expect(m.hazards!.quasiNuisances!.helipad.count).toBe(1);
+    expect(m.hazards!.quasiNuisances!.fire_station.count).toBe(1);
+    expect(m.schools).toEqual({ count: 1, names: ['Lincoln High School'] });
+    expect(built.buildings.starts).toHaveLength(built.buildings.heights.length);
+    expect(built.layers.roads.collector.length).toBeGreaterThan(0);
+    expect(built.layers.flood['2'].length).toBeGreaterThan(0);
+    expect(built.basemap.rgba).toHaveLength(built.basemap.w * built.basemap.h * 4);
+  });
+
+  it('marks flood as unavailable when the zones could not be reached', () => {
+    const again = deriveCity({
+      frame, name: 'Testburg', place: 'Testburg', state: 'Colorado', slug: 'live-r1', boundary: [[cityRing]],
+      osm: { buildings: [], roads: streets, land: [], pois, bus: [], services: [] }, dem, elevationAt: () => 1600, flood: null,
+    }, () => {});
+    expect(again.manifest.live?.unavailable[0]).toBe('flood');
+    expect(again.manifest.baseline.population).toBe(0);
+  });
+
+  it('runs the planning model on the derived city', () => {
+    const n = built.manifest.nx * built.manifest.ny;
+    const cells: CellData = {
+      manifest: built.manifest, n, fields: built.fields as Record<FieldName, Float32Array>, centerDist: built.centerDist,
+    };
+    const r = runSimulation(cells, params((p) => (p.targetResidents = 200)));
+    expect(r.baseline.population).toBeGreaterThan(0);
+    expect(r.proposed.population).toBeGreaterThan(r.baseline.population);
+    expect(r.centers.length).toBeGreaterThan(0);
+  });
+});

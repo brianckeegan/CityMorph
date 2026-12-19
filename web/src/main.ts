@@ -15,12 +15,14 @@ import { SimClient } from './sim/client';
 import { calibrationScale } from './sim/calibrate';
 import { defaultParams } from './sim/presets';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
-import type { Params, SimResult } from './types';
+import type { Manifest, Params, SimResult } from './types';
+import { listLive } from './live/store';
 import { ControlPanel } from './ui/controls';
 import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
+import { liveHref, openLiveDialog } from './ui/liveCity';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
 import { type UnitSystem, getUnits, onUnits, setUnits } from './ui/units';
@@ -139,7 +141,7 @@ class App {
   /** The footnote under the metrics: where today's population comes from, and which one is in use. */
   private baselineNote(): string {
     const m = this.city.manifest;
-    const base = m.assumptions.baselineNote;
+    const base = m.live ? `${m.assumptions.baselineNote} ${liveNote(m)}` : m.assumptions.baselineNote;
     if (!m.census2020) return base;
     const fmtN = (v: number) => v.toLocaleString('en-US');
     return this.params.calibrateCensus
@@ -484,6 +486,13 @@ class App {
   }
 }
 
+/** What a city built in the browser lacks, for the footnote under the metrics. */
+function liveNote(m: Manifest): string {
+  const names = { flood: 'flood zones', fire: 'wildfire risk', noise: 'aviation noise', views: 'mountain view corridors' };
+  const lacks = (m.live?.unavailable ?? []).map((k) => names[k]);
+  return `${m.live?.note ?? ''} No data for ${lacks.join(', ')}.`.trim();
+}
+
 /** Larger side (m) of the bounding box of cells mostly inside the city limits. */
 function cityFootprintSpan(city: Float32Array, nx: number, ny: number, cellSize: number): number {
   let c0 = nx, c1 = -1, r0 = ny, r1 = -1;
@@ -506,17 +515,17 @@ interface CityIndex {
   cities: { slug: string; name: string; state?: string; msa?: string; population: number; backdrop?: string | null }[];
 }
 
-/** Swap the header's city name for a picker over the prebuilt bundles (data/cities.json). */
+/** Swap the header's city name for a picker over the prebuilt bundles (data/cities.json), the cities built
+ *  in this browser (IndexedDB), and a way to build another. */
 async function cityPicker(current: string): Promise<void> {
-  let index: CityIndex;
+  let index: CityIndex = { default: 'boulder', cities: [] };
   try {
     const res = await fetch(`${import.meta.env.BASE_URL}data/cities.json`);
-    if (!res.ok) return;
-    index = await res.json();
+    if (res.ok) index = await res.json();
   } catch {
-    return;
+    // Without the index the picker still offers cached cities and the builder.
   }
-  if (index.cities.length < 2) return;
+  const cached = await listLive();
   const select = el('select', { class: 'city-picker', 'aria-label': 'City' });
   for (const c of index.cities) {
     const st = c.state ? STATE_ABBR[c.state] ?? c.state : '';
@@ -524,14 +533,28 @@ async function cityPicker(current: string): Promise<void> {
     o.title = `${c.msa ?? ''} \u00b7 about ${Math.round(c.population / 1000)}K residents (OSM estimate)`;
     select.append(o);
   }
+  if (cached.length) {
+    const group = el('optgroup', { label: 'Built in this browser' });
+    for (const c of cached) {
+      const st = c.state ? STATE_ABBR[c.state] ?? c.state : '';
+      const o = el('option', { value: c.slug }, st ? `${c.name}, ${st}` : c.name);
+      o.title = `About ${Math.round(c.population / 1000)}K residents (OSM estimate), built in this browser`;
+      group.append(o);
+    }
+    select.append(group);
+  }
+  select.append(el('option', { value: LIVE_OPTION }, 'Load another US city\u2026'));
   select.value = current;
+  const go = (slug: string) => location.assign(liveHref(slug)); // a fresh page: every bundle, texture and worker is per city
   select.addEventListener('change', () => {
-    const url = new URL(location.href);
-    url.searchParams.set('city', select.value);
-    location.assign(url); // a fresh page: every bundle, texture and worker is per city
+    if (select.value !== LIVE_OPTION) return go(select.value);
+    select.value = current;
+    openLiveDialog(go);
   });
   document.getElementById('city-name')!.replaceWith(select);
 }
+
+const LIVE_OPTION = '__live__';
 
 async function boot(): Promise<void> {
   const status = document.getElementById('loading-status')!;
@@ -546,7 +569,7 @@ async function boot(): Promise<void> {
     document.body.classList.add('ready');
   } catch (err) {
     console.error(err);
-    status.textContent = `Could not load city data for "${slug}". Run the pipeline first (see README).`;
+    status.textContent = `Could not load city data for "${slug}". Run the pipeline first (see README), or build it from the city picker.`;
     document.body.classList.add('failed');
   }
 }

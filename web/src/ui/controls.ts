@@ -553,6 +553,12 @@ export class ControlPanel {
     };
     this.paintRetreat();
     body.append(flood, mitBox, fire, nuis);
+    // A city built in the browser has no data for some hazards: say so where they would be set.
+    const lacks = this.manifest.live?.unavailable ?? [];
+    const lackNote = (text: string) => el('div', { class: 'live-note' }, text);
+    if (lacks.includes('flood')) flood.append(lackNote('FEMA flood zones could not be reached when this city was built, so no floodplains are mapped.'));
+    if (lacks.includes('fire')) fire.append(lackNote('Wildfire risk data is not available for cities built in the browser; these settings change nothing.'));
+    if (lacks.includes('noise')) nuis.append(lackNote('Aviation noise data is not available for cities built in the browser; the noise setting changes nothing.'));
     const show = el('button', { class: 'link', type: 'button' }, 'Show hazards & nuisances on map');
     show.addEventListener('click', () => this.onFocusMode('hazards'));
     body.append(el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map')));
