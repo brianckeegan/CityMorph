@@ -233,6 +233,56 @@ export function pickSeeds(d: CellData, land: Float32Array, terrain: Float32Array
   return seeds;
 }
 
+/** Farthest (m) a hand-placed seed may be moved to reach buildable ground. */
+export const SNAP_RADIUS = 200;
+
+/** One seed placed by hand: local meters, and whether it is the core. */
+export interface ManualSeed { x: number; y: number; core: boolean }
+
+/** Cells a seed may sit on: the ground automatic seeds are picked from, that is buildable
+ *  (not water, floodway, prominence or above the Blue Line) and not closed by a view corridor. */
+export function seedGround(d: CellData, p: Params): Uint8Array {
+  const { land, domain, viewStories } = landform(d, p);
+  return groundOf(d.n, terrainScore(d, p, true), land, domain, viewStories);
+}
+
+function groundOf(n: number, terrain: Float32Array, land: Float32Array, domain: Uint8Array, viewStories: Float32Array): Uint8Array {
+  const ok = new Uint8Array(n);
+  for (let i = 0; i < n; i++)
+    if (terrain[i] > 0.05 && land[i] > 0.3 && domain[i] === Domain.Vacant && viewStories[i] > 0) ok[i] = 1;
+  return ok;
+}
+
+/** The nearest seedable cell within `SNAP_RADIUS` of (x, y), or -1 (water, floodway, hills, etc.). */
+export function snapSeed(d: CellData, ground: Uint8Array, x: number, y: number): number {
+  const { nx, ny, cellSize } = d.manifest;
+  const c0 = Math.floor(x / cellSize), r0 = Math.floor(y / cellSize), k = Math.ceil(SNAP_RADIUS / cellSize) + 1;
+  let best = -1, bd = Infinity;
+  for (let r = Math.max(0, r0 - k); r <= Math.min(ny - 1, r0 + k); r++)
+    for (let c = Math.max(0, c0 - k); c <= Math.min(nx - 1, c0 + k); c++) {
+      const i = r * nx + c;
+      if (!ground[i]) continue;
+      const dd = Math.hypot((c + 0.5) * cellSize - x, (r + 0.5) * cellSize - y);
+      if (dd <= SNAP_RADIUS && dd < bd) { bd = dd; best = i; }
+    }
+  return best;
+}
+
+/** Hand-placed seeds as cells: each snapped to buildable ground (those that cannot be are
+ *  dropped, and so are repeats), the core first: the first one marked core, else the first. */
+export function resolveSeeds(d: CellData, ground: Uint8Array, manual: ManualSeed[]): { cells: number[]; dropped: number } {
+  const cells: number[] = [];
+  let core = -1;
+  for (const m of manual) {
+    const i = snapSeed(d, ground, m.x, m.y);
+    if (i < 0 || cells.includes(i)) continue;
+    if (m.core && core < 0) core = cells.length;
+    cells.push(i);
+  }
+  if (core > 0) cells.unshift(...cells.splice(core, 1));
+  return { cells, dropped: manual.length - cells.length };
+}
+
 /** Box-counting dimension of the occupied sites of a lattice `nx` wide, over boxes of 1 to
  *  16 sites. */
 export function fractalDimension(occupied: Uint8Array, nx: number): number {
@@ -266,6 +316,16 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, p);
   const terrain = terrainScore(d, p, true);
   let seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
+  // Seeds placed by hand replace the automatic ones in the seeded models; the seedless models
+  // find their own centers. If none of them can be built on, the automatic seeds stay.
+  let droppedSeeds = 0;
+  const manual = p.growth.manual;
+  const modelName = p.growth.model ?? 'dla';
+  if (manual?.length && modelName !== 'condensation' && modelName !== 'reaction' && modelName !== 'annealing') {
+    const r = resolveSeeds(d, groundOf(n, terrain, land, domain, viewStories), manual);
+    droppedSeeds = r.dropped;
+    if (r.cells.length) seeds = r.cells;
+  }
 
   const greenShare = 0.06 * p.profile.green;
   const baselinePop = sumPop(d);
@@ -991,7 +1051,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
     growth: {
       model, fractalDim: fractalDimension(occupied, bx), walkers, cells: sites * BLOCK * BLOCK,
-      infillCells: infillSites * BLOCK * BLOCK, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),
+      infillCells: infillSites * BLOCK * BLOCK, intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
       clusters, largestShare: sites ? largest / sites : 0,
     },
     ms: performance.now() - t0,

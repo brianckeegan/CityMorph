@@ -44,6 +44,7 @@ const METERS: { key: keyof Metrics & HelpKey; label: string }[] = [
 const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) => string; better: Better }[] = [
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'fireResidents', label: 'Residents on wildfire-exposed land', format: fmt.int, better: 'down' },
+  { key: 'fireBufferedResidents', label: 'Residents within the wildfire buffer', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },
   { key: 'noiseResidents', label: 'Residents in aviation noise', format: fmt.int, better: 'down' },
   { key: 'bufferFloorArea', label: 'New floor area in creek & lake setbacks', format: (v) => `${fmt.int(v)} m\u00b2`, better: 'down' },
@@ -56,6 +57,9 @@ const NET_ROWS: { key: keyof TransitMetrics; label: string; format: (v: number) 
   { key: 'km', label: 'Line length', format: (v) => `${fmt.int(v)} km`, better: 'down' },
   { key: 'stops', label: 'Stops', format: fmt.int, better: 'neutral' },
   { key: 'coverage', label: 'Residents near a stop', format: fmt.pct, better: 'up' },
+  { key: 'regionalCoverage', label: 'Region near a stop', format: fmt.pct, better: 'up' },
+  { key: 'stopsOutside', label: 'Stops outside the city', format: fmt.int, better: 'neutral' },
+  { key: 'regionMin', label: 'Time to the region', format: (v) => (v > 0 ? `${v.toFixed(0)} min` : '\u2013'), better: 'down' },
   { key: 'travelMin', label: 'Center to center', format: (v) => `${v.toFixed(0)} min`, better: 'down' },
   { key: 'crosstownMin', label: 'Crosstown (hub to hub)', format: (v) => (v > 0 ? `${v.toFixed(0)} min` : '\u2013'), better: 'down' },
   { key: 'throughCore', label: 'Crosstown trips via the core', format: fmt.pct, better: 'neutral' },

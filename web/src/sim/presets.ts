@@ -160,6 +160,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     exposure: {
       flood: 'floodway',
       fire: 'wildland',
+      fireBuffer: 400,
       // Industrial land is off by default: retrofitting it is a core sprawl-repair move, and
       // OSM does not tell light industry from heavy.
       nuisance: { industry: 0, airport: 300, port: 300, landfill: 500, wastewater: 300, power: 300 },
@@ -175,7 +176,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     },
     network: {
       generator: 'ot', decay: 2, budgetKm: defaultBudget(baselinePopulation),
-      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers', topology: 0.5,
+      proximity: 2, attractors: 'centers', beta: 1.5, od: 'centers', topology: 0.5, regional: 0.5,
     },
     natural: { floodway: true, prominence: true },
   };

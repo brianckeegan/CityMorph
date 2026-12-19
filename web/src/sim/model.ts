@@ -26,6 +26,7 @@ import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
+import { distinctNames, eligibleClusters } from './centerNames';
 
 export const UNREACHABLE = 65535;
 
@@ -100,7 +101,7 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
     keep *= 1 - clamp01(lake.weight * s) * lk;
     keep *= 1 - clamp01(slope.weight * s) * sl;
     keep *= 1 - clamp01(hilltop.weight * s) * hl;
-    keep *= 1 - clamp01(fire.weight * s) * ex.fire[i];
+    keep *= 1 - clamp01(fire.weight * s) * ex.fireBuffered[i];
     keep *= 1 - clamp01(nuisance.weight * s) * ex.nuisance[i];
     if (p.blueLine.enabled && f.elev[i] > p.blueLine.elevation) keep = 0;
     out[i] = 1 - keep;
@@ -134,21 +135,22 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
   const mode = d.walk ? p.centerSiting : 'activity';
 
   if (mode === 'activity') {
+    const eligible = eligibleClusters(d);
     const ranked = centers
       .map((c, k) => {
         const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
         const pen = penalty[row * nx + col] ?? 0;
         return { c, k, score: c.activity * (1 - 0.8 * pen) };
       })
-      .filter((r) => !excluded.has(`a${r.k}`))
+      .filter((r) => eligible.has(r.k) && !excluded.has(`a${r.k}`))
       .sort((a, b) => b.score - a.score)
       .slice(0, tiers.length);
     const dist = new Uint16Array(ranked.length * n);
     ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), slot * n));
     return {
-      centers: ranked.map((r, slot) => ({
+      centers: distinctNames(ranked.map((r, slot) => ({
         id: `a${r.k}`, index: slot, name: r.c.name, tier: tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
-      })),
+      })), d),
       dist,
       siting: new Float32Array(n),
     };
@@ -172,7 +174,7 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
       duPerAcre: 0, duPerAcreBefore: 0,
     });
   }
-  return { centers: chosen, dist, siting };
+  return { centers: distinctNames(chosen, d), dist, siting };
 }
 
 // --------------------------------------------------------------------------- step 5a
@@ -568,7 +570,7 @@ export function metrics(
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
-  let fireRes = 0, nuisanceRes = 0, noiseRes = 0;
+  let fireRes = 0, fireBufRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
   const greenShare = 0.06 * p.profile.green;
@@ -610,6 +612,7 @@ export function metrics(
     if (f.d_bus[i] <= 400) nearTransit += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     fireRes += r * counted(ex.fire[i]);
+    fireBufRes += r * counted(ex.fireBuffered[i]);
     nuisanceRes += r * counted(ex.buffer[i]);
     noiseRes += r * counted(ex.noise[i]);
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
@@ -633,6 +636,7 @@ export function metrics(
     transitShare: pop > 0 ? nearTransit / pop : 0,
     floodResidents: flood,
     fireResidents: fireRes,
+    fireBufferedResidents: fireBufRes,
     nuisanceResidents: nuisanceRes,
     noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,

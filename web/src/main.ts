@@ -6,6 +6,7 @@ import { ExistingBuildings, Massings } from './scene/buildings';
 import { CellPrisms, type Epoch } from './scene/cells';
 import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlays';
 import { Terrain } from './scene/terrain';
+import { SeedEditor } from './scene/seeds';
 import { TransitLayer } from './scene/transit';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
@@ -14,12 +15,13 @@ import { defaultParams } from './sim/presets';
 import { GENERATORS, type Generator, type TransitNetwork, settingsKey } from './sim/transport';
 import type { Params, SimResult } from './types';
 import { ControlPanel } from './ui/controls';
-import { attachTip, el, fieldHead, infoButton, toggle } from './ui/dom';
+import { attachTip, el, infoButton, toggle } from './ui/dom';
 import { HELP } from './ui/help';
 import { Inspector } from './ui/inspector';
 import { renderLegend } from './ui/legend';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
+import { ViewCluster } from './ui/viewcluster';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
 const BLOCK_SCALE_DISTANCE = 4200;
@@ -45,7 +47,9 @@ class App {
   private legendBody = el('div', { class: 'legend-body' });
   private legend = el('div', { class: 'legend panel' }, this.legendBody);
   private dock!: PanelDock;
+  private view!: ViewCluster;
   private centerLabels = new THREE.Group();
+  private seedEditor!: SeedEditor;
   private epoch: Epoch = 'proposed';
   private blockScale = false;
   private overlay: OverlayState = {
@@ -84,6 +88,9 @@ class App {
     this.metrics = new MetricsPanel(this.baselineNote());
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.controls.onNetworkChange = () => this.redesignNetwork();
+    this.seedEditor = new SeedEditor(this.world, this.terrain, this.city.cells, () => this.params,
+      () => { this.controls.sync(); this.run(); }, (msg) => this.controls.setSeedNote(msg));
+    this.controls.onSeedEditing = (on) => this.editSeeds(on);
     this.metrics.onPickGenerator = (g) => {
       this.params.network.generator = g;
       this.controls.sync();
@@ -93,13 +100,16 @@ class App {
 
     const shell = document.getElementById('app')!;
     const toolbar = this.toolbar();
-    shell.append(this.controls.root, this.metrics.root, toolbar, this.legend, this.inspector.root);
+    this.view = new ViewCluster(this.world, this.terrain.exaggeration, (v) => this.setExaggeration(v));
+    shell.append(this.controls.root, this.metrics.root, toolbar, this.legend, this.view.root, this.inspector.root);
     this.dock = new PanelDock(shell);
     this.controls.root.prepend(el('div', { class: 'panel-head sticky' },
       el('div', { class: 'panel-title' }, 'Plan & settings'), this.dock.add('controls', this.controls.root, 'Plan & settings')));
     this.metrics.head.append(this.dock.add('metrics', this.metrics.root, 'Compared to today'));
     this.legend.prepend(this.dock.add('legend', this.legend, 'Legend'));
     toolbar.append(this.dock.add('toolbar', toolbar, 'Map view'));
+    this.view.root.prepend(el('div', { class: 'panel-head' }, el('div', { class: 'panel-title' }, 'View'),
+      this.dock.add('view', this.view.root, 'View controls')));
     this.dock.onChange = () => this.refocus();
     this.brandTools();
     window.addEventListener('resize', () => this.refocus());
@@ -112,6 +122,7 @@ class App {
     this.world.onFrame(() => this.checkScale());
     this.bindPicking();
     this.loadBlockScale();
+    this.view.restore();
   }
 
   /** The footnote under the metrics: where today's population comes from, and which one is in use. */
@@ -126,6 +137,9 @@ class App {
   }
 
   private run(): void {
+    // The subtitle names the plan on the map.
+    const plan = document.getElementById('plan-name');
+    if (plan) plan.textContent = { repair: 'Sprawl repair', clean: 'Clean slate', growth: 'Growth' }[this.params.plan];
     this.metrics.setNote(this.baselineNote());
     this.sim.run(this.params);
   }
@@ -172,6 +186,19 @@ class App {
       this.transitLayer.show(this.shownNetwork);
       this.renderLegend();
     }
+  }
+
+  /** Seed editing on the map was turned on or off. Turning it on starts from the seeds in use. */
+  private editSeeds(on: boolean): void {
+    const g = this.params.growth;
+    if (on && !g.manual?.length && this.result?.plan === 'growth') {
+      g.manual = this.result.centers.map((c, k) => ({ x: c.x, y: c.y, core: k === 0 }));
+      this.controls.sync();
+      this.run();
+    }
+    this.seedEditor.setActive(on);
+    this.centerLabels.visible = this.epoch === 'proposed' && !on;
+    this.world.invalidate();
   }
 
   private onResult(r: SimResult): void {
@@ -237,7 +264,7 @@ class App {
     for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
     this.repaint();
     if (this.result) this.prisms.update(this.result, e, this.overlay.mode, this.params);
-    this.centerLabels.visible = e === 'proposed';
+    this.centerLabels.visible = e === 'proposed' && !this.seedEditor?.active;
   }
 
   // ----------------------------------------------------------------- toolbar
@@ -271,13 +298,6 @@ class App {
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
         layer('roads', 'Streets'), layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
         layer('transit', 'Transit network'),
-        el('div', { class: 'slider compact' },
-          fieldHead('Terrain relief', HELP.relief),
-          (() => {
-            const i = el('input', { type: 'range', min: '1', max: '3', step: '0.1', value: String(this.terrain.exaggeration) });
-            i.addEventListener('change', () => this.setExaggeration(Number(i.value)));
-            return i;
-          })()),
       ));
     // The Layers menu closes on a click outside it and on Escape.
     document.addEventListener('pointerdown', (e) => {
@@ -329,7 +349,15 @@ class App {
   }
 
   private setExaggeration(v: number): void {
+    // Keep the view's focus on the ground it was looking at as the relief rises or falls.
+    const { camera, controls } = this.world;
+    const at = this.world.toLocal(controls.target);
+    const before = this.terrain.groundY(at.x, at.y);
     this.terrain.setExaggeration(v);
+    const dy = this.terrain.groundY(at.x, at.y) - before;
+    controls.target.y += dy;
+    camera.position.y += dy;
+    this.world.invalidate(true);
     if (this.result) {
       this.prisms.update(this.result, this.epoch, this.overlay.mode, this.params);
       this.updateLabels(this.result);

@@ -169,6 +169,9 @@ export interface Params {
     pattern: RdPattern; spacing: number;
     /** Annealing: agglomeration (coupling J) and the final temperature T. */
     coupling: number; temperature: number;
+    /** Seeds placed by hand (local meters; exactly one is the core, listed first), or null for the
+     *  automatic seeds. Used by the seeded models only; each snaps to buildable ground. */
+    manual?: { x: number; y: number; core: boolean }[] | null;
   };
   /** Transportation layer (sim/transport.ts): the generator and its settings. */
   network: NetworkParams;
@@ -194,6 +197,9 @@ export interface NetworkParams {
   /** Shared by all three (issue #29): 0 routes crosstown trips through the core (hub and
    *  spoke), 1 links the hubs directly (a wheel), between them a blend. */
   topology: number;
+  /** Shared by all three (issue #40): how much the neighbors beyond the city limits count, from
+   *  0 (the city alone) to 1 (their homes and jobs in full). Lines may cross the limits. */
+  regional: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */
@@ -205,6 +211,8 @@ export type FireExtent = 'wildland' | 'exposed';
 export interface Exposure {
   flood: FloodExtent;
   fire: FireExtent;
+  /** Flat offset (m) that widens wildfire exposure from fire land into neighboring built areas: embers and house-to-house spread carry fire past the vegetation. Applies to the Step 2 penalty and the buffered-extent metric; retreat stays on the core zones. 0 = off. */
+  fireBuffer: number;
   /** Buffer (m) around each kind of nuisance; 0 = not a nuisance. */
   nuisance: Record<Nuisance, number>;
   /** Aviation noise (dB, 24-hour LAeq) at or above which land counts as exposed; 0 = off. */
@@ -269,6 +277,8 @@ export interface Metrics {
   floodResidents: number;
   /** Residents on land exposed to wildfire, and near nuisances (per Params.exposure). */
   fireResidents: number;
+  /** Residents on core wildfire land or within the fire buffer of it (equals fireResidents at 0 m). */
+  fireBufferedResidents: number;
   /** Residents inside the nuisance buffers (not counting aviation noise). */
   nuisanceResidents: number;
   /** Residents on land at or above the aviation noise threshold. */
@@ -342,6 +352,8 @@ export interface SimResult {
     /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
     clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;
+    /** Hand-placed seeds that could not be built on, so were left out. */
+    droppedSeeds?: number;
   };
   ms: number;
 }

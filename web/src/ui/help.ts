@@ -46,6 +46,9 @@ export const HELP = {
   seeds: {
     text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart. More seeds give a city of several towns.',
   },
+  editSeeds: {
+    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within 200 m; water, the floodway, hills and land above the Blue Line are refused. Works with the aggregation, dielectric breakdown, percolation and ballistic models; the other three find their own centers. Reset returns to the automatic seeds.',
+  },
   seedsCondensation: {
     text: 'How many towns the sprawl condenses into: clusters keep wandering and merging until this many are left (or time runs out). The biggest become the core and town centers.',
   },
@@ -171,6 +174,10 @@ export const HELP = {
     text: 'Via the core: lines radiate from downtown and town-to-town trips transfer there (least line, strongest core, slow crosstown trips, and one failure at the core cuts much of the network). Hub to hub: a ring links the towns directly, plus spokes to the core (faster crosstown trips and a sturdier network, for more line). Between them, a blend: four-step routes that share of trips directly, the slime mold adds the shortest crosstown links first, and optimal transport sends that share of trips to every hub. With a strong economy of scale (\u03b2 well above 1), optimal transport still merges hub-to-hub flows into trunks through the core.',
   },
 
+  regional: {
+    text: 'Transit is regional: people commute across city limits. This sets how much the homes and jobs beyond the limits (today\u2019s, as the plan changes only the city) count when the lines are designed. At 0 the network serves the city alone and stays inside it; higher, lines may cross the limits to reach neighboring towns and job centers.',
+  },
+
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
     text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it.',
@@ -218,6 +225,10 @@ export const HELP = {
     text: 'Which land counts as wildfire-exposed. Transmission zone is wildland vegetation near homes that carries fire to them. Plus directly exposed adds land the vegetation can reach, which takes in many foothill neighborhoods.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
+  'buffer.fire': {
+    text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about 400 m, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
+    source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
+  },
   'buffer.industry': {
     text: 'Distance from industrial land within which homes count as exposed. Zero means industry is not a nuisance; retrofitting it is often a goal of sprawl repair.',
     source: 'OpenStreetMap landuse=industrial',
@@ -245,8 +256,16 @@ export const HELP = {
     text: 'What the map\u2019s colors show. Repair domains, development penalty, center siting and hazards describe today, so the map stays on today for them.',
   },
   relief: {
-    text: 'Exaggerates terrain height so landforms read at regional scale. It changes the view only, not the plan.',
+    text: 'Exaggerates terrain height so landforms read at regional scale, from 1\u00d7 (as built) to 5\u00d7. It changes the view only, not the plan.',
   },
+  'view.compass': { text: 'The direction the map faces. Click to turn the map north-up again.' },
+  'view.rotateLeft': { text: 'Turn the map 15\u00b0 counterclockwise (hold Shift for 45\u00b0). Shortcut: Q.' },
+  'view.rotateRight': { text: 'Turn the map 15\u00b0 clockwise (hold Shift for 45\u00b0). Shortcut: E.' },
+  'view.tilt': {
+    text: 'The angle of the view, from 0\u00b0 (straight down) to 80\u00b0 (nearly level). Shortcuts: R tilts toward level, F toward straight down.',
+  },
+  'view.plan': { text: 'Look straight down with north at the top, like a printed plan.' },
+  'view.reset': { text: 'Return to the default view of the city: north-up, default angle and zoom.' },
   'layer.flood': { text: 'FEMA floodway, 100-year and 500-year floodplains.', source: 'FEMA National Flood Hazard Layer' },
   'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
   'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
@@ -284,6 +303,11 @@ export const HELP = {
   'net.km': { text: 'Total length of line: the cost to build and run.' },
   'net.stops': { text: 'Stops at every end and junction, then about every 500 m.' },
   'net.coverage': { text: 'Share of residents within 400 m of a stop.' },
+  'net.regionalCoverage': { text: 'Share of everyone in the study area, the city\u2019s neighbors included, within 400 m of a stop.' },
+  'net.stopsOutside': { text: 'Stops beyond the city limits: how far the network reaches into neighboring towns.' },
+  'net.regionMin': {
+    text: 'Mean door-to-door time from the main centers to the biggest places outside the city (neighboring towns and job centers), weighted by size. Walking all the way counts when the lines do not get there.',
+  },
   'net.travelMin': {
     text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
   },
@@ -312,6 +336,10 @@ export const HELP = {
   floodResidents: { text: 'Residents living in the FEMA 100-year floodplain.', source: 'FEMA National Flood Hazard Layer' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
+    source: 'USDA Forest Service, Wildfire Risk to Communities',
+  },
+  fireBufferedResidents: {
+    text: 'Residents on wildfire-exposed land or within the Fire buffer of it (Step 6). Equals the exposed-land count when the buffer is off.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   nuisanceResidents: { text: 'Residents within the Step 6 buffers around industry, airports, ports, landfills, wastewater and power plants. Aviation noise is counted separately.' },

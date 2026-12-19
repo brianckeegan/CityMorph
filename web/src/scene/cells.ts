@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { CityBundle } from '../data/load';
-import { hazardCell } from '../sim/hazards';
+import { exposureMaps, hazardCell } from '../sim/hazards';
 import type { Params, SimResult } from '../types';
 import { DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor } from './palette';
 import type { MapMode } from './overlays';
@@ -68,6 +68,7 @@ export class CellPrisms {
       k++;
     }
     this.count = k;
+    this.fireBuf = undefined;
     this.mesh.count = k;
     this.mesh.instanceMatrix.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
@@ -75,11 +76,14 @@ export class CellPrisms {
     this.world.invalidate(true);
   }
 
+  private fireBuf?: Float32Array;
+
   private colorFor(i: number, r: SimResult | null, epoch: Epoch, mode: MapMode, params?: Params): THREE.Color {
     const c = this.color;
     if (mode === 'hazards' && r && params) {
       // The hazard map describes land, so it colors today's buildings too.
-      const h = hazardCell(this.city.cells.fields, i, params, r.flags[i]);
+      this.fireBuf ??= exposureMaps(this.city.cells, params).fireBuffered;
+      const h = hazardCell(this.city.cells.fields, i, params, r.flags[i], this.fireBuf);
       if (!h) return c.set('#e4ded0');
       const [R, G, B] = hazardColor(h.cls, h.strength);
       return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);

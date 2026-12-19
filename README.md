@@ -28,7 +28,7 @@ chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 | Cambridge, MA | `cambridge` | Charles River, dense and small | none | 123,160 | 118,403 |
 | Berkeley, CA | `berkeley` | Bay shore to hills | Berkeley Hills (east) | 93,587 | 124,321 |
 | Madison, WI | `madison` | Isthmus between lakes | none | 298,115 | 269,840 |
-| Durham, NC | `durham` | Piedmont creeks, dispersed growth | none | 257,495 | 283,506 |
+| Chapel Hill, NC | `chapel-hill` | Piedmont creeks, college town | none | 73,878 | 61,960 |
 | Pasadena, CA | `pasadena` | Foothills and Arroyo Seco | San Gabriel Mountains (north) | 187,669 | 138,699 |
 | Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 |
 | Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
@@ -245,29 +245,29 @@ The metrics panel reports the city's box-counting fractal dimension, how many se
 pieces it has and the largest one's share, and how much of it grew as infill. A run takes
 about 0.1–0.7 s.
 
-Durham at the defaults (+65,000 residents, 3 seeds), against 3,068 ha on the clean slate:
+Chapel Hill at the defaults (+20,000 residents, 3 seeds), against 987 ha on the clean slate:
 
 | Model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Aggregation, sticking 0.35 | 9,690 ha | 6.4 | 1.60 | 1 |
-| Dielectric breakdown, η = 1 | 10,240 ha | 6.1 | 1.61 | 1 |
-| Ballistic aggregation, spread 0.3 | 6,840 ha | 9.1 | 1.64 | 1 |
-| Correlated percolation, α = 0.6, λ = 3 km | 3,640 ha | 17.1 | 1.18 | 199 |
-| Cluster condensation, mobility 0.5 | 4,780 ha | 13.0 | 1.29 | 31 |
-| Reaction–diffusion, spots, 3 km | 2,230 ha | 27.9 | 1.37 | 8 |
-| Simulated annealing, *J* = 1, *T* = 0.3 | 2,070 ha | 30.1 | 1.33 | 15 |
+| Aggregation, sticking 0.35 | 979 ha | 18.5 | 1.43 | 1 |
+| Dielectric breakdown, η = 1 | 918 ha | 19.7 | 1.36 | 2 |
+| Ballistic aggregation, spread 0.3 | 701 ha | 25.8 | 1.36 | 3 |
+| Correlated percolation, α = 0.6, λ = 3 km | 914 ha | 19.8 | 1.26 | 50 |
+| Cluster condensation, mobility 0.5 | 716 ha | 25.3 | 1.17 | 8 |
+| Reaction–diffusion, spots, 3 km | 771 ha | 23.5 | 1.45 | 1 |
+| Simulated annealing, *J* = 1, *T* = 0.3 | 508 ha | 35.6 | 1.01 | 7 |
 
-Other settings, in Durham:
+Other settings, in Chapel Hill:
 
 | Model | Setting | Developed land | Homes per acre |
 |---|---|---|---|
-| Dielectric breakdown | η = 0 | 3,200 ha | 19.5 |
-| Correlated percolation | λ = 1 km | 2,540 ha | 24.5 |
-| Correlated percolation | λ = 8 km | 5,550 ha | 11.2 |
+| Dielectric breakdown | η = 0 | 619 ha | 29.2 |
+| Correlated percolation | λ = 1 km | 681 ha | 26.6 |
+| Correlated percolation | λ = 8 km | 1,106 ha | 16.4 |
 
-The seedless models come out denser: they put up to eight centers on the land, so more of
-it falls in the centers' T5 and T6 rings. Annealing at *T* = 1 scatters Durham over 4,410 ha
-in 374 pieces.
+The seedless models mostly come out denser: condensation and annealing put up to eight
+centers on the land, so more of it falls in the centers' T5 and T6 rings. Annealing at
+*T* = 1 scatters Chapel Hill over 537 ha in 14 pieces.
 
 For aggregation, the sticking probability mostly changes how much of the city grows as
 infill once it reaches its limits: 6% at 0.05 and 38% at 1.
@@ -303,11 +303,23 @@ crosstown trips ride through the core, the core is marked as their transfer poin
 strong economy of scale (β well above 1), optimal transport merges even hub-to-hub flows
 into trunks through the core, so the hub and spoke is its optimum.
 
+All three are also **regional** (issue #40), because people commute across city limits. The
+routing grid covers the whole study area, not only the city, and lines may cross the limits,
+still avoiding open water and steep ground. Beyond the limits the homes and jobs are today's
+(the plan changes only the city). A **regional reach** setting, from 0 (the city alone, as
+before) to 1 (neighbors in full), scales how much they count: in the four-step gravity model
+their homes and jobs are zones; the slime mold and optimal transport take the densest places
+outside the city (up to six, at least 1.5 km apart) as extra attractors and origins. Coverage
+still scores the city's residents. Neighbors beyond the study area (a gateway on the map edge
+for Denver or Raleigh) would need data the pipeline does not yet produce.
+
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
 - line length;
 - stops;
-- residents within 400 m of a stop;
+- residents within 400 m of a stop, and the same for the whole study area, neighbors included;
+- stops outside the city limits;
+- time to the region: the mean door-to-door time from the main centers to the biggest places outside the city;
 - mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
 - crosstown time: the same, between hubs more than 1.5 km from the core;
 - the share of crosstown trips whose ride passes within 1 km of the core (each a transfer there);
@@ -316,39 +328,46 @@ All three share stops (at every end and junction, then about every 500 m) and me
 - the Gini coefficient of line loads;
 - the share of branch points.
 
-Building one network takes about 50–700 ms in the worker. A newer slider move cancels the
-rest.
+Building one network takes about 100–500 ms in the worker; optimal transport with hub-to-hub
+trips solves one flow per hub and takes about 1.5 s. A newer slider move cancels the rest.
 
-Boulder repaired at the defaults (+30,000 residents, topology 0.5):
+Boulder repaired at the defaults (+30,000 residents, topology 0.5, regional reach 0.5):
 
 | | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 55 km | 40 km | 33 km |
-| Residents near a stop | 61% | 48% | 47% |
-| Center to center | 27 min | 19 min | 23 min |
-| Crosstown (hub to hub) | 31 min | 22 min | 26 min |
-| Crosstown trips via the core | 86% | 36% | 71% |
-| Slowdown if a link fails | +30% | +34% | +48% |
-| Slowdown if a core link fails | +48% | +5% | +34% |
+| Line length | 55 km | 33 km | 47 km |
+| Residents near a stop | 59% | 46% | 47% |
+| Region near a stop | 48% | 38% | 40% |
+| Center to center | 21 min | 19 min | 19 min |
+| Crosstown (hub to hub) | 25 min | 23 min | 22 min |
+| Crosstown trips via the core | 86% | 67% | 75% |
+| Slowdown if a link fails | +35% | +50% | +35% |
+| Slowdown if a core link fails | +94% | +98% | +56% |
 
-The four-step network spreads a fixed budget over the busiest corridors. The slime mold
-links centers directly, so it is quickest between them. Optimal transport builds the
-least line, on a few trunks to the core, and is the most fragile.
+The four-step network spreads a fixed budget over the busiest corridors, so it reaches the
+most residents. The slime mold links centers directly with the least line. Optimal transport
+consolidates trips onto a few trunks through the core.
 
-Across the topology, from via the core to hub to hub:
+Across the topology, from via the core to hub to hub (Boulder, regional reach 0.5):
 
-| Slime mold, Boulder | Via the core | Blend (0.5) | Hub to hub |
+| | Via the core | Blend (0.5) | Hub to hub |
 |---|---|---|---|
-| Line length | 33 km | 40 km | 55 km |
-| Crosstown time | 25 min | 22 min | 19 min |
-| Crosstown trips via the core | 87% | 36% | 9% |
-| Slowdown if a core link fails | +121% | +5% | +3% |
+| **Slime mold** line length | 30 km | 33 km | 47 km |
+| crosstown time | 24 min | 23 min | 19 min |
+| crosstown trips via the core | 89% | 67% | 31% |
+| slowdown if a core link fails | +131% | +98% | +3% |
+| **Optimal transport** line length | 39 km | 47 km | 32 km |
+| crosstown time | 24 min | 22 min | 20 min |
+| crosstown trips via the core | 86% | 75% | 17% |
+| slowdown if a core link fails | +95% | +56% | +28% |
+| **Four-step** crosstown time | 25 min | 25 min | 32 min |
+| crosstown trips via the core | 86% | 86% | 3% |
+| slowdown if a core link fails | +93% | +94% | +1% |
 
-Optimal transport goes from 89% of crosstown trips through the core to 14%. Its line length
-changes little (35 to 29 km), because at the default β its trunks consolidate either way.
-The four-step model spends the same budget at every setting. Hub to hub moves its lines off
-the core (0% of crosstown trips through it), but spreads them over local corridors, so its
-crosstown time rises.
+A wheel costs the slime mold more line and buys faster, sturdier crosstown travel. Optimal
+transport at the default β consolidates either way, so its line length does not grow. The
+four-step model spends the same budget at every setting: hub to hub moves its lines off the
+core but spreads them over local corridors, so its crosstown time rises.
 
 ## The model: seven regional steps
 

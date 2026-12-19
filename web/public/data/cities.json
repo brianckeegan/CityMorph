@@ -57,14 +57,14 @@
    "backdrop": null
   },
   {
-   "slug": "durham",
-   "name": "Durham",
+   "slug": "chapel-hill",
+   "name": "Chapel Hill",
    "state": "North Carolina",
    "msa": "Durham\u2013Chapel Hill, NC MSA",
-   "population": 257495,
-   "census2020": 283506,
-   "jobs": 232162,
-   "cells": 85248,
+   "population": 73878,
+   "census2020": 61960,
+   "jobs": 41122,
+   "cells": 16650,
    "backdrop": null
   },
   {

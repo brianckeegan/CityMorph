@@ -7,6 +7,11 @@ import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, togg
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
 
+/** Growth models that find their own centers, so have no seeds to place. */
+const SEEDLESS: GrowthModel[] = ['condensation', 'reaction', 'annealing'];
+const EDIT_HINT = 'Click open land to add a seed, click a seed to remove it, drag to move it, shift-click to make it the core. Esc to finish.';
+const SEEDLESS_NOTE = 'This model finds its own centers, so seeds cannot be placed. Pick another model to place them.';
+
 type Section = { body: HTMLElement; summary: HTMLElement; root: HTMLElement };
 
 /**
@@ -30,6 +35,12 @@ export class ControlPanel {
   private paintRetreat: () => void = () => {};
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
+  /** Growth: seed editing on the map was turned on or off. */
+  onSeedEditing: (on: boolean) => void = () => {};
+  /** Whether seeds are being edited on the map. */
+  seedEditing = false;
+  private paintSeeds: () => void = () => {};
+  private seedNote = el('p', { class: 'hint seed-note', role: 'status' });
 
   constructor(
     private params: Params, private manifest: Manifest, private onChange: () => void,
@@ -37,6 +48,21 @@ export class ControlPanel {
   ) {
     this.root = el('aside', { class: 'panel controls' });
     this.build();
+  }
+
+  /** Turn seed editing off (on leaving Growth or a seeded model, on Esc, or after a reset). */
+  stopSeedEditing(): void {
+    if (!this.seedEditing) return;
+    this.seedEditing = false;
+    this.paintSeeds();
+    this.onSeedEditing(false);
+  }
+
+  /** Feedback from the map editor: why a seed was refused. */
+  setSeedNote(text: string): void {
+    const seedless = SEEDLESS.includes(this.params.growth.model);
+    this.seedNote.textContent = text || (seedless ? SEEDLESS_NOTE : this.seedEditing ? EDIT_HINT : '');
+    this.seedNote.classList.toggle('warn', text !== '');
   }
 
   private change() {
@@ -115,6 +141,7 @@ export class ControlPanel {
       const b = el('button', { type: 'button', role: 'radio' }, label);
       b.addEventListener('click', () => {
         this.params.plan = value;
+        if (value !== 'growth') this.stopSeedEditing();
         this.paintPlan();
         this.change();
       });
@@ -358,6 +385,11 @@ export class ControlPanel {
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
+    const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
+      format: (v) => (v === 0 ? 'off' : fmt.m(v)), help: HELP['buffer.fire'],
+      onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
+    this.sliders['buffer.fire'] = fireBuf;
+    fire.append(fireBuf.root);
     const nuis = block('nuisance', 'Nuisances & aviation noise', 'Retreat from nuisances', 'Share who move');
     const found = this.manifest.hazards?.nuisances;
     for (const k of NUISANCES) {
@@ -379,6 +411,7 @@ export class ControlPanel {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
       for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
       this.sliders.noise.set(p.exposure.noise);
+      this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
     };
     this.paintRetreat();
@@ -442,7 +475,34 @@ export class ControlPanel {
     const select = el('select', { id: 'growth-model', 'aria-label': 'Growth model' });
     for (const [value, label] of models) select.append(el('option', { value }, label));
     select.addEventListener('change', () => { g.model = select.value as GrowthModel; this.paintGrowth(); this.change(); });
-    const seeds = el('div', {}, num('seeds', 'Seeds', 1, 8, 1, (v) => String(v)));
+    const hand = () => !!g.manual?.length && !SEEDLESS.includes(g.model);
+    const seedsSlider = el('div', {}, num('seeds', 'Seeds', 1, 8, 1, (v) => String(v)));
+    const handCount = el('div', { class: 'seed-count' });
+    const edit = toggle('Edit seeds on map', false, (on) => {
+      this.seedEditing = on;
+      this.paintSeeds();
+      this.onSeedEditing(on);
+    }, HELP.editSeeds);
+    const reset = el('button', { type: 'button', class: 'link' }, 'Reset to automatic seeds');
+    reset.addEventListener('click', () => {
+      g.manual = null;
+      this.stopSeedEditing();
+      this.paintGrowth();
+      this.change();
+    });
+    const seeds = el('div', { class: 'seed-editor' }, seedsSlider, handCount, edit.root, reset, this.seedNote);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stopSeedEditing(); });
+    this.paintSeeds = () => {
+      const seedless = SEEDLESS.includes(g.model);
+      const input = edit.root.querySelector('input')!;
+      input.disabled = seedless;
+      edit.set(this.seedEditing);
+      seedsSlider.hidden = hand();
+      handCount.hidden = !hand();
+      handCount.textContent = `${g.manual?.length ?? 0} seeds placed by hand`;
+      reset.hidden = !hand();
+      this.setSeedNote('');
+    };
     this.paintGrowth = () => {
       select.value = g.model;
       blurb.textContent = models.find((m) => m[0] === g.model)![2];
@@ -455,6 +515,8 @@ export class ControlPanel {
       // Reaction-diffusion and annealing find their own centers; condensation stops at as many
       // towns as there are seeds.
       seeds.hidden = g.model === 'reaction' || g.model === 'annealing';
+      if (SEEDLESS.includes(g.model)) this.stopSeedEditing();
+      this.paintSeeds();
       this.sliders['growth.seeds']?.setHelp(g.model === 'condensation' ? HELP.seedsCondensation : HELP.seeds);
     };
     this.paintGrowth();
@@ -497,7 +559,7 @@ export class ControlPanel {
       seg.append(...buttons.map((x) => x.b));
       return { root: el('div', {}, fieldHead(label, help), seg), paint };
     };
-    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology'), label: string, min: number, max: number, step: number,
+    const num = (key: keyof NetworkParams & ('decay' | 'budgetKm' | 'proximity' | 'beta' | 'topology' | 'regional'), label: string, min: number, max: number, step: number,
       format: (v: number) => string) => {
       const s = slider({ label, min, max, step, value: n[key], format, help: HELP[key], onInput: (v) => { n[key] = v; netChange(); } });
       this.sliders[`network.${key}`] = s;
@@ -530,7 +592,9 @@ export class ControlPanel {
     // Shared by all three generators (issue #29).
     const topology = num('topology', 'Topology', 0, 1, 0.05,
       (v) => (v < 0.025 ? 'Via the core' : v > 0.975 ? 'Hub to hub' : `Blend, ${Math.round(v * 100)}% hub to hub`));
-    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network));
+    const regional = num('regional', 'Regional reach', 0, 1, 0.05,
+      (v) => (v < 0.025 ? 'City only' : v > 0.975 ? 'Neighbors in full' : `Neighbors at ${Math.round(v * 100)}%`));
+    body.append(el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, regional, this.summaries.network));
   }
 
   /** The active network's headline numbers, under the generator. */
@@ -567,7 +631,7 @@ export class ControlPanel {
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
-    for (const k of ['decay', 'budgetKm', 'proximity', 'beta', 'topology'] as const) set(`network.${k}`, p.network[k]);
+    for (const k of ['decay', 'budgetKm', 'proximity', 'beta', 'topology', 'regional'] as const) set(`network.${k}`, p.network[k]);
     for (const [name, sl] of Object.entries(this.sliders)) {
       if (!name.startsWith('growth.')) continue;
       const key = name.slice(7).split('@')[0] as keyof Params['growth'];

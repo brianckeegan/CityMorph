@@ -52,13 +52,72 @@ export function nuisanceExposure(f: Fields, i: number, p: Params): number {
 export const counted = (e: number) => (e >= RETREAT_MIN_EXPOSURE ? e : 0);
 
 export interface ExposureMaps {
+  /** Core wildfire exposure (the Step 6 extent): what retreat acts on and the metrics count. */
   fire: Float32Array;
+  /** Core exposure widened by the fire buffer: flat out to that distance from core fire land. Equals `fire` at 0 m. What the Step 2 penalty acts on. */
+  fireBuffered: Float32Array;
   /** Buffers and aviation noise together: what nuisance retreat acts on. */
   nuisance: Float32Array;
   /** Buffers around nuisance land uses alone. */
   buffer: Float32Array;
   /** Land at or above the aviation noise threshold (1) or below it (0). */
   noise: Float32Array;
+}
+
+/** Meters from each cell center to the nearest source cell (two-pass chamfer over the 8-neighbor grid). */
+export function chamferDistance(source: Uint8Array, nx: number, ny: number, size: number): Float32Array {
+  const dist = new Float32Array(nx * ny).fill(1e9);
+  for (let i = 0; i < dist.length; i++) if (source[i]) dist[i] = 0;
+  const a = size, b = size * Math.SQRT2;
+  for (let y = 0; y < ny; y++)
+    for (let x = 0; x < nx; x++) {
+      const i = y * nx + x;
+      let v = dist[i];
+      if (x > 0) v = Math.min(v, dist[i - 1] + a);
+      if (y > 0) {
+        v = Math.min(v, dist[i - nx] + a);
+        if (x > 0) v = Math.min(v, dist[i - nx - 1] + b);
+        if (x < nx - 1) v = Math.min(v, dist[i - nx + 1] + b);
+      }
+      dist[i] = v;
+    }
+  for (let y = ny - 1; y >= 0; y--)
+    for (let x = nx - 1; x >= 0; x--) {
+      const i = y * nx + x;
+      let v = dist[i];
+      if (x < nx - 1) v = Math.min(v, dist[i + 1] + a);
+      if (y < ny - 1) {
+        v = Math.min(v, dist[i + nx] + a);
+        if (x < nx - 1) v = Math.min(v, dist[i + nx + 1] + b);
+        if (x > 0) v = Math.min(v, dist[i + nx - 1] + b);
+      }
+      dist[i] = v;
+    }
+  return dist;
+}
+
+/**
+ * Wildfire exposure widened by a flat offset: a cell takes the share of itself within `buffer` m
+ * of core fire land (cells at least RETREAT_MIN_EXPOSURE exposed), never less than its own core
+ * exposure. Embers and house-to-house spread carry fire well past the vegetation, so built areas
+ * near wildland count. Edge-to-edge distance is approximated from cell centers.
+ */
+export function bufferFire(core: Float32Array, nx: number, ny: number, size: number, buffer: number): Float32Array {
+  if (!(buffer > 0)) return core;
+  const src = new Uint8Array(core.length);
+  let any = false;
+  for (let i = 0; i < core.length; i++) if (core[i] >= RETREAT_MIN_EXPOSURE) { src[i] = 1; any = true; }
+  if (!any) return core;
+  const dist = chamferDistance(src, nx, ny, size);
+  const out = new Float32Array(core.length);
+  for (let i = 0; i < core.length; i++) {
+    const d = dist[i];
+    if (d > buffer + size) { out[i] = core[i]; continue; }
+    // Adjacent cells touch (gap 0); the far edge of a cell lies about one cell farther than its center.
+    const s = withinShare(buffer, Math.max(0, d - size), d + size * 0.5);
+    out[i] = s > core[i] ? s : core[i];
+  }
+  return out;
 }
 
 const cache = new WeakMap<Fields, { key: string; maps: ExposureMaps }>();
@@ -86,7 +145,8 @@ export function exposureMaps(d: CellData, p: Params): ExposureMaps {
   const buffer = nuisance.slice();
   const noise = f.noise_av, db = p.exposure.noise;
   if (noise && db > 0) for (let i = 0; i < n; i++) if (noise[i] >= db) { nuisance[i] = 1; noiseMap[i] = 1; }
-  const maps = { fire, nuisance, buffer, noise: noiseMap };
+  const fireBuffered = bufferFire(fire, d.manifest.nx, d.manifest.ny, d.manifest.cellSize, p.exposure.fireBuffer ?? 0);
+  const maps = { fire, fireBuffered, nuisance, buffer, noise: noiseMap };
   cache.set(f, { key, maps });
   return maps;
 }
@@ -160,7 +220,7 @@ const NUISANCE_NAMES: Record<Nuisance, string> = {
  * nuisance buffer it falls in, and aviation noise. `counts` says whether the exposure is large
  * enough (RETREAT_MIN_EXPOSURE) for retreat and the exposed-residents metrics to act on it.
  */
-export function exposureLines(f: Fields, i: number, p: Params): ExposureLine[] {
+export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Float32Array): ExposureLine[] {
   const out: ExposureLine[] = [];
   const add = (hazard: ExposureLine['hazard'], label: string, share: number, inExtent = true) => {
     if (share > 0.01) out.push({ hazard, label, share: clamp01(share), inExtent, counts: inExtent && share >= RETREAT_MIN_EXPOSURE });
@@ -172,6 +232,11 @@ export function exposureLines(f: Fields, i: number, p: Params): ExposureLine[] {
   const wild = f.fire_wild?.[i] ?? 0, direct = f.fire_direct?.[i] ?? 0;
   add('fire', 'Wildfire: transmission zone', wild);
   add('fire', 'Wildfire: directly exposed', direct, p.exposure.fire === 'exposed');
+  const widened = fireBuffered ? fireBuffered[i] : 0;
+  const coreNow = fireExposure(f, i, p);
+  if (widened > coreNow + 0.01) {
+    out.push({ hazard: 'fire', label: `Wildfire: within ${Math.round(p.exposure.fireBuffer)} m of exposed land`, share: clamp01(widened), inExtent: true, counts: widened >= RETREAT_MIN_EXPOSURE });
+  }
   for (const k of NUISANCES) {
     const buffer = p.exposure.nuisance[k];
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
@@ -198,9 +263,10 @@ export interface HazardCell {
  * Classifies a cell for the hazard map. A cell under retreat shows the hazard that caused
  * it (flood first, then fire, then nuisance); otherwise the most exposed hazard shows.
  * Wildfire strength counts directly exposed land at 40% of transmission-zone land, so the
- * ramp separates the two even when the exposed extent is off.
+ * ramp separates the two even when the exposed extent is off. Land only within the fire buffer
+ * (`fireBuffered`, from exposureMaps) shows at the light end of the ramp.
  */
-export function hazardCell(f: Fields, i: number, p: Params, flags: number): HazardCell | null {
+export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireBuffered?: Float32Array): HazardCell | null {
   const fw = f.flood_fw[i], f100 = fw + f.flood_100[i], f500 = f100 + f.flood_500[i];
   const min = RETREAT_MIN_EXPOSURE;
   let flood: HazardCell | null = null;
@@ -208,7 +274,10 @@ export function hazardCell(f: Fields, i: number, p: Params, flags: number): Haza
   else if (f100 >= min) flood = { cls: 'flood100', strength: clamp01(f100), retreat: false };
   else if (f500 >= min) flood = { cls: 'flood500', strength: clamp01(f500), retreat: false };
   const intensity = clamp01((f.fire_wild?.[i] ?? 0) + 0.4 * (f.fire_direct?.[i] ?? 0));
-  const fire: HazardCell | null = intensity >= 0.05 ? { cls: 'fire', strength: intensity, retreat: false } : null;
+  // The buffered extent reads lighter than the core zones: at most 0.3 on the ramp.
+  const wide = fireBuffered ? 0.3 * fireBuffered[i] : 0;
+  const strength = Math.max(intensity, wide);
+  const fire: HazardCell | null = strength >= 0.05 ? { cls: 'fire', strength, retreat: false } : null;
   const nu = nuisanceSource(f, i, p);
   const nuisance: HazardCell | null = nu.kind && nu.share >= min
     ? { cls: nu.kind === 'noise' ? 'noise' : 'buffer', strength: nu.share, retreat: false } : null;
