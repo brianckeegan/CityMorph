@@ -13,9 +13,30 @@ export const MERGE_DIST = 400;
 /** How far (m) to look for a distinct cross street. */
 const CROSS_RADIUS = 450;
 
-/** "Baseline Rd (2)" -> "Baseline Rd": the pipeline's duplicate suffix carries no meaning. */
+const ABBREV: Record<string, string> = {
+  junior: 'jr', senior: 'sr', saint: 'st', street: 'st', avenue: 'ave', boulevard: 'blvd', road: 'rd',
+  drive: 'dr', lane: 'ln', court: 'ct', place: 'pl', circle: 'cir', parkway: 'pkwy', highway: 'hwy',
+  terrace: 'ter', square: 'sq', north: 'n', south: 's', east: 'e', west: 'w',
+};
+
+/** A street name reduced for comparison: "Martin Luther King Junior Boulevard" and
+ *  "Martin Luther King Jr. Blvd" share one key. */
+export function streetKey(name: string): string {
+  return name.toLowerCase().replace(/[.,']/g, '').split(/\s+/).filter(Boolean).map((w) => ABBREV[w] ?? w).join(' ');
+}
+
+/** Same street, allowing for a trailing qualifier ("Alewife Brook Pkwy" and "Alewife Brook
+ *  Parkway Path"). */
+function sameStreet(a: string, b: string): boolean {
+  const ka = streetKey(a), kb = streetKey(b);
+  return ka === kb || kb.startsWith(`${ka} `) || ka.startsWith(`${kb} `);
+}
+
+/** "Baseline Rd (2)" -> "Baseline Rd": the pipeline's duplicate suffix carries no meaning; and a
+ *  cross street that is the same street again ("Concord Ave & Concord Ave") is dropped. */
 export function baseName(name: string): string {
-  return name.replace(/\s*\(\d+\)$/, '').trim();
+  const parts = name.replace(/\s*\(\d+\)$/, '').trim().split(' & ');
+  return parts.filter((p, k) => !parts.slice(0, k).some((q) => sameStreet(p, q))).join(' & ');
 }
 
 /** True when (x, y) falls in a cell that is mostly inside the city boundary. */
@@ -55,16 +76,18 @@ const COMPASS = ['east', 'northeast', 'north', 'northwest', 'west', 'southwest',
  */
 export function distinctNames<T extends { name: string; x: number; y: number }>(centers: T[], d: CellData): T[] {
   for (const c of centers) c.name = baseName(c.name);
+  // Namesakes share a street key, so spelling variants of one street count as one name.
   const groups = new Map<string, T[]>();
-  for (const c of centers) groups.set(c.name, [...(groups.get(c.name) ?? []), c]);
+  for (const c of centers) { const k = streetKey(c.name); groups.set(k, [...(groups.get(k) ?? []), c]); }
   const taken = new Set(centers.map((c) => c.name));
-  for (const [base, group] of groups) {
+  for (const group of groups.values()) {
     if (group.length < 2) continue;
+    const base = group[0].name;
     const parts = base.split(' & ');
     const gx = group.reduce((s, c) => s + c.x, 0) / group.length;
     const gy = group.reduce((s, c) => s + c.y, 0) / group.length;
     group.slice(1).forEach((c, k) => {
-      const cross = nearbyStreets(d, c.x, c.y, CROSS_RADIUS).find((s) => !parts.includes(s) && !base.includes(s));
+      const cross = nearbyStreets(d, c.x, c.y, CROSS_RADIUS).find((s) => !parts.some((q) => sameStreet(s, q)));
       let name = cross ? `${base} & ${cross}` : '';
       if (!name || taken.has(name)) {
         const ang = Math.atan2(c.y - gy, c.x - gx);

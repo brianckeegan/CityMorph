@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseName, distinctNames, eligibleClusters, insideCity } from '../src/sim/centerNames';
+import { baseName, distinctNames, eligibleClusters, insideCity, streetKey } from '../src/sim/centerNames';
 import { chooseCenters } from '../src/sim/model';
 import { runCleanSlate } from '../src/sim/cleanSlate';
 import { runGrowth } from '../src/sim/growth';
@@ -9,6 +9,12 @@ describe('center names and siting', () => {
   it('strips pipeline duplicate suffixes', () => {
     expect(baseName('Baseline Rd (3)')).toBe('Baseline Rd');
     expect(baseName('Pearl St')).toBe('Pearl St');
+    // A cross street that is the same street again, under any spelling, is dropped.
+    expect(baseName('Concord Ave & Concord Ave')).toBe('Concord Ave');
+    expect(baseName('Martin Luther King Jr. Blvd & Martin Luther King Junior Blvd')).toBe('Martin Luther King Jr. Blvd');
+    expect(baseName('Alewife Brook Pkwy & Alewife Brook Parkway Path')).toBe('Alewife Brook Pkwy');
+    expect(baseName('Broadway & 13th St')).toBe('Broadway & 13th St');
+    expect(streetKey('Martin Luther King Junior Boulevard')).toBe(streetKey('Martin Luther King Jr. Blvd'));
   });
 
   it('makes names distinct without numeric suffixes, using cross streets then compass', () => {
