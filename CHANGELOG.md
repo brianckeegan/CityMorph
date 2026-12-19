@@ -9,6 +9,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- More flood mitigation measures: detention basins and fill, a levee-failure toggle, an
+  indicative cost index and a residual-risk penalty (#44).
 - Street patterns for the clean slate and growth plans: square, rotated, hexagonal,
   triangular and organic (Voronoi) grids, with street-network measures (#49).
 - A growth-mode switch: build to a target, or build out the zoning (#4).

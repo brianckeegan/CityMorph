@@ -218,10 +218,16 @@ export const HELP = {
     text: 'Turns flood mitigation on or off: engineered measures that shrink the mapped floodplain so the land can stay in use, as an alternative or a complement to retreat. The Step 2 penalties, retreat, the clean slate and the metrics all read the shrunken extents. Mitigated land is not safe: it stays a residual risk on the map and in the metrics. Turning it back on restores the last reduction you chose.',
   },
   'mitigation.reduction': {
-    text: 'Share of the 100-year and 500-year floodplain extents the measure takes out, closest to the channel first. The regulatory floodway never shrinks, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek; it needs no new data and is not an engineering design.',
+    text: 'How much of the mapped floodplain the measure takes on: channel, levee and detention remove this share of the 100-year and 500-year extents (levees the 100-year only), closest to the channel first; fill removes this share of the 100-year extent, farthest cells first. The regulatory floodway never changes, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek, not an engineering design.',
   },
   'mitigation.measure': {
-    text: 'Channel improvements (widening, culverts, engineered creeks) shrink both the 100-year and the 500-year extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees; the 500-year extent stays as mapped. Either way the land is shown and counted as residual risk.',
+    text: 'One measure at a time, since stacking them would count the same land twice; retreat combines with any of them. Channel improvements (widening, culverts, engineered creeks) shrink both extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees. Detention basins take whole cells of unbuilt land within {len:2000} of the channel, highest ground first, with an area of 0.3 times the floodplain area removed; if too little land fits, the reduction scales down and the metrics report what was achieved. Basin land becomes open space in every plan. Fill raises the farthest 100-year land (a {depth:0.6} depth over the footprint, like a site-by-site LOMR-F) and pushes 15% of that footprint\u2019s area of nearest 500-year land into the 100-year extent. Whatever the measure, the land stays a residual risk.',
+  },
+  'mitigation.leveeFails': {
+    text: 'Levees only. Simulates a failure: the mapped floodplain returns for every exposure count, and the metrics show how many residents are exposed again. Off shows the levee holding.',
+  },
+  'mitigation.penalty': {
+    text: 'A Step 2-style weight on residual-risk land, the land mitigation took out of the mapped floodplain. 0 treats it as safe for new development; 100% prohibits it. Mitigated land is not safe: channels can be overtopped, levees can fail and fill displaces storage nearby.',
   },
   'retreat.on.fire': {
     text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
@@ -399,6 +405,11 @@ export const HELP = {
   floodResidentsBefore: { text: 'Residents in the 100-year floodplain as mapped, before flood mitigation. Compare with the row above to see what the measures remove.', source: 'FEMA National Flood Hazard Layer' },
   mitigatedResidents: { text: 'Residents on land that flood mitigation took out of the mapped floodplain. This is residual risk, not safety: a channel can be overtopped and a levee can fail.' },
   mitigatedHa: { text: 'Land that flood mitigation took out of the mapped 100- and 500-year floodplains. It stays a residual risk.' },
+  mitigationAchieved: { text: 'The share of the reduction you asked for that the measure delivers. Detention can fall short when too little unbuilt, unmapped land lies within {len:2000} of the channel; the reduction then scales down.' },
+  detentionHa: { text: 'Land given up to detention basins. It becomes open space (sector O-2) in every plan.' },
+  fillM3: { text: 'Volume of fill placed: the filled footprint times a depth of {depth:0.6}. Fill displaces storage, so nearby 500-year land moves into the 100-year extent.' },
+  mitigationCost: { text: 'A relative index, not money: one point is about {vol:1000} of fill. Channel and levee work are priced from the length of reach treated, detention from the storage area and fill from its volume. The unit costs are rough placeholders for comparing measures, not from a verified source, so treat the index as indicative.' },
+  leveeAgainResidents: { text: 'Residents on land a levee protects, who are exposed again when it fails (the failure toggle in Step 6).' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',

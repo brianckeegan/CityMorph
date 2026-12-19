@@ -230,8 +230,11 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
   add('flood', '100-year floodplain', f.flood_100[i], fl !== 'floodway');
   add('flood', '500-year floodplain', f.flood_500[i], fl === '500yr');
   if (mitigated && mitigated.residual[i] > 0.01) {
-    const what = mitigated.measure === 'levee' ? 'behind a levee or floodwall' : 'channel improvements';
+    const what = { levee: 'behind a levee or floodwall', channel: 'channel improvements', detention: 'detention basins upstream', fill: 'raised ground' }[mitigated.measure];
     out.push({ hazard: 'flood', label: `Mitigated: residual risk (${what})`, share: clamp01(mitigated.residual[i]), inExtent: true, counts: true });
+  }
+  if (mitigated && mitigated.again[i] > 0.01) {
+    out.push({ hazard: 'flood', label: 'Levee failure: protected land exposed again', share: clamp01(mitigated.again[i]), inExtent: true, counts: true });
   }
   const wild = f.fire_wild?.[i] ?? 0, direct = f.fire_direct?.[i] ?? 0;
   add('fire', 'Wildfire: transmission zone', wild);

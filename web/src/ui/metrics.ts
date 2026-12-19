@@ -43,13 +43,18 @@ const METERS: { key: keyof Metrics & HelpKey; label: string }[] = [
 ];
 
 /** Flood mitigation rows show only while the Step 6 measures remove land from the floodplain. */
-const mitigating = (p: Metrics) => p.mitigatedHa > 0;
+const mitigating = (p: Metrics) => p.mitigatedHa > 0 || p.leveeAgainResidents > 0 || p.mitigationCost > 0;
 
 const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) => string; better: Better; when?: (p: Metrics) => boolean }[] = [
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
   { key: 'floodResidentsBefore', label: 'Before mitigation: in 100-yr floodplain', format: fmt.int, better: 'down', when: mitigating },
   { key: 'mitigatedResidents', label: 'Residents on mitigated land (residual risk)', format: fmt.int, better: 'down', when: mitigating },
   { key: 'mitigatedHa', label: 'Land mitigated', format: (v) => fmt.area(v), better: 'neutral', when: mitigating },
+  { key: 'mitigationAchieved', label: 'Reduction achieved (of the amount asked)', format: fmt.pct, better: 'up', when: (p) => p.mitigationCost > 0 },
+  { key: 'detentionHa', label: 'Land given to detention basins', format: (v) => fmt.area(v), better: 'neutral', when: (p) => p.detentionHa > 0 },
+  { key: 'fillM3', label: 'Fill placed', format: (v) => fmt.volume(v), better: 'neutral', when: (p) => p.fillM3 > 0 },
+  { key: 'mitigationCost', label: 'Mitigation cost index (points, indicative)', format: fmt.int, better: 'down', when: (p) => p.mitigationCost > 0 },
+  { key: 'leveeAgainResidents', label: 'Residents exposed again (levee failure)', format: fmt.int, better: 'down', when: (p) => p.leveeAgainResidents > 0 },
   { key: 'fireResidents', label: 'Residents on wildfire-exposed land', format: fmt.int, better: 'down' },
   { key: 'fireBufferedResidents', label: 'Residents within the wildfire buffer', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },

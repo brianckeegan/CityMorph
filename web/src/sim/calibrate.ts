@@ -43,10 +43,18 @@ export function calibrationScale(d: Pick<CellData, 'n' | 'fields' | 'manifest'>,
 export function calibratedCells(d: CellData, p: Pick<Params, 'calibrateCensus'>): CellData {
   const k = calibrationScale(d, p);
   if (k === 1) return d;
+  // Cached on the field arrays, so a run after run on the same city gets the same copy (and the same
+  // `fields` object): the flood mitigation cache, keyed on those arrays, keeps hitting.
+  const hit = calibrated.get(d.fields);
+  if (hit && hit.city === d && hit.k === k) return hit.out;
   const pop0 = new Float32Array(d.n);
   for (let i = 0; i < d.n; i++) pop0[i] = d.fields.pop0[i] * k;
-  return { ...d, fields: { ...d.fields, pop0 } };
+  const out = { ...d, fields: { ...d.fields, pop0 } };
+  calibrated.set(d.fields, { city: d, k, out });
+  return out;
 }
+
+const calibrated = new WeakMap<CellData['fields'], { city: CellData; k: number; out: CellData }>();
 
 /** Today's population as the app shows it: the manifest value, or the Census count when calibrated. */
 export function todayPopulation(m: Manifest, p: Pick<Params, 'calibrateCensus'>): number {

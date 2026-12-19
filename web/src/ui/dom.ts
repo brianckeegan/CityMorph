@@ -202,6 +202,7 @@ export const fmt = {
   dist: u.dist,
   area: u.area,
   floor: u.floor,
+  volume: u.volume,
   speed: u.speed,
   elev: u.elev,
   deg: (v: number) => `${v}\u00b0`,
