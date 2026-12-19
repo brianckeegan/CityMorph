@@ -203,7 +203,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
   const blockScale = document.body.classList.contains('block-scale');
   const note = blockScale
     ? clean
-      ? 'Block view: illustrative massing on the new grid; nothing of today\u2019s city is kept.'
+      ? 'Block view: illustrative massing on the new grid; only civic and institutional buildings of today\u2019s city are kept.'
       : 'Block view: gray = existing buildings, color = illustrative new massing.'
     : 'Regional view: prism heights drawn 3\u00d7 true scale.';
   host.replaceChildren(el('div', { class: 'lg-title' }, title[mode]), ...body, el('div', { class: 'lg-note' }, note));

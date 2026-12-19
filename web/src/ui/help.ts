@@ -102,7 +102,7 @@ export const HELP = {
     source: 'OpenStreetMap',
   },
   school: {
-    text: 'In sprawl repair, existing parks are protected the same way as school grounds. School grounds are public land that is hard to replace and needed more as a city grows. At weight 1 they take no new floor area: cells that are mostly school grounds become reserved open land (T2, sector O-2) and their buildings stay, and a cell that is half school keeps half its capacity. At 0 the protection is off. Cells that are at least half park take no new floor either, and rehoused residents never move into them; the plan\u2019s own new parks stay open. A clean slate and a growth plan keep the grounds as civic space too.',
+    text: 'In sprawl repair, existing parks are protected the same way as school grounds. School grounds are public land that is hard to replace and needed more as a city grows. At weight 1 they take no new floor area: cells that are mostly school grounds become reserved open land (T2, sector O-2) and their buildings stay, and a cell that is half school keeps half its capacity. At 0 the protection is off. Cells that are at least half park take no new floor either, and rehoused residents never move into them; the plan\u2019s own new parks stay open. A clean slate and a growth plan keep the grounds as civic space too. Where the city has a civic layer, schools are also civic and institutional land (sector CI), which stays as it is whatever this weight.',
     source: 'OpenStreetMap',
   },
   blueLine: {
@@ -645,6 +645,7 @@ export const SECTOR_HELP: Record<number, string> = {
   6: 'Infill growth at the centers: new floor area near the core and town centers.',
   7: 'Sprawl repair: new floor area on strip malls, parking and cul-de-sac subdivisions.',
   8: 'Special district: nuisance buffers that keep their jobs but take no new homes.',
+  9: 'Civic and institutional: schools, universities, hospitals and civic buildings (city hall, courthouse, library, fire and police stations, post office). They stay as they are in every plan: no new floor area, and no buildings, residents or jobs removed. A cell is civic when at least half of it is.',
 };
 
 export const DOMAIN_HELP: Record<number, string> = {
@@ -652,7 +653,7 @@ export const DOMAIN_HELP: Record<number, string> = {
   2: 'Neighborhoods on a connected, walkable street grid.',
   3: 'Cul-de-sac subdivisions with few through streets: the main target of sprawl repair.',
   4: 'Strip malls, big boxes and parking lots: the easiest land to repair.',
-  5: 'Campuses, hospitals, schools and other institutions.',
+  5: 'Campuses, hospitals, schools and other civic and institutional land (kept as it is: sector CI).',
   6: 'Industrial land.',
   7: 'Vacant or agricultural land.',
 };

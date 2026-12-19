@@ -212,6 +212,11 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   fields.facility = agg(g, fillPolygons(g, [...qz.hospital, ...qz.fire_station, ...qz.police].map((s) => s.rings)));
   const sch = classifySchools(osm.services, land);
   fields.school = agg(g, fillPolygons(g, sch.grounds));
+  // Civic and institutional land (#135). A browser build does not fetch the full civic layer of the pipeline (town halls,
+  // libraries, post offices, government offices, military land); it keeps what it already reads: campuses, school grounds,
+  // hospitals and emergency stations. The category is unknown (0).
+  fields.civic = fields.campus.map((v, i) => Math.max(v, fields.school[i], fields.facility[i]));
+  fields.civic_kind = new Float32Array(n);
 
   // ---- buildings ------------------------------------------------------------------------------------
   step('Buildings, residents and jobs', 0.4);

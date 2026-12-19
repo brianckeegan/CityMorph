@@ -6,6 +6,7 @@ import { FLAG_PARTLY, FLAG_REMOVED, buildingShares, classifyBuildings } from './
 import type { Terrain } from './terrain';
 import type { World } from './world';
 import { classifyUse, nativeForm, USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
+import { civicShare, isCivic } from '../sim/civic';
 import { DISTRICT_CELLS, planSites, siteScore, type Site } from './redevelop';
 import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, pointInRing, rectFrame, RoadIndex, type BlockInput } from './placement';
 
@@ -75,6 +76,8 @@ export class ExistingBuildings {
   /** Buildings the new block-scale redevelopment replaces (issue #119); flagged removed like retreat's. */
   private replaced = new Set<number>();
   private grid = { nx: 1, cellSize: 100 };
+  /** A clean slate or grown city draws only today's buildings on civic land (#135): the rest is flattened out of sight. */
+  private keepOnly: CellData['fields'] | null = null;
 
   constructor(private world: World, private terrain: Terrain, private data: Buildings) {
     this.indexBoxes();
@@ -239,6 +242,14 @@ export class ExistingBuildings {
     return { ids, coverage: area > 0 ? foot / area : 0, height: ids.length ? hs / ids.length : 0 };
   }
 
+  /** Show only the existing buildings on civic and institutional land, by `fields.civic` (null shows all). */
+  setKeepOnly(fields: CellData['fields'] | null, nx: number, cellSize: number): void {
+    if (fields === this.keepOnly) return;
+    this.keepOnly = fields;
+    this.grid = { nx, cellSize };
+    this.applyLoss();
+  }
+
   /** Mark the buildings that block-scale redevelopment replaces (none clears them); rebuilds the flags only on a change. */
   setReplaced(ids: Iterable<number>): void {
     const next = new Set(ids);
@@ -314,6 +325,18 @@ export class ExistingBuildings {
         }
       }
     } else this.flags = new Uint8Array(0);
+    const only = this.keepOnly;
+    if (only) {
+      const { nx, cellSize } = this.grid;
+      for (let b = 0; b < this.bFrom.length; b++) {
+        const cnt = this.bCount[b];
+        if (cnt === 0 || isCivic(only, Math.floor(this.bCy[b] / cellSize) * nx + Math.floor(this.bCx[b] / cellSize))) continue;
+        const from = this.bFrom[b];
+        let low = Infinity;
+        for (let v = from; v < from + cnt; v++) low = Math.min(low, this.basePos[v * 3 + 1]);
+        for (let v = from; v < from + cnt; v++) (pos.array as Float32Array)[v * 3 + 1] = low;
+      }
+    }
     pos.needsUpdate = true;
     col.needsUpdate = true;
     flag.needsUpdate = true;
@@ -455,6 +478,7 @@ export class Massings {
       return {
         id: c.id, district: Math.floor(c.row / DISTRICT_CELLS) * 4096 + Math.floor(c.col / DISTRICT_CELLS), area: c.area, use: c.use, score,
         floor: (r.newFloor[c.cell] * c.area) / (cellArea.get(c.cell) || 1),
+        civic: civicShare(f, c.cell),
       };
     });
     const plans = new Map(planSites(sites, concentration).map((p) => [p.id, p]));

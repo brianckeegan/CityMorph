@@ -27,6 +27,8 @@ OVERPASS_ENDPOINTS = [
     "https://overpass.private.coffee/api",
     "https://lz4.overpass-api.de/api",
     "https://z.overpass-api.de/api",
+    # Global data, run by the OSM France community; answered when the four above were down (#135).
+    "https://overpass.openstreetmap.fr/api",
 ]
 
 TDEP_EXPORT = (
@@ -145,6 +147,8 @@ _KEEP_COLS = {
     "building", "building:levels", "height", "amenity", "shop", "office", "leisure", "landuse",
     "natural", "waterway", "water", "boundary", "protect_class", "name", "highway", "tourism",
     "public_transport", "bus", "access", "parking", "intermittent", "addr:street",
+    # civic and institutional land (see civic.py)
+    "military",
     # nuisances
     "aeroway", "aerodrome:type", "iata", "icao", "industrial", "man_made", "power",
     "plant:source", "plant:method", "location",
@@ -226,6 +230,25 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
         is_bus |= bs.get("bus", pd.Series(index=bs.index, dtype="string")).eq("yes")
         layers["bus_stops"] = bs[is_bus.fillna(False)].reset_index(drop=True)
     return layers
+
+
+def fetch_civic(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
+    """Schools, universities, hospitals and civic or municipal sites over the extent (see ``civic.TAGS``):
+    polygons as mapped and points, projected to the study CRS. One query, cached as ``osm_civic.parquet``."""
+    from . import civic
+
+    def download() -> gpd.GeoDataFrame:
+        gdf = _features(area, civic.TAGS, ("Point", "Polygon", "MultiPolygon"))
+        # A mirror whose database is down answers with an error page that reads as "no features"; every
+        # study area has schools, so an empty result is a bad answer: try the next mirror, and cache nothing.
+        if not len(gdf):
+            raise RuntimeError("no civic features: the mirror's answer was empty")
+        return gdf
+
+    gdf = _cached_gdf(cache / "osm_civic.parquet",
+                      lambda: _with_overpass(download, "civic and institutional land"))
+    print(f"[fetch] civic and institutional features: {len(gdf)}")
+    return gdf
 
 
 def fetch_gateway_sources(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:

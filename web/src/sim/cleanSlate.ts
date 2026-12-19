@@ -35,6 +35,7 @@ import { Heap } from './network';
 import { terrainScore } from './siting';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
+import { type CivicKept, civicKept, isCivic } from './civic';
 import { MIN_HOMES, ratio } from './ratio';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -231,14 +232,18 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const { stops, dStop } = corridorStops(d, corridors, sl.detour);
 
   const greenShare = 0.06 * p.profile.green;
-  const baselinePop = sumPop(d);
+  // Civic and institutional land (#135) keeps its buildings, residents and jobs: the new city houses the rest.
+  const kept = civicKept(d);
+  const keptPop = kept?.totalPop ?? 0, keptJobs = kept?.totalJobs ?? 0;
+  const baselinePop = sumPop(d) - keptPop;
   const buildout = p.growthMode === 'buildout';
   const target = buildout ? Infinity : baselinePop + p.targetResidents;
   const perResident = HOUSING.unitSize / HOUSING.householdSize;
   const transitReach = 220 * p.profile.transit;
   // Today's jobs, or the target jobs per home on the planned homes (the homes each fit residents).
   // Build-out has no home target yet: it asks for today's jobs, then the ratio is applied to the homes built.
-  let jobsTarget = p.clean.jobsPerHome == null || buildout ? sumJobs(d) : (p.clean.jobsPerHome * target) / HOUSING.householdSize;
+  const jobsFor = (homesPop: number) => Math.max(0, (p.clean.jobsPerHome! * (homesPop + keptPop)) / HOUSING.householdSize - keptJobs);
+  let jobsTarget = p.clean.jobsPerHome == null || buildout ? sumJobs(d) - keptJobs : jobsFor(target);
 
   /** Steps 5-6 for the current sites at one intensity: zones, parks, capacity, homes. */
   const layout = (boost: { hi: number; lo: number }) => {
@@ -346,7 +351,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       for (let i = 0; i < n; i++) if (newFloor[i] > 0) jobs += (newFloor[i] - residents[i] * perResident) / HOUSING.m2PerJob;
     };
     placeHomes(1);
-    if (buildout && p.clean.jobsPerHome != null) jobsTarget = (p.clean.jobsPerHome * placed) / HOUSING.householdSize;
+    if (buildout && p.clean.jobsPerHome != null) jobsTarget = jobsFor(placed);
     // A jobs-per-home target below what the mixed-use blocks hold anyway: thin out their workplaces.
     if (p.clean.jobsPerHome != null && jobs > jobsTarget) {
       let lo = 0, hi = 1;
@@ -360,7 +365,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     // Build-out fills every planned block, leaving no spare floor area for workplaces: make room for
     // the jobs goal by giving more of each mixed-use block to jobs (at least a fifth stays homes).
     if (buildout && jobs < jobsTarget - 0.5) {
-      const goal = () => (p.clean.jobsPerHome != null ? (p.clean.jobsPerHome * placed) / HOUSING.householdSize : jobsTarget);
+      const goal = () => (p.clean.jobsPerHome != null ? jobsFor(placed) : jobsTarget);
       let lo = 1, hi = 16;
       for (let it = 0; it < 16; it++) {
         const mid = (lo + hi) / 2;
@@ -500,7 +505,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const sector = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside) continue;
-    if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
+    if (isCivic(f, i)) sector[i] = Sector.CI; // kept as it is
+    else if (d.mitigation && d.mitigation.basin[i] > 0) sector[i] = Sector.O2; // detention basin
     else if (zone[i] === Zone.T1) sector[i] = Sector.O1;
     else if (!built(i)) sector[i] = Sector.O2;
     else if (noHomes[i]) sector[i] = Sector.SD; // jobs only
@@ -518,14 +524,14 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     : { routes: [] as number[], stops: [] as number[] };
   const dBus = local.stops.length ? stopDistances(d, local.stops, dStop, sl.detour) : dStop;
   const proposed = cleanMetrics(d, p, {
-    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop: dBus, greenShare, shares: sl.shares,
+    residents, newFloor, zone, land, stories, height, flags, civic, dist, centers, dStop: dBus, greenShare, shares: sl.shares, kept,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   const baseline = todayMetrics(d, p, penalty);
 
   return {
     plan: 'clean', streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
-    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents, flags,
+    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: buildout ? 0 : Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n), consolidatedResidents: 0, consolidatedPop: new Float32Array(n), consolidatedOpenHa: 0,
     retreat: { flood: 0, fire: 0, nuisance: 0, openHa: 0 },
@@ -769,6 +775,14 @@ export function transitNetwork(pts: [number, number][]): number[] {
   return out;
 }
 
+/** Per-cell residents with those kept on civic land added (the same array when none are). */
+export function withKept(residents: Float32Array, kept: CivicKept | null): Float32Array {
+  if (!kept) return residents;
+  const out = new Float32Array(residents.length);
+  for (let i = 0; i < out.length; i++) out[i] = residents[i] + kept.pop[i];
+  return out;
+}
+
 export interface CleanPlan {
   residents: Float32Array;
   newFloor: Float32Array;
@@ -784,6 +798,8 @@ export interface CleanPlan {
   greenShare: number;
   /** Street share by zone (the pattern's); STREET_SHARE when omitted. */
   shares?: Record<number, number>;
+  /** Residents and jobs kept on civic and institutional land (#135), which the new city does not build on. */
+  kept?: CivicKept | null;
 }
 
 export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
@@ -799,12 +815,18 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     if (f.city[i] < 0.5) continue;
     const a = cellArea * f.city[i];
     land += a;
-    const r = c.residents[i];
+    const e = c.kept?.share[i] ?? 0; // civic land stays as it is: developed, not green
+    const r = c.residents[i] + (c.kept?.pop[i] ?? 0);
+    jobs += c.kept?.jobs[i] ?? 0;
     const isBuilt = c.newFloor[i] > 0;
     if (!isBuilt) {
       // Natural land, greenways, greenbelt and view parks; open water is not green space.
-      greenM2 += a * (1 - Math.min(1, f.water[i]));
-      if (f.water[i] < 0.5) green[i] = 1;
+      greenM2 += a * (1 - Math.min(1, f.water[i])) * (1 - e);
+      if (f.water[i] < 0.5 && e < 0.5) green[i] = 1;
+      if (e > 0) {
+        developed += a * e;
+        impervious += Math.min(a * e, (f.bldg_cov[i] + f.road[i] + f.parking[i]) * a);
+      }
     } else {
       const z = c.zone[i];
       const civicGreen = c.civic.has(i) ? CIVIC_GREEN : 0;
@@ -813,7 +835,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
       developed += a;
       const fp = c.newFloor[i] / Math.max(c.stories[i], 1);
       impervious += Math.min(a, (c.shares ?? STREET_SHARE)[z] * a + fp);
-      jobs += Math.max(0, c.newFloor[i] - r * (HOUSING.unitSize / HOUSING.householdSize)) / HOUSING.m2PerJob;
+      jobs += Math.max(0, c.newFloor[i] - c.residents[i] * (HOUSING.unitSize / HOUSING.householdSize)) / HOUSING.m2PerJob;
       const near = withinShare(p.penalties.stream.buffer, f.d_stream_min[i], f.d_stream_max[i]) +
         withinShare(p.penalties.lake.buffer, f.d_lake_min[i], f.d_lake_max[i]);
       bufferFloor += c.newFloor[i] * clamp01(near);
@@ -832,11 +854,12 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     }
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
   }
-  const mit = mitigationMetrics(d, (i) => c.residents[i], (i) => f.city[i] >= 0.5, (i) => c.residents[i] / HOUSING.householdSize);
+  const res = (i: number) => c.residents[i] + (c.kept?.pop[i] ?? 0);
+  const mit = mitigationMetrics(d, res, (i) => f.city[i] >= 0.5, (i) => res(i) / HOUSING.householdSize);
   const gd = greenDistance(d, green);
   let nearGreen = 0;
-  for (let i = 0; i < n; i++) if (c.residents[i] > 0 && gd[i] <= 400) nearGreen += c.residents[i];
-  const civicM = civicMetrics(d, p, (i) => (f.city[i] >= 0.5 ? c.residents[i] / HOUSING.householdSize : 0),
+  for (let i = 0; i < n; i++) if (res(i) > 0 && gd[i] <= 400) nearGreen += res(i);
+  const civicM = civicMetrics(d, p, (i) => (f.city[i] >= 0.5 ? res(i) / HOUSING.householdSize : 0),
     (i) => (f.city[i] >= 0.5 ? c.residents[i] / HOUSING.householdSize : 0));
   return {
     ...civicM,

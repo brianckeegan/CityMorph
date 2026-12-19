@@ -1,4 +1,5 @@
 import type { CellData, FillOrder, Mitigation, MitigationMeasure, Params } from '../types';
+import { isCivic } from './civic';
 
 /**
  * Flood mitigation (issue #44). Engineered measures change the mapped 100- and 500-year
@@ -94,7 +95,7 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
     const t = total(f.flood_100) + total(f.flood_500);
     const cand: number[] = [];
     for (let i = 0; i < n; i++) {
-      if (f.city[i] < 0.5 || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= 0.05) continue;
+      if (f.city[i] < 0.5 || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= 0.05 || isCivic(f, i)) continue; // civic land is kept (#135)
       if (f.flood_fw[i] + f.flood_100[i] + f.flood_500[i] > 0 || f.open[i] + f.water[i] > 0.6) continue;
       if (f.d_stream_min[i] > BASIN_REACH) continue;
       cand.push(i);
@@ -117,7 +118,7 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
     // The widened corridor: unbuilt land beside the channel, nearest first.
     const cand: number[] = [];
     for (let i = 0; i < n; i++) {
-      if (f.city[i] < 0.5 || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= 0.05) continue;
+      if (f.city[i] < 0.5 || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= 0.05 || isCivic(f, i)) continue; // civic land is kept (#135)
       if (f.open[i] + f.water[i] > 0.6 || f.d_stream_min[i] > RIPARIAN_REACH) continue;
       cand.push(i);
     }

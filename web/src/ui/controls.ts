@@ -594,7 +594,7 @@ export class ControlPanel {
 
     // --- 7 sector map --------------------------------------------------------------------------
     this.section('7', 'Sector map',
-      'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, and the G-5 sprawl repair sector.',
+      'Combines everything into SmartCode sectors: preserved and reserved open space, restricted to infill growth, the G-5 sprawl repair sector, and civic and institutional land (CI), which stays as it is.',
       'sectors');
     const overlays = overlaysSection(this.root); // in the contract's order: water, street space, access, right-sizing
     this.buildWaterOverlay(overlays);

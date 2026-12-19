@@ -2,6 +2,7 @@ import { lossShare } from '../sim/loss';
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
 import { mitigatedCells } from '../sim/mitigate';
+import { civicKind, civicShare, isCivic } from '../sim/civic';
 import { type ExposureLine, FACILITY_KEPT, SCHOOL_RESERVED, exposureLines, exposureMaps, facilityShare, parkReserve, schoolReserve } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, TIER_LABELS, ZONE_LABELS } from '../scene/palette';
 import type { CellBuild } from '../scene/buildings';
@@ -106,7 +107,12 @@ export class Inspector {
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.len(f.d_stream_min[i])} away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${fmt.len(f.tpi[i])} above surroundings`]);
     if (f.view_cap[i] < 900) rows.push(['View corridor', `max ${fmt.elev(Math.max(0, f.view_cap[i]))} tall`]);
-    if (r.plan === 'repair') {
+    const cs = civicShare(f, i);
+    if (cs > 0.01) {
+      const kind = civicKind(f, i);
+      rows.push(['Civic & institutional', `${fmt.pct(cs)} of the cell${kind ? `, mostly ${kind}` : ''}: ${isCivic(f, i) ? 'kept as it is in every plan' : 'this share is kept as it is'}`]);
+    }
+    if (r.plan === 'repair' && !isCivic(f, i)) {
       if (schoolReserve(f, i, params) >= SCHOOL_RESERVED) rows.push(['Development', 'School grounds: not developed']);
       else if (parkReserve(f, i, params) >= SCHOOL_RESERVED) rows.push(['Development', 'Existing park: not developed']);
       else if (facilityShare(f, i) >= FACILITY_KEPT) rows.push(['Development', 'Hospital or emergency station: kept, not developed']);

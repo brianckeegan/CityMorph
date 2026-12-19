@@ -232,10 +232,61 @@ Cells become SmartCode sectors:
 | Sector | Meaning |
 |---|---|
 | O-1 | Preserved open |
-| O-2 | Reserved open (hazard land to become open, school grounds, detention basins, restored corridors) |
+| O-2 | Reserved open (hazard land to become open, parks, detention basins, restored corridors) |
 | G-1 | Restricted growth |
 | G-2 | Controlled growth |
 | G-3 | Intended growth |
 | G-4 | Infill growth, in and near centers |
 | G-5 | Sprawl repair: commercial and cul-de-sac cells that take new floor area |
 | SD | Special district: nuisance buffers, where jobs stay and homes are not added |
+| CI | Civic and institutional land: schools, universities, hospitals and civic buildings, kept as they are |
+
+### Civic and institutional land (CI)
+
+After the SmartCode's *Civic Space* and *Civic Building* designations, schools, universities, hospitals and civic
+or municipal buildings stay as they are in every plan. The data layer (`civic`, from OpenStreetMap) covers
+education (`amenity=school`, `kindergarten`, `college`, `university`, `landuse=education`), health care
+(`hospital`, `clinic`), and civic and municipal sites (`townhall`, `courthouse`, `library`, `fire_station`,
+`police`, `post_office`, `community_centre`, `social_facility`, `office=government`, `building=civic`,
+`government` and `public`, `landuse=institutional`), plus military land (`landuse=military`). A point mapped
+without an outline gets a typical site (a school by its level, a hospital a 30 m radius, other
+buildings 25 m).
+
+- **Places of worship are not civic land.** They are private, often sit beside the large parking lots that
+  sprawl repair reuses, and are mapped as points by the thousand. The model treats them as ordinary land.
+- **Military land is civic land.** Bases are federal property that a city plan cannot clear or redevelop.
+- A cell with **at least half** civic land (`CI_THRESHOLD`, 0.5) is sector CI. It takes no new floor area, and its
+  buildings, residents and jobs are never removed: no retreat, consolidation, dispersal, decline, block replacement
+  or parking recovery, whatever the plan and the settings. It also takes no detention basin.
+- A **partly civic** cell exempts only its civic share: its capacity falls by that share, retreat and the
+  other moves apply to the rest of its residents, and block replacement is off in it.
+- In a **clean slate or growth plan**, the new city is built around the civic land. Its residents and jobs stay and
+  count toward the totals, so the new city houses the rest; the zoomed-in view keeps its buildings.
+- Civic land no longer depends on the school protection weight (Step 2), which now governs existing parks and
+  bundles without the layer.
+- **Universities and colleges** used to be the *campus* repair domain, intensified like a commercial strip. They are
+  now civic land: this lowers the new floor area and homes a plan can place in college towns (Ann Arbor, Berkeley,
+  Chapel Hill and Madison most) and raises nothing. The *campus* domain on the Domains map is the civic land.
+
+Bundles built before the layer have no `civic` field, and the model then works as it did.
+
+How much it changes, for the twelve prebuilt cities at their default settings (the default plan adds about 30%
+to the population, which every city still fits) and at **build-out**, which fills every buildable cell:
+
+| City | Civic cells | Residents kept on civic land | Default plan: new floor area | Build-out: homes | Build-out: jobs | Build-out: green space |
+|---|---|---|---|---|---|---|
+| Boulder | 512 | 11,011 | -0.5% | 160,486 to 154,175 (-3.9%) | -0.9% | -0.4% |
+| Ann Arbor | 1,344 | 20,361 | -0.4% | 266,458 to 245,691 (-7.8%) | -3.1% | -1.1% |
+| Cambridge | 827 | 31,599 | -3.1% | 87,789 to 83,369 (-5.0%) | -1.3% | -1.2% |
+| Berkeley | 809 | 13,150 | -1.9% | 93,525 to 88,273 (-5.6%) | -2.6% | -1.4% |
+| Madison | 1,551 | 21,517 | -0.2% | 503,975 to 492,939 (-2.2%) | -0.7% | -0.2% |
+| Chapel Hill | 572 | 7,820 | -2.4% | 196,894 to 184,502 (-6.3%) | -5.4% | -0.9% |
+| Pasadena | 554 | 6,476 | -0.3% | 200,452 to 197,134 (-1.7%) | -0.9% | -0.3% |
+| Fort Collins | 912 | 7,041 | -0.9% | 327,779 to 312,619 (-4.6%) | -2.7% | -0.3% |
+| Tempe | 1,190 | 12,294 | -0.0% | 232,049 to 224,820 (-3.1%) | -0.6% | -0.8% |
+| Eugene | 612 | 11,066 | -0.9% | 321,678 to 317,361 (-1.3%) | -0.9% | -0.1% |
+| New Haven | 802 | 5,634 | -0.7% | 154,803 to 148,515 (-4.1%) | -1.9% | -0.5% |
+| Baton Rouge | 2,255 | 14,159 | -0.0% | 366,196 to 360,396 (-1.6%) | -0.2% | -0.4% |
+
+Homes, jobs and green space are the plan's totals, before (the campus domain, as before this layer) and after. Build-out
+loses the most in college towns (Ann Arbor, Chapel Hill, Berkeley) where universities and hospitals fill whole cells.
