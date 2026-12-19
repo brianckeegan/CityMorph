@@ -1,9 +1,9 @@
 # City Morph
 
-[![CI](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml/badge.svg)](https://github.com/brianckeegan/CivicMorph/actions/workflows/ci.yml)
+[![CI](https://github.com/brianckeegan/CityMorph/actions/workflows/ci.yml/badge.svg)](https://github.com/brianckeegan/CityMorph/actions/workflows/ci.yml)
 
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
-**Try it: [www.brianckeegan.com/CivicMorph](https://www.brianckeegan.com/CivicMorph/)**
+**Try it: [www.brianckeegan.com/CityMorph](https://www.brianckeegan.com/CityMorph/)**
 
 City Morph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
@@ -12,9 +12,9 @@ regional sector-mapping method of Galina Tachieva's *Sprawl Repair Manual* (Isla
 slopes, hilltops and mountain views are protected. You set the priorities with sliders
 and watch the city reorganize in 3D, with live metrics.
 
-City Morph was called CivicMorph until December 2026. The repository and the site keep
-that name in their addresses until the repository itself is renamed
-([#47](https://github.com/brianckeegan/CivicMorph/issues/47)).
+City Morph was called CivicMorph until December 2026
+([#47](https://github.com/brianckeegan/CityMorph/issues/47)). GitHub redirects the old
+repository address; the old site address, `www.brianckeegan.com/CivicMorph/`, does not.
 
 ![City Morph showing where growth goes in Boulder](docs/screenshot.jpg)
 
@@ -651,7 +651,7 @@ against the earlier 3-4 minute builds was taken. Rerun this check once a mirror 
   day-night level (DNL) the FAA uses for its 65 dB guideline.
 - A cell exposed to several hazards splits its retreat among them. The metrics panel
   reports aviation-noise retreat together with nuisance retreat. Retreat on a clean
-  slate is still to come ([#17](https://github.com/brianckeegan/CivicMorph/issues/17)).
+  slate is still to come ([#17](https://github.com/brianckeegan/CityMorph/issues/17)).
 - New building massings are illustrative. The metrics come from the cell model, not
   from the boxes.
 - Regional prisms are drawn 3× taller than life so changes read from afar.

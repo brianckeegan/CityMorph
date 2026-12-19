@@ -74,8 +74,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   `citymorph_pipeline` (`citymorph-build`, `citymorph-release`), the npm package `city-morph`,
   settings keys `citymorph.*` (old ones are moved on first load), and the debug handle
   `window.citymorph`. `civicmorph-build`, `civicmorph-release`, `window.civicmorph` and
-  `CIVICMORPH_REPO` still work for one release. The repository and site addresses are unchanged
-  until the repository is renamed.
+  `CIVICMORPH_REPO` still work for one release. The repository is now `brianckeegan/CityMorph`
+  and the site is at `www.brianckeegan.com/CityMorph/`; the README, docs and `npm run fetch-data`
+  point there.
 
 ### Fixed
 - The FEMA fetch kept only part of the shaded Zone X: levee-reduced risk and shallow 1%

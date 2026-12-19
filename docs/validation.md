@@ -2,8 +2,8 @@
 
 This note checks the wildfire, flood and aviation-noise layers in the prebuilt city
 bundles against independent data. It supports the managed-retreat option
-([#14](https://github.com/brianckeegan/CivicMorph/issues/14),
-[#19](https://github.com/brianckeegan/CivicMorph/issues/19)). It checks the data the
+([#14](https://github.com/brianckeegan/CityMorph/issues/14),
+[#19](https://github.com/brianckeegan/CityMorph/issues/19)). It checks the data the
 app uses. It does not test the retreat model.
 
 The bundles were read as rebuilt on 2026-12-19, for the twelve cities in
