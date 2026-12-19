@@ -20,6 +20,10 @@ Either way, `.github/workflows/release.yml` runs. It checks that the tag matches
 from the web page, with the changelog section as its notes (or generated notes if there is none). The release holds a zip of the built site with its data, which you can host
 offline, the pipeline wheel, and a `SHA256SUMS` file.
 
+If a release run fails, fix the cause on `main`, then open **Actions → Release → Run workflow** and enter the tag. That
+run uses the workflow file from `main`, but checks out, checks and builds the tagged commit, and replaces the release's
+files. (Re-running the failed run would use the workflow file as it was at the tag.)
+
 ## Data releases
 
 Tag `data-YYYY-MM-DD`. City data changes on its own schedule. After rebuilding cities with `citymorph-build`:

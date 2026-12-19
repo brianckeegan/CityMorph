@@ -6,12 +6,21 @@ name: Release
 # Notes come from the matching section of CHANGELOG.md, or are generated when that section
 # is missing; notes typed into the web form are kept. Data releases (data-YYYY-MM-DD) are
 # made with pipeline/citymorph_pipeline/release.py or the Data release workflow instead.
+#
+# To redo an app release (say a run failed), use Actions -> Release -> Run workflow and enter
+# the tag. That run uses this file from the branch it is started on, but checks out, checks
+# and builds the tagged commit, and replaces the release's files.
 
 on:
   push:
     tags: ["v*"]
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release tag to build and (re)publish, for example v0.3.0"
+        required: true
 
 permissions:
   contents: write
@@ -19,22 +28,26 @@ permissions:
 # A release made on the web page with a new tag can start this twice (the tag push and the
 # release); the second run waits and then replaces the assets with the same files.
 concurrency:
-  group: release-${{ github.ref_name }}
+  group: release-${{ inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
   release:
-    if: startsWith(github.ref_name, 'v')
+    if: startsWith(inputs.tag || github.ref_name, 'v')
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
 
       - name: Tag matches the versions in the repository
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           python3 scripts/bump-version.py --check
           test "$(python3 scripts/bump-version.py --show)" = "$version" \
-            || { echo "Tag $GITHUB_REF_NAME does not match the package version"; exit 1; }
+            || { echo "Tag $TAG does not match the package version"; exit 1; }
 
       - uses: actions/setup-node@v5
         with:
@@ -68,7 +81,7 @@ jobs:
         run: npx vite build
       - name: Package the site and the wheel
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${TAG#v}"
           mkdir assets
           (cd web/dist && zip -qr "../../assets/city-morph-site-$version.zip" .)
           python -m build --wheel --outdir assets pipeline
@@ -84,11 +97,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
-            body="$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)"
-            if [ -z "$body" ] && [ -f notes.md ]; then gh release edit "$GITHUB_REF_NAME" --notes-file notes.md; fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" assets/* --clobber
+            body="$(gh release view "$TAG" --json body --jq .body)"
+            if [ -z "$body" ] && [ -f notes.md ]; then gh release edit "$TAG" --notes-file notes.md; fi
           else
             if [ -f notes.md ]; then notes=(--notes-file notes.md); else notes=(--generate-notes); fi
-            gh release create "$GITHUB_REF_NAME" assets/* --title "City Morph ${GITHUB_REF_NAME#v}" "${notes[@]}"
+            gh release create "$TAG" assets/* --title "City Morph ${TAG#v}" "${notes[@]}"
           fi
