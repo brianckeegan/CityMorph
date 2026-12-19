@@ -4,7 +4,7 @@ import { deriveCity } from '../src/live/derive';
 import { fromUtm, lonLatBox, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
 import {
-  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, TILE_LAYERS, type TileLayer, fetchOsm, overpass,
+  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
   parseElements, queries, retryAfterMs, splitTile, stitchRings, tileBox,
 } from '../src/live/osm';
 import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from '../src/live/raster';
@@ -367,6 +367,83 @@ describe('merged tile query', () => {
     expect(data.roads).toHaveLength(1);
     // Progress names the mirror.
     expect(messages.some((m) => m.includes('via a.test'))).toBe(true);
+  });
+
+  // Which layer a separate per-layer query asks for (its selectors are distinctive).
+  const layerOf = (q: string): TileLayer | 'roads' =>
+    q.includes('bus_stop') ? 'bus' : q.includes('fire_station') ? 'services' : q.includes('"shop"') ? 'pois'
+      : q.includes('"landuse"') ? 'land' : q.includes('"building"') ? 'buildings' : 'roads';
+  const road: OverpassElement = { type: 'way', id: 8, tags: { highway: 'residential' }, nodes: [1, 2], geometry: g([[-105.29, 40.001], [-105.289, 40.001]]) };
+
+  it('switches to the separate per-layer queries when a complete merged answer has the wrong format', async () => {
+    vi.useFakeTimers();
+    const calls: string[] = [];
+    const f = ((_url: string, init: { body: string }) => {
+      const q = decodeURIComponent(init.body.slice(5));
+      if (q.includes('->.buildings')) {
+        calls.push('tile');
+        // A mirror that ignored the named sets and `out count`: elements, but no section markers.
+        return ok({ elements: TILE_LAYERS.flatMap((l) => els[l]) });
+      }
+      const l = layerOf(q);
+      calls.push(l);
+      return ok({ elements: l === 'roads' ? [road] : els[l] });
+    }) as unknown as typeof fetch;
+    const messages: string[] = [];
+    const retries: string[] = [];
+    // Two tiles: the merged query is tried once, then never again.
+    const p = fetchOsm(frame, (m) => messages.push(m), { endpoints: [A_URL], fetchImpl: f, preferred: null, state: new Map(), onRetry: (_e, r) => retries.push(r) }, 0.01);
+    await vi.advanceTimersByTimeAsync(60_000);
+    const data = await p;
+    vi.useRealTimers();
+    expect(retries).toEqual([]);
+    expect(calls.filter((c) => c === 'tile')).toHaveLength(1);
+    for (const l of [...TILE_LAYERS, 'roads'] as const) expect(calls.filter((c) => c === l).length).toBeGreaterThanOrEqual(1);
+    expect(messages.some((m) => /separate queries/.test(m))).toBe(true);
+    expect(data.buildings).toEqual(parseElements(els.buildings, frame));
+    expect(data.land.length).toBe(2);
+    expect(data.pois.length).toBe(2);
+    expect(data.services.length).toBe(2);
+    expect(data.bus.length).toBe(1);
+    expect(data.roads.length).toBe(1);
+  });
+
+  it('classifies answers: a wrong shape is a format error, a short one is only incomplete', () => {
+    const flat = TILE_LAYERS.flatMap((l) => els[l]);
+    expect(() => splitTile(flat)).toThrow(TileFormatError);
+    expect(() => splitTile([...merged(), els.bus[0]])).toThrow(TileFormatError);
+    expect(() => splitTile([...merged(), count(0)])).toThrow(TileFormatError);
+    for (const cut of [merged().slice(0, -3), merged().slice(0, 4), []]) {
+      let err: unknown;
+      try { splitTile(cut); } catch (e) { err = e; }
+      expect(err).toBeInstanceOf(Error);
+      expect(err).not.toBeInstanceOf(TileFormatError);
+    }
+  });
+
+  it('still retries a truncated merged answer, without switching to separate queries', async () => {
+    vi.useFakeTimers();
+    const calls: string[] = [];
+    let tileCalls = 0;
+    const f = ((_url: string, init: { body: string }) => {
+      const q = decodeURIComponent(init.body.slice(5));
+      if (q.includes('->.buildings')) {
+        calls.push('tile');
+        // First answer is cut short; the second is whole.
+        return ok({ elements: ++tileCalls === 1 ? merged().slice(0, -3) : merged() });
+      }
+      calls.push(layerOf(q));
+      return ok({ elements: [road] });
+    }) as unknown as typeof fetch;
+    const retries: string[] = [];
+    const p = fetchOsm(frame, () => {}, { endpoints: [A_URL], fetchImpl: f, preferred: null, state: new Map(), random: () => 1, onRetry: (_e, r) => retries.push(r) }, 1);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const data = await p;
+    vi.useRealTimers();
+    expect(retries).toEqual(['the merged answer is incomplete']);
+    expect(calls).toEqual(['tile', 'tile', 'roads']);
+    expect(data.buildings).toEqual(parseElements(els.buildings, frame));
+    expect(data.bus.length).toBe(1);
   });
 
   it('shows the mirror and the retry count while a mirror is busy', async () => {
