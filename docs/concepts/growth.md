@@ -1,59 +1,137 @@
 # Growth models
 
-```{admonition} This page is about to change
-:class: warning
-
-The app currently offers seven growth models. Issue
-[#77](https://github.com/brianckeegan/CityMorph/issues/77) reduces them to three at most. This page
-describes the code as it is today and will be rewritten when that lands. Code: `web/src/sim/growth.ts`.
-```
-
 *Growth* is the counterpoint to the two designed plans: what the same people on the same land look like
 when no one lays the city out. Like the [clean slate](clean-slate.md), it keeps only the landform, its
 hazards and the Step 2 settings, and it houses today's residents, today's jobs and the growth target. Every run
 is repeatable: the same settings and random seed always grow the same city. **Grow again** picks a new seed.
+Code: `web/src/sim/growth.ts`.
+
+There are three models, each with one or two settings. They are a deliberately small family of simple physical
+rules, in the spirit of Batty and Longley's *Fractal Cities*, so that you can see how much of a city's form a
+single rule explains.
+
+| Model | Seeds | Settings (range, default) |
+|---|---|---|
+| **Directed aggregation** | Seeded | Directedness $0$ to $1$ (0.35); sticking probability $0$ to $1$ (0.80) |
+| **Simulated annealing** | Seedless | Agglomeration $J$ 0 to 2 (1.0); temperature $T$ 0.05 to 1.5 (0.30) |
+| **Gravity and springs** | Seeded | Gravity 0 to 1 (0.60); spring stiffness 0 to 1 (0.30) |
+
+The number of seeds (1 to 8, default 3) and the random seed apply to the seeded models. See the
+[settings reference](../reference/settings.md) for every control.
 
 ## Shared mechanics
 
-Seeded models start from a **core** on the best central ground (as the clean slate places it) and town
-seeds on the next-best flat, clear ground at least 2.4 km apart (1 to 8 seeds). Seeds can also be placed by
-hand. Each built cell is then zoned by its distance from its seed: T6 within 400 m of the core, T5 within 1 km,
-T4 within 2.4 km (1.6 km of a town seed) and T3 beyond. It is built mixed use at the clean slate's planned
-intensity, in the order the city grew. Remaining jobs go into offices at centers and along corridors. If the
-land runs out first, intensity rises in steps, as on the clean slate. Water, the floodway, prominences and land
-more than 60% penalized take no growth. The metrics panel reports the city's box-counting fractal dimension,
-the number of separate pieces, the largest one's share, and how much grew as infill.
+The city grows on a **200 m lattice** (2 by 2 model cells per site). A site takes growth with a *chance* of
+$1-\text{penalty}$, using the Step 2 penalty averaged over its cells. Water, the regulatory floodway, prominences
+and land more than 60% penalized take none. Protected land inside the city limits (a park, a creek setback, a
+steep bank) can join, rarely (15% of the chance of open land), as an unbuilt crossing, so growth can reach the far
+side of a greenway; water and land outside the limits are never crossed.
 
-## The seven models
+Seeded models start from a **core** on the best central ground (as the clean slate places it) and town seeds on
+the next-best flat, clear ground at least 2.4 km apart. Seeds can also be [placed by hand](#placing-seeds).
+Each built cell is then zoned by its distance from its seed: T6 within 400 m of the core, T5 within 1 km, T4
+within 2.4 km (for a town seed: T5 within 600 m, T4 within 1.6 km) and T3 beyond. It is built mixed use at the
+clean slate's planned intensity, in the order the city grew. Remaining jobs go into offices at centers and along
+corridors. Growth stops when residents and today's jobs both fit. If the land runs out first, intensity rises
+in steps, as on the clean slate.
 
-| Model | Idea | Settings |
-|---|---|---|
-| **Diffusion-limited aggregation** (Witten and Sander 1981) | Newcomers random-walk on a 200 m lattice and settle next to the city with probability $\text{stick}\times(1-\text{penalty})$. Protected land inside the city limits can join, rarely, as an unbuilt crossing. When walkers stop getting through, newcomers start on remaining open land (infill). | Sticking probability, seeds |
-| **Dielectric breakdown** (Niemeyer, Pietronero and Wiesmann 1984; Batty 1991) | Laplace's equation is solved around the city (0 on it, 1 at the region's edge). An edge site joins with probability proportional to $\varphi^\eta (1-\text{penalty})$. $\eta=0$ is Eden growth (a blob), $\eta=1$ is statistically DLA, higher gives straighter fingers. | Exponent $\eta$, seeds |
-| **Correlated percolation** (Makse, Havlin and Stanley 1995) | A random field with power-law correlation lies over a density that falls off exponentially from the seeds; sites are occupied where the field beats the density, best first. Gives a dense core, satellite towns and a ragged edge. | Correlation $\alpha$, density gradient $\lambda$ (km), seeds |
-| **Ballistic aggregation** (Vold 1963; Family and Vicsek 1985) | Newcomers fly in straight lines and settle on first contact. | Sticking probability, spread of approach (0 aims at a seed, 1 any inward heading) |
-| **Cluster condensation** (Meakin 1983; Kolb, Botet and Jullien 1983) | No fixed seeds. Today's homes start as scattered particles that random-walk as rigid clusters and merge on contact until they have condensed into as many towns as asked. | Mobility exponent, merge probability, number of towns |
-| **Reaction-diffusion** (Gray and Scott 1983) | No fixed seeds. Two chemicals react and spread over the land; the city starts on the pattern they settle into. | Pattern (spots, stripes, maze), spacing (km) |
-| **Simulated annealing** of a lattice gas (Kirkpatrick, Gelatt and Vecchi 1983) | No fixed seeds. Sites are built or open; energy rewards built neighbors (coupling $J$) and charges each built site its penalty; Metropolis swaps run while the temperature cools to $T$. | Coupling $J$, final temperature $T$ |
+The metrics panel reports the city's box-counting **fractal dimension** (measured on the lattice over boxes up to
+3.2 km), the number of separate **pieces**, the largest piece's share, and the cells that grew as infill.
 
-The three seedless models find their own centers: the biggest pieces they form become the core and town
-seeds (up to eight, at least 2.4 km apart).
+## Directed aggregation
 
-A run takes about 0.1 to 0.7 s.
+Newcomers settle on the city's edge. This one model folds three classic growth processes into one family:
+diffusion-limited aggregation (Witten and Sander 1981; for cities, Batty and Longley 1994), dielectric breakdown
+(Niemeyer, Pietronero and Wiesmann 1984; Batty 1991) and ballistic aggregation (Vold 1963; Family and Vicsek 1985).
 
-## Example
+Laplace's equation is solved around the city ($\varphi=0$ on it, $\varphi=1$ at the edge of the region), and each
+site on the edge (touching the city) joins with probability proportional to its weight
 
-Chapel Hill at the defaults (+20,000 residents, 3 seeds), against 987 ha on the clean slate:
+$$
+w \;=\; \text{chance}\times\Bigl[(1-s) + s\,\bigl(\varphi/\varphi_{\max}\bigr)^{\eta}\Bigr],\qquad \eta = 3\,d,
+$$
 
-| Model | Developed land | Homes per acre | Fractal dimension | Pieces |
+where $s$ is the **sticking probability** and $d$ the **directedness**. Sites are drawn without replacement in
+batches of about 2% of the city, and the potential is solved again after each batch (some 200 to 400 times).
+
+- **Directedness** $d$ sets the exponent $\eta=3d$. At $d=0$ ($\eta=0$) every edge site is equally likely: Eden
+  growth, a compact blob. At $d\approx\tfrac13$ ($\eta=1$, the default 0.35) growth is statistically
+  diffusion-limited aggregation, with branching arms. Higher values race ahead at the tips and grow long straight
+  fingers, the way ballistic newcomers follow their lines of approach.
+- **Sticking** $s$ is the compact-to-branching control. At $s=0$ the potential does not matter and every edge
+  site is equally likely whatever the directedness; at $s=1$ the potential rules. Low sticking lets newcomers slip
+  into gaps between branches, so the city fills in.
+
+A model name saved by an earlier version (diffusion-limited aggregation, dielectric breakdown, correlated
+percolation, ballistic aggregation, cluster condensation or reaction-diffusion) opens as directed aggregation.
+
+## Simulated annealing
+
+A lattice gas, as in the Ising model (Kirkpatrick, Gelatt and Vecchi 1983). Each site is built or open. The energy
+rewards built neighbors (coupling $J$, the agglomeration) and charges each built site its penalty:
+
+$$
+E \;=\; -J\sum_{\langle ij\rangle} s_i s_j \;+\; \sum_i s_i\,h_i,\qquad h_i = 2\,(1-\text{chance}_i).
+$$
+
+Exactly as many sites are built as the city needs (enough for everyone at T4 intensity, plus a 15% margin).
+Built and open sites swap places by Metropolis moves in 300 sweeps while the temperature cools from $T+1.5J$ down
+to the final **temperature** $T$. Cold: a few large, compact districts. Warm: a scattered mix of small pieces. High
+$J$ lets built land clump even on poor ground; $J=0$ leaves only the penalties.
+
+The model is **seedless**: its biggest pieces become the seeds (the largest is the core, up to eight, at least 2.4
+km apart). Seeds therefore cannot be placed by hand.
+
+## Gravity and springs
+
+A force-directed layout of development parcels (Fruchterman and Reingold 1991), with Newtonian gravity (the gravity
+analogy in urban models is Wilson 1970). Development parcels are particles: at most 240, each a clump of the sites
+the city needs.
+
+- **Gravity** pulls each parcel toward the seeds and the other parcels in proportion to mass over distance
+  squared, softened at the clump's own size. The seeds together weigh 30% of the parcels (the core counts double).
+  The gravitational constant scales with the setting (0.005 at full strength, in units of $R_0^3/P$).
+- **Springs** push apart parcels closer than the rest length, which is one parcel's side when soft and up to 3.5
+  sides when stiff (rest length $=(1+2.5k)$ sides for stiffness $k$). A stiffer spring is also longer-reaching.
+- The slope of the settling chance pushes parcels off poor ground.
+
+The parcels relax in 160 damped steps from a seeded random start, then each snaps to the nearest free buildable
+sites, weighted by penalty. Strong gravity gives a dense core with satellites; stiff springs give an even,
+polycentric spread of towns.
+
+## Placing seeds
+
+For the seeded models, **Edit seeds on map** lets you place the seeds yourself: click open land to add one, click a
+seed to remove it, drag to move it, shift-click to make it the core (the first seed, the rest are towns), and Esc to
+finish. Each seed snaps to the nearest buildable ground within 200 m; one that cannot be built on is left out and
+the metrics panel says so. **Reset to automatic seeds** returns to the automatic placement.
+
+## Example: Boulder
+
+Boulder at the defaults (+30,000 residents, 3 seeds), against the repaired city (sprawl repair) and the clean slate:
+
+| Plan or model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Aggregation, sticking 0.35 | 979 ha | 18.5 | 1.43 | 1 |
-| Dielectric breakdown, $\eta=1$ | 918 ha | 19.7 | 1.36 | 2 |
-| Ballistic aggregation, spread 0.3 | 701 ha | 25.8 | 1.36 | 3 |
-| Correlated percolation, $\alpha=0.6$, $\lambda=3$ km | 914 ha | 19.8 | 1.26 | 50 |
-| Cluster condensation, mobility 0.5 | 716 ha | 25.3 | 1.17 | 8 |
-| Reaction-diffusion, spots, 3 km | 771 ha | 23.5 | 1.45 | 1 |
-| Simulated annealing, $J=1$, $T=0.3$ | 508 ha | 35.6 | 1.01 | 7 |
+| Sprawl repair (Courtyard city) | 4,340 ha | 4.9 | | |
+| Clean slate | 2,450 ha | 11.3 | | |
+| Directed aggregation (directedness 0.35, sticking 0.8) | 1,490 ha | 18.6 | 1.55 | 1 |
+| Simulated annealing ($J=1$, $T=0.3$) | 1,185 ha | 23.4 | 1.42 | 10 |
+| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,170 ha | 23.7 | 1.59 | 6 |
+
+The settings move each model along its own axis (Boulder, +30,000, 3 seeds):
+
+| Change | Developed land | Fractal dimension | Pieces |
+|---|---|---|---|
+| Aggregation, directedness 0 (a blob) | 1,409 ha | 1.59 | 1 |
+| Aggregation, directedness 1, sticking 1 (long fingers) | 1,972 ha | 1.58 | 1 |
+| Annealing, $T=0.05$ (cold) | 1,180 ha | 1.37 | 10 |
+| Annealing, $T=1.5$ (hot) | 1,221 ha | 1.48 | 22 |
+| Gravity 0.6, stiffness 1 (stiff springs) | 1,174 ha | 1.50 | 17 |
+| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,178 ha | 1.58 | 2 |
+
+Developed land is the "Developed land" tile of the metrics panel. Growth houses everyone at general-urban and
+higher intensity, so it uses far less land than today's city (4,340 ha); what changes between models is where it
+goes. Numbers shift when the data or the model is updated.
 
 ## Limits
 
@@ -61,12 +139,12 @@ Chapel Hill at the defaults (+20,000 residents, 3 seeds), against 987 ha on the 
 - The fractal dimension is measured on a 200 m lattice over boxes up to 3.2 km, so it reads lower than the 1.7
   of large, unbounded DLA clusters. City limits and protected land dominate the form in tightly bounded cities
   such as Boulder.
+- A run takes about 0.1 to 0.7 s.
 
 ## References
 
 Witten and Sander, *Phys. Rev. Lett.* 47:1400 (1981); Niemeyer, Pietronero and Wiesmann, *Phys. Rev. Lett.*
-52:1033 (1984); Batty, *Environment and Planning A* 23:511 (1991); Makse, Havlin and Stanley, *Nature* 377:608
-(1995); Vold, *J. Colloid Sci.* 18:684 (1963); Family and Vicsek, *J. Phys. A* 18:L75 (1985); Meakin, *Phys.
-Rev. Lett.* 51:1119 (1983); Kolb, Botet and Jullien, *Phys. Rev. Lett.* 51:1123 (1983); Gray and Scott, *Chem.
-Eng. Sci.* 38:29 (1983); Pearson, *Science* 261:189 (1993); Kirkpatrick, Gelatt and Vecchi, *Science* 220:671
-(1983); Batty and Longley, *Fractal Cities* (Academic Press, 1994).
+52:1033 (1984); Batty, *Environment and Planning A* 23:511 (1991); Vold, *J. Colloid Sci.* 18:684 (1963); Family and
+Vicsek, *J. Phys. A* 18:L75 (1985); Kirkpatrick, Gelatt and Vecchi, *Science* 220:671 (1983); Fruchterman and
+Reingold, *Software: Practice and Experience* 21:1129 (1991); Wilson, *Entropy in Urban and Regional Modelling*
+(Pion, 1970); Batty and Longley, *Fractal Cities* (Academic Press, 1994).

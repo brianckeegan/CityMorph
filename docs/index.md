@@ -15,16 +15,7 @@ city reorganize in 3D, with live metrics.
 :class: screenshot
 ```
 
-These pages explain how City Morph works and how to build on it.
-
-```{note}
-These docs are being built in phases. The architecture, modeling, reference and contributing
-pages are here now. The step-by-step tutorials, the how-to guides and the generated settings
-reference come after the UI changes in progress for transit, growth models and onboarding
-levels land (issue [#80](https://github.com/brianckeegan/CityMorph/issues/80)). Until then
-the [README](https://github.com/brianckeegan/CityMorph#readme) remains the guide to the app's
-controls.
-```
+These pages explain how to use City Morph, how it works and how to build on it.
 
 ::::{grid} 1 2 2 2
 :gutter: 3
@@ -50,13 +41,13 @@ The data pipeline, the web app, live city builds, the data bundle and releases.
 :::{grid-item-card} Reference
 :link: reference/index
 :link-type: doc
-Command line options, the twelve cities, bundle fields, glossary and validation.
+Every setting, the command line, the twelve cities, bundle fields, glossary, FAQ and validation.
 :::
 
 :::{grid-item-card} Tutorials
 :link: tutorials/index
 :link-type: doc
-Step-by-step walk-throughs with screenshots (coming).
+Step-by-step walk-throughs at three levels, with screenshots and the exact settings.
 :::
 
 :::{grid-item-card} Contributing

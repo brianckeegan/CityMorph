@@ -55,4 +55,6 @@ succeeds with no FEMA zones, and the app says so.
 ## Tests
 
 `web/tests/live.test.ts` covers the rasterization and derivation steps, the terrain flood estimate and both query
-paths on synthetic input. A real-mirror check is not yet passed; the README records the last attempt.
+paths on synthetic input. A real-mirror check is not yet passed:
+
+Last attempt: on Dec. 19, 2026, a ~1 km box in Golden, CO was sent to the mirrors from the build environment. `overpass-api.de` and its `lz4`/`z` mirrors answered HTTP 503 (blocked from there). `overpass.private.coffee` requires a descriptive `User-Agent` (it answered HTTP 429 without one, which a browser sets itself). With one, it answered the buildings query (509 elements in about 1.7 s) but the merged, land, POI, services and bus queries failed with "open64: No such file or directory" (a broken backend, as on the day the merged query was written). So the merged and per-layer counts could not be compared, the merged query's format was not confirmed against a real mirror, and no timing against the earlier 3-4 minute builds was taken. Rerun this check once a mirror is healthy.

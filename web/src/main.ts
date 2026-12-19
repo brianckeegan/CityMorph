@@ -424,9 +424,10 @@ class App {
     tourLink.addEventListener('click', () => this.runTour(getLevel()));
     const welcomeLink = el('button', { type: 'button', class: 'link' }, 'Welcome');
     welcomeLink.addEventListener('click', () => this.welcome(false));
+    const docsLink = el('a', { class: 'link', href: DOCS_URL, target: '_blank', rel: 'noopener' }, 'Docs');
     return tour('levels', el('div', { class: 'level-bar' },
       el('div', { class: 'level-row' }, seg, infoButton(HELP.level, 'Experience level')),
-      el('div', { class: 'level-links' }, tourLink, welcomeLink, units)));
+      el('div', { class: 'level-links' }, tourLink, welcomeLink, docsLink, units)));
   }
 
   /** The welcome: pick a level. On the first visit it opens by itself, and the chosen level's tour follows. */
@@ -646,6 +647,8 @@ async function cityPicker(current: string): Promise<void> {
 }
 
 const LIVE_OPTION = '__live__';
+/** The documentation site, linked from the header. */
+const DOCS_URL = 'https://www.brianckeegan.com/CityMorph/docs/';
 
 async function boot(): Promise<void> {
   const status = document.getElementById('loading-status')!;

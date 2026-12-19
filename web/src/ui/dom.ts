@@ -39,6 +39,9 @@ export interface Slider {
 
 let uid = 0;
 
+/** What each slider was built from, keyed by its root element: the generated settings reference reads it. */
+export const sliderInfo = new WeakMap<HTMLElement, { min: number; max: number; step: number; format: (v: number) => string }>();
+
 export function slider(o: SliderOpts): Slider {
   const id = `s${uid++}`;
   let cur = o.value;
@@ -84,6 +87,7 @@ export function slider(o: SliderOpts): Slider {
     input,
     help ? explainer : null,
   );
+  sliderInfo.set(root, { min: o.min, max: o.max, step: o.step, format: label });
   return {
     root,
     set(v: number) {

@@ -1,26 +1,29 @@
 # How-to guides
 
-```{admonition} Coming soon
-:class: note
+Short guides for one task each. For step-by-step walk-throughs, see the [tutorials](../tutorials/index.md); for
+every setting, the [settings reference](../reference/settings.md).
 
-Short task guides are written together with the tutorials, after the UI changes in
-[#75](https://github.com/brianckeegan/CityMorph/issues/75),
-[#77](https://github.com/brianckeegan/CityMorph/issues/77) and
-[#78](https://github.com/brianckeegan/CityMorph/issues/78) land (tracked in
-[#80](https://github.com/brianckeegan/CityMorph/issues/80)).
+```{toctree}
+:maxdepth: 1
+
+share-a-view
+units
+touch
+levels-and-tours
+export-and-compare
 ```
 
-Planned guides:
-
-- Share a view (the `?city=` link and the saved layout).
-- Switch between imperial and metric units.
-- Use touch gestures on a phone or tablet
-  ([#74](https://github.com/brianckeegan/CityMorph/issues/74)).
-- Export and compare results.
+| Guide | Task |
+|---|---|
+| [Share a view](share-a-view.md) | Send someone a link to a city, and what a link can and cannot carry |
+| [Switch units](units.md) | Metric or imperial |
+| [Use touch gestures](touch.md) | Pan, zoom, turn and tilt the map on a phone or tablet |
+| [Switch level and restart a tour](levels-and-tours.md) | Beginner, Intermediate or Advanced; the guided tours |
+| [Export and compare results](export-and-compare.md) | What can be compared in the app, and what can be read out of it |
 
 Already documented elsewhere:
 
 - [Build a city with the pipeline](../architecture/pipeline.md#build-a-city) and
   [the command line options](../reference/cli.md).
-- [Load a city live in the browser](../architecture/live-builds.md).
+- [Load a city live in the browser](../architecture/live-builds.md) and the [Other cities](../tutorials/other-cities.md) tutorial.
 - [Cut a release](../architecture/releases.md).

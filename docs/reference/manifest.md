@@ -34,12 +34,12 @@ absence as "no data".
 | `sources` | Source credits shown in the app |
 | `built` | Build date (YYYY-MM-DD) |
 
-### `gateways` (being reworked)
+### `gateways` (unused)
 
 Each entry stands for a place beyond the extent: `{name, x, y, weight, kind, distanceKm, inside}`. `kind` is `place`,
 `airport`, `university`, `station` or `park_ride`. `weight` is a gravity weight: people and jobs, divided by
-$(1 + \text{distance}/10\ \text{km})^2$. They feed the regional part of the transit generators, which issue
-[#75](https://github.com/brianckeegan/CityMorph/issues/75) removes; the field may go with it.
+$(1 + \text{distance}/10\ \text{km})^2$. The transit generators no longer read them (they serve the city; see [Transit networks](../concepts/transit.md)), but
+the pipeline still writes them and the field may go.
 
 ## Cell fields (`cells.bin`)
 

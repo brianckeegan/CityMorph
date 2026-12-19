@@ -1,25 +1,34 @@
 # Tutorials
 
-```{admonition} Coming soon
-:class: note
+Step-by-step walk-throughs on the prebuilt Boulder bundle, organized by experience level. Each one gives the exact
+settings, so you can reproduce every screenshot. The numbers quoted are from the version these pages were written
+for; they move a little when the data or the model is updated, so compare the direction and the size of a change,
+not the last digit.
 
-The step-by-step tutorials are written after the UI changes in progress land: transit network
-changes (issue [#75](https://github.com/brianckeegan/CityMorph/issues/75)), the reduced set of
-growth models ([#77](https://github.com/brianckeegan/CityMorph/issues/77)) and the beginner,
-intermediate and advanced levels with guided tours
-([#78](https://github.com/brianckeegan/CityMorph/issues/78)). Writing them earlier would mean
-rewriting them. They are tracked in issue
-[#80](https://github.com/brianckeegan/CityMorph/issues/80).
+Every level has a short **guided tour** in the app. It runs by itself the first time you use a level, and
+*Take the tour* in the header runs it again (see [Switch level and restart a tour](../howto/levels-and-tours.md)).
+Each tutorial below starts from what that level's tour shows.
+
+| Level | Tutorial | You will |
+|---|---|---|
+| Beginner | [Repair Boulder with a scenario card](beginner.md) | Pick a scenario, welcome new neighbors and read the results |
+| Intermediate | [Compare scenarios, protect floodplains and creeks](intermediate.md) | Compare two scenarios, raise the Step 2 protections, use the inspector and the layers |
+| Advanced | [Three plans and the growth models](advanced-plans.md) | Compare sprawl repair, a clean slate and growth, tune a growth model, calibrate to the Census |
+| Advanced | [Design a transit network](advanced-transit.md) | Compare the three network designs and the topology setting |
+| Advanced | [Hazards: retreat and flood mitigation](advanced-hazards.md) | Move people out of the floodplain, or shrink the floodplain, and compare |
+| Any | [Other cities](other-cities.md) | Switch to a prebuilt city, load any US city live, or build one with the pipeline |
+
+New to the app? Read [Getting started](../getting-started.md) first. Every setting is listed in the
+[settings reference](../reference/settings.md).
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+beginner
+intermediate
+advanced-plans
+advanced-transit
+advanced-hazards
+other-cities
 ```
-
-Planned tutorials, each with screenshots from `npm run docs:shots` and the settings to reproduce
-it:
-
-- **Beginner:** repair Boulder with a scenario card; read the metrics.
-- **Intermediate:** compare two profiles; protect floodplains and creeks; use the inspector and layers.
-- **Advanced:** clean slate versus sprawl repair versus growth; tune a growth model; design a transit
-  network; managed retreat and flood mitigation; calibrate to the Census.
-- **Other cities:** load another US city live, and build one with the pipeline.
-
-Until then, start with [Getting started](../getting-started.md) and the
-[concepts](../concepts/index.md) pages.

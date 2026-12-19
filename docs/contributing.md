@@ -54,9 +54,8 @@ Continuous integration (`.github/workflows/ci.yml`) runs these on every pull req
 - **A model setting** is a field of `Params` in `web/src/types.ts` with a default in `defaultParams`, a control in
   `web/src/ui/controls.ts` and an entry in `web/src/ui/help.ts` (the `i` button text; `help.test.ts` checks them). Write the
   explanation in everyday words and American English.
-- **A growth model** goes in `web/src/sim/growth.ts` (see [Growth models](concepts/growth.md), which is changing in
-  [#77](https://github.com/brianckeegan/CityMorph/issues/77)); **a transit generator** in `web/src/sim/transport.ts`
-  (also changing, [#75](https://github.com/brianckeegan/CityMorph/issues/75)).
+- **A growth model** goes in `web/src/sim/growth.ts` (see [Growth models](concepts/growth.md)); **a transit generator** in `web/src/sim/transport.ts`
+  (see [Transit networks](concepts/transit.md)).
 - **A new cell field** is added in `pipeline/citymorph_pipeline/build.py`, the `FieldName` type, and, if the live builder can
   derive it, `web/src/live/derive.ts`. Make the model tolerate bundles that lack it.
 
@@ -109,9 +108,9 @@ npm run docs:shots            # all shots; or: npm run docs:shots -- boulder-ins
 ```
 
 `docs/shots/shots.cjs` starts a Vite server on port 5196, opens the app in headless Chromium (software WebGL) at 1280 by 800
-CSS pixels and 2x scale, waits for the model to finish, drives each documented state and writes JPEGs (quality 60) to
+CSS pixels (1.25x scale for whole screens, 2x for panel clips), waits for the model to finish, drives each documented state and writes JPEGs (quality 55) to
 `docs/_static/shots/`. It needs Playwright with Chromium installed (`npm i -g playwright && npx playwright install chromium`).
-To add a shot, add an entry to `SHOTS` with a name, a city and a `prepare(page)` function, and embed it:
+To add a shot, add an entry to `SHOTS` with a name, a city, an experience `level`, an optional `clip` and a `prepare(page, h)` function (the header of the script lists the helpers), and embed it:
 
 ````markdown
 ```{image} _static/shots/my-shot.jpg
@@ -120,7 +119,14 @@ To add a shot, add an entry to `SHOTS` with a name, a city and a `prepare(page)`
 ```
 ````
 
-Commit the regenerated images with the UI change that made them stale. Keep them to a few hundred KB each.
+Commit the regenerated images with the UI change that made them stale. Keep them under about 250 KB each, cropping panels with `clip`.
+
+### Settings reference
+
+`docs/reference/settings.md` is generated from the app's control definitions, help text and `CONTROL_LEVELS`: run
+`npm run docs:settings` in `web/` after changing a control, its range, default, level or help text, and commit the result.
+A vitest test (`web/tests/settingsDoc.test.ts`) fails when the committed page is stale, and a control level without a
+description in `web/scripts/settingsDoc.ts` makes the generator stop.
 
 ### Style
 
