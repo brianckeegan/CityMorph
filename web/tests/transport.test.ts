@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
   type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
-  BAND, cityJobs, cityResidents, planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
+  BAND, cityJobs, networkCenters, cityResidents, planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
 import { isCityCell } from '../src/sim/calibrate';
 import { assignInPlace } from '../src/sim/presets';
-import type { ChosenCenter } from '../src/types';
+import type { ChosenCenter, Params } from '../src/types';
 import { params, town } from './fixtures';
 
 /** A straight line of `n` nodes 1 km apart. */
@@ -341,5 +341,79 @@ describe('transport: lines may cross outside land when that is the better path (
       // The ride between the two centers is far shorter than the way around by the south edge.
       expect(net.metrics.travelMin, gen).toBeLessThan(25);
     }
+  });
+});
+
+/** Open, flat country with nobody in it yet: room for a city to grow. */
+function openCountry(size: number) {
+  const d = town(size);
+  const f = d.fields;
+  for (let i = 0; i < d.n; i++) {
+    f.pop0[i] = f.jobs0[i] = f.flood_fw[i] = f.flood_100[i] = f.tpi[i] = 0;
+    f.d_flood_min[i] = f.d_stream_min[i] = 5000;
+    f.d_flood_max[i] = f.d_stream_max[i] = 5100;
+    f.elev[i] = 1600;
+  }
+  return d;
+}
+
+describe('transport: growth plan (issue #93)', () => {
+  // A grown city has only its seeds as centers; the network must still serve the grown area.
+  const grown = (model: 'aggregation' | 'annealing' | 'gravity', over: (p: Params) => void = () => {}) => {
+    const d = openCountry(80);
+    const p = params((q) => { q.plan = 'growth'; q.targetResidents = 50000; q.growth.model = model; over(q); });
+    return { d, p, s: snapshot(runSimulation(d, p)) };
+  };
+  const key = (n: { segs: number[]; stops: number[] }) => `${n.segs.length}|${n.segs.slice(0, 40).map(Math.round).join(',')}|${n.stops.length}`;
+
+  for (const model of ['aggregation', 'annealing', 'gravity'] as const) {
+    it(`serves the grown area and answers the network settings (${model})`, () => {
+      const { d, p, s } = grown(model);
+      let residents = 0;
+      for (let i = 0; i < d.n; i++) residents += cityResidents(d, s, i);
+      expect(residents).toBeGreaterThan(0);
+      // The seeded models have only their seeds as centers; the grown area's densest spots join them.
+      if (model !== 'annealing') expect(networkCenters(d, s).length).toBeGreaterThan(s.centers.length);
+      else expect(networkCenters(d, s).length).toBeGreaterThanOrEqual(s.centers.length);
+      const base = (g: Generator, over: (q: Params) => void = () => {}) => {
+        const q = structuredClone(p);
+        over(q);
+        return planNetwork(d, s, q, g);
+      };
+      for (const g of GENERATORS) {
+        const net = base(g);
+        expect(net.metrics.km, g).toBeGreaterThan(5);
+        expect(net.metrics.coverage, g).toBeGreaterThan(0.25);
+      }
+      expect(key(base('slime')), 'slime proximity').not.toBe(key(base('slime', (q) => { q.network.proximity = 4; q.network.topology = 1; })));
+      expect(key(base('ot')), 'ot od').not.toBe(key(base('ot', (q) => { q.network.od = 'distributed'; })));
+      expect(key(base('ot')), 'ot topology').not.toBe(key(base('ot', (q) => { q.network.topology = 1; })));
+      expect(key(base('fourstep')), 'fourstep budget').not.toBe(key(base('fourstep', (q) => { q.network.budgetKm = 8; })));
+    });
+  }
+});
+
+describe('transport: four-step budget on routed length (issue #94)', () => {
+  it('spends the budget on the routed length, not the grid links', () => {
+    const d = town();
+    const s = snapshot(runSimulation(d, params()));
+    const grid = regionGrid(d, s);
+    // Stand-in for laying lines on streets: every segment becomes a dogleg 35% longer.
+    const route = (l: { segs: number[]; load: number[]; inputs: never[] }) => {
+      const segs: number[] = [];
+      for (let j = 0; j < l.segs.length; j += 4) {
+        const [x1, y1, x2, y2] = l.segs.slice(j, j + 4);
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
+        const k = Math.sqrt(1.35 ** 2 - 1) * 0.5;
+        const bx = mx - ((y2 - y1) / len) * len * k, by = my + ((x2 - x1) / len) * len * k;
+        segs.push(x1, y1, bx, by, bx, by, x2, y2);
+      }
+      return { ...l, segs, load: l.load.flatMap((v) => [v, v]) };
+    };
+    const plain = fourStep(grid, 2, 6);
+    expect(km(plain.segs)).toBeGreaterThanOrEqual(6);
+    const routed = fourStep(grid, 2, 6, 1, -1, route as never);
+    expect(km(routed.segs)).toBeGreaterThan(6 * 0.9);
+    expect(km(routed.segs)).toBeLessThan(6 * 1.1);
   });
 });
