@@ -25,8 +25,8 @@ export function cleanFitNote(r: SimResult): string | null {
   const extras: string[] = [];
   if (fit.withheldHa >= 0.5 || fit.bufferHa >= 0.5) {
     const parts: string[] = [];
-    if (fit.withheldHa >= 0.5) parts.push(`${fmt.int(fit.withheldHa)} ha of floodplain, wildfire land and kept airports and seaports unbuilt`);
-    if (fit.bufferHa >= 0.5) parts.push(`${fmt.int(fit.bufferHa)} ha of nuisance buffer for jobs only`);
+    if (fit.withheldHa >= 0.5) parts.push(`${fmt.area(fit.withheldHa)} of floodplain, wildfire land and kept airports and seaports unbuilt`);
+    if (fit.bufferHa >= 0.5) parts.push(`${fmt.area(fit.bufferHa)} of nuisance buffer for jobs only`);
     extras.push(`Homes stay off exposed land: the plan leaves ${parts.join(' and ')}.`);
   }
   if (fit.jobsPerHomeTarget != null) extras.push(`Jobs are planned for ${fmt.int(fit.jobsTarget)} (${fit.jobsPerHomeTarget.toFixed(1)} per home) instead of today\u2019s.`);
@@ -52,7 +52,7 @@ export function growthFitNote(r: SimResult): string | null {
   // Models whose pieces need not touch span no greenways to count.
   const span = ['percolation', 'condensation', 'reaction', 'annealing'].includes(g.model) ? '' : ', counting the greenways and gaps it spans';
   const pieces = g.clusters > 1 ? ` in ${fmt.int(g.clusters)} pieces, the largest holding ${fmt.pct(g.largestShare)} of it,` : '';
-  const parts = [`${head} across ${fmt.int(g.cells)} ha${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
+  const parts = [`${head} across ${fmt.area(g.cells)}${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
   if (g.infillCells / g.cells >= 0.01) parts.push(`${fmt.pct(g.infillCells / g.cells)} as infill once the city reached its limits`);
   const { hi, lo } = g.intensity;
   if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);
@@ -102,7 +102,7 @@ export function retreatSummary(r: SimResult): string {
   const parts = ([['flood', 'flood land'], ['fire', 'wildfire land'], ['nuisance', 'nuisance buffers']] as const)
     .filter(([k]) => r.retreat[k] >= 0.5)
     .map(([k, where]) => `${fmt.int(r.retreat[k])} from ${where}`);
-  const open = r.retreat.openHa >= 0.5 ? `; ${fmt.int(r.retreat.openHa)} ha become open space` : '';
+  const open = r.retreat.openHa >= 0.5 ? `; ${fmt.area(r.retreat.openHa)} become open space` : '';
   return `${fmt.int(r.retreatedResidents)} residents relocated to the centers (${parts.join(', ')})${open}.`;
 }
 

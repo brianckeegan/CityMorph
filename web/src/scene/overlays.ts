@@ -1,10 +1,12 @@
 import type { CityBundle } from '../data/load';
 import type { Params, SimResult } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
+import { lossShare } from '../sim/loss';
+import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, ramp,
+  ZONE_COLORS, GREENWAY_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
@@ -21,6 +23,9 @@ export interface OverlayState {
   /** The designed transit network (sim/transport.ts). */
   transit: boolean;
 }
+
+/** Map modes that show retreat cells striped. 'change' paints them by loss; 'hazards' draws its own retreat. */
+const RETREAT_MARKED = new Set<MapMode>(['zones', 'sectors', 'domains', 'penalty', 'suitability', 'siting']);
 
 const hex = (c: string): [number, number, number] => [
   parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16),
@@ -49,8 +54,9 @@ export class OverlayPainter {
       this.paintBase(state.openSpace);
     }
     const { stream, lake, flood, views } = params.penalties;
-    // The designed network (scene/transit.ts) replaces the clean slate's own corridors when shown.
-    const transit = blank && result && !state.transit ? { corridors: result.corridors, stops: result.stops } : null;
+    // The designed network (scene/transit.ts) replaces the clean slate's own trunk corridors when shown; neighborhood routes stay.
+    const trunk = !state.transit;
+    const transit = blank && result ? { corridors: trunk ? result.corridors : [], stops: trunk ? result.stops : [], localRoutes: result.localRoutes ?? [], localStops: result.localStops ?? [] } : null;
     const overlayKey = JSON.stringify([
       transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
@@ -85,7 +91,7 @@ export class OverlayPainter {
   }
 
   private paintOverlay(
-    state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[] } | null,
+    state: OverlayState, params: Params, blank: boolean, transit: { corridors: number[]; stops: number[]; localRoutes: number[]; localStops: number[] } | null,
   ): void {
     const { ctx, canvas } = this.terrain;
     const L = this.city.layers;
@@ -117,7 +123,7 @@ export class OverlayPainter {
     this.strokePolys(L.boundary, 'rgba(40, 40, 50, 0.75)', 3);
     ctx.setLineDash([]);
     if (state.viewCorridors && params.penalties.views.weight > 0) this.paintViewCorridors();
-    if (transit) this.paintTransit(transit.corridors, transit.stops);
+    if (transit) this.paintTransit(transit.corridors, transit.stops, transit.localRoutes, transit.localStops);
     ctx.restore();
     this.terrain.commitOverlay();
   }
@@ -142,6 +148,7 @@ export class OverlayPainter {
         for (let i = 0; i < n; i++) if (r.centerDist[c.index * n + i] <= 400) shed[i] = Math.max(shed[i], tier);
       }
     const fireBuf = mode === 'hazards' ? exposureMaps(this.city.cells, params).fireBuffered : undefined;
+    const mc = mitigatedCells(this.city.cells, params);
     const shedRgb: Record<number, [number, number, number]> = { 1: [222, 125, 54], 2: [192, 57, 47], 3: [122, 35, 72] };
     for (let i = 0; i < n; i++) {
       if (f.city[i] < 0.5 || !r) continue;
@@ -177,12 +184,12 @@ export class OverlayPainter {
           }
           break;
         case 'hazards': {
-          const h = hazardCell(f, i, params, r.flags[i], fireBuf);
+          const h = hazardCell(mc.fields, i, params, r.flags[i], fireBuf, mc.mitigation?.residual);
           if (!h) break;
           rgb = hazardColor(h.cls, h.strength);
           // Land under retreat is solid; exposed land that stays (retreat off, or below its share) is faint.
           alpha = h.retreat ? 0.8 : 0.4;
-          hatch = h.cls === 'noise';
+          hatch = h.cls === 'noise' || h.cls === 'mitigated';
           break;
         }
         case 'change':
@@ -190,9 +197,17 @@ export class OverlayPainter {
             rgb = ramp(Math.sqrt(r.newFloor[i] / maxChange), CHANGE_RAMP);
             alpha = 0.75;
           }
-          if (r.flags[i] & FLAG_RETREAT) { rgb = [60, 120, 200]; alpha = 0.7; }
-          if (r.flags[i] & FLAG_VIEW_PARK) { rgb = [70, 140, 70]; alpha = 0.8; }
+          // Retreat: the red half of the key, deeper where more of the cell's residents leave.
+          if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; hatch = true; }
+          if (r.flags[i] & FLAG_VIEW_PARK) { rgb = GREENWAY_RGB; alpha = 0.8; }
           break;
+      }
+      // Plan-coloring modes mark land under retreat with stripes and a red tint, so it reads without the change map.
+      if (r.flags[i] & FLAG_RETREAT && RETREAT_MARKED.has(mode)) {
+        const lc = lossColor(lossShare(f, r, i));
+        rgb = rgb ? [rgb[0] * 0.6 + lc[0] * 0.4, rgb[1] * 0.6 + lc[1] * 0.4, rgb[2] * 0.6 + lc[2] * 0.4] : lc;
+        alpha = Math.max(alpha, 0.5);
+        hatch = true;
       }
       if (shed[i]) {
         const t = shedRgb[shed[i]];
@@ -230,17 +245,31 @@ export class OverlayPainter {
   }
 
   /** Clean slate: transit corridors linking the core and town centers, with their stops. */
-  private paintTransit(corridors: number[], stops: number[]): void {
+  private paintTransit(corridors: number[], stops: number[], localRoutes: number[], localStops: number[]): void {
     const { ctx } = this.terrain;
     const k = this.terrain.pxPerMeter;
     ctx.lineCap = 'round';
-    const segs = (color: string, width: number) => {
+    const segs = (color: string, width: number, lines = corridors, dash: number[] = []) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = width;
+      ctx.setLineDash(dash);
       ctx.beginPath();
-      for (let j = 0; j < corridors.length; j += 4) this.tracePath(corridors.slice(j, j + 4), false);
+      for (let j = 0; j < lines.length; j += 4) this.tracePath(lines.slice(j, j + 4), false);
       ctx.stroke();
+      ctx.setLineDash([]);
     };
+    // Neighborhood routes first, lighter and thinner than the trunk corridors.
+    segs('#3f8f8a', Math.max(2.5, 17 * k), localRoutes, [Math.max(6, 50 * k), Math.max(4, 30 * k)]);
+    for (let j = 0; j < localStops.length; j += 2) {
+      const [x, y] = this.terrain.px(localStops[j], localStops[j + 1]);
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(2.5, 18 * k), 0, Math.PI * 2);
+      ctx.fillStyle = '#e8f6f4';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, 5 * k);
+      ctx.strokeStyle = '#3f8f8a';
+      ctx.stroke();
+    }
     segs('rgba(255, 255, 255, 0.85)', Math.max(4, 26 * k));
     segs('#343042', Math.max(2, 14 * k));
     for (let j = 0; j < stops.length; j += 2) {

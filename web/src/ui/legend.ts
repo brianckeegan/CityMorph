@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, SITING_RAMP, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, SITING_RAMP, ZONE_COLORS,
   ZONE_LABELS, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE,
 } from '../scene/palette';
 import type { MapMode } from '../scene/overlays';
@@ -46,6 +46,7 @@ function hazardKey(): HTMLElement[] {
   const out: HTMLElement[] = [el('div', { class: 'lg-sub' }, 'Flood')];
   for (const k of ['floodway', 'flood100', 'flood500'] as const)
     out.push(row(rgb(HAZARD_FLOOD[k]), HAZARD_FLOOD_LABELS[k], HAZARD_HELP[k]));
+  out.push(row(rgb(HAZARD_FLOOD.mitigated), HAZARD_FLOOD_LABELS.mitigated, HAZARD_HELP.mitigated, stripes(HAZARD_FLOOD.mitigated)));
   out.push(el('div', { class: 'lg-sub' }, 'Wildfire'), ...gradient(HAZARD_FIRE_RAMP, 'less exposed', 'more exposed'));
   out.push(el('div', { class: 'lg-sub' }, 'Nuisances'));
   out.push(row(rgb(HAZARD_NUISANCE), 'Buffer around a nuisance', HAZARD_HELP.buffer));
@@ -60,7 +61,7 @@ function hazardKey(): HTMLElement[] {
 export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
-    penalty: 'Development penalty', suitability: 'Repair suitability', change: 'New floor area',
+    penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
     siting: 'Center siting score', hazards: 'Hazards & nuisances',
   };
   const body: HTMLElement[] = [];
@@ -76,9 +77,10 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       break;
     case 'hazards': body.push(...hazardKey()); break;
     case 'change':
-      body.push(...gradient(CHANGE_RAMP, 'a little', 'a lot'));
-      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(70,140,70)' }), 'New view park'));
-      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:rgb(60,120,200)' }), 'Floodway retreat'));
+      body.push(...gradient([...[...LOSS_RAMP].reverse(), ...CHANGE_RAMP], 'Residents lost (red)', 'Floor area added (green)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(LOSS_RAMP[2])}` }), 'Retreat: residents moved away (striped; deeper red = more of the cell)'));
+      body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: `background:${rgb(GREENWAY_RGB)}` }), 'Greenway / open space (O-2)'));
+      body.push(el('div', { class: 'lg-note' }, 'With retreat on, other plan maps stripe the same cells, and 3D blocks there are lowered, with a faint ghost of today\u2019s height.'));
       break;
   }
   if (flood && mode !== 'hazards') {
@@ -91,6 +93,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     body.push(el('div', { class: 'lg-sep' }));
     body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw', style: 'background:#f6f3ec;border:1px solid #ccc' }), 'New street grid'));
     if (!network) body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#343042' }), 'Transit corridor & stops'));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: 'background:#3f8f8a' }), 'Neighborhood bus route & stops'));
   }
   if (network) {
     const c = GENERATOR_COLORS[network.generator];

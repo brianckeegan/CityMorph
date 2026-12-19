@@ -57,7 +57,7 @@ export class SeedEditor {
       const free = c && snapSeed(this.data, ground, c.x, c.y) >= 0;
       this.onMessage(free
         ? `There is already a seed there.${undo}`
-        : `Seeds need buildable ground: not water, the floodway, hills or land above the Blue Line. Nothing buildable is within ${SNAP_RADIUS} m of that spot.${undo}`);
+        : `Seeds need buildable ground: not water, the floodway, hills or land above the Blue Line. Nothing buildable is within {len:${SNAP_RADIUS}} of that spot.${undo}`);
       this.render();
       return false;
     }

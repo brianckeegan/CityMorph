@@ -44,10 +44,10 @@ export const HELP = {
     source: 'Makse, Havlin & Stanley (1995)',
   },
   seeds: {
-    text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least 2.4 km apart. More seeds give a city of several towns.',
+    text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least {dist:2.4} apart. More seeds give a city of several towns.',
   },
   editSeeds: {
-    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within 200 m; water, the floodway, hills and land above the Blue Line are refused. Works with the aggregation, dielectric breakdown, percolation and ballistic models; the other three find their own centers. Reset returns to the automatic seeds.',
+    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within {len:200}; water, the floodway, hills and land above the Blue Line are refused. Works with the aggregation, dielectric breakdown, percolation and ballistic models; the other three find their own centers. Reset returns to the automatic seeds.',
   },
   seedsCondensation: {
     text: 'How many towns the sprawl condenses into: clusters keep wandering and merging until this many are left (or time runs out). The biggest become the core and town centers.',
@@ -103,7 +103,7 @@ export const HELP = {
     text: 'Land steeper than this is protected. A lower threshold protects more hillside.',
   },
   hilltop: {
-    text: 'A hilltop counts as a prominence when it stands this far above the surrounding 800 m. Lower values protect more knolls and bluffs.',
+    text: 'A hilltop counts as a prominence when it stands this far above the surrounding {len:800}. Lower values protect more knolls and bluffs.',
   },
   views: {
     text: 'Caps building height under sightlines from public parks to the mountain backdrop. A higher weight holds more buildings below the sightlines.',
@@ -186,7 +186,7 @@ export const HELP = {
     text: 'The tallest buildings allowed anywhere. A lower limit keeps a human scale but holds less floor area, so growth spreads over more land.',
   },
   green: {
-    text: 'Share of each repaired hectare set aside for plazas, courtyards and pocket parks. More green means less floor area per hectare.',
+    text: 'Share of each repaired cell set aside for plazas, courtyards and pocket parks. More green means less floor area per cell.',
   },
   streets: {
     text: 'Willingness to cut new streets through superblocks. Higher favors disconnected sites, such as cul-de-sacs and malls, for repair.',
@@ -211,6 +211,15 @@ export const HELP = {
   'retreat.on.flood': {
     text: 'Turns flood retreat on or off. Off keeps every home where it is; the Step 2 flood penalty still applies. Turning it back on restores the last share you chose.',
   },
+  'mitigation.on': {
+    text: 'Turns flood mitigation on or off: engineered measures that shrink the mapped floodplain so the land can stay in use, as an alternative or a complement to retreat. The Step 2 penalties, retreat, the clean slate and the metrics all read the shrunken extents. Mitigated land is not safe: it stays a residual risk on the map and in the metrics. Turning it back on restores the last reduction you chose.',
+  },
+  'mitigation.reduction': {
+    text: 'Share of the 100-year and 500-year floodplain extents the measure takes out, closest to the channel first. The regulatory floodway never shrinks, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek; it needs no new data and is not an engineering design.',
+  },
+  'mitigation.measure': {
+    text: 'Channel improvements (widening, culverts, engineered creeks) shrink both the 100-year and the 500-year extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees; the 500-year extent stays as mapped. Either way the land is shown and counted as residual risk.',
+  },
   'retreat.on.fire': {
     text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
   },
@@ -226,7 +235,7 @@ export const HELP = {
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   'buffer.fire': {
-    text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about 400 m, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
+    text: 'Widens wildfire exposure past the mapped fire land by a flat distance, since most homes lost in recent fires burned inside built areas from embers and house-to-house spread. Most ember ignitions happen within about {len:400}, and many within half a mile, of the flame front. The Step 2 wildfire penalty and the "within the wildfire buffer" count use the widened extent; retreat and the exposed-land count stay on the mapped zones, since moving every home near wildland would empty much of a foothill city. Zero is the mapped zones only.',
     source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
   },
   'buffer.industry': {
@@ -244,6 +253,12 @@ export const HELP = {
   },
   keepInfrastructure: {
     text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
+  },
+  localBus: {
+    text: 'Clean slate: add neighborhood bus routes. Each neighborhood center is linked to the nearest point on the network that already reaches a core or town center, so every center has a bus that connects to the trunk corridors. Their stops count toward "Near a bus stop". Off leaves only the trunk corridors.',
+  },
+  localStopSpacing: {
+    text: 'Clean slate: distance between stops along neighborhood bus routes. Closer stops put more homes within {len:400} of a bus at the cost of slower trips.',
   },
   cleanJobs: {
     text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
@@ -270,19 +285,20 @@ export const HELP = {
   'layer.buffers': { text: 'Creek and lake setbacks, at the widths set in Step 2.' },
   'layer.openSpace': { text: 'Parks, preserves and other open space mapped in OpenStreetMap.' },
   'layer.roads': { text: 'Today\u2019s streets from OpenStreetMap, or a clean slate\u2019s new grid.' },
-  'layer.walksheds': { text: 'Land within a 5-minute (400 m) walk of each center, measured on the street network.' },
+  'layer.streetNames': { text: 'Names of the major streets, drawn along the road. Arterials show first; collectors join as you zoom in. Hidden on clean-slate and growth plans, where today\u2019s streets are gone.' },
+  'layer.walksheds': { text: 'Land within a 5-minute ({len:400}) walk of each center, measured on the street network.' },
   'layer.viewCorridors': { text: 'Sightlines from public parks to the mountain backdrop, under which height is capped.' },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
 
   calibrateCensus: {
-    text: 'Scales today\u2019s residents in every hectare by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
+    text: 'Scales today\u2019s residents in every cell by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
     source: 'U.S. Census Bureau, 2020 Census',
   },
 
   // ---- metrics -----------------------------------------------------------------------------
   population: { text: 'Residents after the plan, and the change from today\u2019s estimate.' },
   homes: { text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.' },
-  jobs: { text: 'Jobs, estimated from nonresidential floor area at about 45 m\u00b2 per job.' },
+  jobs: { text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job.' },
   greenHa: { text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks.' },
   greenPerResident: { text: 'Green and open space per resident. It falls as population grows even when green space is added.' },
   densityDuAc: { text: 'Homes per acre, gross, over land that can be built on. About 15 supports frequent bus service.', source: TACHIEVA },
@@ -293,32 +309,32 @@ export const HELP = {
   jobsPerHome: {
     text: 'About 1.5 is a balanced community. Far above it means many people commute in; far below, a bedroom suburb.',
   },
-  walkShedShare: { text: 'Residents within a 5-minute (400 m) walk of a chosen center, on the street network.' },
-  transitShare: { text: 'Residents within 400 m of a bus stop.' },
-  nearGreenShare: { text: 'Residents within 400 m of a park or open space.' },
+  walkShedShare: { text: 'Residents within a 5-minute ({len:400}) walk of a chosen center, on the street network.' },
+  transitShare: { text: 'Residents within {len:400} of a bus stop.' },
+  nearGreenShare: { text: 'Residents within {len:400} of a park or open space.' },
   transitSupportive: {
     text: 'Centers whose quarter-mile walk shed reaches 15 homes per acre, enough to support frequent bus service.',
     source: TACHIEVA,
   },
   'net.km': { text: 'Total length of line: the cost to build and run.' },
-  'net.stops': { text: 'Stops at every end and junction, then about every 500 m.' },
-  'net.coverage': { text: 'Share of residents within 400 m of a stop.' },
-  'net.regionalCoverage': { text: 'Share of everyone in the study area, the city\u2019s neighbors included, within 400 m of a stop.' },
+  'net.stops': { text: 'Stops at every end and junction, then about every {len:500}.' },
+  'net.coverage': { text: 'Share of residents within {len:400} of a stop.' },
+  'net.regionalCoverage': { text: 'Share of everyone in the study area, the city\u2019s neighbors included, within {len:400} of a stop.' },
   'net.stopsOutside': { text: 'Stops beyond the city limits: how far the network reaches into neighboring towns.' },
   'net.regionMin': {
     text: 'Mean door-to-door time from the main centers to the biggest places outside the city (neighboring towns and job centers), weighted by size. Walking all the way counts when the lines do not get there.',
   },
   'net.travelMin': {
-    text: 'Mean door-to-door time between the main centers: walk to the line, ride at 22 km/h with stops, walk off (or walk all the way when that is quicker).',
+    text: 'Mean door-to-door time between the main centers: walk to the line, ride at {speed:22} with stops, walk off (or walk all the way when that is quicker).',
   },
   'net.crosstownMin': {
-    text: 'Mean door-to-door time between hubs away from the core (more than 1.5 km out): the trips a ring speeds up.',
+    text: 'Mean door-to-door time between hubs away from the core (more than {dist:1.5} out): the trips a ring speeds up.',
   },
   'net.throughCore': {
-    text: 'Share of crosstown trips whose ride passes within 1 km of the core: each is a transfer downtown. 100% is a pure hub and spoke.',
+    text: 'Share of crosstown trips whose ride passes within {dist:1} of the core: each is a transfer downtown. 100% is a pure hub and spoke.',
   },
   'net.coreVulnerability': {
-    text: 'The mean rise in center-to-center time when one of the busiest links within 1 km of the core is cut. A hub and spoke depends most on them.',
+    text: 'The mean rise in center-to-center time when one of the busiest links within {dist:1} of the core is cut. A hub and spoke depends most on them.',
     source: 'Kay et al. (2022)',
   },
   'net.vulnerability': {
@@ -333,7 +349,10 @@ export const HELP = {
     text: 'Share of network nodes where three or more links meet: high for trees and grids, low for simple lines.',
     source: 'Leite & De Bacco (2024)',
   },
-  floodResidents: { text: 'Residents living in the FEMA 100-year floodplain.', source: 'FEMA National Flood Hazard Layer' },
+  floodResidents: { text: 'Residents living in the FEMA 100-year floodplain, after any flood mitigation in Step 6 (which shrinks the extent).', source: 'FEMA National Flood Hazard Layer' },
+  floodResidentsBefore: { text: 'Residents in the 100-year floodplain as mapped, before flood mitigation. Compare with the row above to see what the measures remove.', source: 'FEMA National Flood Hazard Layer' },
+  mitigatedResidents: { text: 'Residents on land that flood mitigation took out of the mapped floodplain. This is residual risk, not safety: a channel can be overtopped and a levee can fail.' },
+  mitigatedHa: { text: 'Land that flood mitigation took out of the mapped 100- and 500-year floodplains. It stays a residual risk.' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
@@ -373,7 +392,7 @@ export const PROFILE_HELP: Record<string, Help> = {
     text: 'Aims to raise green acreage, green space per resident and the share of residents near a park. Builds taller and tighter (up to seven stories) to free land, then keeps twice the usual green share and 20 view parks. The cost is bigger buildings in the centers.',
   },
   safe_ground: {
-    text: 'Aims to lower the number of residents in the floodplain, on wildfire-exposed land and near nuisances. Bars building on those lands (with a 100 m margin around the floodplain) and moves residents out of harm\u2019s way: all of the floodway, three quarters of the fire zone and half of the nuisance zones. The cost is less room to build, so growth goes up in height or out to other land.',
+    text: 'Aims to lower the number of residents in the floodplain, on wildfire-exposed land and near nuisances. Bars building on those lands (with a {len:100} margin around the floodplain) and moves residents out of harm\u2019s way: all of the floodway, three quarters of the fire zone and half of the nuisance zones. The cost is less room to build, so growth goes up in height or out to other land.',
   },
   transit_first: {
     text: 'Aims to raise the share of residents near a bus stop and the number of centers big enough to support frequent service. Builds up to eight stories around two regional cores and six town centers, and funds a larger bus network, designed with the four-step method. The cost is taller buildings and less green space.',
@@ -440,6 +459,7 @@ export const HAZARD_HELP: Record<string, string> = {
   floodway: 'The regulatory floodway: the channel and the land that must stay clear to carry the 100-year flood.',
   flood100: 'The 100-year floodplain: land with a 1% chance of flooding in any year.',
   flood500: 'The 500-year floodplain: land with a 0.2% chance of flooding in any year.',
+  mitigated: 'Land that Step 6 flood mitigation took out of the mapped 100- and 500-year floodplains. It is not safe: channels can be overtopped and levees can fail, so it stays a residual risk. It does not count as floodplain in the metrics, which list it on its own row.',
   buffer: 'Land within the Step 6 buffer of industry, an airport, a port, a landfill, a wastewater plant or a power plant.',
   noise: 'Land at or above the aviation noise level set in Step 6. The stripes keep it distinct from buffers without relying on color.',
   solid: 'Retreat covers this land. Residents move to the centers, or the land takes no new homes. The hue tells which hazard caused it.',

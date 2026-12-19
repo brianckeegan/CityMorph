@@ -1,16 +1,23 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
-import { PROFILES, PROFILE_GROUPS, applyProfile, targetRange } from '../sim/presets';
+import { PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type CenterSiting, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type RdPattern, type SimResult } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { planFitNote, retreatSummary } from './fit';
+import { bindText, onUnits, tpl } from './units';
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['condensation', 'reaction', 'annealing'];
 const EDIT_HINT = 'Click open land to add a seed, click a seed to remove it, drag to move it, shift-click to make it the core. Esc to finish.';
 const SEEDLESS_NOTE = 'This model finds its own centers, so seeds cannot be placed. Pick another model to place them.';
+
+/** Set an element's text from a template that follows the units setting. */
+function unitText<T extends HTMLElement>(node: T, template: string): T {
+  bindText(node, () => tpl(template));
+  return node;
+}
 
 type Section = { body: HTMLElement; summary: HTMLElement; root: HTMLElement };
 
@@ -40,6 +47,8 @@ export class ControlPanel {
   /** Whether seeds are being edited on the map. */
   seedEditing = false;
   private paintSeeds: () => void = () => {};
+  private lastResult?: SimResult;
+  private lastNet?: TransitNetwork;
   private seedNote = el('p', { class: 'hint seed-note', role: 'status' });
 
   constructor(
@@ -48,6 +57,11 @@ export class ControlPanel {
   ) {
     this.root = el('aside', { class: 'panel controls' });
     this.build();
+    // Summaries and the center list are built from the latest result; rebuild them in the new units.
+    onUnits(() => {
+      if (this.lastResult) this.showResult(this.lastResult);
+      if (this.lastNet) this.showNetwork(this.lastNet);
+    });
   }
 
   /** Turn seed editing off (on leaving Growth or a seeded model, on Esc, or after a reset). */
@@ -61,7 +75,7 @@ export class ControlPanel {
   /** Feedback from the map editor: why a seed was refused. */
   setSeedNote(text: string): void {
     const seedless = SEEDLESS.includes(this.params.growth.model);
-    this.seedNote.textContent = text || (seedless ? SEEDLESS_NOTE : this.seedEditing ? EDIT_HINT : '');
+    this.seedNote.textContent = tpl(text) || (seedless ? SEEDLESS_NOTE : this.seedEditing ? EDIT_HINT : '');
     this.seedNote.classList.toggle('warn', text !== '');
   }
 
@@ -76,8 +90,8 @@ export class ControlPanel {
     const body = el('div', { class: 'step-body' });
     const det = el('details', { class: 'step', ...(step === '2' || step === '3' ? { open: '' } : {}) },
       el('summary', {}, el('span', { class: 'step-num' }, step), el('span', { class: 'step-title' }, title)),
-      el('p', { class: 'intro' }, intro),
-      cleanNote ? el('p', { class: 'intro clean-only clean-note' }, cleanNote) : null,
+      unitText(el('p', { class: 'intro' }), intro),
+      cleanNote ? unitText(el('p', { class: 'intro clean-only clean-note' }), cleanNote) : null,
       summary,
       show,
       body,
@@ -100,9 +114,9 @@ export class ControlPanel {
     const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      Object.assign(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
+      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
       this.profileBlurb.textContent = describe(this.profileSelect.value);
-      this.profileSelect.title = PROFILE_HELP[this.profileSelect.value].text;
+      this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
       this.sync();
       this.change();
     });
@@ -170,7 +184,7 @@ export class ControlPanel {
 
     // --- 1 domains ---------------------------------------------------------------------------
     this.section('1', 'Repair domains',
-      'Classifies every hectare by its street network and land use: connected fabric, cul-de-sac residential, commercial strips and parking, campus, open space.',
+      'Classifies every cell of the map by its street network and land use: connected fabric, cul-de-sac residential, commercial strips and parking, campus, open space.',
       'domains', 'Clean slate: none of this is kept. Today\u2019s domains are shown only for comparison.');
 
     // --- 2 preservation ----------------------------------------------------------------------
@@ -192,15 +206,15 @@ export class ControlPanel {
       }
       s2.body.append(box);
     };
-    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.m);
-    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.m);
-    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.m);
+    pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.len);
+    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.len);
+    pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.len);
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg);
-    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.m);
+    pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.len);
     // Cities without a mountain backdrop (no view targets) have no corridors to protect.
     if ((this.manifest.viewTargets ?? 1) > 0)
-      pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.m);
-    const blue = toggle(`Blue Line (${Math.round((this.manifest.blueLine ?? 0) * 3.28084).toLocaleString('en-US')} ft): no development above`,
+      pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.len);
+    const blue = toggle(`Blue Line ({elev:${this.manifest.blueLine ?? 0}}): no development above`,
       p.blueLine.enabled, (v) => { p.blueLine.enabled = v; this.change(); }, HELP.blueLine);
     this.toggles.blue = blue;
     const vparks = slider({ label: 'Public view parks', min: 0, max: 20, step: 1, value: p.viewParks, format: (v) => String(v),
@@ -226,7 +240,7 @@ export class ControlPanel {
     if (this.manifest.walkGraph) {
       const modes: [CenterSiting, string, string][] = [
         ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
-        ['terrain', 'Terrain only', 'Ignore today\u2019s land use. Site centers on flat, even ground clear of creeks, lakes, floodplains, and knolls, using the Step 2 setbacks and thresholds. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m.'],
+        ['terrain', 'Terrain only', 'Ignore today\u2019s land use. Site centers on flat, even ground clear of creeks, lakes, floodplains, and knolls, using the Step 2 setbacks and thresholds. Cores stay {dist:2.4} apart, town centers {dist:1.6}, neighborhood centers {len:800}.'],
         ['blend', 'Blend', 'Terrain score, weighted toward places that already have some shops and services.'],
       ];
       const hint = el('div', { class: 'hint' });
@@ -247,10 +261,11 @@ export class ControlPanel {
           const on = x.value === this.params.centerSiting;
           x.b.classList.toggle('on', on);
           x.b.setAttribute('aria-checked', String(on));
-          if (on) hint.textContent = x.text;
+          if (on) hint.textContent = tpl(x.text);
         }
       };
       this.paintSiting = paint;
+      onUnits(paint);
       paint();
       seg.append(...buttons.map((x) => x.b));
       s3.body.append(fieldHead('Site centers by', HELP.siting), seg, hint);
@@ -270,11 +285,21 @@ export class ControlPanel {
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
       'Frequent bus stops lift nearby land to general-urban intensity; the manual asks for 15 homes per acre to support frequent bus. A transit network is then designed for the plan, by one of three methods.',
-      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every 600 m, on a connected street grid (100 m blocks in T4\u2013T6, 200 \u00d7 100 m in T3). The designed network below replaces them on the map.');
+      undefined, 'Clean slate: transit corridors link the core and town centers, with stops about every {len:600}, and lighter neighborhood bus routes feed them from every neighborhood center, on a connected street grid ({len:100} blocks in T4\u2013T6, {len:200} \u00d7 {len:100} in T3). The designed network below replaces them on the map.');
     const tr = slider({ label: 'Transit emphasis', min: 0.6, max: 1.6, step: 0.05, value: p.profile.transit, format: fmt.x, help: HELP.transit,
       onInput: (v) => { p.profile.transit = v; this.change(); } });
     this.sliders.transit = tr;
     s4.body.append(tr.root);
+    const bus = toggle('Neighborhood bus routes', p.clean.localBus,
+      (v) => { p.clean.localBus = v; this.change(); }, HELP.localBus);
+    bus.root.classList.add('clean-only', 'clean-slate-only');
+    this.toggles.localBus = bus;
+    const busSpacing = slider({ label: 'Local stop spacing', min: 200, max: 800, step: 50, value: p.clean.localStopSpacing,
+      format: fmt.len, help: HELP.localStopSpacing,
+      onInput: (v) => { p.clean.localStopSpacing = v; this.change(); } });
+    busSpacing.root.classList.add('clean-only', 'clean-slate-only');
+    this.sliders.localStopSpacing = busSpacing;
+    s4.body.append(bus.root, busSpacing.root);
     this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
@@ -285,7 +310,7 @@ export class ControlPanel {
     add('maxStories', slider({ label: 'Height limit', min: 2, max: 12, step: 1, value: p.maxStories,
       format: (v) => `${v} stories`,
       help: { text: `${HELP.maxStories.text} ${this.manifest.slug === 'boulder'
-        ? 'Boulder caps most buildings at 55 ft (about 5 stories).'
+        ? 'Boulder caps most buildings at {ft:55} (about 5 stories).'
         : 'The manual\u2019s town fabric is mostly 2\u20135 stories, more only at urban cores.'}`, source: 'Tachieva, Sprawl Repair Manual (2010)' },
       onInput: (v) => { p.maxStories = v; this.change(); } }));
     add('green', slider({ label: 'Green budget', min: 0.5, max: 2, step: 0.05, value: p.profile.green, format: fmt.x,
@@ -381,12 +406,37 @@ export class ControlPanel {
     flood.append(extent('Flood extent', HELP['extent.flood'],
       [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
       () => p.exposure.flood, (v) => { p.exposure.flood = v; }));
+    // Flood mitigation: an alternative or complement to retreat. A switch, a measure and how much of the
+    // 100- and 500-year floodplain it takes out (nearest the channel first; the floodway never shrinks).
+    const lastReduction = { v: p.mitigation.reduction > 0 ? p.mitigation.reduction : 0.25 };
+    const mitBox = el('div', { class: 'feature retreat-block' }, el('div', { class: 'feature-name' }, 'Flood mitigation'));
+    const mitShare = slider({ label: 'Floodplain reduction', min: 0.05, max: 1, step: 0.05, value: lastReduction.v, format: fmt.pct,
+      help: HELP['mitigation.reduction'], onInput: (v) => { lastReduction.v = v; p.mitigation.reduction = v; this.change(); } });
+    this.sliders['mitigation.reduction'] = mitShare;
+    const mitSwitch = toggle('Mitigate flooding', p.mitigation.reduction > 0, (on) => {
+      p.mitigation.reduction = on ? lastReduction.v : 0;
+      paintMit();
+      this.change();
+    }, HELP['mitigation.on']);
+    this.toggles['mitigation'] = mitSwitch;
+    const paintMit = () => {
+      const on = p.mitigation.reduction > 0;
+      mitSwitch.set(on);
+      if (on) { lastReduction.v = p.mitigation.reduction; mitShare.set(p.mitigation.reduction); }
+      mitShare.root.classList.toggle('disabled', !on);
+      mitShare.root.querySelector('input')!.disabled = !on;
+    };
+    paints.push(paintMit);
+    mitBox.append(mitSwitch.root, mitShare.root,
+      extent('Measure', HELP['mitigation.measure'],
+        [['channel', 'Channel improvements'], ['levee', 'Levees']],
+        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; }));
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
       () => p.exposure.fire, (v) => { p.exposure.fire = v; }));
     const fireBuf = slider({ label: 'Fire buffer', min: 0, max: 2000, step: 50, value: p.exposure.fireBuffer,
-      format: (v) => (v === 0 ? 'off' : fmt.m(v)), help: HELP['buffer.fire'],
+      format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP['buffer.fire'],
       onInput: (v) => { p.exposure.fireBuffer = v; this.change(); } });
     this.sliders['buffer.fire'] = fireBuf;
     fire.append(fireBuf.root);
@@ -397,7 +447,7 @@ export class ControlPanel {
       if (found && !(found[k]?.count > 0)) continue;
       const label = (found?.[k]?.label ?? k).replace(/^./, (c) => c.toUpperCase());
       const s = slider({ label: `${label} buffer`, min: 0, max: 1000, step: 50, value: p.exposure.nuisance[k],
-        format: (v) => (v === 0 ? 'off' : fmt.m(v)), help: HELP[`buffer.${k}`],
+        format: (v) => (v === 0 ? 'off' : fmt.len(v)), help: HELP[`buffer.${k}`],
         onInput: (v) => { p.exposure.nuisance[k] = v; this.change(); } });
       this.sliders[`buffer.${k}`] = s;
       nuis.append(s.root);
@@ -409,13 +459,14 @@ export class ControlPanel {
     nuis.append(noise.root);
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
+      this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
       for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
       this.sliders.noise.set(p.exposure.noise);
       this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
     };
     this.paintRetreat();
-    body.append(flood, fire, nuis);
+    body.append(flood, mitBox, fire, nuis);
     const show = el('button', { class: 'link', type: 'button' }, 'Show hazards & nuisances on map');
     show.addEventListener('click', () => this.onFocusMode('hazards'));
     body.append(el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map')));
@@ -457,7 +508,7 @@ export class ControlPanel {
         num('eta', 'Exponent (\u03b7)', 0, 4, 0.25, (v) => v.toFixed(2))),
       percolation: el('div', { class: 'gen-settings' },
         num('alpha', 'Correlation (\u03b1)', 0.1, 1.9, 0.1, (v) => v.toFixed(1)),
-        num('lambda', 'Density gradient (\u03bb)', 0.5, 8, 0.5, (v) => `${v} km`)),
+        num('lambda', 'Density gradient (\u03bb)', 0.5, 8, 0.5, fmt.dist)),
       ballistic: el('div', { class: 'gen-settings' },
         num('stick', 'Sticking probability', 0.05, 1, 0.05, (v) => v.toFixed(2), HELP.ballisticStick, 'ballistic'),
         num('aim', 'Spread of approach', 0, 1, 0.05, (v) => (v === 0 ? 'aimed' : v === 1 ? 'any heading' : v.toFixed(2)))),
@@ -466,7 +517,7 @@ export class ControlPanel {
         num('merge', 'Merge probability', 0.05, 1, 0.05, (v) => v.toFixed(2))),
       reaction: el('div', { class: 'gen-settings' },
         fieldHead('Pattern', HELP.pattern), patternSeg,
-        num('spacing', 'Spacing', 1.5, 6, 0.5, (v) => `${v} km`)),
+        num('spacing', 'Spacing', 1.5, 6, 0.5, fmt.dist)),
       annealing: el('div', { class: 'gen-settings' },
         num('coupling', 'Agglomeration (J)', 0, 2, 0.1, (v) => v.toFixed(1)),
         num('temperature', 'Temperature (T)', 0.05, 1.5, 0.05, (v) => v.toFixed(2))),
@@ -569,7 +620,7 @@ export class ControlPanel {
     const groups: Record<Generator, HTMLElement> = {
       fourstep: el('div', { class: 'gen-settings' },
         num('decay', 'Distance decay (\u03b3)', 0.5, 3, 0.1, (v) => v.toFixed(1)),
-        num('budgetKm', 'Line budget', 10, 300, 5, (v) => `${v} km`)),
+        num('budgetKm', 'Line budget', 10, 300, 5, fmt.dist)),
       slime: el('div', { class: 'gen-settings' },
         num('proximity', 'Neighbors joined (p)', 1, 5, 1, (v) => String(v)),
         segmented('Attractors', HELP.attractors, [['centers', 'Centers'], ['density', 'Population peaks']], () => n.attractors,
@@ -599,9 +650,10 @@ export class ControlPanel {
 
   /** The active network's headline numbers, under the generator. */
   showNetwork(net: TransitNetwork | undefined): void {
+    this.lastNet = net;
     const m = net?.metrics;
     this.summaries.network.textContent = m
-      ? `${fmt.int(m.km)} km of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within 400 m`
+      ? `${fmt.dist(m.km)} of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within ${fmt.len(400)}`
       : 'Designing the network\u2026';
   }
 
@@ -628,6 +680,8 @@ export class ControlPanel {
     this.paintRetreat();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
+    this.toggles.localBus?.set(p.clean.localBus);
+    set('localStopSpacing', p.clean.localStopSpacing);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);
@@ -645,16 +699,17 @@ export class ControlPanel {
 
   /** Reflect the latest model result in step summaries and the center list. */
   showResult(r: SimResult): void {
+    this.lastResult = r;
     const counts = new Map<number, number>();
     for (let i = 0; i < r.domain.length; i++) if (r.domain[i]) counts.set(r.domain[i], (counts.get(r.domain[i]) ?? 0) + 1);
-    const ha = (d: number) => `${fmt.int(counts.get(d) ?? 0)} ha`;
+    const ha = (d: number) => fmt.area(counts.get(d) ?? 0);
     this.summaries['1'].textContent = `Sprawl residential ${ha(3)} \u00b7 commercial & parking ${ha(4)} \u00b7 connected fabric ${ha(2)}`;
     let protectedHa = 0, reserved = 0;
     for (let i = 0; i < r.zone.length; i++) {
       if (r.zone[i] === 1) protectedHa++;
       if (r.zone[i] === 2) reserved++;
     }
-    this.summaries['2'].textContent = `${fmt.int(protectedHa)} ha preserved \u00b7 ${fmt.int(reserved)} ha reserved`;
+    this.summaries['2'].textContent = `${fmt.area(protectedHa)} preserved \u00b7 ${fmt.area(reserved)} reserved`;
     const placed = r.placedResidents;
     this.summaries['5'].textContent = planFitNote(r)
       ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : 'No new residents: today\u2019s city, repaired.');
@@ -674,7 +729,7 @@ export class ControlPanel {
     this.summaries['6'].textContent = retreatSummary(r);
     const sectorHa = new Map<number, number>();
     for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
-    this.summaries['7'].textContent = `G-4 centers ${fmt.int(sectorHa.get(6) ?? 0)} ha \u00b7 G-5 repair ${fmt.int(sectorHa.get(7) ?? 0)} ha`;
+    this.summaries['7'].textContent = `G-4 centers ${fmt.area(sectorHa.get(6) ?? 0)} \u00b7 G-5 repair ${fmt.area(sectorHa.get(7) ?? 0)}`;
 
     this.centerList.replaceChildren(...r.centers.map((c) => {
       const li = el('li', { class: `tier-${c.tier}`, tabindex: '0', role: 'button', 'aria-label': `Drop ${c.name}` },

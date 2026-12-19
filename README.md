@@ -75,6 +75,17 @@ target is about a quarter of each city's estimated population.
   wildfire: transmission zone, or that plus directly exposed land). Nuisances get a buffer
   slider for each kind the city has (industry, airports, ports, landfills, wastewater and
   power plants) and a threshold for aviation noise.
+- **Mitigate flooding instead of (or as well as) retreating.** Step 6 also has a "Flood
+  mitigation" block: a switch, a measure (channel improvements, or levees and floodwalls)
+  and a "Floodplain reduction" slider, the share of the 100- and 500-year extents removed,
+  nearest the creek first (levees take the 100-year extent only). The regulatory floodway
+  never shrinks. The shrunken extents feed the Step 2 penalties, retreat, the clean slate
+  and the metrics alike, so mitigated land can take homes again. It stays a residual risk,
+  not safe ground: the hazards map draws it striped teal, the inspector says "Mitigated:
+  residual risk", and the metrics add residents in the floodplain before mitigation,
+  residents on mitigated land and the land mitigated in ha. At zero reduction every result is
+  unchanged. This first version screens by distance to the creek (no flood depth), so it is
+  not an engineering design.
 - **See the hazards.** The map's "Hazards & nuisances" colors flood classes in blues,
   wildfire in its own magenta ramp, nuisance buffers in ochre, and aviation noise in
   striped ochre. Land under retreat is drawn solid and exposed land that stays is faint; the
@@ -425,6 +436,64 @@ GitHub Actions runs the checks on every pull request (`.github/workflows/ci.yml`
 TypeScript, the model tests and a production build for the app, and `ruff` and `pytest`
 for the pipeline. Every push to `main` publishes the app, with the ten prebuilt cities,
 to GitHub Pages (`.github/workflows/pages.yml`).
+
+## Releases
+
+There are two kinds of releases. Each has its own tag, and neither needs the other.
+
+### App releases (`vX.Y.Z`)
+
+The app and the pipeline share one version number.
+
+1. Move the notes under `## [Unreleased]` in `CHANGELOG.md` into a new `## [X.Y.Z] - date`
+   section.
+2. Run `python3 scripts/bump-version.py X.Y.Z` (or `npm run bump -- X.Y.Z` from `web/`). It
+   sets `web/package.json`, `web/package-lock.json` and `pipeline/pyproject.toml`.
+   `--check` tells you whether they agree.
+3. Commit, merge to `main`, then tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+Pushing the tag runs `.github/workflows/release.yml`. It checks that the tag matches the
+version files, runs `tsc`, `vitest`, `ruff` and `pytest`, builds the site, and creates a
+GitHub Release with the changelog section as its notes (or generated notes if there is
+none). The release holds a zip of the built site with its data, which you can host
+offline, the pipeline wheel, and a `SHA256SUMS` file.
+
+### Data releases (`data-YYYY-MM-DD`)
+
+City data changes on its own schedule. After rebuilding cities with `civicmorph-build`:
+
+```bash
+pip install -e pipeline
+civicmorph-release                      # pack and print the command; changes nothing on GitHub
+civicmorph-release --publish            # pack and run gh release create data-<today>
+```
+
+(`python -m civicmorph_pipeline.release` does the same.) It writes to `release-data/`: one
+`<slug>.tar.gz` per city, `cities.json`, `data.json` (per city: build date, fields, file
+sizes, sources) and `SHA256SUMS`. Options: `--date YYYY-MM-DD`, `--data-dir`, `--out`,
+`--repo OWNER/NAME`. Publishing needs the `gh` CLI signed in with access to the repository.
+
+### Pinning the data and `npm run fetch-data`
+
+`web/data-version` holds the data release the app uses, for example `data-2026-12-19`.
+Changing the data is then a one-line change that can be reviewed and reverted.
+
+```bash
+cd web
+npm ci
+npm run fetch-data
+npm run dev
+```
+
+`fetch-data` downloads `SHA256SUMS`, `cities.json` and every city archive from that
+release, checks each file against its checksum, and unpacks them into `web/public/data/`.
+It stops with an error on any mismatch. It does nothing when the files are already from
+the pinned release. The Pages deploy and the release workflow run it before building, but
+only when `web/data-version` exists.
+
+Until the first data release exists, `web/data-version` is absent and the data stays
+committed in `web/public/data/`. In that case `fetch-data` prints a message and does
+nothing, and everything else works as before.
 
 ## Build another city
 

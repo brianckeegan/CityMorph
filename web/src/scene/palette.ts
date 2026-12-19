@@ -78,15 +78,17 @@ export const FLOOD_COLORS: Record<string, string> = {
  * penalty ramp), ochre for nuisances. Aviation noise shares ochre and adds diagonal stripes,
  * so it never rests on color alone. Classes are named in the legend and the inspector.
  */
-export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'flood500', [number, number, number]> = {
+export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'flood500' | 'mitigated', [number, number, number]> = {
   floodway: [20, 58, 115], flood100: [43, 108, 176], flood500: [127, 169, 216],
+  // Mitigated land: a teal blue, drawn hatched, so it reads as flood-related but not as mapped floodplain.
+  mitigated: [38, 150, 150],
 };
-export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', flood500: '500-year floodplain' };
+export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', flood500: '500-year floodplain', mitigated: 'Mitigated: residual risk (striped)' };
 export const HAZARD_FIRE_RAMP: [number, number, number][] = [[232, 139, 179], [194, 24, 91], [109, 10, 63]];
 export const HAZARD_NUISANCE: [number, number, number] = [168, 111, 0];
 
 /** Color of a hazard-map class; wildfire by its intensity (0-1). */
-export function hazardColor(cls: 'floodway' | 'flood100' | 'flood500' | 'fire' | 'buffer' | 'noise', strength: number): [number, number, number] {
+export function hazardColor(cls: 'floodway' | 'flood100' | 'flood500' | 'mitigated' | 'fire' | 'buffer' | 'noise', strength: number): [number, number, number] {
   if (cls === 'fire') return ramp(strength, HAZARD_FIRE_RAMP);
   if (cls === 'buffer' || cls === 'noise') return HAZARD_NUISANCE;
   return HAZARD_FLOOD[cls];
@@ -121,8 +123,23 @@ export const SITING_RAMP: [number, number, number][] = [
   [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
 ];
 export const CHANGE_RAMP: [number, number, number][] = [
-  [255, 255, 229], [254, 196, 79], [236, 112, 20], [102, 37, 6],
+  [232, 245, 226], [150, 210, 160], [42, 150, 112], [0, 88, 70],
 ];
+
+/** Retreat loss: the red (negative) arm of the diverging change key; the green (positive) arm is
+ *  CHANGE_RAMP. Red leans to vermilion and green to blue-green, and the arms differ in lightness,
+ *  so the two stay apart under deuteranopia and protanopia. Retreat cells also carry stripes. */
+export const LOSS_RAMP: [number, number, number][] = [
+  [252, 226, 214], [244, 150, 112], [210, 70, 38], [128, 18, 14],
+];
+
+/** Open space a plan adds (greenways, O-2) on the change map: a neutral khaki, apart from both arms. */
+export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
+
+/** Loss color for a cell that loses `share` (0-1) of its residents. */
+export function lossColor(share: number): [number, number, number] {
+  return ramp(Math.sqrt(Math.min(Math.max(share, 0), 1)), LOSS_RAMP);
+}
 
 /** Transit network generators (sim/transport.ts): one color each, drawn over a white halo so
  *  any of them reads on any map mode. Named in the legend and the comparison table. */
