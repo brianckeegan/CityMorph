@@ -21,6 +21,15 @@ export interface Manifest {
   centers: CenterSpec[];
   blueLine: number | null;
   backdropElevation: number;
+  /** Compass direction of a protected mountain backdrop, or null when the city has none. */
+  viewDirection?: 'W' | 'E' | 'N' | 'S' | null;
+  viewTargets?: number;
+  backdropName?: string | null;
+  state?: string;
+  placeFips?: string;
+  msa?: string;
+  /** 2020 Census count for the place, for reference only (the model uses the OSM estimate). */
+  census2020?: number | null;
   assumptions: {
     m2PerResident: Record<string, number>;
     m2PerJob: number;

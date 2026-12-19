@@ -72,7 +72,16 @@ def configure_osmnx(cache_dir: Path) -> None:
 
 def study_area(place: str, cell: float, margins: tuple[float, float, float, float]) -> StudyArea:
     """Geocode ``place`` and build a cell-snapped extent with (west, south, east, north) margins."""
-    boundary = ox.geocode_to_gdf(place)
+    for attempt in range(6):  # Nominatim sheds load with HTTP 429/629: back off and retry
+        try:
+            boundary = ox.geocode_to_gdf(place)
+            break
+        except Exception as e:  # noqa: BLE001
+            if attempt == 5:
+                raise
+            wait = 10 * 2 ** attempt
+            print(f"[fetch] geocoding {place!r} failed ({str(e).splitlines()[0][:80]}); retrying in {wait}s")
+            time.sleep(wait)
     crs = boundary.estimate_utm_crs().to_string()
     boundary = boundary.to_crs(crs)[["geometry"]]
     xmin, ymin, xmax, ymax = boundary.total_bounds
@@ -156,7 +165,8 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
     }
     for name, (tags, types) in specs.items():
         t = time.time()
-        layers[name] = _cached_gdf(cache / f"osm_{name}.parquet", lambda: _features(area, tags, types))
+        layers[name] = _cached_gdf(cache / f"osm_{name}.parquet",
+                                   lambda: _with_overpass(lambda: _features(area, tags, types), name))
         print(f"[fetch] {name}: {len(layers[name])} features ({time.time() - t:.0f}s)")
     if len(layers["bus_stops"]):
         bs = layers["bus_stops"]
@@ -166,13 +176,33 @@ def fetch_osm(area: StudyArea, cache: Path) -> dict[str, gpd.GeoDataFrame]:
     return layers
 
 
+def _with_overpass(job, what: str, rounds: int = 4):
+    """Run an Overpass download, moving to the next mirror (and backing off) when one
+    resets the connection, times out or refuses the query."""
+    start = OVERPASS_ENDPOINTS.index(ox.settings.overpass_url) if ox.settings.overpass_url in OVERPASS_ENDPOINTS else 0
+    order = OVERPASS_ENDPOINTS[start:] + OVERPASS_ENDPOINTS[:start]
+    last: Exception | None = None
+    for k in range(rounds * len(order)):
+        ox.settings.overpass_url = order[k % len(order)]
+        try:
+            return job()
+        except Exception as e:  # noqa: BLE001 - requests, osmnx and JSON errors all mean "try another"
+            last = e
+            wait = 15 * (1 + k // len(order))
+            print(f"[fetch] {what} via {ox.settings.overpass_url} failed ({type(e).__name__}); "
+                  f"next mirror in {wait}s")
+            time.sleep(wait)
+    raise RuntimeError(f"all Overpass mirrors failed for {what}") from last
+
+
 def fetch_graph(area: StudyArea, cache: Path, network_type: str):
     """Fetch an OSMnx graph over the extent, projected to the study CRS."""
     path = cache / f"graph_{network_type}.graphml"
     if path.exists():
         return ox.load_graphml(path)
     t = time.time()
-    G = ox.graph_from_polygon(area.extent_wgs84, network_type=network_type, retain_all=False)
+    G = _with_overpass(lambda: ox.graph_from_polygon(area.extent_wgs84, network_type=network_type,
+                                                     retain_all=False), f"{network_type} graph")
     G = ox.project_graph(G, to_crs=area.crs)
     ox.save_graphml(G, path)
     print(f"[fetch] graph {network_type}: {len(G.nodes)} nodes ({time.time() - t:.0f}s)")
@@ -227,23 +257,18 @@ def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     path = cache / "fema_nfhl.parquet"
     if path.exists():
         return gpd.read_parquet(path)
-    env = area.extent_gdf.to_crs(4326).total_bounds
-    feats, offset = [], 0
-    while True:
-        params = {
-            "where": "1=1", "geometry": ",".join(map(str, env)),
-            "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,
-            "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "FLD_ZONE,ZONE_SUBTY,SFHA_TF", "returnGeometry": "true",
-            "f": "geojson", "resultOffset": offset, "resultRecordCount": 1000,
-        }
-        r = requests.get(NFHL_FLOOD_ZONES, params=params, timeout=300)
-        r.raise_for_status()
-        page = r.json().get("features", [])
-        feats += page
-        if len(page) < 1000:
-            break
-        offset += len(page)
+    x0, y0, x1, y1 = area.extent_gdf.to_crs(4326).total_bounds
+    # Ask only for hazard zones (the "minimal hazard" X polygons are huge and add nothing),
+    # simplified to ~3 m, in tiles of about 4 km: big coastal requests make the server 500.
+    where = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'"
+    nt_x, nt_y = max(1, int(np.ceil((x1 - x0) / 0.05))), max(1, int(np.ceil((y1 - y0) / 0.04)))
+    feats: list[dict] = []
+    for tx in range(nt_x):
+        for ty in range(nt_y):
+            env = (x0 + (x1 - x0) * tx / nt_x, y0 + (y1 - y0) * ty / nt_y,
+                   x0 + (x1 - x0) * (tx + 1) / nt_x, y0 + (y1 - y0) * (ty + 1) / nt_y)
+            feats += _nfhl_tile(env, where)
+    print(f"[fetch] FEMA NFHL: {len(feats)} features from {nt_x * nt_y} tiles")
     if not feats:
         gdf = gpd.GeoDataFrame({"flood_class": []}, geometry=[], crs=area.crs)
     else:
@@ -258,6 +283,37 @@ def fetch_flood(area: StudyArea, cache: Path) -> gpd.GeoDataFrame:
     gdf.to_parquet(path)
     print(f"[fetch] FEMA NFHL: {len(gdf)} hazard polygons")
     return gdf
+
+
+def _nfhl_tile(env: tuple, where: str) -> list[dict]:
+    """All NFHL hazard features in one lon/lat envelope, paging and backing off on errors."""
+    feats, offset, page_size = [], 0, 500
+    for _ in range(200):
+        params = {
+            "where": where, "geometry": ",".join(map(str, env)),
+            "geometryType": "esriGeometryEnvelope", "inSR": 4326, "outSR": 4326,
+            "spatialRel": "esriSpatialRelIntersects", "maxAllowableOffset": 0.00003,
+            "outFields": "FLD_ZONE,ZONE_SUBTY,SFHA_TF", "returnGeometry": "true",
+            "f": "geojson", "resultOffset": offset, "resultRecordCount": page_size,
+        }
+        for attempt in range(5):
+            try:
+                r = requests.get(NFHL_FLOOD_ZONES, params=params, timeout=300)
+                r.raise_for_status()
+                page = r.json().get("features", [])
+                break
+            except (requests.RequestException, ValueError) as e:
+                if attempt == 4:
+                    raise
+                page_size = max(50, page_size // 2)
+                params["resultRecordCount"] = page_size
+                print(f"[fetch] NFHL request failed ({type(e).__name__}); retrying with {page_size} per page")
+                time.sleep(5 * (attempt + 1))
+        feats += page
+        if len(page) < page_size:
+            return feats
+        offset += len(page)
+    return feats
 
 
 def save_meta(path: Path, **kw) -> None:

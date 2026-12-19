@@ -31,11 +31,16 @@ export const PROFILES: Record<string, { label: string; blurb: string; scalars: P
   },
 };
 
-export function defaultParams(blueLine: number | null): Params {
+/** Default growth: about a quarter of today's residents (Boulder: +30,000), in steps of 5,000. */
+export function defaultTarget(baselinePopulation: number): number {
+  return Math.max(5000, Math.round((0.25 * baselinePopulation) / 5000) * 5000);
+}
+
+export function defaultParams(blueLine: number | null, baselinePopulation = 120_000): Params {
   const prof = PROFILES.optimistic_courtyard_city;
   return {
     plan: 'repair',
-    targetResidents: 30000,
+    targetResidents: defaultTarget(baselinePopulation),
     profile: { ...prof.scalars },
     regionalCores: 1,
     townCenters: 3,

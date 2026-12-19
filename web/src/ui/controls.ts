@@ -64,7 +64,7 @@ export class ControlPanel {
       this.change();
     });
     const target = slider({
-      label: 'New residents to welcome', min: 0, max: 80000, step: 1000, value: p.targetResidents,
+      label: 'New residents to welcome', min: 0, max: Math.max(80000, Math.ceil((0.7 * this.manifest.baseline.population) / 10000) * 10000), step: 1000, value: p.targetResidents,
       format: (v) => `+${fmt.int(v)}`,
       hint: 'Target-driven growth: the model places this many people on the most suitable land first.',
       onInput: (v) => { p.targetResidents = v; this.change(); },
@@ -136,13 +136,15 @@ export class ControlPanel {
     };
     pair('flood', 'Floodplains (FEMA)', 'Offset from 100-yr floodplain', 0, 200, 10, fmt.m,
       'Floodway and 100-year zones count fully; 500-year zones count about half.');
-    pair('stream', 'Creeks', 'Riparian setback', 0, 200, 5, fmt.m, 'Boulder Creek and its tributaries.');
+    pair('stream', 'Creeks & rivers', 'Riparian setback', 0, 200, 5, fmt.m, 'Mapped rivers and streams and their tributaries.');
     pair('lake', 'Lakes, reservoirs & wetlands', 'Shoreline setback', 0, 250, 5, fmt.m, '');
     pair('slope', 'Steep slopes', 'Slope threshold', 5, 30, 1, fmt.deg, 'Land steeper than this is protected.');
     pair('hilltop', 'Hilltops & prominences', 'Prominence threshold', 3, 40, 1, fmt.m,
       'Height above the surrounding 800 m. Lower values protect more knolls and bluffs.');
-    pair('views', 'Flatirons view corridors', '', 0, 0, 0, fmt.m,
-      'Caps building height under sightlines from public parks to the mountain backdrop.');
+    // Cities without a mountain backdrop (no view targets) have no corridors to protect.
+    if ((this.manifest.viewTargets ?? 1) > 0)
+      pair('views', `${this.manifest.backdropName ?? 'Mountain'} view corridors`, '', 0, 0, 0, fmt.m,
+        'Caps building height under sightlines from public parks to the mountain backdrop.');
     const blue = toggle(`Blue Line (${Math.round((this.manifest.blueLine ?? 0) * 3.28084).toLocaleString('en-US')} ft): no development above`,
       p.blueLine.enabled, (v) => { p.blueLine.enabled = v; this.change(); });
     this.toggles.blue = blue;
@@ -218,7 +220,10 @@ export class ControlPanel {
     add('intensity', slider({ label: 'Intensity', min: 0.6, max: 1.6, step: 0.05, value: p.profile.intensity, format: fmt.x,
       onInput: (v) => { p.profile.intensity = v; this.change(); } }));
     add('maxStories', slider({ label: 'Height limit', min: 2, max: 12, step: 1, value: p.maxStories,
-      format: (v) => `${v} stories`, hint: 'Human scale: Boulder caps most buildings at 55 ft (about 5 stories).',
+      format: (v) => `${v} stories`,
+      hint: this.manifest.slug === 'boulder'
+        ? 'Human scale: Boulder caps most buildings at 55 ft (about 5 stories).'
+        : 'Human scale: the manual\u2019s town fabric is mostly 2\u20135 stories, more only at urban cores.',
       onInput: (v) => { p.maxStories = v; this.change(); } }));
     add('green', slider({ label: 'Green budget', min: 0.5, max: 2, step: 0.05, value: p.profile.green, format: fmt.x,
       hint: 'Share of each repaired hectare set aside for plazas, courtyards, pocket parks.',

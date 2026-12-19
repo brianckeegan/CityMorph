@@ -58,20 +58,26 @@ class App {
     this.terrain = new Terrain(this.world, this.city);
     const target = this.world.toScene(cityCx, cityCy, this.terrain.groundY(cityCx, cityCy));
     this.world.controls.target.copy(target);
-    this.world.camera.position.set(target.x + 2500, target.y + 9000, target.z + 10500);
+    // Frame the city limits: the view Boulder opens with, scaled to each city's footprint.
+    const k = cityFootprintSpan(this.city.cells.fields.city, manifest.nx, manifest.ny, manifest.cellSize) / 15300;
+    this.world.camera.position.set(target.x + 2500 * k, target.y + 9000 * k, target.z + 10500 * k);
     this.world.sun.target.position.copy(target);
     this.painter = new OverlayPainter(this.terrain, this.city);
     this.prisms = new CellPrisms(this.world, this.terrain, this.city);
     this.world.scene.add(this.centerLabels);
 
-    this.params = defaultParams(manifest.blueLine);
-    this.metrics = new MetricsPanel(manifest.assumptions.baselineNote);
+    this.params = defaultParams(manifest.blueLine, manifest.baseline.population);
+    const census = manifest.census2020
+      ? ` Today\u2019s estimate is ${manifest.baseline.population.toLocaleString('en-US')} residents; the 2020 Census counted ${manifest.census2020.toLocaleString('en-US')}.`
+      : '';
+    this.metrics = new MetricsPanel(manifest.assumptions.baselineNote + census);
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.inspector = new Inspector(this.city);
 
     const shell = document.getElementById('app')!;
     shell.append(this.controls.root, this.metrics.root, this.toolbar(), this.legend, this.inspector.root);
     document.getElementById('city-name')!.textContent = manifest.name;
+    void cityPicker(manifest.slug);
 
     this.sim = new SimClient(this.city.cells, (r) => this.onResult(r));
     this.run();
@@ -278,6 +284,55 @@ class App {
     canvas.addEventListener('pointerleave', () => this.inspector.hide());
     canvas.addEventListener('pointerdown', () => this.inspector.hide());
   }
+}
+
+/** Larger side (m) of the bounding box of cells mostly inside the city limits. */
+function cityFootprintSpan(city: Float32Array, nx: number, ny: number, cellSize: number): number {
+  let c0 = nx, c1 = -1, r0 = ny, r1 = -1;
+  for (let i = 0; i < nx * ny; i++) {
+    if (city[i] < 0.5) continue;
+    const c = i % nx, r = (i / nx) | 0;
+    c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
+  }
+  return c1 < 0 ? Math.max(nx, ny) * cellSize : Math.max(c1 - c0 + 1, r1 - r0 + 1) * cellSize;
+}
+
+const STATE_ABBR: Record<string, string> = {
+  Alabama: 'AL', Arizona: 'AZ', California: 'CA', Colorado: 'CO', Connecticut: 'CT', Florida: 'FL', Illinois: 'IL',
+  Indiana: 'IN', Iowa: 'IA', Louisiana: 'LA', Massachusetts: 'MA', Michigan: 'MI', Minnesota: 'MN', 'New York': 'NY',
+  'North Carolina': 'NC', Oregon: 'OR', Pennsylvania: 'PA', Texas: 'TX', Utah: 'UT', Wisconsin: 'WI',
+};
+
+interface CityIndex {
+  default: string;
+  cities: { slug: string; name: string; state?: string; msa?: string; population: number; backdrop?: string | null }[];
+}
+
+/** Swap the header's city name for a picker over the prebuilt bundles (data/cities.json). */
+async function cityPicker(current: string): Promise<void> {
+  let index: CityIndex;
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}data/cities.json`);
+    if (!res.ok) return;
+    index = await res.json();
+  } catch {
+    return;
+  }
+  if (index.cities.length < 2) return;
+  const select = el('select', { class: 'city-picker', 'aria-label': 'City' });
+  for (const c of index.cities) {
+    const st = c.state ? STATE_ABBR[c.state] ?? c.state : '';
+    const o = el('option', { value: c.slug }, st ? `${c.name}, ${st}` : c.name);
+    o.title = `${c.msa ?? ''} \u00b7 about ${Math.round(c.population / 1000)}K residents (OSM estimate)`;
+    select.append(o);
+  }
+  select.value = current;
+  select.addEventListener('change', () => {
+    const url = new URL(location.href);
+    url.searchParams.set('city', select.value);
+    location.assign(url); // a fresh page: every bundle, texture and worker is per city
+  });
+  document.getElementById('city-name')!.replaceWith(select);
 }
 
 async function boot(): Promise<void> {

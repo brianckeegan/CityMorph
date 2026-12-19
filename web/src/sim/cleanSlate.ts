@@ -477,8 +477,9 @@ function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     const r = c.residents[i];
     const isBuilt = c.newFloor[i] > 0;
     if (!isBuilt) {
-      greenM2 += a; // natural land, greenways, greenbelt, view parks
-      green[i] = 1;
+      // Natural land, greenways, greenbelt and view parks; open water is not green space.
+      greenM2 += a * (1 - Math.min(1, f.water[i]));
+      if (f.water[i] < 0.5) green[i] = 1;
     } else {
       const z = c.zone[i];
       const civicGreen = c.civic.has(i) ? CIVIC_GREEN : 0;

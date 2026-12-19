@@ -52,9 +52,11 @@ ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_h
 
 
 def _levels(b: pd.DataFrame) -> np.ndarray:
-    lv = pd.to_numeric(b.get("building:levels"), errors="coerce")
-    h = pd.to_numeric(b.get("height", pd.Series(index=b.index, dtype="string")).str.extract(r"([\d.]+)")[0],
-                      errors="coerce")
+    def tag(name: str) -> pd.Series:  # the column may be absent, or all-integer in some cities
+        return b[name].astype("string") if name in b else pd.Series(pd.NA, index=b.index, dtype="string")
+
+    lv = pd.to_numeric(tag("building:levels").str.extract(r"([\d.]+)")[0], errors="coerce").astype(float)
+    h = pd.to_numeric(tag("height").str.extract(r"([\d.]+)")[0], errors="coerce").astype(float)
     lv = lv.fillna(h / FLOOR_HEIGHT)
     default = b["building"].map(DEFAULT_LEVELS).astype(float)
     return lv.fillna(default).fillna(1.5).clip(1, 30).to_numpy()
@@ -98,7 +100,8 @@ def _sel(gdf: gpd.GeoDataFrame, col: str, values) -> gpd.GeoDataFrame:
 
 def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 100.0,
           margins=(6000, 1500, 1500, 1500), blue_line_m: float | None = None,
-          backdrop_m: float | None = None) -> Path:
+          backdrop_m: float | None = None, view_direction: str | None = "W",
+          meta: dict | None = None) -> Path:
     t0 = time.time()
     cache = cache_root / slug
     cache.mkdir(parents=True, exist_ok=True)
@@ -141,6 +144,11 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     is_wet = wp["natural"].eq("wetland").fillna(False) if "natural" in wp else pd.Series(False, index=wp.index)
     water_polys = pd.concat([wp[~is_wet], _sel(lu, "landuse", ["reservoir", "basin"])])
     lake_mask = g.mask(water_polys)
+    # Open sea and bays are coastline in OSM, not water polygons: take them from the DEM.
+    sea = dem <= 0.3
+    if sea.mean() > 0.002:
+        print(f"[build] sea/bay from DEM: {sea.mean():.1%} of the extent")
+        lake_mask |= sea
     wet_mask = g.mask(wp[is_wet])
     for name, m in (("stream", stream_mask), ("lake", lake_mask | wet_mask)):
         d = g.distance(m)
@@ -243,18 +251,26 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
 
     # ---- views -----------------------------------------------------------------------------
     blue_line = blue_line_m
-    face_z = backdrop_m if backdrop_m else float(np.percentile(dem, 90))
-    targets = views.backdrop_targets(dem, g, area.boundary, face_z, step=300.0)
+    city_z = float(np.median(dem[g.mask(area.boundary)]))
+    relief = float(np.percentile(dem, 99.5)) - city_z
+    if view_direction and (backdrop_m or relief > 120):
+        face_z = backdrop_m if backdrop_m else city_z + 0.6 * relief
+        targets = views.backdrop_targets(dem, g, area.boundary, face_z, step=300.0, direction=view_direction)
+    else:  # no mountain backdrop worth protecting
+        view_direction, face_z = None, city_z
+        targets = np.zeros((0, 3))
+    vdir = view_direction or "W"
     pk = parks.copy()
     pk["a"] = pk.area
     pk = pk[(pk["a"] > 15_000) & pk.geometry.representative_point().within(area.boundary.geometry.union_all())]
     vp_parks = np.c_[pk.geometry.representative_point().x, pk.geometry.representative_point().y]
     X, Y = g.cell_centers()
     score = np.zeros(n, np.float32)
-    score[active] = views.view_scores(dem, g, X[active], Y[active], targets)
+    score[active] = views.view_scores(dem, g, X[active], Y[active], targets, direction=vdir)
     fields["view_score"] = score
     # Designated viewpoints: public parks with real mountain views, max 40, spread out.
-    vp_score = views.view_scores(dem, g, vp_parks[:, 0], vp_parks[:, 1], targets) if len(vp_parks) else np.array([])
+    vp_score = (views.view_scores(dem, g, vp_parks[:, 0], vp_parks[:, 1], targets, direction=vdir)
+                if len(vp_parks) and len(targets) else np.zeros(len(vp_parks)))
     order = np.argsort(-vp_score)
     chosen: list[int] = []
     for i in order:
@@ -263,7 +279,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
         if all(np.hypot(*(vp_parks[i] - vp_parks[j])) > 600 for j in chosen):
             chosen.append(i)
     viewpoints = vp_parks[chosen] if chosen else np.zeros((0, 2))
-    caps, open_pairs = views.corridor_caps(dem, g, viewpoints, targets)
+    caps, open_pairs = views.corridor_caps(dem, g, viewpoints, targets, direction=vdir)
     fields["view_cap"] = np.minimum(caps, 999).astype(np.float32)
     print(f"[build] {len(targets)} backdrop targets at {face_z:.0f} m, {len(viewpoints)} viewpoints, "
           f"{len(open_pairs)} protected sightlines")
@@ -285,7 +301,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     hm = np.flipud(zoom(dem, f, order=1)).astype(np.float32)
     hmin = float(np.floor(hm.min()))
     np.round((hm - hmin) * 10).clip(0, 65535).astype("<u2").tofile(out / "heightmap.bin")
-    _basemap(dem, g, out / "basemap.jpg")
+    _basemap(dem, g, out / "basemap.jpg", sea=sea)
 
     # ---- vector layers -----------------------------------------------------------------------
     def local_line(geom):
@@ -359,6 +375,9 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                     for nm, p, a in zip(centers["name"], centers.geometry, centers["activity"], strict=True)],
         "blueLine": blue_line,
         "backdropElevation": round(float(face_z), 1),
+        "viewDirection": view_direction,
+        "viewTargets": len(targets),
+        **(meta or {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "
                                         "and levels, not Census counts."},
@@ -374,7 +393,8 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     return out
 
 
-def _basemap(dem: np.ndarray, g: raster.FineGrid, path: Path, width: int = 2048) -> None:
+def _basemap(dem: np.ndarray, g: raster.FineGrid, path: Path, width: int = 2048,
+             sea: np.ndarray | None = None) -> None:
     hs = raster.hillshade(dem, g.res)
     z = (dem - np.percentile(dem, 1)) / max(np.percentile(dem, 99.5) - np.percentile(dem, 1), 1)
     z = np.clip(z, 0, 1)
@@ -383,7 +403,10 @@ def _basemap(dem: np.ndarray, g: raster.FineGrid, path: Path, width: int = 2048)
                       [0.75, 150, 160, 138], [1.0, 176, 170, 160]])
     rgb = np.stack([np.interp(z, stops[:, 0], stops[:, i]) for i in (1, 2, 3)], axis=-1)
     shade = 0.55 + 0.6 * hs[..., None]
-    img = np.clip(rgb * shade, 0, 255).astype(np.uint8)
+    img = np.clip(rgb * shade, 0, 255)
+    if sea is not None and sea.any():  # open sea and bays: flat water, no hillshade
+        img[sea] = (166, 196, 222)
+    img = img.astype(np.uint8)
     im = Image.fromarray(img)
     im = im.resize((width, int(width * g.h / g.w)), Image.LANCZOS)
     im.save(path, quality=86)

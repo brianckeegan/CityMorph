@@ -27,7 +27,8 @@ button, select, input { font: inherit; color: inherit; }
 #app { position: fixed; inset: 0; }
 #stage { position: absolute; inset: 0; }
 #stage canvas { display: block; outline: none; }
-.label-layer { position: absolute; inset: 0; pointer-events: none; }
+/* Its own stacking context: CSS2DRenderer gives each label a depth z-index, which must stay under the panels. */
+.label-layer { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 
 .panel {
   position: absolute;
@@ -43,7 +44,7 @@ button, select, input { font: inherit; color: inherit; }
 .brand { top: 12px; left: 12px; width: var(--left-w); display: flex; gap: 10px; align-items: center; padding: 10px 14px; }
 .brand-mark { width: 28px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, #7a2348, #c0392f 55%, #e3c04a); flex: none; }
 .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; }
-.brand-sub { color: var(--ink-3); font-size: 12px; }
+.brand-sub { color: var(--ink-3); font-size: 12px; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 
 /* ---------- loading ---------- */
 #loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 50; background: #e9ecec; transition: opacity 0.4s; }
@@ -161,7 +162,7 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .risks th, .risks td { padding: 5px 0; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; vertical-align: top; }
 .risks th[scope='row'] { text-align: left; font-weight: 400; color: var(--ink-2); padding-right: 8px; }
 .risks thead th { color: var(--ink-3); font-weight: 600; font-size: 11px; }
-.risks td { white-space: nowrap; padding-left: 8px; }
+.risks td, .risks thead th:not(:first-child) { white-space: nowrap; padding-left: 10px; }
 .footnote { color: var(--ink-3); font-size: 11px; margin: 14px 0 4px; }
 .run-status { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
 .run-status.warn { color: #8a3b0c; }
@@ -206,3 +207,13 @@ body.block-scale .center-label { opacity: 0.85; }
 .clean-note { border-left: 3px solid #2fa08a; padding-left: 8px; color: #33524b; }
 .sw.line { height: 3px; border-radius: 2px; box-shadow: none; }
 .center-label.quiet { padding: 3px; background: rgba(255, 255, 255, 0.85); cursor: default; }
+
+/* ---- City picker in the header */
+.city-picker {
+  font: inherit; color: var(--ink-2, #3a3a44); background: transparent; border: 0;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.25); padding: 0 14px 0 0; margin-left: 2px; cursor: pointer;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 5px top 55%, right 1px top 55%; background-size: 4px 4px; background-repeat: no-repeat;
+}
+.city-picker:focus-visible { outline: 2px solid #7a2348; outline-offset: 2px; border-radius: 3px; }

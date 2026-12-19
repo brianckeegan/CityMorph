@@ -50,7 +50,7 @@ export class World {
 
     this.scene.add(new THREE.HemisphereLight('#f4f1e8', '#6b6a5d', 1.4));
     this.sun = new THREE.DirectionalLight('#fff6e6', 2.4);
-    // Late-afternoon sun from the south-west, so the Flatirons cast long shadows east.
+    // Late-afternoon sun from the south-west, so mountain fronts and massings cast long shadows.
     this.sun.position.set(-span * 0.5, span * 0.45, span * 0.35);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(3072, 3072);

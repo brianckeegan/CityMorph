@@ -11,6 +11,32 @@ and watch the city reorganize in 3D, with live metrics.
 
 ![CivicMorph showing where growth goes in Boulder](docs/screenshot.jpg)
 
+## Ten prebuilt cities
+
+Boulder is the default. Nine peers come from the similar-to-Boulder cohort in
+[charting-boulder](https://github.com/brianckeegan/charting-boulder/blob/main/2025-06%20Population/similar-boulder.json),
+chosen to vary in landform and sprawl pattern. Pick one from the header, or open
+`?city=<slug>`.
+
+| City | Slug | Landform | Protected backdrop | OSM estimate | 2020 Census |
+|---|---|---|---|---|---|
+| Boulder, CO | `boulder` | Mountain front, creeks, Blue Line | Flatirons (west) | 113,684 | 108,250 |
+| Ann Arbor, MI | `ann-arbor` | Huron River valley | none | 132,479 | 123,851 |
+| Cambridge, MA | `cambridge` | Charles River, dense and small | none | 123,160 | 118,403 |
+| Berkeley, CA | `berkeley` | Bay shore to hills | Berkeley Hills (east) | 93,587 | 124,321 |
+| Madison, WI | `madison` | Isthmus between lakes | none | 298,115 | 269,840 |
+| Durham, NC | `durham` | Piedmont creeks, dispersed growth | none | 257,495 | 283,506 |
+| Pasadena, CA | `pasadena` | Foothills and Arroyo Seco | San Gabriel Mountains (north) | 187,669 | 138,699 |
+| Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 |
+| Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
+| Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 |
+
+The model's baseline is always the OSM estimate, which uses Boulder-calibrated floor
+area per resident. Census counts are shown in the app for reference. Six cities fall
+within 10% of the Census count. Berkeley is 25% low, and Pasadena, Eugene and Tempe are
+21-35% high, where homes are larger per resident than in Boulder. The default growth
+target is about a quarter of each city's estimated population.
+
 ## What you can do
 
 - **Pick a plan.** *Sprawl repair* (the default) retrofits today's city as mapped in
@@ -98,7 +124,8 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
                Flatirons view sightlines and per-cell view quality
   FEMA NFHL    floodway / 100-yr / 500-yr hazard zones
 web/        Vite + TypeScript + three.js app; the model runs in the browser
-  public/data/boulder/   prebuilt Boulder bundle (~14 MB)
+  public/data/<city>/    ten prebuilt bundles (14-44 MB each, about a third of that gzipped)
+  public/data/cities.json   the city picker's index
 ```
 
 ## Run it
@@ -118,22 +145,35 @@ static site in `web/dist` that you can host anywhere (for example, GitHub Pages)
 pip install -e pipeline
 ```
 
+Rebuild one of the ten prebuilt cities (raw downloads are cached in `.cache/`):
+
 ```bash
-civicmorph-build --place "Fort Collins, Colorado, USA" --slug fort-collins --out web/public/data
+civicmorph-build --city pasadena
 ```
 
-Then open the app with `?city=fort-collins`. Useful options: `--blue-line <m>` (an
-elevation above which development is barred), `--backdrop <m>` (elevation of the
-mountain face whose views are protected), `--margin W S E N` (extent around the city
-limits, in meters). Raw downloads are cached in `.cache/`. If the public Overpass server
-is busy, the pipeline tries mirrors.
+Build any other place:
+
+```bash
+civicmorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
+```
+
+Each build also rewrites `web/public/data/cities.json`, which feeds the city picker; open
+the app with `?city=ithaca` or pick it there. Useful options:
+- `--view W|E|N|S`: direction of a mountain backdrop whose views are protected. Its face
+  elevation is found from the terrain, or set it with `--backdrop <m>`.
+- `--blue-line <m>`: an elevation above which development is barred.
+- `--margin W S E N`: extent around the city limits, in meters.
+
+If an Overpass server is busy or resets the connection, the pipeline moves to the next
+mirror. FEMA flood zones are fetched in tiles, with retries.
 
 ## Assumptions and limits
 
 - Today's population and jobs are **estimated from OSM footprints and levels**
   (110 m² per resident in detached homes, 48 m² in attached homes, 28 m² in dorms; job
   densities by building type). This gives about 114,000 residents for Boulder, against
-  about 108,000 in the 2020 Census.
+  about 108,000 in the 2020 Census. The city table above shows how far each other city's
+  estimate is from its Census count.
 - New homes are 85 m² gross with 2.1 people per household.
 - FEMA flood mapping is used where it exists. A DEM-derived fallback is not built yet.
 - New building massings are illustrative. The metrics come from the cell model, not
