@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "citymorph-pipeline"
-version = "0.2.0"
+version = "0.3.0"
 description = "Builds City Morph city data bundles from OSM (OSMnx + city2graph), USGS 3DEP and FEMA NFHL."
 requires-python = ">=3.11"
 license = { text = "MIT" }
