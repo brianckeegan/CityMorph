@@ -33,6 +33,8 @@ chosen to vary in landform and sprawl pattern. Pick one from the header, or open
 | Fort Collins, CO | `fort-collins` | Foothills, Poudre floodplain | Horsetooth foothills (west) | 169,695 | 169,810 |
 | Tempe, AZ | `tempe` | Desert flats, Salt River | none | 218,547 | 180,587 |
 | Eugene, OR | `eugene` | Willamette valley, buttes | Spencer Butte & South Hills (south) | 226,888 | 176,654 |
+| New Haven, CT | `new-haven` | Harbor on Long Island Sound, port | none | 55,777 | 134,023 |
+| Baton Rouge, LA | `baton-rouge` | Mississippi River, industrial port, flat | none | 51,896 | 227,470 |
 
 The model's baseline is the OSM estimate by default, which uses Boulder-calibrated floor
 area per resident. "Today's population" means one thing everywhere in the app (the
@@ -43,6 +45,9 @@ Census count; the header note, the metrics and the slider percentages then use i
 within 10% of the Census count. Berkeley is 25% low, and Pasadena, Eugene and Tempe are
 21-35% high, where homes are larger per resident than in Boulder. The default growth
 target is about a quarter of each city's estimated population.
+New Haven and Baton Rouge are the two port cities (seaports appear in their extents, so port
+retreat can be exercised). Their OSM building coverage is sparse, so the OSM estimate is 58% and
+77% below the Census count; turn on **Calibrate to Census** for realistic numbers.
 
 ## What you can do
 
