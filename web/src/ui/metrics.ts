@@ -42,8 +42,14 @@ const METERS: { key: keyof Metrics & HelpKey; label: string }[] = [
   { key: 'nearGreenShare', label: 'Near green space' },
 ];
 
-const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) => string; better: Better }[] = [
+/** Flood mitigation rows show only while the Step 6 measures remove land from the floodplain. */
+const mitigating = (p: Metrics) => p.mitigatedHa > 0;
+
+const RISKS: { key: keyof Metrics & HelpKey; label: string; format: (v: number) => string; better: Better; when?: (p: Metrics) => boolean }[] = [
   { key: 'floodResidents', label: 'Residents in 100-yr floodplain', format: fmt.int, better: 'down' },
+  { key: 'floodResidentsBefore', label: 'Before mitigation: in 100-yr floodplain', format: fmt.int, better: 'down', when: mitigating },
+  { key: 'mitigatedResidents', label: 'Residents on mitigated land (residual risk)', format: fmt.int, better: 'down', when: mitigating },
+  { key: 'mitigatedHa', label: 'Land mitigated', format: (v) => fmt.area(v), better: 'neutral', when: mitigating },
   { key: 'fireResidents', label: 'Residents on wildfire-exposed land', format: fmt.int, better: 'down' },
   { key: 'fireBufferedResidents', label: 'Residents within the wildfire buffer', format: fmt.int, better: 'down' },
   { key: 'nuisanceResidents', label: 'Residents near nuisances', format: fmt.int, better: 'down' },
@@ -165,7 +171,7 @@ export class MetricsPanel {
 
     this.risks.replaceChildren(
       el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Today'), el('th', {}, 'Proposed'))),
-      el('tbody', {}, ...RISKS.map((k) => {
+      el('tbody', {}, ...RISKS.filter((k) => !k.when || k.when(p)).map((k) => {
         const info = infoButton(HELP[k.key], k.label);
         const row = el('tr', {},
           el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, k.label, info), explainBlock(HELP[k.key])),

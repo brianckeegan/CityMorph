@@ -46,6 +46,7 @@ function hazardKey(): HTMLElement[] {
   const out: HTMLElement[] = [el('div', { class: 'lg-sub' }, 'Flood')];
   for (const k of ['floodway', 'flood100', 'flood500'] as const)
     out.push(row(rgb(HAZARD_FLOOD[k]), HAZARD_FLOOD_LABELS[k], HAZARD_HELP[k]));
+  out.push(row(rgb(HAZARD_FLOOD.mitigated), HAZARD_FLOOD_LABELS.mitigated, HAZARD_HELP.mitigated, stripes(HAZARD_FLOOD.mitigated)));
   out.push(el('div', { class: 'lg-sub' }, 'Wildfire'), ...gradient(HAZARD_FIRE_RAMP, 'less exposed', 'more exposed'));
   out.push(el('div', { class: 'lg-sub' }, 'Nuisances'));
   out.push(row(rgb(HAZARD_NUISANCE), 'Buffer around a nuisance', HAZARD_HELP.buffer));

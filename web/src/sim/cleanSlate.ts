@@ -29,6 +29,7 @@ import {
   ACRE, FLOOR_H, HOUSING, RINGS, UNREACHABLE, ZONE_STANDARDS, chooseCenters, classifyDomains, greenDistance,
   metrics, penalties,
 } from './model';
+import { mitigationMetrics, withoutMitigation } from './mitigate';
 import { cleanExclusions, counted, exposureMaps } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
@@ -527,7 +528,7 @@ export function massing(d: CellData, zone: Uint8Array, land: Float32Array, newFl
 export function todayMetrics(d: CellData, p: Params, penalty: Float32Array): Metrics {
   const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [] }, penalty);
   const todayDomain = classifyDomains(d, p);
-  return metrics({ ...d, centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
+  return metrics({ ...withoutMitigation(d), centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
 }
 
 export function xyOf(cell: number, nx: number, size: number): [number, number] {
@@ -686,13 +687,14 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     }
     if (f.tpi[i] > p.penalties.hilltop.buffer) hilltop += r / HOUSING.householdSize;
   }
+  const mit = mitigationMetrics(d, (i) => c.residents[i], (i) => f.city[i] >= 0.5);
   const gd = greenDistance(d, green);
   let nearGreen = 0;
   for (let i = 0; i < n; i++) if (c.residents[i] > 0 && gd[i] <= 400) nearGreen += c.residents[i];
   return {
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
-    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
+    transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,

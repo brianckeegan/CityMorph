@@ -75,6 +75,17 @@ target is about a quarter of each city's estimated population.
   wildfire: transmission zone, or that plus directly exposed land). Nuisances get a buffer
   slider for each kind the city has (industry, airports, ports, landfills, wastewater and
   power plants) and a threshold for aviation noise.
+- **Mitigate flooding instead of (or as well as) retreating.** Step 6 also has a "Flood
+  mitigation" block: a switch, a measure (channel improvements, or levees and floodwalls)
+  and a "Floodplain reduction" slider, the share of the 100- and 500-year extents removed,
+  nearest the creek first (levees take the 100-year extent only). The regulatory floodway
+  never shrinks. The shrunken extents feed the Step 2 penalties, retreat, the clean slate
+  and the metrics alike, so mitigated land can take homes again. It stays a residual risk,
+  not safe ground: the hazards map draws it striped teal, the inspector says "Mitigated:
+  residual risk", and the metrics add residents in the floodplain before mitigation,
+  residents on mitigated land and the land mitigated in ha. At zero reduction every result is
+  unchanged. This first version screens by distance to the creek (no flood depth), so it is
+  not an engineering design.
 - **See the hazards.** The map's "Hazards & nuisances" colors flood classes in blues,
   wildfire in its own magenta ramp, nuisance buffers in ochre, and aviation noise in
   striped ochre. Land under retreat is drawn solid and exposed land that stays is faint; the

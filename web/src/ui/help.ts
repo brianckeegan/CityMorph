@@ -211,6 +211,15 @@ export const HELP = {
   'retreat.on.flood': {
     text: 'Turns flood retreat on or off. Off keeps every home where it is; the Step 2 flood penalty still applies. Turning it back on restores the last share you chose.',
   },
+  'mitigation.on': {
+    text: 'Turns flood mitigation on or off: engineered measures that shrink the mapped floodplain so the land can stay in use, as an alternative or a complement to retreat. The Step 2 penalties, retreat, the clean slate and the metrics all read the shrunken extents. Mitigated land is not safe: it stays a residual risk on the map and in the metrics. Turning it back on restores the last reduction you chose.',
+  },
+  'mitigation.reduction': {
+    text: 'Share of the 100-year and 500-year floodplain extents the measure takes out, closest to the channel first. The regulatory floodway never shrinks, since building in it raises flood heights elsewhere. This is a first-pass screen from distance to the creek; it needs no new data and is not an engineering design.',
+  },
+  'mitigation.measure': {
+    text: 'Channel improvements (widening, culverts, engineered creeks) shrink both the 100-year and the 500-year extents. Levees and floodwalls take land out of the 100-year floodplain only, as FEMA treats areas protected by levees; the 500-year extent stays as mapped. Either way the land is shown and counted as residual risk.',
+  },
   'retreat.on.fire': {
     text: 'Turns wildfire retreat on or off. Off keeps every home where it is; the Step 2 wildfire penalty still applies. Turning it back on restores the last share you chose.',
   },
@@ -334,7 +343,10 @@ export const HELP = {
     text: 'Share of network nodes where three or more links meet: high for trees and grids, low for simple lines.',
     source: 'Leite & De Bacco (2024)',
   },
-  floodResidents: { text: 'Residents living in the FEMA 100-year floodplain.', source: 'FEMA National Flood Hazard Layer' },
+  floodResidents: { text: 'Residents living in the FEMA 100-year floodplain, after any flood mitigation in Step 6 (which shrinks the extent).', source: 'FEMA National Flood Hazard Layer' },
+  floodResidentsBefore: { text: 'Residents in the 100-year floodplain as mapped, before flood mitigation. Compare with the row above to see what the measures remove.', source: 'FEMA National Flood Hazard Layer' },
+  mitigatedResidents: { text: 'Residents on land that flood mitigation took out of the mapped floodplain. This is residual risk, not safety: a channel can be overtopped and a levee can fail.' },
+  mitigatedHa: { text: 'Land that flood mitigation took out of the mapped 100- and 500-year floodplains. It stays a residual risk.' },
   fireResidents: {
     text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
@@ -441,6 +453,7 @@ export const HAZARD_HELP: Record<string, string> = {
   floodway: 'The regulatory floodway: the channel and the land that must stay clear to carry the 100-year flood.',
   flood100: 'The 100-year floodplain: land with a 1% chance of flooding in any year.',
   flood500: 'The 500-year floodplain: land with a 0.2% chance of flooding in any year.',
+  mitigated: 'Land that Step 6 flood mitigation took out of the mapped 100- and 500-year floodplains. It is not safe: channels can be overtopped and levees can fail, so it stays a residual risk. It does not count as floodplain in the metrics, which list it on its own row.',
   buffer: 'Land within the Step 6 buffer of industry, an airport, a port, a landfill, a wastewater plant or a power plant.',
   noise: 'Land at or above the aviation noise level set in Step 6. The stripes keep it distinct from buffers without relying on color.',
   solid: 'Retreat covers this land. Residents move to the centers, or the land takes no new homes. The hue tells which hazard caused it.',

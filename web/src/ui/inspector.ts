@@ -1,6 +1,7 @@
 import { lossShare } from '../sim/loss';
 import type { CityBundle } from '../data/load';
 import { UNREACHABLE } from '../sim/model';
+import { mitigatedCells } from '../sim/mitigate';
 import { type ExposureLine, exposureLines, exposureMaps } from '../sim/hazards';
 import { DOMAIN_LABELS, SECTOR_LABELS, ZONE_LABELS } from '../scene/palette';
 import {
@@ -61,7 +62,8 @@ export class Inspector {
       rows.push(['Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);
     }
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
-    const lines = exposureLines(f, i, params, exposureMaps(this.city.cells, params).fireBuffered);
+    const mc = mitigatedCells(this.city.cells, params);
+    const lines = exposureLines(mc.fields, i, params, exposureMaps(this.city.cells, params).fireBuffered, mc.mitigation);
     for (const l of lines) rows.push([HAZARD_ROW[l.hazard], `${tpl(l.label)}: ${l.hazard === 'noise' ? 'whole cell' : fmt.pct(l.share)}${l.counts ? '' : l.inExtent ? ' (too little to count)' : l.hazard === 'noise' ? ' (below the level set in Step 6)' : ' (outside the extent set in Step 6)'}`]);
     if (f.d_stream_min[i] < 150) rows.push(['Creek', `${fmt.len(f.d_stream_min[i])} away`]);
     if (f.tpi[i] > 6) rows.push(['Prominence', `${fmt.len(f.tpi[i])} above surroundings`]);

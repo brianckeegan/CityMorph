@@ -396,6 +396,31 @@ export class ControlPanel {
     flood.append(extent('Flood extent', HELP['extent.flood'],
       [['floodway', 'Floodway'], ['100yr', '100-year'], ['500yr', '500-year']],
       () => p.exposure.flood, (v) => { p.exposure.flood = v; }));
+    // Flood mitigation: an alternative or complement to retreat. A switch, a measure and how much of the
+    // 100- and 500-year floodplain it takes out (nearest the channel first; the floodway never shrinks).
+    const lastReduction = { v: p.mitigation.reduction > 0 ? p.mitigation.reduction : 0.25 };
+    const mitBox = el('div', { class: 'feature retreat-block' }, el('div', { class: 'feature-name' }, 'Flood mitigation'));
+    const mitShare = slider({ label: 'Floodplain reduction', min: 0.05, max: 1, step: 0.05, value: lastReduction.v, format: fmt.pct,
+      help: HELP['mitigation.reduction'], onInput: (v) => { lastReduction.v = v; p.mitigation.reduction = v; this.change(); } });
+    this.sliders['mitigation.reduction'] = mitShare;
+    const mitSwitch = toggle('Mitigate flooding', p.mitigation.reduction > 0, (on) => {
+      p.mitigation.reduction = on ? lastReduction.v : 0;
+      paintMit();
+      this.change();
+    }, HELP['mitigation.on']);
+    this.toggles['mitigation'] = mitSwitch;
+    const paintMit = () => {
+      const on = p.mitigation.reduction > 0;
+      mitSwitch.set(on);
+      if (on) { lastReduction.v = p.mitigation.reduction; mitShare.set(p.mitigation.reduction); }
+      mitShare.root.classList.toggle('disabled', !on);
+      mitShare.root.querySelector('input')!.disabled = !on;
+    };
+    paints.push(paintMit);
+    mitBox.append(mitSwitch.root, mitShare.root,
+      extent('Measure', HELP['mitigation.measure'],
+        [['channel', 'Channel improvements'], ['levee', 'Levees']],
+        () => p.mitigation.measure, (v) => { p.mitigation.measure = v; }));
     const fire = block('fire', 'Wildfire', 'Retreat from wildfire', 'Share who move');
     fire.append(extent('Wildfire extent', HELP['extent.fire'],
       [['wildland', 'Transmission zone'], ['exposed', 'Plus directly exposed']],
@@ -424,13 +449,14 @@ export class ControlPanel {
     nuis.append(noise.root);
     this.paintRetreat = () => {
       for (const k of ['flood', 'fire', 'nuisance'] as const) this.sliders[`retreat.${k}`].set(Math.max(p.retreat[k], 0.05));
+      this.sliders['mitigation.reduction'].set(Math.max(p.mitigation.reduction, 0.05));
       for (const k of NUISANCES) this.sliders[`buffer.${k}`]?.set(p.exposure.nuisance[k]);
       this.sliders.noise.set(p.exposure.noise);
       this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
     };
     this.paintRetreat();
-    body.append(flood, fire, nuis);
+    body.append(flood, mitBox, fire, nuis);
     const show = el('button', { class: 'link', type: 'button' }, 'Show hazards & nuisances on map');
     show.addEventListener('click', () => this.onFocusMode('hazards'));
     body.append(el('div', { class: 'label-with-info' }, show, infoButton(HELP.retreatShow, 'Hazards map')));
