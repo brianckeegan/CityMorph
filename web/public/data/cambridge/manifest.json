@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 56131,
-  "arcs": 154298
+  "arcs": 154298,
+  "cls": true
  },
  "streetNames": [
   "Aberdeen Ave",
@@ -818,7 +829,124 @@
      "Tufts Central Energy Plant"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 17,
+    "names": [
+     "Beth Israel Deaconess Medical Center East Campus",
+     "Beth Israel Deaconess Medical Center West Campus",
+     "Boston Children's Hospital",
+     "Boston Medical Center \u2013 Brighton",
+     "Brookline Family Medicine",
+     "Cambridge Hospital",
+     "Dana-Farber Cancer Institute",
+     "Franciscan Children's Hospital",
+     "HRI Hospital",
+     "Mass General Brigham",
+     "Massachusetts Eye and Ear",
+     "Massachusetts General Hospital",
+     "Mount Auburn Hospital",
+     "Shriners Hospitals for Children - Boston",
+     "Somerville Hospital",
+     "Spaulding Rehabilitation Hospital",
+     "Tufts Medical Center"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 37,
+    "names": [
+     "Arlington Fire Department",
+     "Belmont Center Fire House",
+     "Boston Fire Department",
+     "Boston Fire Department Engine 10",
+     "Boston Fire Department Engine 22",
+     "Boston Fire Department Engine 29, Ladder 11",
+     "Boston Fire Department Engine 3",
+     "Boston Fire Department Engine 32, Ladder 9",
+     "Boston Fire Department Engine 33, Ladder 15",
+     "Boston Fire Department Engine 39, Ladder 18",
+     "Boston Fire Department Engine 4, Ladder 24",
+     "Boston Fire Department Engine 50",
+     "Boston Fire Department Engine 51",
+     "Boston Fire Department Engine 7, Ladder 17",
+     "Boston Fire Department Engine 8, Ladder 1",
+     "Boston Fire Department Marine Unit",
+     "Brookline Fire Department Station 5",
+     "Brookline Fire Station 7",
+     "Cambridge Fire Department",
+     "East End Fire Station"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 25,
+    "names": [
+     "Assembly Row Police Substation",
+     "Belmont Police Department",
+     "Berklee College Police",
+     "Boston Police Department Area A-1",
+     "Boston Police Department Charlestown Neighborhood Station",
+     "Boston Police Department D-14 Brighton/Allston Neighborhood Station",
+     "Boston Police Department District C-6 South Boston",
+     "Boston Police Department, Area D-4",
+     "Boston University Police Station",
+     "Cambridge Police Department",
+     "Cambridge Police Reporting Station",
+     "East Somerville Police Substation",
+     "Harvard University Police",
+     "Harvard University Police - Mather House Sub Station",
+     "MBTA Transit Police",
+     "MIT Police Station",
+     "Massachusetts State Police Brighton Office",
+     "Massachusetts State Police Marine Section",
+     "Medford Police Department",
+     "Somerville Police Department"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 2,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 220,
+  "names": [
+   "ABCD Head Start & Children's Services",
+   "ABCD Head Start and Children Services",
+   "Adams School",
+   "Advent School",
+   "Albert F. Argenziano School",
+   "Albert N. Parlin Jr. High School",
+   "Allston Brighton APAC",
+   "Amigos School",
+   "Amos A. Lawrence School",
+   "Arlington Catholic High School",
+   "Arlington High School",
+   "Arlington Industrial Arts Junior High School",
+   "Arthur D. Healey School",
+   "Babson College - Boston",
+   "Bais Yaakov of Boston",
+   "Baldwin Early Learning Pilot Academy",
+   "Bay Cove Academy",
+   "Bay State College",
+   "Belmont Hill School",
+   "Belmont Middle and High School",
+   "Benjamin Banneker Charter Public School",
+   "Benjamin G. Brown School",
+   "Berklee College of Music",
+   "Blackstone Innovation School",
+   "Boston Adult Technical Academy",
+   "Boston Architectural College",
+   "Boston Center for Adult Education",
+   "Boston Childrens School",
+   "Boston Evening Academy HMCS School",
+   "Boston Graduate School of Psychoanalysis"
+  ]
  },
  "state": "Massachusetts",
  "placeFips": "2511000",

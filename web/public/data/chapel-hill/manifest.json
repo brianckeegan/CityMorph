@@ -54,6 +54,16 @@
   "d_wastewater_max",
   "d_power_min",
   "d_power_max",
+  "d_hospital_min",
+  "d_hospital_max",
+  "d_fire_station_min",
+  "d_fire_station_max",
+  "d_police_min",
+  "d_police_max",
+  "d_helipad_min",
+  "d_helipad_max",
+  "facility",
+  "school",
   "bldg_cov",
   "floor_res",
   "floor_nonres",
@@ -72,7 +82,8 @@
  ],
  "walkGraph": {
   "nodes": 23524,
-  "arcs": 63866
+  "arcs": 63866,
+  "cls": true
  },
  "streetNames": [
   "Abbott Pl",
@@ -1119,7 +1130,77 @@
      "Chapel Hill Cogeneration Facility"
     ]
    }
+  },
+  "quasiNuisances": {
+   "hospital": {
+    "label": "Hospitals",
+    "count": 1,
+    "names": [
+     "UNC Medical Center"
+    ]
+   },
+   "fire_station": {
+    "label": "Fire stations",
+    "count": 9,
+    "names": [
+     "Carrboro Fire-Rescue Department Station 1",
+     "Carrboro Fire-Rescue Department Station 2",
+     "Chapel Hill Fire Department Station 1",
+     "Chapel Hill Fire Department Station 3",
+     "Chapel Hill Fire Department Station 4",
+     "Chapel Hill Fire Department Station 5",
+     "Durham Fire Department Station 16"
+    ]
+   },
+   "police": {
+    "label": "Police stations",
+    "count": 6,
+    "names": [
+     "Central Business District Sub Station",
+     "Chapel Hill Police Station",
+     "Police Shooting Range",
+     "UNC Public Safety Building"
+    ]
+   },
+   "helipad": {
+    "label": "Hospital helipads",
+    "count": 2,
+    "names": []
+   }
   }
+ },
+ "schools": {
+  "count": 30,
+  "names": [
+   "Carrboro Elementary School",
+   "Carrboro High School",
+   "Cely's House",
+   "Chapel Hill High School",
+   "Children's Campus of Chapel Hill",
+   "Community School for People under 6",
+   "Creekside Elementary School",
+   "East Chapel Hill High School",
+   "Emerson Waldorf School",
+   "Ephesus Elementary School",
+   "Estes Hills Elementary School",
+   "Forest View Elementary School",
+   "Frank Porter Graham Elementary School",
+   "Glenwood Elementary School",
+   "Grey Culbreth Middle School",
+   "Montessori Community School",
+   "Northside School",
+   "Pace Academy",
+   "Phillips Middle School",
+   "Rashkis Elementary School",
+   "Seawell School",
+   "Sherwood Githens Middle School",
+   "Smith Middle School",
+   "St. Thomas More School",
+   "The International Montessori School Chapel Hill",
+   "The Morningside School",
+   "Trinity School of Durham and Chapel Hill",
+   "Wildflower Preschool & Kindergarten"
+  ]
  },
  "state": "North Carolina",
  "placeFips": "3711800",

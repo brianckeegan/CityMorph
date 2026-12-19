@@ -30,7 +30,7 @@ import {
   metrics, penalties,
 } from './model';
 import { mitigationMetrics, withoutMitigation } from './mitigate';
-import { cleanExclusions, counted, exposureMaps } from './hazards';
+import { cleanExclusions, civicMetrics, counted, exposureMaps, reservedShare } from './hazards';
 import { Heap } from './network';
 import { terrainScore } from './siting';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats } from './streets';
@@ -541,7 +541,8 @@ export function landform(d: CellData, p: Params) {
     if (penalty[i] >= RESERVE_PENALTY || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
     else {
       domain[i] = Domain.Vacant;
-      land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]);
+      // School grounds and kept hospitals and emergency stations stay as civic space: no new city on them.
+      land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]) * (1 - reservedShare(f, i, p));
     }
     passable[i] = wet < 0.5 && f.slope[i] < 22 ? 1 : 0;
   }
@@ -808,7 +809,10 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   const gd = greenDistance(d, green);
   let nearGreen = 0;
   for (let i = 0; i < n; i++) if (c.residents[i] > 0 && gd[i] <= 400) nearGreen += c.residents[i];
+  const civicM = civicMetrics(d, p, (i) => (f.city[i] >= 0.5 ? c.residents[i] / HOUSING.householdSize : 0),
+    (i) => (f.city[i] >= 0.5 ? c.residents[i] / HOUSING.householdSize : 0));
   return {
+    ...civicM,
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: pop ? greenM2 / pop : 0,
     nearGreenShare: pop ? nearGreen / pop : 0, walkShedShare: pop ? inShed / pop : 0,
     transitShare: pop ? nearTransit / pop : 0, floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,

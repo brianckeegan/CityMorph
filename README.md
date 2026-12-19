@@ -295,7 +295,7 @@ only the network, not the plan.
 | Method | How it works | Settings |
 |---|---|---|
 | **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model (`T_ij ∝ R_i J_j d_ij^-γ`) and are assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent, so the network stays continuous. | Distance decay γ; line budget (km) |
-| **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
+| **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city every generator routes on a cost that prefers today's thoroughfares (arterials at their length, collectors ×1.2, local streets ×4, footpaths closed), with attractors joined at a nearby arterial or collector; lengths and travel times stay true meters. Bundles without street classes keep plain shortest streets. A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
 | **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
 All three also share a **topology** setting (issue #29), from **via the core** (hub and
@@ -385,7 +385,7 @@ core but spreads them over local corridors, so its crosstown time rises.
 | Step (manual ch. 3) | In CivicMorph |
 |---|---|
 | 1. Determine repair domains | Each 100 m cell is classed by land use and street connectivity: connected fabric, cul-de-sac residential, commercial strips & parking, campus, industrial, open space. |
-| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, wildfire exposure, nuisance buffers and the Blue Line; view corridors cap height. Floodways and prominences are T1 natural by default. |
+| 2. Preservation & reservation areas | Weighted penalties from FEMA flood zones, creek/lake setbacks, slope, prominence, wildfire exposure, nuisance buffers and the Blue Line; view corridors cap height. Hospitals, fire stations and police stations are quasi-nuisances: a small penalty nearby, nothing barred, nobody moved. School grounds and existing parks take no new floor area in sprawl repair. Floodways and prominences are T1 natural by default. |
 | 3. Prioritize commercial nodes | Clusters of shops, offices and services are ranked (downgraded if hazard-exposed) and assigned tiers. Alternatively, centers are sited by landform alone (or a blend) and routed in the browser. |
 | 4. Prioritize transit | Walking distance to bus stops raises intensity along corridors; the manual's 15 homes/acre bus threshold is tracked per center. A transit network is then designed for the plan by one of three methods (see above). |
 | 5. Identify repair targets | Transect zones T3-T6 are set by walking distance to each center; capacity comes from zone standards (FAR, stories, coverage) minus penalties; growth fills the most suitable cells first. |
@@ -403,7 +403,8 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
   OSMnx        boundary, buildings, land use, water, POIs, bus stops, walk & drive graphs
   city2graph   network_cost_matrix: walking meters from every candidate center to
                every cell, and from every cell to the nearest bus stop
-  walk graph   the pedestrian network itself (~1.3 MB, CSR) so the browser can route
+  walk graph   the pedestrian network itself (~1.3 MB, CSR, with a street class per arc:
+               path, local, collector, arterial) so the browser can route
                from any terrain-sited center with Dijkstra in the worker
   momepy       street-enclosed blocks for block-scale massing
   USGS 3DEP    10 m DEM -> slope, topographic position (prominence), hillshade,
@@ -413,6 +414,11 @@ pipeline/   Python: fetch + analyze -> compact per-city data bundle
                structures, and direct-exposure / wildfire-transmission zones (30 m)
   DOT noise    National Transportation Noise Map, 2020 aviation layer, decoded from
                its rendered tiles into 45-90 dB bands
+  quasi        OSM hospitals, fire and police stations (points get a 30 m footprint;
+               clinics excluded) and hospital helipads, as distance fields; school
+               grounds (schools, kindergartens, colleges that are not universities, and
+               education land holding a school; points buffered to a typical site) and
+               a facility share, as cell shares
   nuisances    OSM industrial land, airports (600 m+ of runway), ports, landfills,
                wastewater plants and power plants (not solar, wind or hydro), as
                distance fields so any buffer can be applied in the browser
@@ -540,6 +546,15 @@ from the repository root with `PYTHONPATH=pipeline pytest pipeline`.
   directly exposed to it, which takes in Boulder's foothill neighborhoods. Its values are
   relative indices, because the public image service rescales the published rasters for
   display.
+- Hospitals and emergency stations are quasi-nuisances: default buffers 150 m (hospital,
+  300 m around a helipad), 100 m (fire station) and 75 m (police station), a Step 2 weight
+  of 0.3, no retreat and no ban on homes. The facilities stay: cells that are mostly a
+  facility take no new floor. School grounds and, in sprawl repair, existing parks are
+  ineligible for development: cells that are at least half school or park take no new
+  floor (zone T2, sector O-2), smaller shares scale capacity down, and rehoused residents
+  never move into them. A clean slate and a growth plan keep school grounds and facility
+  sites as civic space. The metrics panel adds new homes next to hospitals and emergency
+  stations, and homes within 800 m of a school.
 - Default nuisance buffers: airports, ports, wastewater and power plants 300 m; landfills
   500 m; land at 60 dB or more of aviation noise. Industrial land is not a nuisance by
   default, because retrofitting it is a core sprawl-repair move and OSM does not tell
