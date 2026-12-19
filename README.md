@@ -294,7 +294,7 @@ only the network, not the plan.
 |---|---|---|
 | **Four-step model** | The conventional travel-demand approach. Trips between about 150 zones follow a production-constrained gravity model (`T_ij ∝ R_i J_j d_ij^-γ`) and are assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent, so the network stays continuous. | Distance decay γ; line budget (km) |
 | **Slime mold** | After Kay et al. (2022). Each attractor is joined to its *p* nearest attractors by the shortest walk on the street mesh (today's streets for a repaired city, the planned grid for a clean slate). In a repaired city every generator routes on a cost that prefers today's thoroughfares (arterials at their length, collectors ×1.2, local streets ×4, footpaths closed), with attractors joined at a nearby arterial or collector; lengths and travel times stay true meters. Bundles without street classes keep plain shortest streets. A minimum spanning tree links any islands. Links that many pairs share carry the most. | Neighbors joined *p*; attractors (centers, or population peaks at least 1.2 km apart) |
-| **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a regional grid whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
+| **Optimal transport** | After Leite & De Bacco (2024). Discrete dynamic Monge–Kantorovich dynamics run on a routing grid (the city and its band) whose links cost more on steep, wet or hazardous ground: `L(μ)u = f`, `F_e = (μ_e/ℓ_e)(u_a − u_b)`, `dμ_e/dt = \|F_e\|^β − μ_e`. Trips run to the main center. The network is the set of links left with at least 1% of the peak conductivity and flow. At β = 1 trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale β; trips from (the other centers, or every home) |
 
 All three also share a **topology** setting (issue #29), from **via the core** (hub and
 spoke: lines radiate from downtown, and town-to-town trips transfer there) to **hub to hub**
@@ -312,34 +312,22 @@ crosstown trips ride through the core, the core is marked as their transfer poin
 strong economy of scale (β well above 1), optimal transport merges even hub-to-hub flows
 into trunks through the core, so the hub and spoke is its optimum.
 
-All three are also **regional** (issue #40), because people commute across city limits. The
-routing grid covers the whole study area, not only the city, and lines may cross the limits,
-still avoiding open water and steep ground. Beyond the limits the homes and jobs are today's
-(the plan changes only the city). A **regional reach** setting, from 0 (the city alone, as
-before) to 1 (neighbors in full), scales how much they count: in the four-step gravity model
-their homes and jobs are zones; the slime mold and optimal transport take the densest places
-outside the city (up to six, at least 1.5 km apart) as extra attractors and origins. Coverage
-still scores the city's residents.
-
-Neighbors beyond the study area are **gateways**. The pipeline finds the towns and cities within
-about 40 km (OSM `place` nodes with their `population` tags), airports with an IATA code,
-universities, rail stations and park-and-rides, projects each to the point where the straight
-line from the city's center leaves the extent (places inside the extent are used where they are),
-and weights it by people and jobs, discounted with distance (gravity: weight divided by
-(1 + distance / 10 km) squared). They are listed in the manifest (`gateways`: name, position,
-weight, kind, distance), drawn on the map with an arrow and the distance ("Denver 40 km") when
-the regional reach is above 0, and used by all three generators: external zones of the
-four-step model (the grid keeps a corridor of nodes out to each), attractors of the slime mold,
-extra sinks of optimal transport. They count at the regional reach setting, and "time to the
-region" is measured to them as well as to the neighboring hubs.
+All three serve the city (issue #75). Trips, attractors, origins and destinations come from the
+city's cells alone, so no line heads for a neighboring town or the map edge. Lines do not have to obey
+the city limits, though: the routing grid keeps the city and a **band of 1 km** around it (about two stop
+spacings), so a line may leave the limits where that is the shorter or the better path between two
+places in the city, still avoiding open water and steep ground. No node lies beyond the band, and a
+repaired city's lines still follow today's arterials and collectors. Where the streets do not join two
+centers (the band cuts them off, or the street graph has a gap), the slime mold joins them with a
+straight link. The earlier regional reach (issue #40) and the gateway destinations (issue #70) were
+dropped. The pipeline still lists `gateways` in the manifest (nearby places, airports, universities
+and stations, projected to the extent's edge), but the transit layer does not use them.
 
 All three share stops (at every end and junction, then about every 500 m) and metrics:
 
 - line length;
 - stops;
-- residents within 400 m of a stop, and the same for the whole study area, neighbors included;
-- stops outside the city limits;
-- time to the region: the mean door-to-door time from the main centers to the biggest places outside the city;
+- residents within 400 m of a stop;
 - mean door-to-door time between the main centers: walk to the line, ride at 22 km/h, walk off, or walk the whole way when that is quicker;
 - crosstown time: the same, between hubs more than 1.5 km from the core;
 - the share of crosstown trips whose ride passes within 1 km of the core (each a transfer there);
@@ -351,43 +339,43 @@ All three share stops (at every end and junction, then about every 500 m) and me
 Building one network takes about 100–500 ms in the worker; optimal transport with hub-to-hub
 trips solves one flow per hub and takes about 1.5 s. A newer slider move cancels the rest.
 
-Boulder repaired at the defaults (+30,000 residents, topology 0.5, regional reach 0.5):
+Boulder repaired at the defaults (+30,000 residents, topology 0.5):
 
 | | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 55 km | 33 km | 47 km |
-| Residents near a stop | 59% | 46% | 47% |
-| Region near a stop | 48% | 38% | 40% |
-| Center to center | 21 min | 19 min | 19 min |
-| Crosstown (hub to hub) | 25 min | 23 min | 22 min |
-| Crosstown trips via the core | 86% | 67% | 75% |
-| Slowdown if a link fails | +35% | +50% | +35% |
-| Slowdown if a core link fails | +94% | +98% | +56% |
+| Line length | 67 km | 32 km | 32 km |
+| Residents near a stop | 69% | 36% | 40% |
+| Center to center | 23 min | 25 min | 23 min |
+| Crosstown (hub to hub) | 27 min | 29 min | 26 min |
+| Crosstown trips via the core | 77% | 75% | 75% |
+| Slowdown if a link fails | +17% | +54% | +49% |
+| Slowdown if a core link fails | +3% | +22% | +33% |
 
 The four-step network spreads a fixed budget over the busiest corridors, so it reaches the
 most residents. The slime mold links centers directly with the least line. Optimal transport
 consolidates trips onto a few trunks through the core.
 
-Across the topology, from via the core to hub to hub (Boulder, regional reach 0.5):
+Across the topology, from via the core to hub to hub (Boulder):
 
 | | Via the core | Blend (0.5) | Hub to hub |
 |---|---|---|---|
-| **Slime mold** line length | 30 km | 33 km | 47 km |
-| crosstown time | 24 min | 23 min | 19 min |
-| crosstown trips via the core | 89% | 67% | 31% |
-| slowdown if a core link fails | +131% | +98% | +3% |
-| **Optimal transport** line length | 39 km | 47 km | 32 km |
-| crosstown time | 24 min | 22 min | 20 min |
-| crosstown trips via the core | 86% | 75% | 17% |
-| slowdown if a core link fails | +95% | +56% | +28% |
-| **Four-step** crosstown time | 25 min | 25 min | 32 min |
-| crosstown trips via the core | 86% | 86% | 3% |
-| slowdown if a core link fails | +93% | +94% | +1% |
+| **Slime mold** line length | 31 km | 32 km | 33 km |
+| crosstown time | 29 min | 29 min | 29 min |
+| crosstown trips via the core | 75% | 75% | 75% |
+| slowdown if a core link fails | +22% | +22% | +17% |
+| **Optimal transport** line length | 30 km | 32 km | 32 km |
+| crosstown time | 27 min | 26 min | 26 min |
+| crosstown trips via the core | 89% | 75% | 17% |
+| slowdown if a core link fails | +105% | +33% | +24% |
+| **Four-step** crosstown time | 27 min | 27 min | 44 min |
+| crosstown trips via the core | 77% | 77% | 0% |
+| slowdown if a core link fails | +11% | +3% | +4% |
 
-A wheel costs the slime mold more line and buys faster, sturdier crosstown travel. Optimal
-transport at the default β consolidates either way, so its line length does not grow. The
-four-step model spends the same budget at every setting: hub to hub moves its lines off the
-core but spreads them over local corridors, so its crosstown time rises.
+Optimal transport moves its trips off the core as the topology opens and gets sturdier at the
+core. On Boulder's street graph the slime mold's links barely change with the topology (the
+streets between its attractors leave few alternatives). The four-step model spends the same
+budget at every setting: hub to hub moves its lines off the core but spreads them over local
+corridors, so its crosstown time rises.
 
 ## The model: seven regional steps
 
@@ -641,7 +629,7 @@ against the earlier 3-4 minute builds was taken. Rerun this check once a mirror 
 - Regional prisms are drawn 3× taller than life so changes read from afar.
 - The transit networks are sketches for comparing methods, not service plans. Trips are
   estimated from where people live and work, not from survey data. There are no
-  frequencies, transfers or capacity limits. The regional grid is 1,600 nodes at most
+  frequencies, transfers or capacity limits. The routing grid is 1,600 nodes at most
   (about 300–600 m apart). The access, density and corridor effects of Step 4 on the plan
   still come from today's bus stops (repair) or the clean slate's own corridors.
 - Growth's transect rings and intensities are assumptions, not calibrated to real cities.

@@ -51,7 +51,7 @@ export interface Manifest {
   streetNames?: string[];
   /** Set on cities built in the browser (src/live/): the data they lack, and where they came from. */
   live?: { unavailable: ('flood' | 'fire' | 'noise' | 'views')[]; note: string };
-  /** Regional destinations beyond the extent (absent in older bundles). */
+  /** Destinations beyond the extent (absent in older bundles). Kept in the bundles; transit does not use them (issue #75). */
   gateways?: Gateway[];
   sources: string[];
   built: string;
@@ -70,7 +70,7 @@ export type Nuisance = (typeof NUISANCES)[number];
 export const QUASI = ['hospital', 'fire_station', 'police'] as const;
 export type Quasi = (typeof QUASI)[number];
 
-/** A regional destination: a point on (or inside) the extent's edge standing for a place beyond it. */
+/** A destination: a point on (or inside) the extent's edge standing for a place beyond it. */
 export interface Gateway {
   name: string;
   /** Local meters, east and north of the extent's south-west corner. */
@@ -301,9 +301,6 @@ export interface NetworkParams {
   /** Shared by all three (issue #29): 0 routes crosstown trips through the core (hub and
    *  spoke), 1 links the hubs directly (a wheel), between them a blend. */
   topology: number;
-  /** Shared by all three (issue #40): how much the neighbors beyond the city limits count, from
-   *  0 (the city alone) to 1 (their homes and jobs in full). Lines may cross the limits. */
-  regional: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */

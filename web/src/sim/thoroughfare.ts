@@ -133,7 +133,8 @@ export class Router {
  * Lays a coarse set of line segments (from the regional grid) onto the thoroughfares: each
  * segment's ends snap to a thoroughfare node and the segment becomes the cheapest street path
  * between them. Streets used by several segments appear once, at the load of the busiest.
- * Segments that cannot be matched (no street nearby, or no route) stay as they were.
+ * Segments that cannot be matched (no street nearby, or no route) stay straight, joined to the
+ * snapped ends of their neighbors.
  */
 export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]): { segs: number[]; load: number[] } {
   const router = new Router(w);
@@ -152,7 +153,14 @@ export function followThoroughfares(w: WalkGraph, segs: number[], load: number[]
     const a = snap(ax, ay), b = snap(bx, by);
     const straight = Math.hypot(bx - ax, by - ay);
     const path = a >= 0 && b >= 0 ? router.path(a, b, 3 * straight + 1500) : null;
-    if (!path) { outSegs.push(ax, ay, bx, by); outLoad.push(load[e]); continue; }
+    if (!path) {
+      // No street route: the segment stays straight, but from the snapped nodes where its ends
+      // found one, so it still meets the street paths of the segments beside it (a line that
+      // ends 300 m short of the next would split the network).
+      outSegs.push(a >= 0 ? w.xy[2 * a] : ax, a >= 0 ? w.xy[2 * a + 1] : ay, b >= 0 ? w.xy[2 * b] : bx, b >= 0 ? w.xy[2 * b + 1] : by);
+      outLoad.push(load[e]);
+      continue;
+    }
     for (let k = 1; k < path.length; k++) {
       const u = path[k - 1], v = path[k];
       const key = Math.min(u, v) * n + Math.max(u, v);

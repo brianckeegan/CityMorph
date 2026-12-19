@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
   type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
-  planNetwork, planTransport, regionGrid, regionalHubs, settingsKey, slimeMold, snapshot,
+  BAND, cityJobs, cityResidents, planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
+import { isCityCell } from '../src/sim/calibrate';
+import { assignInPlace } from '../src/sim/presets';
 import type { ChosenCenter } from '../src/types';
 import { params, town } from './fixtures';
 
@@ -213,8 +215,9 @@ describe('transport: topology (via the core to hub to hub)', () => {
   });
 });
 
-/** The synthetic town with a neighboring town beyond its eastern limit: from column 26 on the
- *  land is outside the city, and a job center (with homes) sits at columns 33-35, rows 18-20. */
+/** The synthetic town with a neighboring town well beyond its eastern limit: from column 26 on the
+ *  land is outside the city (the limit is at x = 2600), and a town with homes and a job center
+ *  sits at columns 36-39, rows 18-20 (x >= 3600, a km and more past the band). */
 function withNeighbor() {
   const d = town(40);
   const f = d.fields;
@@ -224,129 +227,119 @@ function withNeighbor() {
     f.city[i] = 0;
     f.jobs0[i] = 0;
     f.pop0[i] = 10;
-    if (c >= 33 && c <= 35 && r >= 18 && r <= 20) { f.jobs0[i] = 400; f.pop0[i] = 40; }
+    if (c >= 36 && r >= 18 && r <= 20) { f.jobs0[i] = 400; f.pop0[i] = 40; }
   }
+  d.manifest.gateways = [{ name: 'Bigtown', x: 3999, y: 1950, weight: 60000, kind: 'place', distanceKm: 35, inside: false }];
   return d;
 }
-/** Where the neighbor's job center is (local meters). */
-const NEIGHBOR = { x: 3450, y: 1950 };
+const LIMIT = 2600;
 
-describe('transport: regional networks (issue #40)', () => {
+/** Distance (m) from a point to the nearest city cell's center. */
+function toCity(d: ReturnType<typeof town>, x: number, y: number): number {
+  const { nx, cellSize } = d.manifest;
+  let best = Infinity;
+  for (let i = 0; i < d.n; i++) {
+    if (!isCityCell(d.fields.city[i])) continue;
+    best = Math.min(best, Math.hypot(((i % nx) + 0.5) * cellSize - x, (Math.floor(i / nx) + 0.5) * cellSize - y));
+  }
+  return best;
+}
+
+describe('transport: the city\'s network, beyond the limits only by a band (issue #75)', () => {
   const d = withNeighbor();
   const s = snapshot(runSimulation(d, params()));
-  const reach = (segs: number[], at: { x: number; y: number }, within: number) => {
-    for (let j = 0; j < segs.length; j += 2) if (Math.hypot(segs[j] - at.x, segs[j + 1] - at.y) <= within) return true;
-    return false;
-  };
-  const withRegional = (regional: number, gen: Generator, over: (p: ReturnType<typeof params>) => void = () => {}) => {
-    const p = params((q) => { q.network.regional = regional; over(q); });
-    return planNetwork(d, s, p, gen);
-  };
+  const plain = town(40);
+  for (let i = 0; i < plain.n; i++) if (i % 40 >= 26) { plain.fields.city[i] = 0; plain.fields.pop0[i] = 0; plain.fields.jobs0[i] = 0; }
+  const sPlain = snapshot(runSimulation(plain, params()));
 
-  it('routes beyond the city limits, and keeps to the city at 0', () => {
-    const city = regionGrid(d, s, 0);
-    const wide = regionGrid(d, s, 1);
-    expect(Math.max(...city.g.x)).toBeLessThan(2700);
-    expect(wide.g.n).toBeGreaterThan(city.g.n);
-    expect(Math.max(...wide.g.x)).toBeGreaterThan(3300);
-    // Today's neighbors fill the grid there, at the regional share.
-    let outside = 0, outsideHalf = 0;
-    for (let i = 0; i < wide.g.n; i++) if (wide.g.x[i] > 2700) outside += wide.jobs[i];
-    const half = regionGrid(d, s, 0.5);
-    for (let i = 0; i < half.g.n; i++) if (half.g.x[i] > 2700) outsideHalf += half.jobs[i];
-    expect(outside).toBeGreaterThan(0);
-    expect(outsideHalf).toBeCloseTo(outside / 2, 3);
-    // At 0, no generator leaves the city.
+  it('demand is the city\'s: the grid\'s homes and jobs are the city\'s totals, whatever lies outside', () => {
+    let R = 0, J = 0;
+    for (let i = 0; i < d.n; i++) { R += cityResidents(d, s, i); J += cityJobs(d, s, i); }
+    for (let i = 0; i < d.n; i++) if (!isCityCell(d.fields.city[i])) expect(cityResidents(d, s, i) + cityJobs(d, s, i)).toBe(0);
+    const grid = regionGrid(d, s);
+    expect(grid.res.reduce((a, b) => a + b, 0)).toBeCloseTo(R, 3);
+    expect(grid.jobs.reduce((a, b) => a + b, 0)).toBeCloseTo(J, 3);
+    // The neighbor and the gateway change nothing: the same attractors, the same grid demand.
+    expect(densityAttractors(d, s)).toEqual(densityAttractors(plain, sPlain));
+    const bare = regionGrid(plain, sPlain);
+    expect(grid.res.reduce((a, b) => a + b, 0)).toBeCloseTo(bare.res.reduce((a, b) => a + b, 0), 3);
+    expect(grid.jobs.reduce((a, b) => a + b, 0)).toBeCloseTo(bare.jobs.reduce((a, b) => a + b, 0), 3);
+  });
+
+  it('keeps the city and a band around it, and no node beyond', () => {
+    const grid = regionGrid(d, s);
+    const maxX = Math.max(...grid.g.x);
+    expect(maxX).toBeGreaterThan(LIMIT); // lines may leave the limits
+    for (let i = 0; i < grid.g.n; i++) expect(toCity(d, grid.g.x[i], grid.g.y[i]), `node ${i}`).toBeLessThanOrEqual(BAND + 1);
+    expect(maxX).toBeLessThan(3600); // the neighbor starts there
+  });
+
+  it('no generator goes beyond the band, or toward the neighbor or the gateway', () => {
     for (const gen of GENERATORS) {
-      const net = withRegional(0, gen);
-      for (let j = 0; j < net.segs.length; j += 2) expect(net.segs[j]).toBeLessThan(2700);
-      expect(net.metrics.stopsOutside).toBe(0);
+      const net = planNetwork(d, s, params((q) => { q.network.budgetKm = 60; q.network.topology = 1; }), gen);
+      expect(net.segs.length, gen).toBeGreaterThan(0);
+      for (let j = 0; j < net.segs.length; j += 2)
+        expect(toCity(d, net.segs[j], net.segs[j + 1]), `${gen} line`).toBeLessThanOrEqual(BAND + 1);
+      for (let j = 0; j < net.stops.length; j += 2)
+        expect(toCity(d, net.stops[j], net.stops[j + 1]), `${gen} stop`).toBeLessThanOrEqual(BAND + 1);
+      for (const a of net.inputs) expect(toCity(d, a.x, a.y), `${gen} input`).toBeLessThanOrEqual(BAND + 1);
+    }
+    const dens = slimeMold(d, s, 3, 'density', 1);
+    for (let j = 0; j < dens.segs.length; j += 2) expect(toCity(d, dens.segs[j], dens.segs[j + 1])).toBeLessThanOrEqual(BAND + 1);
+  });
+
+  it('the network is the same with or without the neighbor and the gateways', () => {
+    for (const gen of GENERATORS) {
+      const p = params((q) => { q.network.budgetKm = 30; });
+      const a = planNetwork(d, s, p, gen), b = planNetwork(plain, sPlain, p, gen);
+      expect(a.metrics.km, gen).toBeCloseTo(b.metrics.km, 6);
+      expect(a.segs.length, gen).toBe(b.segs.length);
     }
   });
 
-  it('finds the neighboring job center as a regional hub', () => {
-    expect(regionalHubs(d, s, 0)).toHaveLength(0);
-    const hubs = regionalHubs(d, s, 1);
-    expect(hubs.length).toBeGreaterThan(0);
-    expect(Math.hypot(hubs[0].x - NEIGHBOR.x, hubs[0].y - NEIGHBOR.y)).toBeLessThan(500);
-    expect(regionalHubs(d, s, 0.5)[0].w).toBeCloseTo(hubs[0].w / 2, 6);
-  });
-
-  it('reaches the outside job center when trips to it count, and not when they do not', () => {
-    for (const gen of GENERATORS) {
-      const none = withRegional(0, gen, (q) => { q.network.budgetKm = 40; });
-      const some = withRegional(0.5, gen, (q) => { q.network.budgetKm = 40; });
-      expect(reach(none.segs, NEIGHBOR, 600), `${gen} at 0`).toBe(false);
-      expect(reach(some.segs, NEIGHBOR, 600), `${gen} at 0.5`).toBe(true);
-      expect(some.metrics.stopsOutside, gen).toBeGreaterThan(0);
-      expect(some.metrics.regionMin, gen).toBeGreaterThan(0);
-      // Coverage still scores the city's residents; the regional figure adds the neighbors.
-      expect(some.metrics.coverage).toBeLessThanOrEqual(1);
-      expect(some.metrics.regionalCoverage).toBeGreaterThan(0);
-    }
-  });
-
-  it('keys networks by the regional share, so a change rebuilds them', () => {
-    const a = params(), b = params((q) => { q.network.regional = 0.1; });
-    for (const g of GENERATORS) expect(settingsKey(g, a.network)).not.toBe(settingsKey(g, b.network));
+  it('ignores a saved \'regional\' setting without error, and keys networks without it', () => {
+    const saved = params();
+    expect(() => assignInPlace(saved, { ...params(), network: { ...params().network, regional: 1 } } as never)).not.toThrow();
+    const a = params(), b = params();
+    (b.network as unknown as Record<string, unknown>).regional = 0.9;
+    for (const g of GENERATORS) expect(settingsKey(g, a.network)).toBe(settingsKey(g, b.network));
+    const net = planNetwork(d, s, b, 'slime');
+    expect(net.segs.length).toBeGreaterThan(0);
   });
 });
 
-/** The synthetic town with open, empty land east of column 26 (outside the city) and one gateway
- *  (a big town 35 km away) at the eastern edge of the extent. */
-function withGateway(kind: 'place' | 'airport' = 'place', inside = false) {
-  const d = town(40);
-  const f = d.fields;
+describe('transport: lines may cross outside land when that is the better path (issue #75)', () => {
+  // A 3 km town whose city is U-shaped: an inlet of outside land (columns 12-17, rows 0-23)
+  // splits it, 600 m wide, so the two halves meet only along the south edge. Two centers face
+  // each other across the inlet: the short way is across it, the city-only way is a long detour.
+  const d = town(30);
+  d.walk = undefined;
+  const nx = 30;
+  const inlet = (c: number, r: number) => c >= 12 && c <= 17 && r <= 23;
   for (let i = 0; i < d.n; i++)
-    if (i % 40 >= 26) { f.city[i] = 0; f.jobs0[i] = 0; f.pop0[i] = 0; }
-  d.manifest.gateways = [{ name: 'Bigtown', x: 3999, y: 1950, weight: 60000, kind, distanceKm: 35, inside }];
-  return d;
-}
-const GATEWAY = { x: 3999, y: 1950 };
-
-describe('transport: gateways beyond the study area (issue #40)', () => {
-  const d = withGateway();
+    if (inlet(i % nx, Math.floor(i / nx))) { d.fields.city[i] = 0; d.fields.pop0[i] = 0; d.fields.jobs0[i] = 0; }
   const s = snapshot(runSimulation(d, params()));
-  const reach = (segs: number[], at: { x: number; y: number }, within: number) => {
-    for (let j = 0; j < segs.length; j += 2) if (Math.hypot(segs[j] - at.x, segs[j + 1] - at.y) <= within) return true;
+  const mk = (tier: ChosenCenter['tier'], x: number, y: number, k: number): ChosenCenter =>
+    ({ id: `t${k}`, index: k, name: `T${k}`, tier, x, y, duPerAcre: 10, duPerAcreBefore: 5 });
+  s.centers = [mk('core', 950, 1000, 0), mk('town', 2050, 1000, 1)];
+  const inInlet = (x: number, y: number) => x > 1250 && x < 1750 && y < 2300;
+  const crosses = (segs: number[]) => {
+    for (let j = 0; j < segs.length; j += 2) if (inInlet(segs[j], segs[j + 1])) return true;
     return false;
   };
-  const run = (regional: number, gen: Generator, data = d) => {
-    const p = params((q) => { q.network.regional = regional; q.network.budgetKm = 40; });
-    return planNetwork(data, snapshot(runSimulation(data, p)), p, gen);
-  };
 
-  it('are hubs, scaled by the regional share, and none at 0 or without a manifest list', () => {
-    expect(regionalHubs(d, s, 0)).toHaveLength(0);
-    const hubs = regionalHubs(d, s, 1);
-    expect(hubs).toHaveLength(1);
-    expect(hubs[0]).toMatchObject({ gateway: true, name: 'Bigtown', w: 60000 });
-    expect(regionalHubs(d, s, 0.5)[0].w).toBeCloseTo(30000, 6);
-    const plain = town(40);
-    expect(regionalHubs(plain, snapshot(runSimulation(plain, params())), 1)).toHaveLength(0);
+  it('the grid has nodes over the inlet, which the city alone does not', () => {
+    const grid = regionGrid(d, s);
+    expect([...grid.g.x].some((x, i) => inInlet(x, grid.g.y[i]))).toBe(true);
   });
 
-  it('a place inside the extent is left to its own cells, an airport is not', () => {
-    expect(regionalHubs(withGateway('place', true), s, 1).filter((h) => h.gateway)).toHaveLength(0);
-    expect(regionalHubs(withGateway('airport', true), s, 1).filter((h) => h.gateway)).toHaveLength(1);
-  });
-
-  it('the grid runs a corridor out to the gateway, with its weight as an external zone', () => {
-    const grid = regionGrid(d, s, 1);
-    expect(Math.max(...grid.g.x)).toBeGreaterThan(3800);
-    let outsideJobs = 0;
-    for (let i = 0; i < grid.g.n; i++) if (grid.g.x[i] > 3000) outsideJobs += grid.jobs[i];
-    expect(outsideJobs).toBeCloseTo(30000, 0);
-    const city = regionGrid(d, s, 0);
-    expect(Math.max(...city.g.x)).toBeLessThan(2700);
-  });
-
-  it('every generator connects the gateway when regional trips count, and not at 0', () => {
+  it('every generator takes the short way across it', () => {
     for (const gen of GENERATORS) {
-      expect(reach(run(0, gen).segs, GATEWAY, 600), `${gen} at 0`).toBe(false);
-      const net = run(0.3, gen);
-      expect(reach(net.segs, GATEWAY, 600), `${gen} at 0.3`).toBe(true);
-      expect(net.metrics.regionMin, gen).toBeGreaterThan(0);
+      const net = planNetwork(d, s, params((q) => { q.network.budgetKm = 20; q.network.topology = 0; }), gen);
+      expect(crosses(net.segs), gen).toBe(true);
+      expect(net.metrics.connected, gen).toBe(1);
+      // The ride between the two centers is far shorter than the way around by the south edge.
+      expect(net.metrics.travelMin, gen).toBeLessThan(25);
     }
   });
 });

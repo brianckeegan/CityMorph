@@ -8,7 +8,6 @@ import {
   CHANGE_RAMP, DOMAIN_COLORS, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
   ZONE_COLORS, GREENWAY_RGB, lossColor, ramp,
 } from './palette';
-import { dist as fmtDist, getUnits } from '../ui/units';
 import { CELL_PX, type Terrain } from './terrain';
 
 export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards';
@@ -64,7 +63,6 @@ export class OverlayPainter {
     const overlayKey = JSON.stringify([
       transit, state.flood, state.buffers, state.roads, state.viewCorridors && views.weight > 0,
       state.buffers ? [stream.weight > 0 && stream.buffer, lake.weight > 0 && lake.buffer, flood.weight > 0 && flood.buffer] : 0,
-      state.transit && params.network.regional > 0 && this.city.manifest.gateways ? getUnits() : 0,
     ]);
     if (overlayKey !== this.overlayKey) {
       this.overlayKey = overlayKey;
@@ -128,66 +126,10 @@ export class OverlayPainter {
     this.strokePolys(L.boundary, 'rgba(40, 40, 50, 0.75)', 3);
     ctx.setLineDash([]);
     if (state.viewCorridors && params.penalties.views.weight > 0) this.paintViewCorridors();
-    if (state.transit && params.network.regional > 0) this.paintGateways();
     if (net) this.paintNetwork(net);
     if (transit) this.paintTransit(transit.corridors, transit.stops, transit.localRoutes, transit.localStops);
     ctx.restore();
     this.terrain.commitOverlay();
-  }
-
-  /**
-   * Regional gateways: a marker where each destination beyond the map meets the edge, an arrow
-   * pointing off the map, and its name with the distance ("Denver 40 km").
-   */
-  private paintGateways(): void {
-    const gws = this.city.manifest.gateways;
-    if (!gws?.length) return;
-    const { ctx } = this.terrain;
-    const m = this.city.manifest;
-    const W = m.nx * m.cellSize, H = m.ny * m.cellSize;
-    const top = Math.max(...gws.map((g) => g.weight));
-    const fs = Math.max(11, 0.024 * ctx.canvas.width); // the texture is shrunk to the screen: size marks by it
-    ctx.save();
-    ctx.font = `600 ${fs}px sans-serif`;
-    ctx.textBaseline = 'middle';
-    const taken: [number, number, number, number][] = [];
-    for (const g of [...gws].sort((a, b) => b.weight - a.weight).slice(0, 10)) {
-      if (g.weight < 0.05 * top) continue;
-      const [x, y] = this.terrain.px(Math.min(W - 1, Math.max(1, g.x)), Math.min(H - 1, Math.max(1, g.y)));
-      // Which edge it sits on: the arrow points out of the map, the label goes inward.
-      const dxe = Math.min(g.x, W - g.x), dye = Math.min(g.y, H - g.y);
-      const horizontal = dxe < dye;
-      const outX = horizontal ? (g.x < W / 2 ? -1 : 1) : 0, outY = horizontal ? 0 : (g.y < H / 2 ? -1 : 1); // map y up
-      const r = Math.max(6, 0.011 * ctx.canvas.width);
-      ctx.fillStyle = '#3a2f6e';
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = Math.max(2, r / 3);
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // Arrow head beyond the marker, toward the edge.
-      const ax = outX, ay = -outY; // canvas y runs down
-      ctx.beginPath();
-      ctx.moveTo(x + ax * r * 2.6, y + ay * r * 2.6);
-      ctx.lineTo(x + ax * r * 1.3 - ay * r * 0.9, y + ay * r * 1.3 + ax * r * 0.9);
-      ctx.lineTo(x + ax * r * 1.3 + ay * r * 0.9, y + ay * r * 1.3 - ax * r * 0.9);
-      ctx.closePath();
-      ctx.fill();
-      const text = g.inside ? g.name : `${g.name} ${fmtDist(g.distanceKm)}`;
-      const tw = ctx.measureText(text).width;
-      let tx = x - tw / 2 - ax * (tw / 2 + r * 3), ty = y - ay * (fs * 1.6 + r);
-      tx = Math.min(ctx.canvas.width - tw - 4, Math.max(4, tx));
-      ty = Math.min(ctx.canvas.height - fs, Math.max(fs, ty));
-      if (taken.some(([a, b, c, d]) => tx < c && tx + tw > a && ty - fs / 2 < d && ty + fs / 2 > b)) continue;
-      taken.push([tx, ty - fs / 2, tx + tw, ty + fs / 2]);
-      ctx.lineWidth = Math.max(4, fs / 4);
-      ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-      ctx.strokeText(text, tx, ty);
-      ctx.fillStyle = '#3a2f6e';
-      ctx.fillText(text, tx, ty);
-    }
-    ctx.restore();
   }
 
   private paintCells(mode: MapMode, r: SimResult | null, walksheds: boolean, blank: boolean, params: Params): void {
