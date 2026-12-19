@@ -37,6 +37,19 @@ share of the residents left, so no one moves twice. The model reports the two co
 ones, unless capacity runs out and the plan reports a shortfall. The vacated lots become open space, and the
 change map and the removed-building flags show where people leave. With the slider at 0, results are unchanged.
 
+## Provocations: fewer residents, residents out to the edge
+
+At the Intermediate and Advanced levels the growth slider and the two sliders under it also run below *None*, as
+marked provocations. **A shrinking city** runs *New residents to welcome* down to -25% of today's residents (steps of
+1,000, 5,000 or 10,000 by city size); the model removes that many, most exposed and least central cells first (see
+[the seven steps](seven-steps.md#5-repair-targets)), and the population ends at today's minus the target, counted
+as `declinedResidents`. A negative target needs no new floor, so the shortfall is 0. **Dispersal** runs
+*Move outlying residents to centers* down to -25%, moving a share of the residents of every center's walk shed out
+to new low-density homes at the edge (`dispersedResidents`); only as many leave as the edge has room for.
+Hazard land runs the other way as well: [see Hazards](hazards.md#provocation-into-hazard-zones). Each keeps the
+population equal to today's plus the target. Shared links carry the negative values (`targetResidents`,
+`consolidation`, `hazardInto`).
+
 ## Census calibration
 
 Turning on **Calibrate to Census** scales every cell's residents by one factor so the total matches the 2020

@@ -105,6 +105,38 @@ export function movesNote(r: SimResult): string | null {
   return both ? `${both.replace(/^./, (c) => c.toUpperCase())}, into the centers.` : null;
 }
 
+/** Where a falling population leaves from, for the notes: "N hectares vacated, exposed and least central land first". */
+export function declineWhere(r: SimResult): string {
+  let cells = 0;
+  const pop = r.declinedPop;
+  if (pop) for (let i = 0; i < pop.length; i++) if (pop[i] >= 0.5) cells++;
+  return `${fmt.area(cells)} vacated, exposed and least central land first`;
+}
+
+/** "flood, wildfire and nuisance zones", naming the hazards that took anyone (and how many each). */
+export function intoHazardZones(h: NonNullable<SimResult['intoHazard']>): string {
+  const parts = ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance']] as const)
+    .filter(([k]) => h[k] >= 0.5)
+    .map(([k, name]) => `${name} (${fmt.int(h[k])})`);
+  return `${parts.join(', ').replace(/, ([^,]*)$/, ' and $1')} zones`;
+}
+
+/**
+ * What the provocation sliders did (issue #121), in a sentence each; null when none is on. These are the
+ * opposite of what the manual recommends, so the notes name them as provocations.
+ */
+export function provocationNote(r: SimResult): string | null {
+  if (r.plan !== 'repair') return null;
+  const out: string[] = [];
+  if ((r.declinedResidents ?? 0) >= 0.5) out.push(`Population falls by ${fmt.int(r.declinedResidents!)} (a provocation): ${declineWhere(r)}.`);
+  if ((r.dispersedResidents ?? 0) >= 0.5) {
+    const short = r.dispersedResidents! - (r.dispersedPlaced ?? 0);
+    out.push(`${fmt.int(r.dispersedResidents!)} residents moved out of the centers to the edge (a provocation)${short >= 0.5 ? `; ${fmt.int(short)} did not fit` : ''}.`);
+  }
+  if ((r.intoHazard?.total ?? 0) >= 0.5) out.push(`${fmt.int(r.intoHazard!.total)} residents moved into ${intoHazardZones(r.intoHazard!)} (a provocation).`);
+  return out.length ? out.join(' ') : null;
+}
+
 /** Step 6 summary: residents relocated from each hazard and the open space it creates. */
 export function retreatSummary(r: SimResult): string {
   if (!(r.retreatedResidents > 0)) return '';
@@ -118,7 +150,8 @@ export function retreatSummary(r: SimResult): string {
 /** Metrics panel line: residents retreated, with the total for each hazard that moved anyone. */
 export function retreatedLine(r: SimResult): string {
   if (r.plan !== 'repair') return 'Retreated: not applicable. This plan builds on land that avoids the hazards.';
-  const consolidated = (r.consolidatedResidents ?? 0) >= 0.5 ? ` Consolidated: ${fmt.int(r.consolidatedResidents)} residents from outlying areas.` : '';
+  const consolidated = ((r.consolidatedResidents ?? 0) >= 0.5 ? ` Consolidated: ${fmt.int(r.consolidatedResidents)} residents from outlying areas.` : '')
+    + (provocationNote(r) ? ` ${provocationNote(r)}` : '');
   if (!(r.retreatedResidents > 0)) return `Retreated: no one. Turn on a hazard in Step 6 to move residents out of harm\u2019s way.${consolidated}`;
   const parts = ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance & noise']] as const)
     .filter(([k]) => r.retreat[k] >= 0.5)

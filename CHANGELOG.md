@@ -16,6 +16,19 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   reform), with cited sources, a scored comparison, a shortlist of three (street space, water-led, right-sizing),
   design sketches and draft implementation issues. A short summary is in `docs/concepts/alternatives.md`. Docs
   only: no app code or defaults change.
+- Provocations: the three primary sliders also run the other way (#121), at Intermediate and Advanced (Beginner
+  hides the negative side, unless a shared plan already uses it). *New residents to welcome* goes down to -25% of
+  today's residents: sprawl repair removes them from the most exposed and then least central cells first, a
+  cell at a time, so vacated buildings show as removed (the #109 flags) and their lots become open space.
+  *Move outlying residents to centers* goes down to -25%, moving that share of every center walk shed's residents to
+  new low-density (T3) development on vacant land at the edge. *Move people out of hazard zones* goes down to
+  -100% (new `hazardInto` setting): the Step 2 flood, wildfire and nuisance weights shrink in proportion, the natural
+  floodway protection is lifted and exposed land is favored, so the new residents fill it. The negative side has its own
+  track color, a "Provocation" key and help saying these are not recommendations, and the fit note says what
+  happened ("Population falls by N", "N residents moved into flood, wildfire and nuisance zones"). Population
+  stays today's plus the target in every case, and defaults give identical results. `targetResidents` and
+  `consolidation` accept negative values in share links, `clampParams` and the sensitivity inventory; the
+  settings reference and the FAQ are updated.
 - Move people out of hazard zones (#117). A third slider under *New residents to welcome* and the consolidation
   slider, at every level including Beginner and in sprawl repair only, sets one share (0 to 100%) for flood,
   wildfire and nuisance retreat. It adds no setting: it writes the three existing `retreat` shares, so shared

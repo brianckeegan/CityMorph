@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultParams, PROFILES, targetRange } from '../src/sim/presets';
+import { defaultParams, PROFILES, targetFloor, targetRange } from '../src/sim/presets';
 import {
   DEFAULT_PROFILE, HASH_KEY, SETTINGS, type ShareContext, type ShareState, applyParams, buildLink, cameraMoved, decodeState, diffParams,
   encodeState, flatten, recipeOfSlug,
 } from '../src/share';
 import { LEVELS } from '../src/ui/levels';
 
-const ctx: ShareContext = { targetMax: targetRange(105_000).max, width: 20_000, height: 18_000 };
+const ctx: ShareContext = { targetMax: targetRange(105_000).max, targetMin: targetFloor(105_000), width: 20_000, height: 18_000 };
 const defaults = () => defaultParams(1700, 105_000);
 const base = (): ShareState => ({ params: {} });
 

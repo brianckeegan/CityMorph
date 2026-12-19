@@ -174,6 +174,26 @@ residents and are housed first, in the T4 walk sheds of the core and town center
 population is conserved: today's residents plus the new ones. The change map shows the cells they leave as it
 shows retreat, striped red.
 
+**Provocations (Intermediate and Advanced).** The three primary sliders (the target and the two under it) also run the other
+way, below *None*, as clearly marked provocations that show what the opposite choices cost. They are not
+recommendations, and the track, the label ("Provocation: ...") and the help say so. With each at 0, results are
+unchanged.
+
+- **A falling population.** *New residents to welcome* goes down to -25% of today's residents (build-to-target mode;
+  sprawl repair, clean slate and growth). Sprawl repair removes the people, a cell at a time, from the land that
+  suits residents least: first cells exposed to flood, wildfire or a nuisance (the more exposed, the earlier), then
+  the least central (lowest access to a center), with cul-de-sac residential land ahead of walkable fabric. A cell
+  is vacated whole before the next begins, so most of the loss reads as removed buildings (the red ghosts) rather
+  than a thin loss everywhere, and the vacated lots become open space. Retreat and consolidation take their share
+  first, so no one leaves twice, and no one is rehoused: the city ends at today's residents minus the target.
+- **Dispersal to the edge.** *Move outlying residents to centers* goes down to -25%: that share of the residents
+  in the T4 walk sheds of every center leaves, each of those cells losing that share of its homes. They are housed in new
+  low-density development (T3) outside every walk shed, on vacant land first, then on other T3 cells with room,
+  the farthest from the city's center of population first. Only as many move as the edge has room for, so the
+  population is conserved. Developed land and impervious cover rise, and the share of residents in a center's
+  walk shed falls.
+- **Into hazard zones.** See [Hazards](hazards.md#provocation-into-hazard-zones).
+
 ## 6. Transfer of development rights
 
 See [Hazards, retreat and mitigation](hazards.md). Residents who move are rehoused first, in the T4

@@ -107,6 +107,15 @@ ground), not today's street network.
 
 ## Using the app
 
+**Why can some sliders go "the other way"?**
+At the Intermediate and Advanced levels, *New residents to welcome*, *Move outlying residents to centers* and *Move
+people out of hazard zones* also run below *None*, in a different track color and with "Provocation" in the label.
+They exist to show the cost of the opposite choices: a city that shrinks, residents who move out to the edge and
+new homes built on flood, wildfire and nuisance land. The model keeps the population at today's plus the target,
+and the metrics show the consequence (for example more developed land and paving, or more residents in the
+floodplain). They are provocations, not recommendations: the *Sprawl Repair Manual* argues for the other direction.
+Beginner hides them, and each slider keeps its default of "None".
+
 **Why do I see so few controls?**
 You are probably at the Beginner or Intermediate level. See [Switch level](../howto/levels-and-tours.md).
 

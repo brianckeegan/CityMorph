@@ -36,6 +36,8 @@ export interface Slider {
   set: (v: number) => void;
   /** Swap the explanation (when it depends on other settings). */
   setHelp: (h: Help) => void;
+  /** Move the lowest position the thumb can take (a slider with a provocation side, issue #121, hides it below the level that shows it). */
+  setMin: (min: number) => void;
 }
 
 let uid = 0;
@@ -56,9 +58,27 @@ export function slider(o: SliderOpts): Slider {
   });
   const read = () => (dim ? stops[Number(input.value)] : Number(input.value));
   const place = () => { input.value = String(dim ? nearestStop(stops, cur) : cur); };
+  // A slider whose range runs below 0 is a provocation slider (issue #121): the part below 0 is drawn in its own color
+  // and a key under the track says so.
+  const key = el('div', { class: 'prov-key' }, el('span', { class: 'prov-swatch' }), 'Provocation: the opposite direction, not a recommendation');
+  key.hidden = true;
   const paint = () => {
     const lo = Number(input.min), hi = Number(input.max);
-    input.style.setProperty('--fill', `${hi > lo ? ((Number(input.value) - lo) / (hi - lo)) * 100 : 0}%`);
+    const at = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0);
+    const fill = at(Number(input.value));
+    input.style.setProperty('--fill', `${fill}%`);
+    const provoke = lo < 0 && hi > 0;
+    input.classList.toggle('provoke', provoke);
+    key.hidden = !provoke;
+    if (provoke) {
+      const zero = at(0);
+      input.style.setProperty('--zero', `${zero}%`);
+      // The accent fills from 0 to the thumb on the growth side; the provocation color fills from the thumb to 0 on the other.
+      input.style.setProperty('--acc-from', `${zero}%`);
+      input.style.setProperty('--acc-to', `${Math.max(zero, fill)}%`);
+      input.style.setProperty('--prov-from', `${Math.min(zero, fill)}%`);
+      input.style.setProperty('--prov-to', `${zero}%`);
+    }
   };
   const rescale = () => {
     if (!dim) return;
@@ -86,6 +106,7 @@ export function slider(o: SliderOpts): Slider {
     el('div', { class: 'slider-head' },
       el('span', { class: 'label-with-info' }, el('label', { for: id }, o.label), help ? infoButton(() => help!, o.label) : null), out),
     input,
+    key,
     help ? explainer : null,
   );
   sliderInfo.set(root, { min: o.min, max: o.max, step: o.step, format: label });
@@ -100,6 +121,11 @@ export function slider(o: SliderOpts): Slider {
     setHelp(h: Help) {
       help = h;
       fillExplain();
+    },
+    setMin(min: number) {
+      input.min = String(min);
+      place();
+      paint();
     },
   };
 }

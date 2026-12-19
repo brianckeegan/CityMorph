@@ -279,6 +279,10 @@ export interface Params {
   /** Step 5, consolidation (issue #116): share (0-0.5) of the residents of outlying low-density cells who move
    *  into the walk sheds of the core and town centers, on top of any retreat. 0 = off. Sprawl repair only. */
   consolidation: number;
+  /** Provocation (issue #121): how far the Step 2 exposure penalties are relaxed, 0-1, so new residents are
+   *  placed on flood, wildfire and nuisance land first. The "Move people out of hazard zones" slider reads
+   *  it as a negative value. 0 = off. Sprawl repair only. */
+  hazardInto: number;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -540,7 +544,7 @@ export interface SimResult {
   placedResidents: number;
   shortfall: number;
   retreatedResidents: number;
-  /** Per cell: residents who relocate by retreat or consolidation (sums to retreatedResidents + consolidatedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
+  /** Per cell: residents who relocate by retreat, consolidation, decline or dispersal (sums to retreatedResidents + consolidatedResidents + declinedResidents + dispersedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
   lostResidents: Float32Array;
   lostFloor: Float32Array;
   /** Residents relocated from each hazard (a cell exposed to several splits its share), and
@@ -552,6 +556,16 @@ export interface SimResult {
   consolidatedResidents: number;
   consolidatedPop: Float32Array;
   consolidatedOpenHa: number;
+  /** Provocations (issue #121). Residents removed by a falling population (negative target), per cell and in all;
+   *  residents who move out of the center walk sheds to the periphery (negative consolidation), per cell and in all;
+   *  and new residents placed on flood, wildfire and nuisance land (negative hazard move), by hazard. */
+  declinedResidents?: number;
+  declinedPop?: Float32Array;
+  dispersedResidents?: number;
+  dispersedPop?: Float32Array;
+  /** Of the dispersed residents, how many were housed at the periphery (the rest are in `shortfall`). */
+  dispersedPlaced?: number;
+  intoHazard?: { flood: number; fire: number; nuisance: number; total: number };
   /** Sprawl repair only: about how many more new residents would fit without the height limit,
    *  without the Step 2 protections (on land still zoned for building), without view caps, or at the
    *  intensity slider's top. */

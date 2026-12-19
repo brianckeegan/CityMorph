@@ -12,7 +12,7 @@
  *
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
-import { CONSOLIDATION_MAX, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
+import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
 import type { Params } from './types';
 
 /** Prefix of the hash for this version of the format. A new format gets a new prefix; old links keep working. */
@@ -64,6 +64,8 @@ export interface ShareState {
 export interface ShareContext {
   /** The largest growth target the slider offers for this city (residents). */
   targetMax: number;
+  /** The smallest (a shrinking city, a negative number or 0): the provocation side of the target (issue #121). */
+  targetMin: number;
   /** Extent of the city's grid, meters. */
   width: number;
   height: number;
@@ -89,9 +91,10 @@ const weight = num(0, 1);
 export const SETTINGS: Record<string, Spec> = {
   plan: en('repair', 'clean', 'growth'),
   growthMode: en('target', 'buildout'),
-  targetResidents: num(0, 0), // the maximum is the city's (ShareContext.targetMax)
+  targetResidents: num(0, 0), // the range is the city's (ShareContext.targetMin and targetMax)
   calibrateCensus: bool,
-  consolidation: num(0, CONSOLIDATION_MAX),
+  consolidation: num(CONSOLIDATION_MIN, CONSOLIDATION_MAX),
+  hazardInto: num(0, 1),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),
@@ -182,7 +185,8 @@ export function clampValue(spec: Spec, v: unknown, ctx: ShareContext, key = ''):
       if (v === null) return spec.nullable ? null : undefined;
       if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
       const max = key === 'targetResidents' ? Math.max(0, ctx.targetMax) : spec.max;
-      const c = Math.min(max, Math.max(spec.min, v));
+      const min = key === 'targetResidents' ? Math.min(0, ctx.targetMin) : spec.min;
+      const c = Math.min(max, Math.max(min, v));
       return spec.int ? Math.round(c) : c;
     }
     case 'ids': {
