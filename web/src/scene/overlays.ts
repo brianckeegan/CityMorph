@@ -6,7 +6,7 @@ import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import {
   ACCESS_RAMP, CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, hazardColor, SITING_RAMP, FLOOD_COLORS, PENALTY_RAMP, ROAD_STYLE, SECTOR_COLORS, SUIT_RAMP, WATER,
-  ZONE_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, lossColor, ramp,
+  ZONE_COLORS, TIER_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
 
@@ -29,7 +29,7 @@ const RETREAT_MARKED = new Set<MapMode>(['zones', 'sectors', 'domains', 'penalty
 
 /** Overlay (#127): colors of the blue-green network map. */
 export const WATER_NET = {
-  corridor: [88, 168, 140] as [number, number, number],
+  corridor: [120, 176, 196] as [number, number, number], // light blue-teal, apart from the new-development green (#133)
   line: [[130, 190, 225], [60, 130, 200], [25, 80, 165]] as [number, number, number][],
   storage: [20, 60, 140] as [number, number, number],
 };
@@ -167,7 +167,7 @@ export class OverlayPainter {
       }
     const fireBuf = mode === 'hazards' ? exposureMaps(this.city.cells, params).fireBuffered : undefined;
     const mc = mitigatedCells(this.city.cells, params);
-    const shedRgb: Record<number, [number, number, number]> = { 1: [222, 125, 54], 2: [192, 57, 47], 3: [122, 35, 72] };
+    const shedRgb: Record<number, [number, number, number]> = { 1: hex(TIER_COLORS.neighborhood), 2: hex(TIER_COLORS.town), 3: hex(TIER_COLORS.core) };
     for (let i = 0; i < n; i++) {
       if (f.city[i] < 0.5 || !r) continue;
       let rgb: [number, number, number] | null = null;

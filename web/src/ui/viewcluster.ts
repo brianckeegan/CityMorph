@@ -45,7 +45,7 @@ export class ViewCluster {
     this.compassNeedle.setAttribute('aria-hidden', 'true');
     this.compassNeedle.innerHTML =
       '<circle r="14" fill="#fff" stroke="currentColor" stroke-opacity="0.25"/>' +
-      '<path d="M0 -11 L4 1 L0 -1.5 L-4 1 Z" fill="#c0392f"/><path d="M0 11 L4 -1 L0 1.5 L-4 -1 Z" fill="#8a8a94"/>';
+      '<path d="M0 -11 L4 1 L0 -1.5 L-4 1 Z" fill="#33257a"/><path d="M0 11 L4 -1 L0 1.5 L-4 -1 Z" fill="#8a8a94"/>';
     this.compassText = el('span', { class: 'view-bearing' }, '0\u00b0 N');
     const compass = el('button', { type: 'button', class: 'view-compass' });
     compass.append(this.compassNeedle, this.compassText);

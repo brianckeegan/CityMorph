@@ -58,7 +58,7 @@ function hazardKey(): HTMLElement[] {
   out.push(el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Retreat reason'));
   out.push(row('rgba(43,108,176,0.9)', 'Solid: retreat covers this land', HAZARD_HELP.solid));
   out.push(row('rgba(43,108,176,0.4)', 'Faint: exposed, but no retreat', HAZARD_HELP.faint));
-  out.push(el('div', { class: 'lg-note' }, 'The hue gives the reason: blue flood, magenta wildfire, ochre nuisance or noise.'));
+  out.push(el('div', { class: 'lg-note' }, 'The hue gives the reason: blue flood, purple wildfire, ochre nuisance or noise.'));
   return out;
 }
 
@@ -118,8 +118,14 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
   };
   const body: HTMLElement[] = [];
   switch (mode) {
-    case 'zones': body.push(...swatches(ZONE_COLORS, ZONE_LABELS, ZONE_HELP)); break;
-    case 'sectors': body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS, SECTOR_HELP)); break;
+    case 'zones':
+      body.push(...swatches(ZONE_COLORS, ZONE_LABELS, ZONE_HELP));
+      body.push(el('div', { class: 'lg-note' }, 'Intensity runs yellow, amber, violet, indigo. Olive is natural land, not new building: new development is green and removal is red on the change map.'));
+      break;
+    case 'sectors':
+      body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS, SECTOR_HELP));
+      body.push(el('div', { class: 'lg-note' }, 'Olive is preserved land; green is kept for new development on the change map, and red for removal.'));
+      break;
     case 'domains': body.push(...swatches(DOMAIN_COLORS, DOMAIN_LABELS, DOMAIN_HELP)); break;
     case 'penalty': body.push(...gradient(PENALTY_RAMP, 'open to build', 'protected')); break;
     case 'suitability': body.push(...gradient(SUIT_RAMP, 'low', 'best sites')); break;

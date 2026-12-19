@@ -276,7 +276,9 @@ export function encodeState(s: ShareState): string {
   const o: Record<string, Json> = {};
   if (Object.keys(s.params).length) o.p = s.params;
   if (s.profile && s.profile !== DEFAULT_PROFILE) o.f = s.profile;
-  if (s.layer && s.layer !== 'zones') o.l = s.layer;
+  // Zones is written too: a link without a layer is a link from before #133, when zones was the default and
+  // so was left out; it still opens on zones, whatever the opener's own default map is.
+  if (s.layer) o.l = s.layer;
   if (s.today) o.e = 't';
   if (s.level) o.u = s.level[0];
   if (s.camera) {

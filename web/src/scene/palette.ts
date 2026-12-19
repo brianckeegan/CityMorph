@@ -1,17 +1,22 @@
 /**
- * Map palettes. Transect zones and sectors share one ordinal sequence (greens for open
- * land, warm to deep red for intensity, violet for the G-5 repair sector), checked with
- * the dataviz validator: adjacent pairs clear CVD dE >= 13 and normal-vision dE >= 15.
- * Classes are always named in the legend and the hover inspector, never color alone.
+ * Map palettes. The app's color rule (#109, #133): red means removal or loss and nothing else on a
+ * map (LOSS_RAMP, below); green means new development and additions (CHANGE_RAMP). So today's
+ * intensity, the transect zones and the sectors use a ramp that is neither: open land in muted olive
+ * and a gray-blue, then yellow, amber, violet and deep indigo for rising intensity (the G-5 repair
+ * sector is a teal-blue). Olive is a landscape green (hue about 80 degrees, dark and dull) and the
+ * new-development green is a blue-green (hue about 160, brighter), so parks never read as new
+ * building. Checked with the dataviz validator: adjacent pairs clear CVD dE >= 13 and
+ * normal-vision dE >= 15. Classes are always named in the legend and the hover inspector, never
+ * color alone. A unit test (palette.test.ts) keeps every palette here free of red-family hues.
  */
 
 export const ZONE_COLORS: Record<number, string> = {
-  1: '#3f6e35', // T1 natural
-  2: '#2fa08a', // T2 reserved
-  3: '#e3c04a', // T3 sub-urban
-  4: '#de7d36', // T4 general urban
-  5: '#c0392f', // T5 urban center
-  6: '#7a2348', // T6 urban core
+  1: '#4f6a26', // T1 natural: landscape olive
+  2: '#8fb0cc', // T2 reserved: gray-blue
+  3: '#f0dc6a', // T3 sub-urban: yellow
+  4: '#e08a24', // T4 general urban: amber
+  5: '#8a5fc4', // T5 urban center: violet
+  6: '#33257a', // T6 urban core: deep indigo
 };
 
 export const ZONE_LABELS: Record<number, string> = {
@@ -24,14 +29,14 @@ export const ZONE_LABELS: Record<number, string> = {
 };
 
 export const SECTOR_COLORS: Record<number, string> = {
-  1: '#3f6e35', // O1
-  2: '#2fa08a', // O2
-  3: '#e3c04a', // G1
-  4: '#de7d36', // G2
-  5: '#c0392f', // G3
-  6: '#7a2348', // G4
-  7: '#6a4a9e', // G5
-  8: '#7d7f86', // SD
+  1: '#4f6a26', // O1
+  2: '#8fb0cc', // O2
+  3: '#f0dc6a', // G1
+  4: '#e08a24', // G2
+  5: '#8a5fc4', // G3
+  6: '#33257a', // G4
+  7: '#1f86a3', // G5 repair sector: teal-blue
+  8: '#c9c5b8', // SD
 };
 
 export const SECTOR_LABELS: Record<number, string> = {
@@ -49,7 +54,7 @@ export const DOMAIN_COLORS: Record<number, string> = {
   1: '#6e9459', // preserve
   2: '#c9b48a', // walkable fabric
   3: '#e6cf7a', // sprawl residential
-  4: '#c45a4a', // commercial / parking
+  4: '#d9822b', // commercial / parking: amber-orange (red is for removal only)
   5: '#7f8fb0', // campus
   6: '#8c7d72', // industrial
   7: '#d9d4c4', // vacant
@@ -76,8 +81,7 @@ export const FLOOD_COLORS: Record<string, string> = {
 /**
  * "Hazards & nuisances" map. Three hue families, checked with the dataviz validator (all-pairs
  * CVD dE >= 8, normal vision dE >= 15 on the family colors): blue for flood (an ordinal
- * ramp: floodway darkest), magenta for wildfire (its own ordinal ramp, apart from the orange-red
- * penalty ramp), ochre for nuisances. Aviation noise shares ochre and adds diagonal stripes,
+ * ramp: floodway darkest), purple for wildfire (its own ordinal ramp; red is kept for removal, #133), ochre for nuisances. Aviation noise shares ochre and adds diagonal stripes,
  * so it never rests on color alone. Classes are named in the legend and the inspector.
  */
 export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'floodEst' | 'flood500' | 'mitigated' | 'displaced', [number, number, number]> = {
@@ -91,7 +95,7 @@ export const HAZARD_FLOOD: Record<'floodway' | 'flood100' | 'floodEst' | 'flood5
 };
 export const HAZARD_FLOOD_LABELS = { floodway: 'Floodway', flood100: '100-year floodplain', floodEst: 'Estimated floodplain: terrain, where FEMA is unmapped (striped)', flood500: '500-year floodplain', mitigated: 'Mitigated: residual risk (striped)',
   displaced: 'Now in the 100-year floodplain (displaced by fill, striped)' };
-export const HAZARD_FIRE_RAMP: [number, number, number][] = [[232, 139, 179], [194, 24, 91], [109, 10, 63]];
+export const HAZARD_FIRE_RAMP: [number, number, number][] = [[214, 188, 232], [132, 70, 176], [58, 16, 98]];
 export const HAZARD_NUISANCE: [number, number, number] = [168, 111, 0];
 
 type HazardClassName = keyof typeof HAZARD_FLOOD | 'fire' | 'buffer' | 'noise';
@@ -121,8 +125,9 @@ export function ramp(t: number, stops: [number, number, number][]): [number, num
   return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 }
 
+/** Development penalty: cream to amber to brown (a constraint, not a loss, so no red). */
 export const PENALTY_RAMP: [number, number, number][] = [
-  [255, 247, 236], [253, 204, 138], [239, 101, 72], [153, 0, 13],
+  [255, 247, 230], [250, 214, 140], [214, 140, 50], [110, 62, 14],
 ];
 export const SUIT_RAMP: [number, number, number][] = [
   [247, 252, 245], [161, 217, 155], [65, 171, 93], [0, 90, 50],
@@ -131,9 +136,10 @@ export const SUIT_RAMP: [number, number, number][] = [
 export const SITING_RAMP: [number, number, number][] = [
   [242, 240, 247], [188, 189, 220], [128, 125, 186], [63, 0, 125],
 ];
-/** Share of growth runs that built on a cell: pale (one run in a few) to deep (every run). */
+/** Share of growth runs that built on a cell: pale (one run in a few) to deep (every run). New
+ *  development, so green; yellower than CHANGE_RAMP so the two maps are not mistaken for each other. */
 export const FOOTPRINT_RAMP: [number, number, number][] = [
-  [253, 224, 183], [244, 160, 80], [196, 88, 30], [120, 40, 10],
+  [228, 242, 208], [166, 211, 120], [84, 160, 66], [28, 100, 40],
 ];
 /** Everyday functions within reach (15-minute city, #129): pale where homes reach few, deep teal where they reach all. */
 export const ACCESS_RAMP: [number, number, number][] = [
@@ -153,9 +159,9 @@ export const LOSS_RAMP: [number, number, number][] = [
 /** Open space a plan adds (greenways, O-2) on the change map: a neutral khaki, apart from both arms. */
 /** Street space (#126): the calm interior, the land reclaimed from it, the perimeter roads and the modal filters. */
 export const STREET_CALM_RGB: [number, number, number] = [64, 150, 168];
-export const STREET_RECLAIM_RGB: [number, number, number] = [74, 168, 92];
-export const STREET_PERIMETER = 'rgba(122, 35, 72, 0.85)';
-export const STREET_FILTER = '#c0392b';
+export const STREET_RECLAIM_RGB: [number, number, number] = [138, 166, 72]; // landscape olive, not the new-development green (#133)
+export const STREET_PERIMETER = 'rgba(40, 44, 64, 0.85)'; // dark slate: red means removal only (#133)
+export const STREET_FILTER = '#e08a24'; // amber: a filter closes a street to cars, it removes nothing (#133)
 export const GREENWAY_RGB: [number, number, number] = [138, 132, 104];
 /** Surface parking recovered by parking reform (#130), on the change map. */
 export const PARKING_RGB: [number, number, number] = [64, 150, 160];
@@ -170,6 +176,15 @@ export const TIER_HELP: Record<number, string> = {
   2: 'Right-sizing: cells with some distress, kept and rebuilt in place.',
   3: 'Right-sizing: the most distressed cells (few residents, little floor area, vacant land or parking, long streets per resident). Residents leave first and the land takes a new use. Striped when the cell empties.',
 };
+
+/** Center tiers (markers, labels, center list, walksheds): the same three steps of the zone ramp
+ *  that the centers' zones use (T4, T5, T6), so a center's dot matches its map color. Never red. */
+export const TIER_COLORS: Record<'core' | 'town' | 'neighborhood', string> = {
+  core: ZONE_COLORS[6], town: ZONE_COLORS[5], neighborhood: ZONE_COLORS[4],
+};
+
+/** The green that marks new development on every map and card (the middle of CHANGE_RAMP). */
+export const NEW_GREEN = '#2a9670';
 
 /** Loss color for a cell that loses `share` (0-1) of its residents. */
 export function lossColor(share: number): [number, number, number] {

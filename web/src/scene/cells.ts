@@ -5,7 +5,7 @@ import { mitigatedCells } from '../sim/mitigate';
 import type { Params, SimResult } from '../types';
 import { lossShare } from '../sim/loss';
 import { FLAG_RETREAT } from '../types';
-import { ACCESS_RAMP, STREET_CALM_RGB, STREET_RECLAIM_RGB, DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor, lossColor, ramp } from './palette';
+import { ACCESS_RAMP, NEW_GREEN, STREET_CALM_RGB, STREET_RECLAIM_RGB, DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor, lossColor, ramp } from './palette';
 import type { MapMode } from './overlays';
 import type { Terrain } from './terrain';
 import type { World } from './world';
@@ -142,7 +142,7 @@ export class CellPrisms {
       case 'domains':
         return c.set(DOMAIN_COLORS[r.domain[i]] ?? '#d8d2c4');
       case 'change':
-        return r.newFloor[i] > 0 ? c.set('#2a9670') : c.set('#d8d2c4');
+        return r.newFloor[i] > 0 ? c.set(NEW_GREEN) : c.set('#d8d2c4');
       case 'access': {
         // 15-minute city (#129): homes by how many everyday functions are within reach.
         const a = r.access;

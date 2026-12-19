@@ -17,7 +17,7 @@ import { calibratesByDefault, calibrationScale } from './sim/calibrate';
 import { defaultParams, targetFloor, targetRange } from './sim/presets';
 import { buildCsv, buildExport, exportName } from './export';
 import {
-  DEFAULT_PROFILE, LAYERS, type ShareCamera, type ShareContext, type ShareLayer, type ShareState, applyParams, buildLink, cameraMoved,
+  DEFAULT_PROFILE, LAYERS, isEmpty, type ShareCamera, type ShareContext, type ShareLayer, type ShareState, applyParams, buildLink, cameraMoved,
   decodeState, diffParams, recipeOfSlug,
 } from './share';
 import { MAX_TILT, bearingFromUp, offsetForView, tiltFromOffset } from './scene/viewmath';
@@ -35,7 +35,7 @@ import { liveHref, openLiveDialog } from './ui/liveCity';
 import { MetricsPanel } from './ui/metrics';
 import { PanelDock } from './ui/panels';
 import { type UnitSystem, getUnits, onUnits, setUnits } from './ui/units';
-import { LEVELS, LEVEL_INFO, type Level, getLevel, levelChosen, lv, onLevel, setLevel, tour, tourSeen } from './ui/levels';
+import { LEVELS, LEVEL_INFO, type Level, defaultMapMode, getLevel, levelChosen, lv, onLevel, setLevel, tour, tourSeen } from './ui/levels';
 import { type TourHost, startTour } from './ui/tour';
 import { openWelcome } from './ui/welcome';
 import { ViewCluster } from './ui/viewcluster';
@@ -80,7 +80,7 @@ class App {
   private shared: ShareState | null = null;
   private blockScale = false;
   private overlay: OverlayState = {
-    mode: 'zones', flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
+    mode: defaultMapMode(getLevel()), flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
     transit: true,
   };
 
@@ -213,10 +213,10 @@ class App {
    */
   private applyShared(s: ShareState): void {
     setLevel(s.level ?? getLevel(), false);
-    if (s.layer) {
-      this.overlay.mode = s.layer;
-      this.modeSelect.value = s.layer;
-    }
+    // A link without a layer predates #133, when zones was the default and was left out of links.
+    const layer = s.layer ?? 'zones';
+    this.overlay.mode = layer;
+    this.modeSelect.value = layer;
     if (s.today) {
       this.epoch = 'today';
       for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === 'today');
@@ -232,13 +232,15 @@ class App {
   shareState(): ShareState {
     const s: ShareState = { params: diffParams(this.params, this.defaults) };
     if (this.controls.profileKey !== DEFAULT_PROFILE) s.profile = this.controls.profileKey;
-    if ((LAYERS as readonly string[]).includes(this.overlay.mode) && this.overlay.mode !== 'zones') s.layer = this.overlay.mode as ShareLayer;
+    // The layer is carried when it is not the level's default, and whenever anything else is: a link with no layer means zones.
+    if ((LAYERS as readonly string[]).includes(this.overlay.mode) && this.overlay.mode !== defaultMapMode(getLevel())) s.layer = this.overlay.mode as ShareLayer;
     if (this.epoch === 'today') s.today = true;
     if (getLevel() !== 'beginner') s.level = getLevel();
     const cam = this.captureCamera();
     if (cameraMoved(cam, this.homeCamera)) s.camera = cam;
     const { manifest } = this.city;
     if (manifest.live) s.live = recipeOfSlug(manifest.slug, manifest.name) ?? undefined;
+    if (!s.layer && !isEmpty(s) && (LAYERS as readonly string[]).includes(this.overlay.mode)) s.layer = this.overlay.mode as ShareLayer;
     return s;
   }
 

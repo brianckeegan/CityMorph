@@ -5,7 +5,7 @@
  *   cd web && npm run docs:shots            # every shot
  *   cd web && npm run docs:shots -- name…   # only the named shots
  *
- * It starts a Vite dev server on port 5196, opens the app in headless Chromium (software WebGL),
+ * It starts a Vite dev server on port 5196 (SHOTS_PORT overrides it), opens the app in headless Chromium (software WebGL),
  * drives it to each documented state and writes compressed JPEGs to docs/_static/shots/. The
  * server is stopped afterwards, even on failure.
  *
@@ -37,7 +37,7 @@ try {
   process.exit(1);
 }
 
-const PORT = 5196;
+const PORT = Number(process.env.SHOTS_PORT) || 5196;
 const WEB = path.resolve(__dirname, '..', '..', 'web');
 const OUT = path.resolve(__dirname, '..', '_static', 'shots');
 const VIEWPORT = { width: 1280, height: 800 };
@@ -175,7 +175,7 @@ const SHOTS = [
     alt: 'Boulder repaired with the Green weave scenario',
     city: 'boulder', level: 'intermediate',
     prepare: async (page, h) => {
-      await h.act(() => page.selectOption('#profile', 'green_weave_first'));
+      await h.act(() => page.locator('.profile-card[data-profile=green_weave_first]').click());
     },
   },
   {
@@ -183,7 +183,7 @@ const SHOTS = [
     alt: 'Boulder repaired with the Transit corridors scenario',
     city: 'boulder', level: 'intermediate',
     prepare: async (page, h) => {
-      await h.act(() => page.selectOption('#profile', 'transit_corridor_city'));
+      await h.act(() => page.locator('.profile-card[data-profile=transit_corridor_city]').click());
     },
   },
   {

@@ -70,9 +70,17 @@ describe('encode and decode', () => {
     expect(buildLink('https://example.org/', 'boulder', s).length).toBeLessThan(300);
   });
 
-  it('leaves out what equals the default (the default profile, the zones layer)', () => {
+  it('leaves out the default profile, and carries the zones layer (zones is no longer the Beginner default, #133)', () => {
+    expect(encodeState({ params: {}, profile: DEFAULT_PROFILE })).toBe('');
     const hash = encodeState({ params: {}, profile: DEFAULT_PROFILE, layer: 'zones' });
-    expect(hash).toBe('');
+    expect(decodeState(hash, ctx)?.layer).toBe('zones');
+  });
+
+  it('an old link, written when zones was the default and left out of links, decodes with no layer', () => {
+    const old = `v1=${btoa(JSON.stringify({ u: 'i' })).replace(/=/g, '')}`;
+    const s = decodeState(old, ctx);
+    expect(s?.level).toBe('intermediate');
+    expect(s?.layer).toBeUndefined(); // the app reads "no layer" in a link as zones
   });
 
   it('carries the same state for the same input every time', () => {
