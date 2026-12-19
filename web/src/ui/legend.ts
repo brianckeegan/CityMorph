@@ -61,7 +61,26 @@ function hazardKey(): HTMLElement[] {
   return out;
 }
 
-export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null): void {
+/** Which building flags exist on the zoomed-in Repaired view (new massings always do). */
+export interface BuildingKey { removed: boolean; partly: boolean }
+
+/** Key rows for the per-building flags shown when zoomed in: red removed (striped), red partly vacated, green new. */
+function buildingKeyRows(k: BuildingKey): HTMLElement[] {
+  const row = (css: string, label: string, help: string) => {
+    const r = el('div', { class: 'lg-row', tabindex: '0' }, el('span', { class: 'sw', style: css }), label);
+    attachTip(r, { text: help });
+    return r;
+  };
+  const stripes = (c: [number, number, number]) =>
+    `background:repeating-linear-gradient(135deg,${rgb(c)} 0 3px,rgba(255,255,255,0.7) 3px 6px)`;
+  const out: HTMLElement[] = [el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Buildings (zoomed in)')];
+  if (k.removed) out.push(row(stripes(LOSS_RAMP[2]), 'Removed building (striped ghost)', 'An existing building the plan removes: managed retreat clears its whole cell. Drawn as a translucent red ghost at its old height.'));
+  if (k.partly) out.push(row(`background:${rgb(LOSS_RAMP[1])}`, 'Partly vacated building (light red)', 'An existing building in a cell where some, not nearly all, of the residents relocate by retreat. It stays, tinted red.'));
+  out.push(row(`background:${rgb(CHANGE_RAMP[2])}`, 'New building (green)', 'An illustrative massing the plan adds, tinted green like the added floor area on the change map.'));
+  return out;
+}
+
+export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null, buildings: BuildingKey | null = null): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
@@ -123,6 +142,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
     else if (network.core && network.metrics.throughCore > 0)
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Core: crosstown trips through it transfer here'));
   }
+  if (buildings) body.push(...buildingKeyRows(buildings));
   const blockScale = document.body.classList.contains('block-scale');
   const note = blockScale
     ? clean
