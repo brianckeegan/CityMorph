@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 46320,
@@ -1459,5 +1461,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 145966,
   "residentsPerHousehold": 1.41
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-553",
+    "agency": "Connecticut Transit (CTtransit)",
+    "license": "https://www.cttransit.com/about/developers/terms-of-use",
+    "attribution": "Schedule data: Connecticut Transit (CTtransit)",
+    "url": "https://www.cttransit.com/sites/default/files/gtfs/googlect_transit.zip",
+    "start": "20260830",
+    "end": "20270109",
+    "serviceDay": "2026-10-20",
+    "routesInExtent": 29,
+    "frequentRoutes": 8
+   }
+  ],
+  "skipped": [],
+  "routes": 8,
+  "lengthKm": 76.4,
+  "stops": 369,
+  "byMode": {
+   "bus": 8
+  },
+  "attribution": "Schedule data: Connecticut Transit (CTtransit)",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

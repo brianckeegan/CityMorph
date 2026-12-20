@@ -8,7 +8,7 @@ import {
   multiSourceDistances, placeHubs, planDistances, supplyOf, todayDistances, travelMeters,
 } from '../src/sim/overlays/access';
 import { clampParams, defaultParams } from '../src/sim/presets';
-import type { CellData, ChosenCenter, FieldName, Params, SimResult, WalkGraph } from '../src/types';
+import type { CellData, ChosenCenter, FieldName, Metrics, Params, SimResult, WalkGraph } from '../src/types';
 import { hazardTown, params, town } from './fixtures';
 
 // --------------------------------------------------------------------------- a fixture graph
@@ -390,8 +390,10 @@ describe('defaults are identical with the overlay off', () => {
       const d = loadCity(slug);
       const r = runSimulation(d, defaults(d, plan));
       const g = golden[`${slug}/${plan}`];
-      expect(r.proposed).toEqual(g.proposed);
-      expect(r.baseline).toEqual(g.baseline);
+      // The frequent-transit share (#159) is a new figure, not a change to a recorded one: it is checked in frequent.test.ts.
+      const recorded = ({ frequentShare: _f, ...m }: Metrics) => m;
+      expect(recorded(r.proposed)).toEqual(g.proposed);
+      expect(recorded(r.baseline)).toEqual(g.baseline);
       expect(r.placedResidents).toBe(g.placed);
       expect(r.shortfall).toBe(g.shortfall);
       expect(r.centers.map((c) => [c.id, c.tier, Math.round(c.x), Math.round(c.y)])).toEqual(g.centers);

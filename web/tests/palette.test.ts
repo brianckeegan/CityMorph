@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_NUISANCE, LOSS_RAMP, NEW_GREEN, PENALTY_RAMP,
   PARKING_RGB, GREENWAY_RGB, SECTOR_COLORS, SITING_RAMP, SUIT_RAMP, TIER_COLORS, WATER, ZONE_COLORS, GENERATOR_COLORS,
-  ACCESS_RAMP, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, TIER_RGB,
+  ACCESS_RAMP, FREQUENT_NEUTRAL, frequentColor, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, TIER_RGB,
 } from '../src/scene/palette';
 import { WATER_NET } from '../src/scene/overlays';
 import { USE_SHADE } from '../src/scene/landUse';
@@ -73,6 +73,11 @@ describe('color rule: no red outside removal and loss', () => {
     'flood and nuisance': [...Object.values(HAZARD_FLOOD), HAZARD_NUISANCE],
     'greenway, parking, water': [GREENWAY_RGB, PARKING_RGB, hexRgb(WATER)],
     'transit lines': Object.values(GENERATOR_COLORS).map(hexRgb),
+    // Today's frequent transit (#159): every agency color, red ones included, comes out of the mapping without a red.
+    'frequent transit lines': [FREQUENT_NEUTRAL, ...[
+      '#ff0000', '#e31837', '#c8102e', '#d62828', '#b22222', '#ff4500', '#800000', '#dc143c', '#e60012', '#cc3366', '#ee0079',
+      '#0070c0', '#00a651', '#ffd100', '#f58220', '#6f2da8', '#00a3e0', '#222222', '#ffffff', '',
+    ].map((c) => frequentColor(c || null))].map(hexRgb),
     // The overlays (#126-#129). Right-sizing's transform tier (3) is where residents leave, so it is not checked here.
     'access ramp': ACCESS_RAMP,
     'water network': [WATER_NET.corridor, ...WATER_NET.line, WATER_NET.storage],

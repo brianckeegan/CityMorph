@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 23524,
@@ -1600,5 +1602,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 124672,
   "residentsPerHousehold": 3.28
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "tld-89",
+    "agency": "Chapel Hill Transit",
+    "license": "No license listed in the catalog; published openly by the agency",
+    "attribution": "Schedule data: Chapel Hill Transit",
+    "url": "https://mychtransit.org/gtfs",
+    "start": "20261009",
+    "end": "20991231",
+    "serviceDay": "2026-10-13",
+    "routesInExtent": 22,
+    "frequentRoutes": 7
+   }
+  ],
+  "skipped": [],
+  "routes": 7,
+  "lengthKm": 68.0,
+  "stops": 163,
+  "byMode": {
+   "bus": 7
+  },
+  "attribution": "Schedule data: Chapel Hill Transit",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

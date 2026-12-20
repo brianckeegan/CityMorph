@@ -26,6 +26,7 @@ absence as "no data".
 | `hazards` | Metadata for the hazard layers: `floodEstimate` (method, thresholds), `fireZones` and `fireNote`, `noiseBands` and `noiseNote`, `nuisanceReach` (3,000 m cap on distances), `nuisances` and `quasiNuisances` (label, count, up to 20 names per kind) |
 | `schools` | `{count, names}` of school grounds found |
 | `civic` | `{threshold, categories}`: the civic-cell threshold (0.5), and the count and some names of the sites found, by category (absent in older bundles) |
+| `transit` | Today's frequent transit (*newer*, #159): `{source, file, headwayMax, middayHours, amHours, feeds, skipped, routes, lengthKm, stops, byMode, attribution, note}`; `source` is `gtfs` or `osm` (the fallback), and each `feeds` entry has the agency, license, attribution, feed dates, the service day used and the route counts (absent in older bundles and live builds) |
 | `walkGraph` | `{nodes, arcs, cls}`: the size of `walkgraph.bin`, and whether it carries street classes |
 | `roadGraph` | `{nodes, arcs}`: the size of `roadgraph.bin`, the vehicle layer transit routes on (*newer*; absent in format 1 bundles) |
 | `formatVersion` | The bundle format: absent or 1 without the vehicle layer, 2 with it (*newer*) |
@@ -114,6 +115,8 @@ A buffer of *b* meters covers the share $(b - d_\min)/(d_\max - d_\min)$ of the 
 | `deadend` | Share of intersections-and-dead-ends within that radius that are dead ends |
 | `road` | Share covered by road surface (22 m arterials, 15 m collectors, 11 m local) |
 | `d_bus` | Walking distance (m) to the nearest bus stop (up to 1,600 m; 65535 beyond) |
+| `d_freq` | Walking distance (m) to the nearest stop of a route that runs every 20 minutes or better at midday today (up to 1,600 m; 65535 beyond) (*newer*, #159) |
+| `freq_stops` | Number of such frequent stops in the cell (*newer*) |
 | `poi` | Count of points of interest (shops, offices, services) |
 | `snap` | Distance (m) from the cell to its nearest walk-graph node (9999 if none within 250 m) |
 | `street` | Index into `manifest.streetNames` of the nearest named street, or -1 |

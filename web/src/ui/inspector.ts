@@ -12,6 +12,8 @@ import {
   FLAG_FIRE, FLAG_FLOOD, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK,
   type Params, type SimResult,
 } from '../types';
+import { headwayLabel, routeName } from '../sim/frequent';
+import type { FrequentRoute } from '../types';
 import { el, fmt } from './dom';
 import { onUnits, tpl } from './units';
 
@@ -56,6 +58,19 @@ export class Inspector {
 
   hide(): void {
     this.root.style.display = 'none';
+  }
+
+  /** Today's frequent routes under the pointer (#159): each one's name, mode, agency and headway. */
+  showRoutes(routes: FrequentRoute[], sx: number, sy: number): void {
+    this.last = undefined;
+    this.root.replaceChildren(
+      el('div', { class: 'insp-head' }, el('span', { class: 'insp-zone' }, routes.length === 1 ? 'Frequent transit today' : 'Frequent transit today (nearby routes)')),
+      ...routes.slice(0, 4).map((r) => el('dl', {}, el('dt', {}, routeName(r)), el('dd', {}, `${headwayLabel(r)} \u00b7 ${r.mode}${r.agency ? `, ${r.agency}` : ''}`))),
+    );
+    this.root.style.display = 'block';
+    const w = 280;
+    const x = sx + 18 + w > window.innerWidth ? sx - w - 18 : sx + 18;
+    this.root.style.transform = `translate(${x}px, ${Math.max(8, sy - 20)}px)`;
   }
 
   show(i: number, r: SimResult, sx: number, sy: number, params: Params, popScale = 1): void {

@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 89863,
@@ -1599,5 +1601,42 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 473428,
   "residentsPerHousehold": 2.81
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-147",
+    "agency": "Valley Metro (published by the City of Phoenix)",
+    "license": "http://www.opendefinition.org/licenses/odc-by",
+    "attribution": "Schedule data: Valley Metro and the City of Phoenix (ODC-BY)",
+    "url": "https://phoenixopendata.com/dataset/3eae9a4a-98b9-40c8-8df7-8c00c1756235/resource/28ccc0a5-49c8-495c-b91f-193de5ce2cb7/download/googletransit.zip",
+    "start": "20261026",
+    "end": "20270124",
+    "serviceDay": "2026-10-27",
+    "routesInExtent": 46,
+    "frequentRoutes": 12
+   }
+  ],
+  "skipped": [],
+  "routes": 12,
+  "lengthKm": 115.8,
+  "stops": 423,
+  "byMode": {
+   "bus": 9,
+   "tram": 3
+  },
+  "attribution": "Schedule data: Valley Metro and the City of Phoenix (ODC-BY)",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

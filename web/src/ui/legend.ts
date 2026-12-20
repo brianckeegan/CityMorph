@@ -1,5 +1,5 @@
 import {
-  DOMAIN_COLORS, DOMAIN_LABELS, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, ACCESS_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
+  DOMAIN_COLORS, DOMAIN_LABELS, FREQUENT_NEUTRAL, GENERATOR_COLORS, GENERATOR_LABELS, PENALTY_RAMP, SECTOR_COLORS, SECTOR_LABELS, SUIT_RAMP, CHANGE_RAMP, LOSS_RAMP, GREENWAY_RGB, PARKING_RGB, SITING_RAMP, ACCESS_RAMP, TIER_HELP, TIER_LABELS, TIER_RGB, ZONE_COLORS,
   ZONE_LABELS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_FLOOD_LABELS, HAZARD_NUISANCE, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB,
 } from '../scene/palette';
 import { USE_SHADE, type Use } from '../scene/landUse';
@@ -107,7 +107,7 @@ function buildingKeyRows(k: BuildingKey): HTMLElement[] {
   return out;
 }
 
-export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null, buildings: BuildingKey | null = null, tiers = false): void {
+export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, clean = false, network: TransitNetwork | null = null, buildings: BuildingKey | null = null, tiers = false, frequent = false): void {
   const title: Record<MapMode, string> = {
     none: 'Terrain', zones: 'Transect zones (proposed)', sectors: 'Sector map', domains: 'Repair domains (today)',
     penalty: 'Development penalty', suitability: 'Repair suitability', change: 'Change: residents lost, floor area added',
@@ -198,6 +198,11 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Destination (the main center)'));
     else if (network.core && network.metrics.throughCore > 0)
       body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw dest', style: `border-color:${c};--c:${c}` }), 'Core: crosstown trips through it transfer here'));
+  }
+  if (frequent) {
+    body.push(el('div', { class: 'lg-sep' }));
+    body.push(el('div', { class: 'lg-row' }, el('span', { class: 'sw line', style: `background:${FREQUENT_NEUTRAL}` }),
+      'Today\u2019s frequent transit (every 20 min or better)'));
   }
   if (buildings) body.push(...buildingKeyRows(buildings));
   const blockScale = document.body.classList.contains('block-scale');

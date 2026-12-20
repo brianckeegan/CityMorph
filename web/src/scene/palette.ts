@@ -203,6 +203,28 @@ export const GENERATOR_COLORS: Record<'fourstep' | 'slime' | 'ot', string> = {
   ot: '#2b2238',
 };
 
+/** Today's frequent transit (#159): a route with no color in its feed, or a red one (red means removal in this app), is drawn in this neutral gray. */
+export const FREQUENT_NEUTRAL = '#6b7280';
+
+/**
+ * The line color for one of today's frequent routes: its agency's color, muted toward gray so it sits under the designed network,
+ * or the neutral gray when the feed gives none, or gives a red-family color (hue under 25 or over 325 degrees), or one too pale to see.
+ */
+export function frequentColor(hex: string | null): string {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? '');
+  if (!m) return FREQUENT_NEUTRAL;
+  const [r, g, b] = [m[1], m[2], m[3]].map((v) => parseInt(v, 16));
+  const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, d = mx - mn, l = (mx + mn) / 2;
+  if (l > 0.85) return FREQUENT_NEUTRAL;
+  if (d > 0.1) {
+    const R = r / 255, G = g / 255, B = b / 255;
+    const h = 60 * (mx === R ? ((G - B) / d + 6) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4);
+    if (h < 25 || h > 325) return FREQUENT_NEUTRAL;
+  }
+  const gray = [0x6b, 0x72, 0x80];
+  return '#' + [r, g, b].map((v, k) => Math.round(v * 0.7 + gray[k] * 0.3).toString(16).padStart(2, '0')).join('');
+}
+
 export const GENERATOR_LABELS: Record<'fourstep' | 'slime' | 'ot', string> = {
   fourstep: 'Four-step model',
   slime: 'Slime mold',

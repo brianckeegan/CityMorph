@@ -16,6 +16,7 @@ row 0 at the south.
 | `walkgraph.bin` | The pedestrian network in CSR form (see below) |
 | `roadgraph.bin` | The vehicle layer: arterials, collectors and motorways, for routing transit (format 2 and later; see below) |
 | `layers.json` | Vector layers in local meters |
+| `frequent.json` | Today's frequent transit: the routes that run every 20 minutes or better (*newer*, #159; see below) |
 | `buildings.json` | Existing footprints |
 | `blocks.json` | Street-enclosed blocks, as polygon rings |
 
@@ -69,6 +70,15 @@ one walks a motorway. Boulder's layer is 83 KB, Cambridge's 182 KB.
 | `nuisances` | Footprints of nuisance land uses by kind (absent in older bundles) |
 | `busStops` | Flat `[x, y, ...]` |
 | `viewpoints`, `viewTargets`, `sightlines` | Public view parks, backdrop targets and the protected sightlines |
+
+## `frequent.json`
+
+Today's frequent transit, added by `python -m citymorph_pipeline.transit --all` (see [Transit networks](../concepts/transit.md#todays-frequent-transit)).
+`{formatVersion, headwayMax, routes, stopNames}`. Each route has `id` (`<feed>:<route_id>`), `short` and `long` names,
+`mode` (bus, tram, metro, rail, ...), `agency`, `color` (`#rrggbb` or null), `midday` and `am` (median headways in
+minutes; `am` is null when the peak has too few trips), `lines` (polylines of `[x, y]` in local meters, clipped to the
+extent) and `stops` (`[id, x, y]` of the stops where the route also runs every 20 minutes or better). The manifest's
+`transit` summary says where it came from; a bundle without it hides the layer and the metric.
 
 ## `buildings.json`
 

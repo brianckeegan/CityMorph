@@ -883,7 +883,8 @@ describe('a whole city from synthetic sources', () => {
     const boulder = JSON.parse(Object.values(raw)[0]) as { fields: string[] };
     const have = new Set(built.fieldNames);
     // The acs_* demographics (#153) come from national Census files too large to fetch in a browser: a live city has none, and the Who retreats table stays hidden.
-    for (const f of boulder.fields.filter((x) => !x.startsWith('acs_'))) expect(have.has(f as FieldName), f).toBe(true);
+    // So are d_freq and freq_stops (#159): they come from agency GTFS feeds a browser cannot fetch, so a live city has no frequent-transit layer or meter.
+    for (const f of boulder.fields.filter((x) => !x.startsWith('acs_') && !['d_freq', 'freq_stops'].includes(x))) expect(have.has(f as FieldName), f).toBe(true);
     const n = built.manifest.nx * built.manifest.ny;
     for (const f of built.fieldNames) expect(built.fields[f]).toHaveLength(n);
     expect(built.centerDist).toHaveLength(built.manifest.centers.length * n);

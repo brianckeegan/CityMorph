@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 56517,
@@ -2979,5 +2981,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 222235,
   "residentsPerHousehold": 2.61
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-3521",
+    "agency": "Transfort, City of Fort Collins",
+    "license": "http://www.ridetransfort.com/img/site_specific/uploads/Transfort_GTFS_License_Agreement.pdf",
+    "attribution": "Schedule data: Transfort, City of Fort Collins",
+    "url": "https://ridetransfort.com/wp-content/uploads/transfort_gtfs.zip",
+    "start": "20260817",
+    "end": "20270116",
+    "serviceDay": "2026-08-25",
+    "routesInExtent": 17,
+    "frequentRoutes": 6
+   }
+  ],
+  "skipped": [],
+  "routes": 6,
+  "lengthKm": 39.2,
+  "stops": 90,
+  "byMode": {
+   "bus": 6
+  },
+  "attribution": "Schedule data: Transfort, City of Fort Collins",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

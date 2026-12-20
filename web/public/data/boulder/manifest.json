@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 34856,
@@ -1599,5 +1601,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 149951,
   "residentsPerHousehold": 2.72
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-178",
+    "agency": "Regional Transportation District (RTD)",
+    "license": "https://www.rtd-denver.com/business-center/open-spatial-data/gtfs-license-agreement",
+    "attribution": "Schedule data: Regional Transportation District, Denver",
+    "url": "https://www.rtd-denver.com/files/gtfs/google_transit.zip",
+    "start": "20260927",
+    "end": "20270327",
+    "serviceDay": "2026-09-29",
+    "routesInExtent": 23,
+    "frequentRoutes": 4
+   }
+  ],
+  "skipped": [],
+  "routes": 4,
+  "lengthKm": 48.7,
+  "stops": 179,
+  "byMode": {
+   "bus": 4
+  },
+  "attribution": "Schedule data: Regional Transportation District, Denver",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }
