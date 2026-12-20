@@ -92,7 +92,7 @@ factor so the total matches the Census.
 With it on, today's population is 108,250, so +30,000 gives 138,250 residents instead of 143,684, and every
 percentage on the growth slider and in the metrics is measured against the Census base. Residents in the
 100-year floodplain fall from 12,455 to 11,864 and the share within a 5-minute walk of a center moves from 18.7% to
-19.2%. Cities whose estimate is more than 30% short of the Census (New Haven) open with calibration on. The switch is
+19.2%. Cities whose estimate is more than 20% above or below the Census (Berkeley and New Haven) open with calibration on. The switch is
 absent for a city without a Census count (a live-built city). See
 [Population](../concepts/population.md#census-calibration).
 

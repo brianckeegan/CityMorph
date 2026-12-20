@@ -289,7 +289,7 @@ class App {
       ? `${base} Calibrated to the 2020 Census: today\u2019s ${fmtN(m.census2020)} residents (the estimate from buildings is ${fmtN(m.baseline.population)}).`
       : `${base} Today\u2019s estimate is ${fmtN(m.baseline.population)} residents; the 2020 Census counted ${fmtN(m.census2020)}.`;
     // One line saying why a city opens calibrated.
-    return calibratesByDefault(m) ? `${note} Calibration starts on because buildings account for only ${Math.round(100 * m.baseline.population / m.census2020)}% of the Census count.` : note;
+    return calibratesByDefault(m) ? `${note} Calibration starts on because buildings account for ${Math.round(100 * m.baseline.population / m.census2020)}% of the Census count.` : note;
   }
 
   private run(): void {

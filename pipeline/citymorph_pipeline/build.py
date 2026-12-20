@@ -54,9 +54,9 @@ FLOOR_HEIGHT = 3.3
 # Nuisance distances are capped here: buffers wider than this are not offered.
 NUISANCE_REACH = 3000.0
 ATTACHED = {"apartments", "terrace", "townhouse", "semidetached_house", "duplex"}
-# A city whose building-based estimate falls more than this share short of the 2020 Census count
-# opens in the app with Census calibration on (manifest ``calibrateByDefault``).
-CALIBRATE_SHORTFALL = 0.30
+# A city whose building-based estimate differs from the 2020 Census count by more than this share,
+# short or over, opens in the app with Census calibration on (manifest ``calibrateByDefault``).
+CALIBRATE_THRESHOLD = 0.20
 # Bundle format: 1 = walkgraph.bin only; 2 adds the vehicle layer (roadgraph.bin, manifest.roadGraph).
 FORMAT_VERSION = 2
 
@@ -502,7 +502,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
         **({"buildingFill": fill} if fill else {}),
-        **({"censusShortfall": shortfall, "calibrateByDefault": shortfall > CALIBRATE_SHORTFALL}
+        **({"censusShortfall": shortfall, "calibrateByDefault": abs(shortfall) > CALIBRATE_THRESHOLD}
            if shortfall is not None else {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "

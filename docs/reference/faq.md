@@ -28,7 +28,7 @@ Chapel Hill, Pasadena, Tempe and Eugene are 10% to 35% high, where homes are lar
 **Can I use the Census count instead?**
 Yes: **Calibrate to Census** (Advanced) scales today's residents so the total matches. See the
 [tutorial](../tutorials/advanced-plans.md#3-calibrate-to-the-census) and [Population](../concepts/population.md).
-A city whose estimate is more than 30% short opens with calibration on.
+A city whose estimate is more than 20% above or below the Census count opens with calibration on.
 
 **What size are new homes?**
 85 m2 gross with 2.1 people per household (existing homes are counted at 2.3).

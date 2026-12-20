@@ -19,7 +19,7 @@ absence as "no data".
 | `backdropElevation`, `viewDirection`, `viewTargets`, `backdropName` | The protected mountain backdrop: its face elevation, the compass direction (`W`, `E`, `N`, `S`, or null), the number of target points and its name |
 | `state`, `placeFips`, `msa` | Descriptive: state, Census place FIPS code, metro area |
 | `census2020` | The 2020 Census count for the place, for reference and calibration |
-| `censusShortfall`, `calibrateByDefault` | How far the estimate falls short of the Census (negative when above); true when above 30%, so the app opens with calibration on |
+| `censusShortfall`, `calibrateByDefault` | How far the estimate falls short of the Census (negative when above); true when the estimate is more than 20% above or below it, so the app opens with calibration on |
 | `buildingFill` | Present when gaps in OSM were filled from Overture: `{source, release, osmBuildings, added, datasets}` |
 | `assumptions` | `m2PerResident` by building type, `m2PerJob` by type, `floorHeight` (3.3 m) and a note |
 | `baseline` | `{population, jobs, buildings}`: the sum over city cells (city share above one half) |
