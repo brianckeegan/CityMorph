@@ -66,3 +66,6 @@ Each framework is an *overlay*: a switch in the **Overlays** section of the sett
 - **Street space** ([#126](https://github.com/brianckeegan/CityMorph/issues/126)): built as an *overlay*. Calm
   cells bounded by collectors and arterials, modal filters inside, and interior street given back, with the cost
   (detours and traffic moved to the perimeter) reported next to the benefit. See [Street space](street-space.md).
+- **Clustering** ([#163](https://github.com/brianckeegan/CityMorph/issues/163)): built as an *overlay*, with no
+  switch: one slider, from spreading new development out as gentle infill (-1) through today (0) to gathering it into
+  a few nodes along transit routes (+1). It works in all three plans. See [Clustering](clustering.md).

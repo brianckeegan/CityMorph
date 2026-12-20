@@ -61,6 +61,8 @@ import { ACRE, HOUSING, ZONE_STANDARDS } from './model';
 import { civicKept, isCivic } from './civic';
 import { terrainScore } from './siting';
 import { rightSizeGrown } from './overlays/rightsize';
+import { clusterOn, clusterStats, densityTilt, flatten } from './overlays/cluster';
+import { plannedSource, transitAnchor } from './transitAnchor';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
 export const SEED_SPACING = 2400;
@@ -281,6 +283,41 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // in offices up to the zone's built form.
   let resRoom = 0, jobRoom = 0;
 
+  // Overlay (#163): the transit anchor of the corridors between the seeds tilts where sites grow and how dense each block is.
+  const cl = p.cluster;
+  const clOn = clusterOn(p);
+  let clAnchor: Float32Array | null = null, clKey = '', clMean = 0;
+  const siteA = new Float32Array(nb).fill(NaN);
+  const anchorOf = (): Float32Array | null => {
+    if (!clOn) return null;
+    const key = seeds.join(',');
+    if (!clAnchor || key !== clKey) {
+      clKey = key;
+      const xy = seeds.map((s0) => xyOf(s0, nx, cellSize));
+      const corr = transitNetwork(xy.map(([x, y]) => [x, y] as [number, number]));
+      const { stops, dStop } = corridorStops(d, corr, layout.detour);
+      for (const [x, y] of xy) stops.push(x, y);
+      clAnchor = transitAnchor(d, cl, plannedSource(corr, stops, dStop));
+      siteA.fill(NaN);
+      let sum = 0, count = 0;
+      for (let i = 0; i < n; i++) if (open(i)) { sum += clAnchor[i]; count++; }
+      clMean = (1 - cl.transit) * 0.12 + cl.transit * (count ? sum / count : 0);
+    }
+    return clAnchor;
+  };
+  /** How readily site `b` grows: toward the corridors (clustered), or between them (dispersed); 1 with no pull. */
+  const tilt = (b: number): number => {
+    const a = anchorOf();
+    if (!a) return 1;
+    if (Number.isNaN(siteA[b])) {
+      let sum = 0;
+      const ms = members(b);
+      for (const i of ms) sum += a[i];
+      siteA[b] = sum / ms.length;
+    }
+    return Math.exp(2 * cl.pull * cl.transit * (siteA[b] - 0.3));
+  };
+
   const seedless = model === 'annealing';
   /** Join site `b` to the city and zone its buildable cells. Its seed is `from`'s, or
    *  `ownerOf` when given (sites that need not touch the city). */
@@ -304,6 +341,11 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       const civicLand = seeds.includes(i) ? CIVIC_GREEN / cellArea : 0;
       const net = clamp01(1 - layout.shares[z] - greenShare - civicLand);
       base[i] = PLANNED_FAR[z] * p.profile.intensity * land[i] * cellArea;
+      const an = anchorOf();
+      if (an) {
+        const near = clamp01(1 - dist / SEED_SPACING);
+        base[i] = flatten(cl, base[i], PLANNED_FAR[Zone.T4] * p.profile.intensity * land[i] * cellArea) * densityTilt(cl, (1 - cl.transit) * near + cl.transit * an[i], clMean);
+      }
       form[i] = stories[i] * std.coverage * net * land[i] * cellArea;
       order.push(i);
       resRoom += (base[i] * RES_SHARE[z]) / perResident;
@@ -327,6 +369,10 @@ export function runGrowth(d: CellData, p: Params): SimResult {
 
   const stick = clamp01(p.growth.stick ?? GROWTH_DEFAULTS.stick);
   const directedness = clamp01(p.growth.directedness ?? GROWTH_DEFAULTS.directedness);
+  // Overlay (#163): with no transit anchor, a pull makes growth compact (less branching toward the open edge: lower stick and
+  // directedness), a push makes it branch out.
+  const stickE = clOn ? clamp01(stick - 0.5 * cl.pull * (1 - cl.transit)) : stick;
+  const dirE = clOn ? clamp01(directedness - 0.5 * cl.pull * (1 - cl.transit)) : directedness;
 
   /**
    * Directed aggregation. Relax Laplace's equation around the city (0 on it, 1 at the edge of
@@ -336,7 +382,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
    * with the city (about 2% of it), so the potential is re-solved some 200-400 times.
    */
   function aggregation(): void {
-    const eta = ETA_MAX * directedness;
+    const eta = ETA_MAX * dirE;
     const phi = new Float32Array(nb).fill(1);
     for (let b = 0; b < nb; b++) if (occupied[b]) phi[b] = 0;
     const relax = (sweeps: number) => {
@@ -362,7 +408,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       if (!edge.length) break; // no land left that touches the city
       const keys: [number, number][] = edge.map((b) => {
         const reach = (Math.max(phi[b], 1e-9) / top) ** eta;
-        const wgt = chanceAt[b] * (1 - stick + stick * reach);
+        const wgt = chanceAt[b] * (1 - stickE + stickE * reach) * tilt(b);
         return [Math.log(Math.max(rand(), 1e-300)) / wgt, b]; // larger is likelier
       });
       keys.sort((a, b) => b[0] - a[0]);
@@ -401,7 +447,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       const front: number[] = [];
       for (let b = 0; b < nb; b++) if (!occupied[b] && chanceAt[b] > 0 && neighborOf(b) >= 0) front.push(b);
       if (!front.length) return;
-      front.sort((a, b) => priority[b] - priority[a] || a - b);
+      front.sort((a, b) => priority[b] * tilt(b) - priority[a] * tilt(a) || a - b);
       const batch = Math.max(1, Math.ceil(front.length * 0.25));
       for (let k = 0; k < batch && !done(); k++) settle(front[k], neighborOf(front[k]));
     }
@@ -752,12 +798,13 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     else sector[i] = zone[i] >= Zone.T5 ? Sector.G4 : zone[i] >= Zone.T4 ? Sector.G3 : Sector.G2;
   }
 
+  const clusterOut = clusterStats({ d, newFloor, homes: residents, src: plannedSource(corridors, stops, dStop) });
   const proposed = cleanMetrics(d, p, {
     residents, newFloor, zone, land, stories, height, flags, civic: new Set(seeds), dist: centerDist, centers, dStop, greenShare, shares: layout.shares, kept,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   return {
-    plan: 'growth', streets, network, streetStats, corridors, stops,
+    plan: 'growth', cluster: clusterOut, streets, network, streetStats, corridors, stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p, penalty), proposed,
     // The land can hold fewer residents than live here today (a wildfire or nuisance exclusion closes most

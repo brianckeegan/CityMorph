@@ -9,6 +9,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- **Clustering overlay** (#163): one slider under Overlays, at every level, from *Spread out* through *As today* to *Clustered
+  on transit*, that sets how new, denser development sits relative to itself, in all three plans. In sprawl repair, Step 5c
+  allocates in 12 batches when the pull is not 0, and each batch sees where the last went: clustered adds to the appeal of
+  sites near new floor (along today's frequent lines, and around their stops, with *Follow transit* above 0; every stop
+  where the bundle has no frequent data), spread out takes it away near new floor, with a soft minimum spacing, and
+  keeps a site to part of its capacity. On a clean slate the blocks at the planned stops are built denser (or the
+  density gradient flattens), and in growth the city grows along the corridors between its seeds (or between them).
+  Intermediate adds *Follow transit* and a note that reports the number of new-development nodes, the share of new homes
+  within a 5-minute walk of frequent transit and a Gini index of the new floor over neighborhoods; Advanced adds the
+  *Reach of the pull*. A shared transit anchor (`transitAnchor`, `web/src/sim/transitAnchor.ts`) gives any plan a
+  per-cell score for closeness to transit, for the transit-grid seeds of #160. With a pull of 0 every result is
+  identical (a test checks three cities and all three plans). New concept page: Clustering.
 - **Today's frequent transit** (#159). Every bundle carries the transit lines that run every 20 minutes or better today,
   read from each agency's GTFS schedule (median midday headway on a representative weekday; the AM peak is kept too), with
   OpenStreetMap `interval` tags as the fallback for a city with no usable feed. New `python -m citymorph_pipeline.transit
@@ -55,6 +67,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   (Durham from 9% to 18% under, Evanston from 47% to 56% under); see #167. A city now opens calibrated to the Census when
   its estimate is more than 20% off in either direction (was 20% short only): Berkeley and New Haven. All 12 bundles were
   rebuilt; `analysis/population/` has the diagnosis.
+- The drawing-only slider of #119 is now labeled *Gather new buildings on fewer blocks (drawing)* (it was *Concentrate new
+  building*), and both help texts say that it changes no homes, jobs or floor area, where the new Clustering overlay does.
+  Its share-link key, `concentration`, is unchanged.
 - The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site
   zip, the wheel and `SHA256SUMS` to that release, and fills in the changelog notes when the description was left empty.
 - The app release workflow can be run by hand for an existing tag (**Actions → Release → Run workflow**, #21). It

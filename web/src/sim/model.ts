@@ -37,6 +37,8 @@ import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize }
 import { whoRetreats } from './demographics';
 import { accessResult, withAccess, withHubs } from './overlays/access';
 import { waterCapRoom, waterKeep, waterNetwork, withWater } from './overlays/water';
+import { clusterAllocate, clusterOn, clusterStats } from './overlays/cluster';
+import { todaySource } from './transitAnchor';
 import { QUIET_BONUS, RECLAIM_FRONTAGE, streetCells, streetOnPlan, streetStats } from './overlays/street';
 
 export const UNREACHABLE = 65535;
@@ -516,7 +518,12 @@ function runPlan(d: CellData, p: Params): SimResult {
     fill(placed + rsMoved, (i) => rsz!.tier[i] === RS_TIER.stabilize);
     rsPlaced = placed - before;
   }
-  fill(target, () => true);
+  // Overlay (#163): with a pull, the rest are placed in batches that each see where the last went; with none, the single pass.
+  if (clusterOn(p) && Number.isFinite(target)) {
+    placed = clusterAllocate({
+      d, cl: p.cluster, order, suitability, capacity, newFloor, resShare: (i) => ZONE_STANDARDS[zone[i]].resShare, perResident, placed, target,
+    });
+  } else fill(target, () => true);
 
   // Parking reform: where a cell took new homes, its released parking is built on in part; anywhere else, or the rest,
   // becomes green and stormwater land.
@@ -573,6 +580,11 @@ function runPlan(d: CellData, p: Params): SimResult {
   // Who retreats (#153): the block-group demographics of the residents each retreat moves and of those left exposed.
   const who = whoRetreats(d, p, domain, retreat.byHazard, residents);
 
+  // Overlay (#163): where the new floor went, reported at a pull of 0 too.
+  const clusterHomes = new Float32Array(n);
+  for (let i = 0; i < n; i++) if (newFloor[i] > 0) clusterHomes[i] = (newFloor[i] * ZONE_STANDARDS[zone[i]].resShare) / perResident;
+  const clusterOut = clusterStats({ d, newFloor, homes: clusterHomes, src: todaySource(d) });
+
   return withWater(d, p, {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
@@ -587,6 +599,7 @@ function runPlan(d: CellData, p: Params): SimResult {
       parkingReform: reform, parkingRecovered: parkRec, parkingRecoveredHa: parkBuiltHa + parkGreenHa,
       parkingToBuildHa: parkBuiltHa, parkingToGreenHa: parkGreenHa,
     } : {}),
+    cluster: clusterOut,
     ...(rightsize ? { rightsize } : {}),
     ...(who ? { who } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),

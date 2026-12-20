@@ -165,7 +165,7 @@ export const SETTINGS: Setting[] = [
   num('profile.intensity', 'Intensity', '5', 0.3, 1.3, 0.05, 'slider:Intensity', { beyond: [0.15, 2.2] }),
   num('maxStories', 'Height limit (stories)', '5', 2, 10, 1, 'slider:Height limit', { beyond: [1, 16, 24] }),
   // A drawing choice for the zoomed-in view (#119): it changes no model result, so a sweep should find no effect.
-  num('concentration', 'Concentrate new building (share)', '5', 0, 1, 0.05, 'slider:Concentrate new building', { plans: ALL }),
+  num('concentration', 'Gather new buildings on fewer blocks (drawing, share)', '5', 0, 1, 0.05, 'slider:Gather new buildings on fewer blocks (drawing)', { plans: ALL }),
   num('parkingReform', 'Parking reform (share)', '5', 0, 1, 0.05, 'slider:Parking reform', { hiddenIn: ['clean', 'growth'] }),
   // --- Overlays (stackable frameworks on the seven steps; off by default) ----------------------------------
   // Right-sizing (#128): Step 5b. A sweep of its settings turns it on first, since they do nothing while it is off.
@@ -207,6 +207,10 @@ export const SETTINGS: Setting[] = [
   cat('street.mode', 'Street space mode', 'Overlays', ['filters', 'superblocks'], 'Street space mode', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
   num('street.cellSize', 'Calm cell size', 'Overlays', 250, 600, 50, 'slider:Calm cell size', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
   num('street.reclaim', 'Street space reclaimed', 'Overlays', 0, 1, 0.05, 'slider:Street space reclaimed', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
+  // Clustering (#163): always on; a pull of 0 is today, so the transit and reach settings sweep with a pull set first.
+  num('cluster.pull', 'Clustering: spread out (-1) to clustered on transit (+1)', 'Overlays', -1, 1, 0.05, 'slider:Spread out or cluster new development'),
+  num('cluster.transit', 'Clustering: follow transit (share)', 'Overlays', 0, 1, 0.05, 'slider:Follow transit', { context: (p) => { p.cluster.pull = 0.5; }, contextNote: 'pull = +0.5' }),
+  num('cluster.reach', 'Clustering: reach of the pull (m)', 'Overlays', 200, 2000, 100, 'slider:Reach of the pull', { context: (p) => { p.cluster.pull = 0.5; }, contextNote: 'pull = +0.5' }),
 
   // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
   retreat('flood', 'floods', 'Share who move'),

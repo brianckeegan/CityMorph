@@ -114,6 +114,8 @@ export const SETTINGS: Record<string, Spec> = {
   'water.depave': num(WATER_RANGE.depave.min, WATER_RANGE.depave.max),
   'street.on': bool, 'street.mode': en('filters', 'superblocks'),
   'street.cellSize': num(250, 600), 'street.reclaim': num(0, 1),
+  // Overlay: clustering (#163).
+  'cluster.pull': num(-1, 1), 'cluster.transit': num(0, 1), 'cluster.reach': num(200, 2000),
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

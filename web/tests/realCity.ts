@@ -21,6 +21,8 @@ export function realCity(slug: string): CellData {
     roadBuf: manifest.roadGraph ? buf('roadgraph.bin') : null,
     layers: {} as never, basemap: null as never,
   }, Promise.resolve({ coords: [], starts: [], heights: [], kind: [] }), Promise.resolve([]));
+  // Today's frequent lines, as the loader attaches them (#159, #163).
+  if (manifest.transit?.file) bundle.cells.frequent = JSON.parse(readFileSync(resolve(dir, manifest.transit.file), 'utf8'));
   cache.set(slug, bundle.cells);
   return bundle.cells;
 }

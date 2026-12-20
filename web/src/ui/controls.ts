@@ -14,6 +14,7 @@ import { hazardMove, setHazardMove } from '../sim/hazardMove';
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, targetFloor } from '../sim/presets';
 import { ACCESS_CATEGORIES, ACCESS_LABELS, ACCESS_PROXIES, accessOf } from '../sim/overlays/access';
 import { overlayCard, overlaysSection } from './overlays';
+import { clusterCard, type ClusterCard } from './clusterOverlay';
 import { streetCard } from './streetOverlay';
 import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, totalOf } from '../sim/centerMix';
 
@@ -597,7 +598,7 @@ export class ControlPanel {
     onlyIn(parking.root, 'repair');
     parking.root.append(this.parkingNote);
     add('parkingReform', parking);
-    add('concentration', slider({ label: 'Concentrate new building', min: 0, max: 1, step: 0.05, value: p.concentration,
+    add('concentration', slider({ label: 'Gather new buildings on fewer blocks (drawing)', min: 0, max: 1, step: 0.05, value: p.concentration,
       format: (v) => (v <= 0 ? 'Spread over every block' : v >= 1 ? 'Fewest blocks' : fmt.pct(v)),
       help: HELP.concentration,
       onInput: (v) => { p.concentration = v; this.change(); } }));
@@ -641,6 +642,7 @@ export class ControlPanel {
     this.buildStreetOverlay(overlays);
     this.buildAccessOverlay(overlays);
     this.buildOverlays();
+    this.buildClusterOverlay(overlays); // the clustering overlay (#163), last: it applies to every plan
     this.paintPlan(); // hide the controls that do nothing in the current plan
   }
 
@@ -797,6 +799,15 @@ export class ControlPanel {
     Object.assign(this.toggles, street.toggles);
     this.paintStreet = street.paint;
     host.append(street.root);
+  }
+
+  /** Clustering (issue #163): its card (ui/clusterOverlay.ts): the pull slider at every level, the rest from Intermediate. */
+  private cluster?: ClusterCard;
+  private buildClusterOverlay(host: HTMLElement): void {
+    const card = clusterCard(this.params, () => this.change());
+    Object.assign(this.sliders, card.sliders);
+    this.cluster = card;
+    host.append(card.root);
   }
 
   /** Clean slate and growth: the street pattern, and the settings that apply to it. */
@@ -1253,6 +1264,7 @@ export class ControlPanel {
     this.paintRetreat();
     this.paintRightsize?.();
     this.paintStreet();
+    this.cluster?.paint();
     this.paintStreetPattern();
     this.paintAccess();
     set('cleanJobs', p.clean.jobsPerHome ?? 0.7);
@@ -1309,6 +1321,7 @@ export class ControlPanel {
     }
     this.paintCalibrateNote();
     this.paintAccessNote(r);
+    this.cluster?.note(r.cluster);
     if (r.plan === 'growth') {
       this.summaries['3'].textContent = `Grown from a core seed and ${r.centers.length - 1} town seed${r.centers.length === 2 ? '' : 's'}`;
     } else if (r.plan === 'clean') {

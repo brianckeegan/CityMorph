@@ -79,7 +79,7 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   ]);
   const city = assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, roadBuf, layers, basemap },
     json<Buildings>(`${base}buildings.json`), json<number[][]>(`${base}blocks.json`));
-  if (frequent) city.frequent = frequent;
+  if (frequent) { city.frequent = frequent; city.cells.frequent = frequent; } // the worker reads the lines for the clustering overlay (#163)
   return city;
 }
 
