@@ -17,6 +17,19 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   muted lines in the agency's color under the designed network, hover for the route and headway) and a **Near frequent
   transit** meter (residents within a 5-minute walk of frequent service, today and in the plan). Defaults give identical
   results, and a bundle without the data, and every live city, hides both.
+- **Edit centers on the map, in every plan** (#162). A click on a center label or a row of the Step 3 list no longer removes it: it
+  selects the center, the map flies there and a popover shows its name, tier and homes per acre, today and after the plan.
+  A new **Edit centers on map** switch in Step 3 (shown at every level, replacing "Edit seeds on map" in the growth plan)
+  turns on a banner with the instructions and lets you click open land to add a center (a long press on touch; a ghost marker and a
+  neighborhood, town or core chooser with Add and Cancel; a spot that cannot be built on is refused with a crosshair or
+  not-allowed cursor), click a center for Move, Change tier, Make core and Remove (which asks first, except for a center you
+  placed), and drag one to move it. Every edit shows an Undo toast for about 8 seconds, and Ctrl or Cmd+Z undoes the last one;
+  Esc or Done leaves the mode. The Step 3 list has a remove button on each row (and Delete or Backspace on a focused row, both
+  after asking) and a collapsed **Dropped (N)** group that restores centers one at a time or all at once. Sprawl repair and the
+  clean slate gain the settings `addedCenters` (centers placed by hand, on top of the number of centers; one within the spacing of
+  a computed center replaces it) and `centerTiers` (a tier chosen for a computed center), both carried by shared links; the growth
+  plan keeps its seeds in `growth.manual`, so links made before still open. Changing how centers are sited keeps the centers you
+  placed. With no edits every result is identical.
 - A provocation that relocates the nuisance itself (#154). At Advanced, Step 6 gets a switch per facility kind (airport,
   landfills, wastewater plants, power plants; ports and industry are left out), all off by default. With a kind on, its
   buffer (and an airport's aviation noise contour) stops counting as nuisance exposure in the Step 2 penalty, retreat,

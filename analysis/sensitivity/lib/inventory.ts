@@ -41,8 +41,8 @@ export interface Setting {
   ctl: string | null;
   /** Reads the value (in control units) from a full parameter set. */
   get: (p: Params) => Val;
-  /** Writes a control value into a parameter set (mutates). */
-  set: (p: Params, v: Val, pop: number) => void;
+  /** Writes a control value into a parameter set (mutates). `d` is the city, for settings that name places. */
+  set: (p: Params, v: Val, pop: number, d?: CellData) => void;
   /** Settings made first so this one can act (e.g. a measure and a reduction before a levee can fail). */
   context?: (p: Params, pop: number) => void;
   /** Describes the context, for the report. */
@@ -143,6 +143,18 @@ export const SETTINGS: Setting[] = [
   num('centerCount', 'Number of centers', '3', 0, MAX_CENTERS, 1, 'slider:Number of centers', { beyond: [40], plans: repairOnly,
     get: (p) => totalOf(tiersOf(p)), set: (p, v) => setCenters(p, v as number, MIXES[1].ratio) }),
   cat('centerSiting', 'Site centers by', '3', ['activity', 'terrain', 'blend'], 'Site centers by', { needs: hasWalk, plans: repairOnly }),
+  // Centers placed by hand (#162, "Edit centers on map"): swept as a count of town centers on a ring around the middle of the city.
+  {
+    id: 'addedCenters', label: 'Centers placed by hand (count)', panel: '3', kind: 'num', min: 0, max: 4, step: 1, plans: ['repair', 'clean'],
+    ctl: 'Edit centers on map', get: (p) => p.addedCenters.length,
+    set: (p, v, _pop, d) => {
+      const { nx, ny, cellSize } = d!.manifest;
+      const n = Math.round(v as number);
+      p.addedCenters = Array.from({ length: n }, (_, k) => ({
+        x: (nx / 2 + 0.2 * nx * Math.cos((2 * Math.PI * k) / n)) * cellSize, y: (ny / 2 + 0.2 * ny * Math.sin((2 * Math.PI * k) / n)) * cellSize, tier: 'town' as const,
+      }));
+    },
+  },
 
   // --- 4 transit (land-use side) -------------------------------------------------------------------------
   num('profile.transit', 'Transit emphasis', '4', 0.6, 1.6, 0.05, 'slider:Transit emphasis', { beyond: [0.3, 2.2] }),

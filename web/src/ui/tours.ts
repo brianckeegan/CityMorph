@@ -107,7 +107,7 @@ export const TOURS: Record<Level, TourStep[]> = {
     },
     {
       target: 'growth-model', title: 'Growth models',
-      text: 'With the Growth plan chosen, pick the rule the city grows by and adjust its settings, or place seeds by hand on the map.',
+      text: 'With the Growth plan chosen, pick the rule the city grows by and adjust its settings. To place seeds by hand, turn on Edit centers on map in Step 3: click open land to add one, click a seed for its options.',
     },
     {
       target: 'transit-network', title: 'Transit design',

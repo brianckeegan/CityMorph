@@ -98,6 +98,29 @@ export class World {
     this.invalidate();
   }
 
+  /** Glide the view to a point on the ground (scene coordinates), keeping the angle and, up to `maxDistance`, the distance. */
+  flyTo(to: THREE.Vector3, maxDistance = 5000, ms = 550): void {
+    const { camera, controls } = this;
+    const offset = camera.position.clone().sub(controls.target);
+    if (offset.length() > maxDistance) offset.setLength(maxDistance);
+    const t0 = controls.target.clone(), c0 = camera.position.clone();
+    const t1 = to.clone(), c1 = to.clone().add(offset);
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const start = performance.now();
+    const token = (this.flight = {});
+    const step = () => {
+      if (this.flight !== token) return; // another flight, or the user took the camera
+      const k = still ? 1 : Math.min(1, (performance.now() - start) / ms);
+      const e = k * k * (3 - 2 * k);
+      controls.target.lerpVectors(t0, t1, e);
+      camera.position.lerpVectors(c0, c1, e);
+      this.invalidate();
+      if (k < 1) requestAnimationFrame(step);
+    };
+    step();
+  }
+  private flight: object | null = null;
+
   /** Center the view `px` to the right of the canvas center (negative: left), e.g. between open panels. */
   setFocusShift(px: number): void {
     const shift = Math.round(px);

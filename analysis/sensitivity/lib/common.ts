@@ -57,7 +57,7 @@ export function build(base: Params, d: CellData, items: [Setting, Val][], useCon
   const p = clone(base);
   const pop = d.manifest.baseline.population;
   if (useContext) for (const [s] of items) s.context?.(p, pop);
-  for (const [s, v] of items) s.set(p, v, pop);
+  for (const [s, v] of items) s.set(p, v, pop, d);
   return p;
 }
 

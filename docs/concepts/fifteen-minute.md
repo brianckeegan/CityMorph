@@ -86,7 +86,7 @@ the centers' mix). The choice is greedy and deterministic:
 2. Take the candidate and tier with the highest gain per unit of budget, if it clears a small minimum.
 3. Update the distances exactly (one Dijkstra from the hub) and repeat until the budget is spent or nothing helps.
 
-Each hub is added to the chosen centers (id `h<cell>`; it can be dropped from the center list like any other), so
+Each hub is added to the chosen centers (id `h<cell>`; it can be removed from the center list like any other, and restored from the Dropped group), so
 the zoning, density, suitability and transit steps that follow treat it as a center. The access functions then
 read the same plan: nothing in the overlay writes results directly.
 

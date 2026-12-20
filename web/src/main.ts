@@ -9,7 +9,7 @@ import { type MapMode, OverlayPainter, type OverlayState } from './scene/overlay
 import { StreetLabelLayer } from './scene/streetLabelLayer';
 import { streetNamesShown } from './scene/streetLabels';
 import { Terrain } from './scene/terrain';
-import { SeedEditor } from './scene/seeds';
+import { CenterEditor } from './scene/centers';
 import { TransitLayer } from './scene/transit';
 import { FrequentLayer } from './scene/frequent';
 import { routesNear } from './sim/frequent';
@@ -74,7 +74,7 @@ class App {
   private centerLabels = new THREE.Group();
   private streetLabels!: StreetLabelLayer;
   private streetNames = true;
-  private seedEditor!: SeedEditor;
+  private centerEditor!: CenterEditor;
   private epoch: Epoch = 'proposed';
   /** The settings as they were before a shared link or the visitor changed any: what a link is a difference from (#92). */
   private defaults!: Params;
@@ -128,9 +128,13 @@ class App {
     this.controls = new ControlPanel(this.params, manifest, () => this.run(), (mode) => this.setMode(mode));
     this.controls.onNetworkChange = () => this.redesignNetwork();
     if (this.shared?.profile) this.controls.showProfile(this.shared.profile);
-    this.seedEditor = new SeedEditor(this.world, this.terrain, this.city.cells, () => this.params,
-      () => { this.controls.sync(); this.run(); }, (msg) => this.controls.setSeedNote(msg));
-    this.controls.onSeedEditing = (on) => this.editSeeds(on);
+    this.centerEditor = new CenterEditor({
+      world: this.world, terrain: this.terrain, data: this.city.cells, params: () => this.params, result: () => this.result ?? undefined,
+      change: () => { this.controls.sync(); this.run(); }, note: (msg) => this.controls.setEditNote(msg),
+      exit: () => this.controls.stopCenterEditing(), enter: () => this.controls.startCenterEditing(),
+    });
+    this.controls.editor = this.centerEditor;
+    this.controls.onCenterEditing = (on) => this.editCenters(on);
     this.metrics.onPickGenerator = (g) => {
       this.params.network.generator = g;
       this.controls.sync();
@@ -340,15 +344,15 @@ class App {
     }
   }
 
-  /** Seed editing on the map was turned on or off. Turning it on starts from the seeds in use. */
-  private editSeeds(on: boolean): void {
+  /** Center editing on the map was turned on or off (issue #162). In the growth plan, turning it on starts from the seeds in use. */
+  private editCenters(on: boolean): void {
     const g = this.params.growth;
     if (on && !g.manual?.length && this.result?.plan === 'growth') {
       g.manual = this.result.centers.map((c, k) => ({ x: c.x, y: c.y, core: k === 0 }));
       this.controls.sync();
       this.run();
     }
-    this.seedEditor.setActive(on);
+    this.centerEditor.setActive(on);
     this.centerLabels.visible = this.epoch === 'proposed' && !on;
     this.world.invalidate();
   }
@@ -369,6 +373,7 @@ class App {
     this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
     if (this.blockScale) this.massings?.update(r, this.params.concentration);
     this.updateLabels(r);
+    this.centerEditor.refresh();
   }
 
   /** A clean-slate plan shown as proposed: only civic and institutional buildings of today's city are drawn. */
@@ -457,7 +462,7 @@ class App {
     for (const b of this.epochButtons) b.classList.toggle('on', b.dataset.epoch === e);
     this.repaint();
     if (this.result) this.prisms.update(this.result, e, this.overlay.mode, this.params);
-    this.centerLabels.visible = e === 'proposed' && !this.seedEditor?.active;
+    this.centerLabels.visible = e === 'proposed' && !this.centerEditor?.active;
   }
 
   // ----------------------------------------------------------------- toolbar
@@ -680,7 +685,7 @@ class App {
       this.centerLabels.remove(o);
       (o as CSS2DObject).element.remove();
     }
-    const clean = r.plan !== 'repair'; // planned or grown from scratch: no centers to drop
+    const clean = r.plan !== 'repair'; // planned or grown from scratch: no "before" density to show
     for (const c of r.centers) {
       const tier = c.tier === 'core' ? (clean ? 'Civic core' : 'Regional core') : c.tier === 'town' ? 'Town center' : 'Neighborhood center';
       // A clean slate has dozens of lattice neighborhoods: mark them with a dot only.
@@ -690,9 +695,10 @@ class App {
         quiet ? null : el('span', { class: 'cl-name' }, c.name),
         quiet || clean ? null : el('span', { class: 'cl-tier' }, tier));
       div.title = clean
-        ? `${c.name}: ${tier}. ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile.`
-        : `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to drop.`;
-      if (!clean) div.addEventListener('click', () => this.controls.excludeCenter(c.id));
+        ? `${c.name}: ${tier}. ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to select.`
+        : `${c.name}: ${tier}. ${c.duPerAcreBefore.toFixed(0)} \u2192 ${c.duPerAcre.toFixed(0)} homes/acre within a quarter mile. Click to select.`;
+      // A click only selects (issue #162): the map flies to the center and a popover shows it. Removing is a separate, confirmed step.
+      div.addEventListener('click', () => this.centerEditor.select(c.id));
       const obj = new CSS2DObject(div);
       obj.position.copy(this.world.toScene(c.x, c.y, this.terrain.groundY(c.x, c.y) + 40));
       this.centerLabels.add(obj);

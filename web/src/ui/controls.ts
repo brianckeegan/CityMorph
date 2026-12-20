@@ -2,7 +2,7 @@ import { GENERATOR_LABELS } from '../scene/palette';
 import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, relocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
@@ -19,7 +19,7 @@ import { MAX_CENTERS, MIXES, type Tiers, mixOf, setCenters, spread, tiersOf, tot
 
 /** Growth models that find their own centers, so have no seeds to place. */
 const SEEDLESS: GrowthModel[] = ['annealing'];
-const EDIT_HINT = 'Click open land to add a seed, click a seed to remove it, drag to move it, shift-click to make it the core. Esc to finish.';
+const EDIT_HINT = 'Click open land to add a center (a long press on touch), click a center for its options, drag to move it. Ctrl or Cmd+Z undoes the last edit. Esc to finish.';
 const SEEDLESS_NOTE = 'This model finds its own centers, so seeds cannot be placed. Pick another model to place them.';
 
 /** Set an element's text from a template that follows the units setting. */
@@ -39,6 +39,7 @@ export class ControlPanel {
   private sliders: Record<string, Slider> = {};
   private toggles: Record<string, { set: (v: boolean) => void }> = {};
   private centerList!: HTMLElement;
+  private droppedBox!: HTMLElement;
   private summaries: Record<string, HTMLElement> = {};
   private profileSelect!: HTMLSelectElement;
   private profileCards: { b: HTMLButtonElement; id: string }[] = [];
@@ -65,14 +66,22 @@ export class ControlPanel {
   private mixRatio: Tiers = MIXES[1].ratio;
   /** Called when only the transit network settings change (no model rerun needed). */
   onNetworkChange: () => void = () => {};
-  /** Growth: seed editing on the map was turned on or off. */
-  onSeedEditing: (on: boolean) => void = () => {};
-  /** Whether seeds are being edited on the map. */
-  seedEditing = false;
+  /** Editing centers on the map was turned on or off (issue #162). */
+  onCenterEditing: (on: boolean) => void = () => {};
+  /** Whether centers are being edited on the map. */
+  centerEditing = false;
   private paintSeeds: () => void = () => {};
+  private paintEdit: () => void = () => {};
+  /** What the list and the map ask of the editor on the map: select, remove, restore. Set by the app. */
+  editor?: { select(id: string, focus?: boolean): void; remove(id: string): void; restore(id: string | null): void; needsConfirm(c: ChosenCenter): boolean };
+  /** The center in the list that is asking "Remove?" now. */
+  private asking: string | null = null;
+  private droppedOpen = false;
+  /** The names of the centers seen so far, by id, so a dropped center can be listed by name. */
+  private seen = new Map<string, { name: string; tier: string }>();
   private lastResult?: SimResult;
   private lastNet?: TransitNetwork;
-  private seedNote = el('p', { class: 'hint seed-note', role: 'status' });
+  private editNote = el('p', { class: 'hint seed-note', role: 'status' });
   /** Says when the plan uses settings the current level hides. */
   /** Says what calibrating did, e.g. "Population scaled +28% to match the 2020 Census." */
   private calibrateNote = el('p', { class: 'calibrate-note' });
@@ -151,19 +160,32 @@ export class ControlPanel {
       : '';
   }
 
-  /** Turn seed editing off (on leaving Growth or a seeded model, on Esc, or after a reset). */
-  stopSeedEditing(): void {
-    if (!this.seedEditing) return;
-    this.seedEditing = false;
+  /** Turn center editing off (on leaving a plan or a seeded model, on Esc or Done, or after a reset). */
+  stopCenterEditing(): void {
+    if (!this.centerEditing) return;
+    this.centerEditing = false;
+    this.paintEdit();
     this.paintSeeds();
-    this.onSeedEditing(false);
+    this.onCenterEditing(false);
   }
 
-  /** Feedback from the map editor: why a seed was refused. */
-  setSeedNote(text: string): void {
-    const seedless = SEEDLESS.includes(this.params.growth.model);
-    this.seedNote.textContent = tpl(text) || (seedless ? SEEDLESS_NOTE : this.seedEditing ? EDIT_HINT : '');
-    this.seedNote.classList.toggle('warn', text !== '');
+  /** Turn center editing on (from the popover of a selected center). */
+  startCenterEditing(): void {
+    if (this.centerEditing || this.editBlocked()) return;
+    this.centerEditing = true;
+    this.paintEdit();
+    this.onCenterEditing(true);
+  }
+
+  /** Seedless growth finds its own centers, so there is nothing to place. */
+  private editBlocked(): boolean {
+    return this.params.plan === 'growth' && SEEDLESS.includes(this.params.growth.model);
+  }
+
+  /** Feedback from the map editor: why a place was refused. */
+  setEditNote(text: string): void {
+    this.editNote.textContent = tpl(text) || (this.editBlocked() ? SEEDLESS_NOTE : this.centerEditing ? EDIT_HINT : '');
+    this.editNote.classList.toggle('warn', text !== '');
   }
 
   private change() {
@@ -347,7 +369,7 @@ export class ControlPanel {
       const b = el('button', { type: 'button', role: 'radio' }, label);
       b.addEventListener('click', () => {
         this.params.plan = value;
-        if (value !== 'growth') this.stopSeedEditing();
+        this.stopCenterEditing();
         this.paintPlan();
         this.change();
       });
@@ -450,7 +472,6 @@ export class ControlPanel {
     const s3 = this.section('3', 'Commercial & employment nodes',
       'Centers become regional urban cores, town centers, and neighborhood centers, each with a walk shed measured on the street network.', 'zones',
       'Clean slate: a civic core on the best central ground, then neighborhoods on a half-mile lattice so 5-minute walk sheds just touch. Every third lattice point in each direction is a town center. Each neighborhood gets a civic green, and neighborhoods are built whole, outward from the core, until everyone is housed.');
-    onlyIn(s3.body, 'repair');
     if (this.manifest.walkGraph) {
       const modes: [CenterSiting, string, string][] = [
         ['activity', 'Existing activity', 'Rank today\u2019s clusters of shops, offices, and services (OpenStreetMap).'],
@@ -463,8 +484,12 @@ export class ControlPanel {
         const b = el('button', { type: 'button', role: 'radio' }, label);
         b.addEventListener('click', () => {
           this.params.centerSiting = value;
+          // The ids of computed centers belong to the siting mode: dropped ones and tier choices are reset, hand-placed centers stay.
+          const reset = this.params.excludedCenters.length + Object.keys(this.params.centerTiers).length;
           this.params.excludedCenters = [];
+          this.params.centerTiers = {};
           paint();
+          if (reset) this.setEditNote('Dropped centers and tier choices were reset for the new siting. Centers you placed stay.');
           this.change();
           if (value !== 'activity') this.onFocusMode('siting');
         });
@@ -482,7 +507,7 @@ export class ControlPanel {
       onUnits(paint);
       paint();
       seg.append(...buttons.map((x) => x.b));
-      s3.body.append(lv('siting', el('div', { class: 'lvg' }, fieldHead('Site centers by', HELP.siting), seg, hint)));
+      s3.body.append(onlyIn(lv('siting', el('div', { class: 'lvg' }, fieldHead('Site centers by', HELP.siting), seg, hint)), 'repair'));
     }
     // One number of centers, and a tier mix for how it splits (issue #103). The three counts stay in Params.
     const maxCenters = Math.max(1, Math.min(MAX_CENTERS, this.manifest.centers?.length || MAX_CENTERS));
@@ -491,7 +516,7 @@ export class ControlPanel {
       format: (v) => String(v), help: { ...HELP.centerCount, text: `${HELP.centerCount.text} ${this.manifest.name} has ${this.manifest.centers?.length ?? 0} candidate centers.` },
       onInput: (v) => { setCenters(p, v, this.mixRatio); this.paintMix(); this.change(); } });
     this.sliders.centerCount = total;
-    s3.body.append(lv('centerCount', total.root));
+    s3.body.append(onlyIn(lv('centerCount', total.root), 'repair'));
     const mixSeg = el('div', { class: 'segmented wide', role: 'radiogroup', 'aria-label': 'Tier mix' });
     const mixButtons = MIXES.map((m) => {
       const b = el('button', { type: 'button', role: 'radio', title: m.blurb }, m.label);
@@ -513,9 +538,24 @@ export class ControlPanel {
       total.set(Math.min(totalOf(tiersOf(p)), maxCenters));
     };
     this.paintMix();
-    s3.body.append(lv('centerMix', el('div', { class: 'lvg' }, fieldHead('Tier mix', HELP.centerMix), mixSeg)));
+    s3.body.append(onlyIn(lv('centerMix', el('div', { class: 'lvg' }, fieldHead('Tier mix', HELP.centerMix), mixSeg)), 'repair'));
+    // Issue #162: one way to edit centers on the map, in every plan and at every level; it is the only way to add one.
+    const edit = toggle('Edit centers on map', false, (on) => {
+      this.centerEditing = on;
+      this.paintEdit();
+      this.paintSeeds();
+      this.onCenterEditing(on);
+    }, HELP.editCenters);
+    this.paintEdit = () => {
+      edit.root.querySelector('input')!.disabled = this.editBlocked();
+      edit.set(this.centerEditing);
+      this.setEditNote('');
+    };
+    s3.body.append(lv('editCenters', el('div', { class: 'lvg seed-editor' }, edit.root, this.editNote)));
     this.centerList = el('ol', { class: 'center-list' });
-    s3.body.append(lv('centerList', el('div', { class: 'lvg' }, fieldHead('Chosen centers (click to drop)', HELP.centers), this.centerList)));
+    this.droppedBox = el('details', { class: 'dropped-list' });
+    this.droppedBox.addEventListener('toggle', () => { this.droppedOpen = (this.droppedBox as HTMLDetailsElement).open; });
+    s3.body.append(lv('centerList', el('div', { class: 'lvg' }, fieldHead('Chosen centers', HELP.centers), this.centerList, this.droppedBox)));
 
     // --- 4 transit ---------------------------------------------------------------------------
     const s4 = this.section('4', 'Transit & infrastructure',
@@ -1012,30 +1052,20 @@ export class ControlPanel {
     const hand = () => !!g.manual?.length && !SEEDLESS.includes(g.model);
     const seedsSlider = el('div', {}, num('seeds', 'Seeds', 1, 8, 1, (v) => String(v)));
     const handCount = el('div', { class: 'seed-count' });
-    const edit = toggle('Edit seeds on map', false, (on) => {
-      this.seedEditing = on;
-      this.paintSeeds();
-      this.onSeedEditing(on);
-    }, HELP.editSeeds);
     const reset = el('button', { type: 'button', class: 'link' }, 'Reset to automatic seeds');
     reset.addEventListener('click', () => {
       g.manual = null;
-      this.stopSeedEditing();
+      this.stopCenterEditing();
       this.paintGrowth();
       this.change();
     });
-    const seeds = el('div', { class: 'seed-editor' }, seedsSlider, handCount, edit.root, reset, this.seedNote);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.stopSeedEditing(); });
+    const seeds = el('div', { class: 'seed-editor' }, seedsSlider, handCount, reset);
     this.paintSeeds = () => {
-      const seedless = SEEDLESS.includes(g.model);
-      const input = edit.root.querySelector('input')!;
-      input.disabled = seedless;
-      edit.set(this.seedEditing);
       seedsSlider.hidden = hand();
       handCount.hidden = !hand();
       handCount.textContent = `${g.manual?.length ?? 0} seeds placed by hand`;
       reset.hidden = !hand();
-      this.setSeedNote('');
+      this.paintEdit();
     };
     this.paintGrowth = () => {
       g.model = growthModelOf(g.model); // a saved model since removed grows by directed aggregation
@@ -1044,7 +1074,7 @@ export class ControlPanel {
       for (const k of Object.keys(groups) as GrowthModel[]) groups[k].hidden = k !== g.model;
       // Annealing finds its own centers.
       seeds.hidden = g.model === 'annealing';
-      if (SEEDLESS.includes(g.model)) this.stopSeedEditing();
+      if (SEEDLESS.includes(g.model)) this.stopCenterEditing();
       this.paintSeeds();
     };
     this.paintGrowth();
@@ -1074,7 +1104,7 @@ export class ControlPanel {
         // Growth plan chosen at Advanced would otherwise keep running behind cards that don't describe it).
         if (this.params.plan !== 'repair') {
           this.params.plan = 'repair';
-          this.stopSeedEditing();
+          this.stopCenterEditing();
           this.paintPlan();
         }
         this.profileSelect.value = s.id;
@@ -1194,6 +1224,7 @@ export class ControlPanel {
   sync(): void {
     const p = this.params;
     clampParams(p);
+    this.paintCenterList();
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', this.toU(p.targetResidents));
     this.paintMoves();
@@ -1293,26 +1324,78 @@ export class ControlPanel {
     for (let i = 0; i < r.sector.length; i++) if (r.sector[i]) sectorHa.set(r.sector[i], (sectorHa.get(r.sector[i]) ?? 0) + 1);
     this.summaries['7'].textContent = `G-4 centers ${fmt.area(sectorHa.get(6) ?? 0)} \u00b7 G-5 repair ${fmt.area(sectorHa.get(7) ?? 0)}`;
 
-    this.centerList.replaceChildren(...r.centers.map((c) => {
-      const li = el('li', { class: `tier-${c.tier}`, tabindex: '0', role: 'button', 'aria-label': `Drop ${c.name}` },
-        el('span', { class: 'dot' }),
-        el('span', { class: 'cname' }, c.name),
-        el('span', { class: 'ctier' }, c.tier === 'core' ? 'core' : c.tier === 'town' ? 'town' : 'nbhd'),
-        el('span', { class: 'cdens' },
-          `${c.duPerAcreBefore.toFixed(0)}\u2192${c.duPerAcre.toFixed(0)} du/ac`));
-      li.addEventListener('click', () => this.excludeCenter(c.id));
-      li.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.excludeCenter(c.id); } });
-      return li;
-    }));
-    if (this.params.excludedCenters.length) {
-      const reset = el('li', { class: 'reset' }, `Restore ${this.params.excludedCenters.length} dropped`);
-      reset.addEventListener('click', () => { this.params.excludedCenters = []; this.change(); });
-      this.centerList.append(reset);
-    }
+    for (const c of r.centers) this.seen.set(c.id, { name: c.name, tier: c.tier });
+    this.paintCenterList();
   }
 
-  excludeCenter(id: string): void {
-    if (!this.params.excludedCenters.includes(id)) this.params.excludedCenters.push(id);
+  /** The name of a center that is no longer in the result (dropped), from when it was last seen, else from the city's candidates. */
+  private nameOf(id: string): { name: string; tier: string } {
+    const seen = this.seen.get(id);
+    if (seen) return seen;
+    const k = /^a(\d+)$/.exec(id);
+    const cand = k ? this.manifest.centers?.[Number(k[1])] : undefined;
+    return { name: cand?.name ?? 'Dropped center', tier: '' };
+  }
+
+  /** The Step 3 list (issue #162): each row selects its center and flies to it; the \u2715 removes it (after asking, unless
+   *  hand-placed); dropped centers wait in their own group and come back one at a time or all at once. */
+  private paintCenterList(): void {
+    const r = this.lastResult;
+    if (!r) return;
+    const plan = r.plan;
+    const locked = (c: ChosenCenter) => plan === 'clean' && c.index === 0 && c.tier === 'core' && !c.added;
+    const ask = (c: ChosenCenter) => {
+      if (this.editor && !this.editor.needsConfirm(c)) this.editor.remove(c.id);
+      else { this.asking = c.id; this.paintCenterList(); }
+    };
+    this.centerList.replaceChildren(...r.centers.map((c) => {
+      const tierText = c.tier === 'core' ? 'core' : c.tier === 'town' ? 'town' : 'nbhd';
+      const li = el('li', { class: `tier-${c.tier}${this.asking === c.id ? ' asking' : ''}` });
+      if (this.asking === c.id) {
+        const yes = el('button', { type: 'button', class: 'link danger', 'aria-label': `Remove ${c.name}` }, 'Remove');
+        const no = el('button', { type: 'button', class: 'link', 'aria-label': `Keep ${c.name}` }, 'Keep');
+        yes.addEventListener('click', () => { this.asking = null; this.editor?.remove(c.id); });
+        no.addEventListener('click', () => { this.asking = null; this.paintCenterList(); });
+        li.append(el('span', { class: 'ask-text' }, plan === 'growth' ? `Remove ${c.name}? Growth starts from the remaining seeds.` : `Remove ${c.name}? Its homes and jobs move to the next-nearest centers.`), yes, no);
+        return li;
+      }
+      const pick = el('button', { type: 'button', class: 'crow', 'aria-label': `Select ${c.name}` },
+        el('span', { class: 'dot' }),
+        el('span', { class: 'cname' }, c.name),
+        el('span', { class: 'ctier' }, tierText),
+        el('span', { class: 'cdens' }, plan === 'repair' ? `${c.duPerAcreBefore.toFixed(0)}\u2192${c.duPerAcre.toFixed(0)} du/ac` : `${c.duPerAcre.toFixed(0)} du/ac`));
+      pick.addEventListener('click', () => this.editor?.select(c.id));
+      pick.addEventListener('keydown', (e) => {
+        // Delete or Backspace asks before it removes: nothing goes with one key press.
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !locked(c)) { e.preventDefault(); ask(c); }
+      });
+      li.append(pick);
+      if (!locked(c)) {
+        const x = el('button', { type: 'button', class: 'cx', 'aria-label': `Remove ${c.name}`, title: `Remove ${c.name}` }, '\u2715');
+        x.addEventListener('click', () => ask(c));
+        li.append(x);
+      }
+      return li;
+    }));
+    // Dropped centers: sprawl repair and the clean slate (the growth plan deletes seeds; Undo and "Reset to automatic seeds" bring them back).
+    const gone = plan === 'growth' ? [] : this.params.excludedCenters;
+    this.droppedBox.hidden = gone.length === 0;
+    if (!gone.length) return;
+    const list = el('ul', { class: 'dropped' }, ...gone.map((id) => {
+      const n = this.nameOf(id);
+      const b = el('button', { type: 'button', class: 'link', 'aria-label': `Restore ${n.name}` }, 'Restore');
+      b.addEventListener('click', () => this.editor ? this.editor.restore(id) : this.restoreFallback(id));
+      return el('li', {}, el('span', { class: 'cname' }, n.name), b);
+    }));
+    const all = el('button', { type: 'button', class: 'link' }, 'Restore all');
+    all.addEventListener('click', () => this.editor ? this.editor.restore(null) : this.restoreFallback(null));
+    const det = this.droppedBox as HTMLDetailsElement;
+    det.replaceChildren(el('summary', {}, `Dropped (${gone.length})`), list, all);
+    det.open = this.droppedOpen;
+  }
+
+  private restoreFallback(id: string | null): void {
+    this.params.excludedCenters = id === null ? [] : this.params.excludedCenters.filter((x) => x !== id);
     this.change();
   }
 }
