@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 36182,
@@ -1529,5 +1531,66 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 560034,
   "residentsPerHousehold": 3.68
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-29",
+    "agency": "Los Angeles County Metropolitan Transportation Authority (LA Metro), bus",
+    "license": "http://developer.metro.net/the-basics/policies/terms-and-conditions/",
+    "attribution": "Schedule data: Los Angeles County Metropolitan Transportation Authority",
+    "url": "https://gitlab.com/LACMTA/gtfs_bus/raw/master/gtfs_bus.zip",
+    "start": "20261213",
+    "end": "20270626",
+    "serviceDay": "2026-12-24",
+    "routesInExtent": 15,
+    "frequentRoutes": 6
+   },
+   {
+    "id": "mdb-30",
+    "agency": "Los Angeles County Metropolitan Transportation Authority (LA Metro), rail",
+    "license": "https://developer.metro.net/terms-conditions/",
+    "attribution": "Schedule data: Los Angeles County Metropolitan Transportation Authority",
+    "url": "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip",
+    "start": "20261219",
+    "end": "20270102",
+    "serviceDay": "2026-12-29",
+    "routesInExtent": 1,
+    "frequentRoutes": 1
+   },
+   {
+    "id": "mdb-41",
+    "agency": "Pasadena Transit",
+    "license": "https://www.cityofpasadena.net/pasadena-transit/real-time-applications/",
+    "attribution": "Schedule data: Pasadena Transit",
+    "url": "https://rt.pasadenatransit.net/rtt/public/utility/gtfs.aspx",
+    "start": "20261206",
+    "end": "20271231",
+    "serviceDay": "2027-01-05",
+    "routesInExtent": 11,
+    "frequentRoutes": 4
+   }
+  ],
+  "skipped": [],
+  "routes": 11,
+  "lengthKm": 104.3,
+  "stops": 344,
+  "byMode": {
+   "bus": 10,
+   "tram": 1
+  },
+  "attribution": "Schedule data: Los Angeles County Metropolitan Transportation Authority; Schedule data: Pasadena Transit",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 56131,
@@ -1361,5 +1363,44 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 451735,
   "residentsPerHousehold": 1.79
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-437",
+    "agency": "Massachusetts Bay Transportation Authority (MBTA)",
+    "license": "https://www.mass.gov/files/documents/2017/10/27/develop_license_agree_0.pdf",
+    "attribution": "Schedule data: Massachusetts Bay Transportation Authority (MBTA)",
+    "url": "https://cdn.mbta.com/MBTA_GTFS.zip",
+    "start": "20261210",
+    "end": "20270403",
+    "serviceDay": "2027-01-06",
+    "routesInExtent": 101,
+    "frequentRoutes": 29
+   }
+  ],
+  "skipped": [],
+  "routes": 29,
+  "lengthKm": 165.1,
+  "stops": 569,
+  "byMode": {
+   "bus": 21,
+   "metro": 3,
+   "ferry": 1,
+   "tram": 4
+  },
+  "attribution": "Schedule data: Massachusetts Bay Transportation Authority (MBTA)",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

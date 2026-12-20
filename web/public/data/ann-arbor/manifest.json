@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 47735,
@@ -1967,5 +1969,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 188637,
   "residentsPerHousehold": 2.62
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-415",
+    "agency": "Ann Arbor Area Transportation Authority (TheRide)",
+    "license": "No license listed in the catalog; published openly by the agency",
+    "attribution": "Schedule data: Ann Arbor Area Transportation Authority (TheRide)",
+    "url": "https://www.theride.org/sites/default/files/google/google_transit.zip",
+    "start": "20261115",
+    "end": "20270123",
+    "serviceDay": "2026-11-17",
+    "routesInExtent": 23,
+    "frequentRoutes": 5
+   }
+  ],
+  "skipped": [],
+  "routes": 5,
+  "lengthKm": 63.0,
+  "stops": 225,
+  "byMode": {
+   "bus": 5
+  },
+  "attribution": "Schedule data: Ann Arbor Area Transportation Authority (TheRide)",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

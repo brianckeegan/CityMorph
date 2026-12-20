@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 25520,
@@ -1204,5 +1206,54 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 222401,
   "residentsPerHousehold": 1.86
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-2455",
+    "agency": "Alameda-Contra Costa Transit District (AC Transit)",
+    "license": "https://www.actransit.org/data-terms-and-conditions/",
+    "attribution": "Schedule data: AC Transit",
+    "url": "https://api.actransit.org/transit/gtfs/download (needs a key; the mirror is keyless)",
+    "start": "20260809",
+    "end": "20270403",
+    "serviceDay": "2026-08-20",
+    "routesInExtent": 55,
+    "frequentRoutes": 9
+   },
+   {
+    "id": "mdb-53",
+    "agency": "Bay Area Rapid Transit (BART)",
+    "license": "http://www.bart.gov/schedules/developers/developer-license-agreement",
+    "attribution": "Schedule data: Bay Area Rapid Transit (BART)",
+    "url": "https://www.bart.gov/dev/schedules/google_transit.zip",
+    "start": "20260810",
+    "end": "20270110",
+    "serviceDay": "2026-08-11",
+    "routesInExtent": 6,
+    "frequentRoutes": 6
+   }
+  ],
+  "skipped": [],
+  "routes": 15,
+  "lengthKm": 147.4,
+  "stops": 436,
+  "byMode": {
+   "bus": 9,
+   "metro": 6
+  },
+  "attribution": "Schedule data: AC Transit; Schedule data: Bay Area Rapid Transit (BART)",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }

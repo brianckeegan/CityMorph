@@ -95,7 +95,9 @@
   "acs_renter",
   "acs_burden",
   "acs_detached",
-  "acs_income"
+  "acs_income",
+  "d_freq",
+  "freq_stops"
  ],
  "walkGraph": {
   "nodes": 111177,
@@ -3709,5 +3711,41 @@
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
   "residents": 484821,
   "residentsPerHousehold": 2.61
+ },
+ "transit": {
+  "source": "gtfs",
+  "file": "frequent.json",
+  "headwayMax": 20.0,
+  "middayHours": [
+   10,
+   15
+  ],
+  "amHours": [
+   7,
+   9
+  ],
+  "feeds": [
+   {
+    "id": "mdb-394",
+    "agency": "Metro Transit, City of Madison",
+    "license": "No license listed in the catalog; the feed carries its own terms_of_use.txt",
+    "attribution": "Schedule data: Metro Transit, City of Madison",
+    "url": "https://transitdata.cityofmadison.com/GTFS/mmt_gtfs.zip",
+    "start": "20261206",
+    "end": "20270306",
+    "serviceDay": "2026-12-08",
+    "routesInExtent": 29,
+    "frequentRoutes": 7
+   }
+  ],
+  "skipped": [],
+  "routes": 7,
+  "lengthKm": 179.0,
+  "stops": 340,
+  "byMode": {
+   "bus": 7
+  },
+  "attribution": "Schedule data: Metro Transit, City of Madison",
+  "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
  }
 }
