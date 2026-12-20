@@ -58,6 +58,21 @@ python -m citymorph_pipeline.amenities --city boulder     # one preset
 
 `--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
 
+## `python -m citymorph_pipeline.acs`
+
+Adds American Community Survey block-group demographics (`acs_owner`, `acs_renter`, `acs_burden`, `acs_detached`,
+`acs_income`) behind the [Who retreats](../concepts/hazards.md#who-retreats) table to existing bundles without a
+rebuild. A full `citymorph-build` does not write them, so run this afterward. It downloads the four 2023 5-year
+summary tables (18 to 48 MB each, `www2.census.gov`, no key) and one TIGER/Line block-group file per state, caches them
+under `<cache>/acs`, and writes the fields and a `manifest.acs` note (vintage, tables, method, totals).
+
+```bash
+python -m citymorph_pipeline.acs --all                    # every preset
+python -m citymorph_pipeline.acs --city boulder           # one preset
+```
+
+`--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
+
 ## `citymorph-release`
 
 Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](../architecture/releases.md#data-releases).

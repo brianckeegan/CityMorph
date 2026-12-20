@@ -17,6 +17,13 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   scoring decides. A new metrics group reports the land freed, the residents no longer exposed, the jobs at the sites
   and the centers that landed there, and the help says plainly that moving a facility moves its burden onto another
   community. Defaults give identical results (a test checks three cities and all three plans).
+- **Who retreats** (#153, from #14): a table in the metrics panel (Intermediate and up, sprawl repair) with the renter share,
+  the share of renters paying 30% or more of income on rent and the median-income band of
+  the residents each managed retreat moves and of those left on exposed land, next to the whole city. The model is
+  unchanged and every default result is identical. All twelve bundles carry five new cell fields from the Census Bureau's
+  ACS 5-year estimates (2019 to 2023, block groups spread to cells by residential floor area), added by the new
+  `python -m citymorph_pipeline.acs --all`. The figures are block-group estimates with margins of error and are never
+  shown per cell. Bundles without the fields show no table.
 
 ### Changed
 - The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site

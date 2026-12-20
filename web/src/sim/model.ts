@@ -33,6 +33,7 @@ import { CI_THRESHOLD, civicExempt, civicShare, isCivic } from './civic';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
 import { PRODUCTIVE_GREEN, fitMove, rightSize, summarize as summarizeRightsize } from './overlays/rightsize';
+import { whoRetreats } from './demographics';
 import { accessResult, withAccess, withHubs } from './overlays/access';
 import { waterCapRoom, waterKeep, waterNetwork, withWater } from './overlays/water';
 import { QUIET_BONUS, RECLAIM_FRONTAGE, streetCells, streetOnPlan, streetStats } from './overlays/street';
@@ -532,6 +533,8 @@ function runPlan(d: CellData, p: Params): SimResult {
   baseline.transitSupportiveCenters = centers.filter((c) => c.duPerAcreBefore >= 15).length;
   // Access to the six everyday functions (#129): reported with the overlay off too, since it only reads the plan.
   const accessOut = accessResult(d, p, centers, residents, plan.hubs.map((h) => ({ id: h.id, tier: h.tier, cell: h.cell })), { builtToday: true });
+  // Who retreats (#153): the block-group demographics of the residents each retreat moves and of those left exposed.
+  const who = whoRetreats(d, p, domain, retreat.byHazard, residents);
 
   return withWater(d, p, {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
@@ -548,6 +551,7 @@ function runPlan(d: CellData, p: Params): SimResult {
       parkingToBuildHa: parkBuiltHa, parkingToGreenHa: parkGreenHa,
     } : {}),
     ...(rightsize ? { rightsize } : {}),
+    ...(who ? { who } : {}),
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ...(street ? { street: {
       mode: street.mode, calm: Uint8Array.from(street.cellOf, (c) => (c >= 0 ? 1 : 0)), reclaim: street.reclaim,
@@ -567,6 +571,8 @@ export interface RetreatPlan {
   fire: number;
   nuisance: number;
   openHa: number;
+  /** Residents relocated from each cell by each hazard (the cell's share split in proportion, as the totals above). */
+  byHazard: { flood: Float32Array; fire: Float32Array; nuisance: Float32Array };
 }
 
 /**
@@ -583,6 +589,7 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
   const R = p.retreat;
   const out: RetreatPlan = {
     retreatPop: new Float32Array(n), retreatLand: new Float32Array(n), flood: 0, fire: 0, nuisance: 0, openHa: 0,
+    byHazard: { flood: new Float32Array(n), fire: new Float32Array(n), nuisance: new Float32Array(n) },
   };
   if (!(R.flood > 0 || R.fire > 0 || R.nuisance > 0)) return out;
   const ex = exposureMaps(d, p);
@@ -606,6 +613,9 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     out.flood += (r * sFl) / sum;
     out.fire += (r * sFi) / sum;
     out.nuisance += (r * sNu) / sum;
+    out.byHazard.flood[i] = (r * sFl) / sum;
+    out.byHazard.fire[i] = (r * sFi) / sum;
+    out.byHazard.nuisance[i] = (r * sNu) / sum;
     out.retreatLand[i] = (1 - (1 - sFl) * (1 - sFi)) * movable;
     out.openHa += (out.retreatLand[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT;

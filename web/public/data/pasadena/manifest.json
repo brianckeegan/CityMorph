@@ -90,7 +90,12 @@
   "am_clinic",
   "am_library",
   "am_food",
-  "am_culture"
+  "am_culture",
+  "acs_owner",
+  "acs_renter",
+  "acs_burden",
+  "acs_detached",
+  "acs_income"
  ],
  "walkGraph": {
   "nodes": 36182,
@@ -1505,5 +1510,24 @@
   "library": 26,
   "food": 948,
   "culture": 57
+ },
+ "acs": {
+  "vintage": "2019-2023 5-year (summary files 2023)",
+  "tables": {
+   "B25003": "tenure",
+   "B25070": "gross rent as a share of income",
+   "B25024": "units in structure",
+   "B19013": "median household income"
+  },
+  "source": "Census Bureau ACS table-based summary files; TIGER/Line block groups",
+  "blockGroups": 340,
+  "withData": 340,
+  "households": 152297,
+  "renterShare": 0.4655,
+  "burdenedRenterShare": 0.4779,
+  "medianIncome": 120147,
+  "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
+  "residents": 560034,
+  "residentsPerHousehold": 3.68
  }
 }

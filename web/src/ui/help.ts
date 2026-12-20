@@ -578,6 +578,10 @@ export const HELP = {
   retreated: {
     text: 'Residents who move to the core and town centers under managed retreat, by the hazard that moved them. A cell exposed to several hazards splits its share among them.',
   },
+  whoRetreats: {
+    text: 'Who lives on the land managed retreat moves people from, and who is left on exposed land, next to the whole city. Renters is the share of households that rent. Cost-burdened is the share of renter households paying 30% or more of their income on rent. Median income is the middle of the block groups\u2019 median household incomes, weighted by residents, with the middle half in parentheses. These are block-group estimates from the American Community Survey spread over cells by residential floor area. Each carries a margin of error that is large for a small block group, so read the shares as approximate. They are never shown for a single cell, and the model does not use them.',
+    source: 'U.S. Census Bureau, American Community Survey 5-year estimates, 2019\u20132023',
+  },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
   viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
   quasiNewHomes: { text: 'New homes within the Step 2 buffers of hospitals, fire stations and police stations, weighted by how much of each cell is inside. Housing next to them is discouraged, not barred.' },

@@ -882,7 +882,8 @@ describe('a whole city from synthetic sources', () => {
     const raw = import.meta.glob('../public/data/boulder/manifest.json', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
     const boulder = JSON.parse(Object.values(raw)[0]) as { fields: string[] };
     const have = new Set(built.fieldNames);
-    for (const f of boulder.fields) expect(have.has(f as FieldName), f).toBe(true);
+    // The acs_* demographics (#153) come from national Census files too large to fetch in a browser: a live city has none, and the Who retreats table stays hidden.
+    for (const f of boulder.fields.filter((x) => !x.startsWith('acs_'))) expect(have.has(f as FieldName), f).toBe(true);
     const n = built.manifest.nx * built.manifest.ny;
     for (const f of built.fieldNames) expect(built.fields[f]).toHaveLength(n);
     expect(built.centerDist).toHaveLength(built.manifest.centers.length * n);

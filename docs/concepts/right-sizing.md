@@ -115,4 +115,4 @@ transform tier as the cells the *physical* picture points to, not the ones that 
 - Vacancy, tax delinquency and population change over time (tract-level data from the American Community Survey
   could add these); the score uses what is in the city's data today.
 - The cost of decommissioning, relocating or greening.
-- Who lives where. The overlay never reads income, tenure or race.
+- Who lives where. The overlay never reads income, tenure or race. (The [Who retreats](hazards.md#who-retreats) table reports tenure, rent burden and income for managed retreat only, and not for this overlay.)
