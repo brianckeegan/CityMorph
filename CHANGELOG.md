@@ -9,6 +9,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- **Today's frequent transit** (#159). Every bundle carries the transit lines that run every 20 minutes or better today,
+  read from each agency's GTFS schedule (median midday headway on a representative weekday; the AM peak is kept too), with
+  OpenStreetMap `interval` tags as the fallback for a city with no usable feed. New `python -m citymorph_pipeline.transit
+  --all` writes `frequent.json`, the cell fields `d_freq` and `freq_stops`, and a manifest `transit` summary with the agencies,
+  feed dates, license and attribution. The app gets a **Today's frequent transit** layer (Layers menu, off by default, thin
+  muted lines in the agency's color under the designed network, hover for the route and headway) and a **Near frequent
+  transit** meter (residents within a 5-minute walk of frequent service, today and in the plan). Defaults give identical
+  results, and a bundle without the data, and every live city, hides both.
 - A provocation that relocates the nuisance itself (#154). At Advanced, Step 6 gets a switch per facility kind (airport,
   landfills, wastewater plants, power plants; ports and industry are left out), all off by default. With a kind on, its
   buffer (and an airport's aviation noise contour) stops counting as nuisance exposure in the Step 2 penalty, retreat,

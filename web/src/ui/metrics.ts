@@ -44,9 +44,11 @@ const TILES: TileSpec[] = [
     deltaFormat: (d) => `${d >= 0 ? '+' : '\u2212'}${Math.abs(d).toFixed(2)}` },
 ];
 
-const METERS: { key: MetricKey & HelpKey; label: string }[] = [
+const METERS: { key: (MetricKey & HelpKey) | 'frequentShare'; label: string }[] = [
   { key: 'walkShedShare', label: '5-minute walk to a center' },
   { key: 'transitShare', label: 'Near a bus stop' },
+  // Only for a bundle with today's frequent transit (#159): the metric is absent otherwise.
+  { key: 'frequentShare', label: 'Near frequent transit' },
   { key: 'nearGreenShare', label: 'Near green space' },
 ];
 
@@ -213,8 +215,8 @@ export class MetricsPanel {
       return lv(`metrics.${t.key}` as ControlId, tile);
     }));
 
-    this.meters.replaceChildren(...METERS.map((m) => {
-      const before = b[m.key], after = p[m.key];
+    this.meters.replaceChildren(...METERS.filter((m) => p[m.key] !== undefined).map((m) => {
+      const before = b[m.key] ?? 0, after = p[m.key] ?? 0;
       const bar = el('div', { class: 'meter-track' },
         el('div', { class: 'meter-fill', style: `width:${(after * 100).toFixed(1)}%` }),
         el('div', { class: 'meter-tick', style: `left:${(before * 100).toFixed(1)}%` }));

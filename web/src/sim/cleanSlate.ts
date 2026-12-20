@@ -36,6 +36,7 @@ import { terrainScore } from './siting';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
 import { type CivicKept, civicKept, isCivic } from './civic';
+import { FREQUENT_REACH } from './frequent';
 import { MIN_HOMES, ratio } from './ratio';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -808,7 +809,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
   let pop = 0, homes = 0, jobs = 0, greenM2 = 0, developed = 0, impervious = 0, land = 0;
-  let inShed = 0, nearTransit = 0, flood = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
+  let inShed = 0, nearTransit = 0, nearFreq = 0, flood = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
   let fireRes = 0, fireBufRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
@@ -845,6 +846,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     homes += r / HOUSING.householdSize;
     if (c.centers.some((cc) => c.dist[cc.index * n + i] <= 400)) inShed += r;
     if (c.dStop[i] <= 400) nearTransit += r;
+    if (f.d_freq && f.d_freq[i] <= FREQUENT_REACH) nearFreq += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     if (r > 0) {
       fireRes += r * counted(ex.fire[i]);
@@ -865,7 +867,7 @@ export function cleanMetrics(d: CellData, p: Params, c: CleanPlan): Metrics {
     ...civicM,
     population: pop, homes, jobs, greenHa: greenM2 / 10_000, greenPerResident: ratio(greenM2, pop),
     nearGreenShare: ratio(nearGreen, pop), walkShedShare: ratio(inShed, pop),
-    transitShare: ratio(nearTransit, pop), floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, mitigatedProtected: mit.protectedResidents, fillExposedResidents: mit.exposedResidents, fillExposedHa: mit.exposedHa, greenwayHa: mit.greenwayHa, mitigatedNewHomes: mit.newHomes, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
+    transitShare: ratio(nearTransit, pop), ...(f.d_freq ? { frequentShare: ratio(nearFreq, pop) } : {}), floodResidents: flood, floodResidentsBefore: mit.floodBefore, mitigatedResidents: mit.residents, mitigatedHa: mit.ha, mitigationAchieved: mit.achieved, mitigationCost: mit.cost, detentionHa: mit.detentionHa, fillM3: mit.fillM3, leveeAgainResidents: mit.againResidents, mitigatedProtected: mit.protectedResidents, fillExposedResidents: mit.exposedResidents, fillExposedHa: mit.exposedHa, greenwayHa: mit.greenwayHa, mitigatedNewHomes: mit.newHomes, fireResidents: fireRes, fireBufferedResidents: fireBufRes, nuisanceResidents: nuisanceRes, noiseResidents: noiseRes,
     bufferFloorArea: bufferFloor,
     viewConflicts, hilltopHomes: hilltop, imperviousShare: land ? impervious / land : 0,
     densityDuAc: developed ? homes / (developed / ACRE) : 0, transitSupportiveCenters: 0,

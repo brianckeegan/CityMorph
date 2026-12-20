@@ -16,7 +16,7 @@ export const EXPORT_FORMAT = 'citymorph-export';
 export const EXPORT_VERSION = 1;
 
 /** Each metric: the label, and its unit in SI (or a plain count or share). */
-export const METRIC_COLUMNS: Record<Exclude<keyof Metrics, 'runoffIndex' | 'stormStorageM3' | 'pluvialResidents'>, { label: string; unit: string }> = {
+export const METRIC_COLUMNS: Record<Exclude<keyof Metrics, 'runoffIndex' | 'stormStorageM3' | 'pluvialResidents' | 'frequentShare'>, { label: string; unit: string }> = {
   population: { label: 'Residents', unit: 'residents' },
   homes: { label: 'Homes', unit: 'homes' },
   jobs: { label: 'Jobs', unit: 'jobs' },
@@ -60,6 +60,7 @@ const OVERLAY_COLUMNS: Partial<Record<keyof Metrics, { label: string; unit: stri
   runoffIndex: { label: 'Design-storm runoff, water-led overlay (screening index)', unit: 'share of rain (0-1)' },
   stormStorageM3: { label: 'Storm storage held by the blue-green network', unit: 'm3' },
   pluvialResidents: { label: 'Residents on flow paths and low points', unit: 'residents' },
+  frequentShare: { label: 'Residents within a 5-minute walk of frequent transit (every 20 minutes or better today)', unit: 'share (0-1)' },
 };
 
 export interface MetricRow {

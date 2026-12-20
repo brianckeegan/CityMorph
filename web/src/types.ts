@@ -7,6 +7,46 @@ export interface CenterSpec {
   activity: number;
 }
 
+/** The manifest's summary of today's frequent transit (pipeline transit.py). */
+export interface TransitSummary {
+  /** `gtfs`, or `osm` when the city had no usable feed. */
+  source: 'gtfs' | 'osm';
+  file: string;
+  headwayMax: number;
+  middayHours: [number, number];
+  amHours: [number, number];
+  feeds: { id: string; agency: string; license: string; attribution: string; url: string; start: string; end: string; serviceDay: string; routesInExtent: number; frequentRoutes: number }[];
+  routes: number;
+  lengthKm: number;
+  stops: number;
+  byMode: Record<string, number>;
+  attribution: string;
+  note: string;
+}
+
+/** One route that runs every 20 minutes or better today, from `frequent.json`. Coordinates are local meters. */
+export interface FrequentRoute {
+  id: string;
+  short: string;
+  long: string;
+  mode: string;
+  agency: string;
+  /** The agency's color as `#rrggbb`, when the feed has one. */
+  color: string | null;
+  /** Median headway (minutes) at midday and in the AM peak (null when the peak has too few trips). */
+  midday: number;
+  am: number | null;
+  lines: [number, number][][];
+  stops: [string, number, number][];
+}
+
+export interface FrequentTransit {
+  formatVersion: number;
+  headwayMax: number;
+  routes: FrequentRoute[];
+  stopNames?: Record<string, string>;
+}
+
 export interface Manifest {
   name: string;
   place: string;
@@ -51,6 +91,8 @@ export interface Manifest {
   amenities?: Record<string, number>;
   /** Civic and institutional land found in OpenStreetMap, by category (absent in older bundles and live builds). */
   civic?: { threshold: number; categories: Record<string, { label: string; count: number; names: string[] }>; note?: string };
+  /** Today's frequent transit (#159): what `frequent.json` holds and where it came from. Absent in older bundles and live builds. */
+  transit?: TransitSummary;
   walkGraph?: { nodes: number; arcs: number; cls?: boolean };
   /** The vehicle layer (`roadgraph.bin`, issue #85): size of the road network transit lines route on. Absent in older bundles. */
   roadGraph?: { nodes: number; arcs: number };
@@ -177,7 +219,11 @@ export type FieldName =
   // owner and renter households, renter households paying 30% or more of income on rent, households in detached
   // single-unit homes, and the block group's median household income ($). Approximate (margins of error); never shown
   // per cell. Absent in bundles built before they were added.
-  | 'acs_owner' | 'acs_renter' | 'acs_burden' | 'acs_detached' | 'acs_income';
+  | 'acs_owner' | 'acs_renter' | 'acs_burden' | 'acs_detached' | 'acs_income'
+  // Today's frequent transit (#159, pipeline transit.py): walking distance (m) to the nearest stop of a route that runs every
+  // 20 minutes or better at midday (65535 beyond 1,600 m or outside the city), and the count of such stops in the cell. Absent
+  // in bundles built before they were added and in live (browser-built) cities, which cannot fetch GTFS feeds.
+  | 'd_freq' | 'freq_stops';
 
 /** Undirected walking network in CSR form (local meters), plus each cell's nearest node. */
 export interface WalkGraph {
@@ -560,6 +606,8 @@ export interface Metrics {
   nearGreenShare: number;
   walkShedShare: number;
   transitShare: number;
+  /** Share of residents within a 5-minute walk (400 m, by `d_freq`) of today's frequent transit (#159). Absent when the bundle has no `d_freq`. */
+  frequentShare?: number;
   floodResidents: number;
   /** Flood mitigation: residents in the 100-year floodplain before the measures, residents on land the
    *  measures took out of the floodplain (residual risk), and that land in hectares. */

@@ -107,10 +107,53 @@ The four-step and optimal-transport networks differ visibly: the four-step model
 busiest corridors, while optimal transport gives only the trunks the flow needs. See the
 [transit tutorial](../tutorials/advanced-transit.md) for a comparison on Boulder.
 
+## Today's frequent transit
+
+The designed networks start from where people live, not from today's service. To see what exists, every bundle
+carries the lines that run **every 20 minutes or better** today (#159), built from each agency's published schedule
+(GTFS) with `python -m citymorph_pipeline.transit --all`. Turn on **Today's frequent transit** in the Layers menu
+(off by default) to see them as thin, muted lines under the designed network, in the agency's color; hover one for
+its name and headway. Lines with no color in the feed, and any red one (red means removal here), are drawn gray.
+
+How a route counts as frequent:
+
+- For each feed the pipeline picks one **representative weekday**: of the Tuesdays, Wednesdays and Thursdays in the
+  first 120 days of the feed's service, the most common set of running services, earliest first, so a holiday or a
+  one-off schedule is never the day measured.
+- A route and direction is measured at the stop inside the city's map that its trips call at most. The **headway** is
+  the median gap between consecutive departures there in the **midday base period (10:00 to 15:00)**; the **AM
+  peak (07:00 to 09:00)** is recorded too. A period needs at least three departures, and departures a minute apart
+  count once. Trips described by `frequencies.txt` are expanded into their departures.
+- A route is **frequent** when its midday headway is **20 minutes or less** in either direction. Rail and bus
+  count by the same rule. A **frequent stop** is one such a route serves at that headway, so the thin outer end of a
+  route does not count. The threshold and the periods are constants at the top of `pipeline/citymorph_pipeline/transit.py`.
+- Shapes come from `shapes.txt` where the trips have one, and from the stops in order otherwise; they are clipped to
+  the extent. A return direction on the same street is drawn once.
+
+Each bundle gets `frequent.json` (the routes), the cell fields `d_freq` (walking distance to the nearest frequent stop,
+found the way `d_bus` is) and `freq_stops` (frequent stops per cell), and a `transit` summary in the manifest with the
+agencies, the feed dates, the service day, the counts and the attribution each license asks for. Headways are
+**scheduled**, not observed, and a feed describes the schedule it was published for, so a bundle's service day can
+be months old; the manifest records it.
+
+The metric **Near frequent transit** (Intermediate and up) is the share of residents within a 5-minute walk
+(400 m by `d_freq`) of frequent service, today and in the plan. Today's lines stay where they are in every plan, so
+the proposed figure shows how a plan moves people toward or away from them. A sprawl-repair plan raises it where new
+homes land near the lines; a clean slate or a grown city starts from the same lines but places its homes elsewhere.
+The layer and the metric are not part of the settings (they change no result), and a bundle without
+`frequent.json`, and every city built in the browser (a browser cannot fetch the feeds), hides both.
+
+**Where OpenStreetMap stands in.** A city without a usable feed falls back to OpenStreetMap `type=route` relations
+(bus, trolleybus, tram, light rail, subway, train) read through `overpass.openstreetmap.fr`, using the `interval` tag
+(minutes) as the headway; only routes at 20 minutes or less are kept, with no AM figure. The manifest's
+`transit.source` says which a city used. The data are credited to the agencies and, for the fallback, to
+OpenStreetMap contributors; the layer's help names the sources.
+
 ## What the networks are, and are not
 
 The networks are sketches for comparing methods, not service plans. Trips are estimated from where people live
-and work, not from survey data. There are no frequencies, transfers or capacity limits. The access, density and
+and work, not from survey data. There are no frequencies, transfers or capacity limits (today's real frequencies are
+only on the [frequent-transit layer](#todays-frequent-transit)). The access, density and
 corridor effects of [Step 4](seven-steps.md#4-transit) on the plan still come from today's bus stops (repair) or
 the clean slate's own corridors.
 

@@ -103,7 +103,7 @@ export const CONTROL_LEVELS = {
   'metrics.greenPerResident': 'intermediate', 'metrics.densityDuAc': 'intermediate', 'metrics.imperviousShare': 'intermediate',
   'metrics.developedHa': 'intermediate', 'metrics.jobsPerHome': 'intermediate',
   'metrics.access': 'beginner', // the "Access" meters: two at Beginner (near a bus stop, near green space), three from Intermediate
-  'metrics.transitShare': 'beginner', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate', // the walk-to-a-center meter
+  'metrics.transitShare': 'beginner', 'metrics.frequentShare': 'intermediate', 'metrics.nearGreenShare': 'beginner', 'metrics.walkShedShare': 'intermediate', // the walk-to-a-center meter
   'metrics.fifteen': 'beginner', 'metrics.fifteenMore': 'intermediate', // the 15-minute city: the one headline meter, then each function (#129)
   'metrics.transitLine': 'intermediate',
   'metrics.network': 'advanced',

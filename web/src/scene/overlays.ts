@@ -23,6 +23,8 @@ export interface OverlayState {
   viewCorridors: boolean;
   /** The designed transit network (sim/transport.ts). */
   transit: boolean;
+  /** Today's frequent transit (#159), drawn by scene/frequent.ts, not by the painter. Off by default. */
+  frequent: boolean;
 }
 
 /** Map modes that show retreat cells striped. 'change' paints them by loss; 'hazards' draws its own retreat. */

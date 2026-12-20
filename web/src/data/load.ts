@@ -1,6 +1,6 @@
 import { isLiveSlug, loadLive } from '../live/store';
 import type { RoadName } from '../scene/streetLabels';
-import type { CellData, FieldName, Manifest, Nuisance, RoadGraph, WalkGraph } from '../types';
+import type { CellData, FieldName, FrequentTransit, Manifest, Nuisance, RoadGraph, WalkGraph } from '../types';
 
 export interface Layers {
   boundary: number[][][];
@@ -36,6 +36,8 @@ export interface CityBundle {
   basemap: HTMLImageElement;
   buildings: Promise<Buildings>;
   blocks: Promise<number[][]>;
+  /** Today's frequent transit (`frequent.json`, #159); absent for a bundle without it and for a live city. */
+  frequent?: FrequentTransit;
 }
 
 async function bin(url: string): Promise<ArrayBuffer> {
@@ -65,7 +67,7 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
   onProgress('Reading manifest');
   const manifest = await json<Manifest>(`${base}manifest.json`);
   onProgress('Loading terrain, grid and network costs');
-  const [cellsBuf, distBuf, hmBuf, layers, basemap, walkBuf, roadBuf] = await Promise.all([
+  const [cellsBuf, distBuf, hmBuf, layers, basemap, walkBuf, roadBuf, frequent] = await Promise.all([
     bin(`${base}cells.bin`),
     bin(`${base}center_dist.bin`),
     bin(`${base}heightmap.bin`),
@@ -73,9 +75,12 @@ export async function loadCity(slug: string, onProgress: (msg: string) => void):
     image(`${base}basemap.jpg`),
     manifest.walkGraph ? bin(`${base}walkgraph.bin`) : Promise.resolve(null),
     manifest.roadGraph ? bin(`${base}roadgraph.bin`) : Promise.resolve(null),
+    manifest.transit?.file ? json<FrequentTransit>(`${base}${manifest.transit.file}`).catch(() => undefined) : Promise.resolve(undefined),
   ]);
-  return assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, roadBuf, layers, basemap },
+  const city = assemble(base, manifest, { cellsBuf, distBuf, hmBuf, walkBuf, roadBuf, layers, basemap },
     json<Buildings>(`${base}buildings.json`), json<number[][]>(`${base}blocks.json`));
+  if (frequent) city.frequent = frequent;
+  return city;
 }
 
 /** A city built in this browser and kept in IndexedDB (see src/live/). */

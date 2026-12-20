@@ -462,6 +462,11 @@ export const HELP = {
     text: 'The share of the parking and a quarter of the street area along the network that becomes swales and detention. Higher lowers impervious cover and runoff, and adds green space. It does not close the streets.',
   },
   'layer.transit': { text: 'The designed transit network: lines, stops and the trip ends it serves.' },
+  'layer.frequent': {
+    text: 'The transit lines that run today every 20 minutes or better, from each agency\u2019s published schedule: a weekday\u2019s median gap between buses or trains at midday (10:00 to 15:00). Drawn thin and muted under the designed network, in the agency\u2019s color; hover a line for its name and headway. Scheduled, not observed, service.',
+    beginner: 'The bus and rail lines that come every 20 minutes or better today. Hover a line to see how often it runs.',
+    source: 'Agency GTFS feeds via the Mobility Database; OpenStreetMap routes where a city has none',
+  },
 
   calibrateCensus: {
     text: 'Scales today\u2019s residents in every cell by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
@@ -510,6 +515,11 @@ export const HELP = {
   transitShare: {
     text: 'Residents within {len:400} of a bus stop.',
     beginner: 'The share of people who live a short walk from a bus stop. Higher means more people can get around without a car.',
+  },
+  frequentShare: {
+    text: 'Residents within {len:400} of a stop on a line that runs every 20 minutes or better today (median midday headway on a weekday, from the agency\u2019s schedule), measured on the street network. Today\u2019s lines stay where they are in every plan, so the proposed figure shows how the plan moves people toward or away from them.',
+    beginner: 'The share of people who live a short walk from a bus or train that comes every 20 minutes or better. Higher means more people can rely on transit without checking a timetable.',
+    source: 'Agency GTFS feeds via the Mobility Database',
   },
   nearGreenShare: {
     text: 'Residents within {len:400} of a park or open space.',

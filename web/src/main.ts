@@ -11,6 +11,8 @@ import { streetNamesShown } from './scene/streetLabels';
 import { Terrain } from './scene/terrain';
 import { SeedEditor } from './scene/seeds';
 import { TransitLayer } from './scene/transit';
+import { FrequentLayer } from './scene/frequent';
+import { routesNear } from './sim/frequent';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
 import { calibratesByDefault, calibrationScale } from './sim/calibrate';
@@ -51,6 +53,8 @@ class App {
   private painter!: OverlayPainter;
   private prisms!: CellPrisms;
   private transitLayer!: TransitLayer;
+  /** Today's frequent transit; only for a bundle that has it (#159). */
+  private frequentLayer: FrequentLayer | null = null;
   private existing: ExistingBuildings | null = null;
   private massings: Massings | null = null;
   private sim!: SimClient;
@@ -81,7 +85,7 @@ class App {
   private blockScale = false;
   private overlay: OverlayState = {
     mode: defaultMapMode(getLevel()), flood: true, buffers: true, openSpace: true, roads: true, walksheds: false, viewCorridors: false,
-    transit: true,
+    transit: true, frequent: false,
   };
 
   constructor(private city: CityBundle) {}
@@ -109,6 +113,7 @@ class App {
     this.painter = new OverlayPainter(this.terrain, this.city);
     this.prisms = new CellPrisms(this.world, this.terrain, this.city);
     this.transitLayer = new TransitLayer(this.world, this.terrain);
+    if (this.city.frequent?.routes.length) this.frequentLayer = new FrequentLayer(this.world, this.terrain, this.city.frequent);
     this.world.scene.add(this.centerLabels);
     this.streetLabels = new StreetLabelLayer(this.world, this.terrain, this.city, stage);
 
@@ -376,6 +381,7 @@ class App {
       ? { ...this.overlay, mode: 'none', walksheds: false }
       : this.overlay, this.result, this.params, this.blank);
     this.transitLayer.show(this.shownNetwork);
+    this.frequentLayer?.show(this.overlay.frequent);
     this.renderLegend();
     this.syncBuildings();
     const proposed = { repair: 'Repaired', clean: 'Clean slate', growth: 'Grown' }[this.result?.plan ?? 'repair'];
@@ -424,7 +430,7 @@ class App {
 
   private renderLegend(): void {
     const mode = this.epoch === 'today' && !['domains', 'penalty', 'siting', 'hazards'].includes(this.overlay.mode) ? 'none' : this.overlay.mode;
-    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork, this.buildingKey, !!this.result?.rightsize);
+    renderLegend(this.legendBody, mode, this.overlay.flood, this.blank, this.shownNetwork, this.buildingKey, !!this.result?.rightsize, !!this.frequentLayer && this.overlay.frequent);
   }
 
   /** Fly-to helper for scripted tours: look at local (x, y) from `dist` meters away. */
@@ -492,6 +498,7 @@ class App {
         layer('flood', 'FEMA flood zones'), layer('buffers', 'Setback buffers'), layer('openSpace', 'Parks & open space'),
         layer('roads', 'Streets'), streetNamesToggle, layer('walksheds', '5-minute walk sheds'), layer('viewCorridors', 'View corridors'),
         layer('transit', 'Transit network'),
+        ...(this.frequentLayer ? [layer('frequent', 'Today\u2019s frequent transit')] : []),
       ));
     // The Layers menu closes on a click outside it and on Escape.
     document.addEventListener('pointerdown', (e) => {
@@ -710,6 +717,12 @@ class App {
       const hits = ray.intersectObjects([this.prisms.mesh.visible ? this.prisms.mesh : this.terrain.mesh, this.terrain.mesh], false);
       if (!hits.length) return this.inspector.hide();
       const hit = hits[0];
+      if (this.frequentLayer && this.overlay.frequent && this.city.frequent) {
+        // Today's frequent lines answer the pointer first: within a few pixels of one, its route and headway.
+        const { x, y } = this.world.toLocal(hit.point);
+        const near = routesNear(this.city.frequent, x, y, Math.max(25, this.world.camera.position.distanceTo(hit.point) * 0.012));
+        if (near.length) return this.inspector.showRoutes(near.map((n) => n.route), ev.clientX, ev.clientY);
+      }
       let cell: number;
       if (hit.object === this.prisms.mesh && hit.instanceId !== undefined) cell = this.prisms.cellOf[hit.instanceId];
       else {

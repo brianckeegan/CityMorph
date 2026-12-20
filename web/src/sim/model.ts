@@ -26,6 +26,7 @@ import { cellDistancesFrom } from './network';
 import { footprintCells, relocationSummary, withRelocation } from './relocate';
 import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
+import { FREQUENT_REACH } from './frequent';
 import { MIN_HOMES, ratio } from './ratio';
 import { pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
@@ -952,7 +953,7 @@ export function metrics(
   const n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
   const green = new Uint8Array(n);
-  let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, flood = 0, hilltop = 0;
+  let greenM2 = 0, pop = 0, homes = 0, jobs = 0, inShed = 0, nearTransit = 0, nearFreq = 0, flood = 0, hilltop = 0;
   let fireRes = 0, fireBufRes = 0, nuisanceRes = 0, noiseRes = 0;
   const ex = exposureMaps(d, p);
   let impervious = 0, land = 0, devLand = 0, bufferFloor = 0, viewConflicts = 0, developed = 0;
@@ -1006,6 +1007,7 @@ export function metrics(
     for (const c of centers) if (d.centerDist[c.index * n + i] <= 400) { shed = true; break; }
     if (shed) inShed += r;
     if (f.d_bus[i] <= 400) nearTransit += r;
+    if (f.d_freq && f.d_freq[i] <= FREQUENT_REACH) nearFreq += r;
     flood += r * clamp01(f.flood_fw[i] + f.flood_100[i]);
     fireRes += r * counted(ex.fire[i]);
     fireBufRes += r * counted(ex.fireBuffered[i]);
@@ -1036,6 +1038,7 @@ export function metrics(
     nearGreenShare: ratio(nearGreen, pop),
     walkShedShare: ratio(inShed, pop),
     transitShare: ratio(nearTransit, pop),
+    ...(f.d_freq ? { frequentShare: ratio(nearFreq, pop) } : {}),
     floodResidents: flood,
     floodResidentsBefore: mit.floodBefore,
     mitigatedResidents: mit.residents,
