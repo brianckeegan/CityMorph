@@ -38,7 +38,7 @@ RESIDENTIAL = {"house", "detached", "residential", "apartments", "semidetached_h
 NON_FLOOR = {"garage", "garages", "shed", "roof", "carport", "hut", "greenhouse", "ruins",
              "construction", "parking", "transformer_tower", "storage_tank", "silo", "kiosk",
              "bridge", "toilets", "service"}
-DEFAULT_LEVELS = {"house": 1.6, "detached": 1.6, "residential": 2.0, "apartments": 3.0,
+DEFAULT_LEVELS = {"house": 1.3, "detached": 1.3, "residential": 2.0, "apartments": 2.0,
                   "dormitory": 4.0, "terrace": 2.0, "townhouse": 2.0, "commercial": 2.0,
                   "retail": 1.2, "office": 3.0, "industrial": 1.3, "warehouse": 1.2,
                   "university": 3.0, "school": 2.0, "hospital": 4.0, "church": 1.5}
@@ -53,10 +53,10 @@ NONRES_LANDUSE = ["commercial", "retail", "industrial", "education", "institutio
 FLOOR_HEIGHT = 3.3
 # Nuisance distances are capped here: buffers wider than this are not offered.
 NUISANCE_REACH = 3000.0
-ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_house", "duplex"}
-# A city whose building-based estimate falls more than this share short of the 2020 Census count
-# opens in the app with Census calibration on (manifest ``calibrateByDefault``).
-CALIBRATE_SHORTFALL = 0.30
+ATTACHED = {"apartments", "terrace", "townhouse", "semidetached_house", "duplex"}
+# A city whose building-based estimate differs from the 2020 Census count by more than this share,
+# short or over, opens in the app with Census calibration on (manifest ``calibrateByDefault``).
+CALIBRATE_THRESHOLD = 0.20
 # Bundle format: 1 = walkgraph.bin only; 2 adds the vehicle layer (roadgraph.bin, manifest.roadGraph).
 FORMAT_VERSION = 2
 
@@ -97,6 +97,7 @@ def classify_buildings(bld: gpd.GeoDataFrame, landuse: gpd.GeoDataFrame) -> gpd.
     kind = np.where(untyped & (in_res | houselike), "res", kind)
     b["kind"] = kind
     b["floor"] = b["footprint"] * b["levels"]
+    # ``building=residential`` is untyped housing, often house-sized: attached only when it has 3+ levels.
     attached = b["building"].isin(ATTACHED) | (b["levels"] >= 3)
     per = np.where(b["building"] == "dormitory", M2_PER_RESIDENT["dormitory"],
                    np.where(attached, M2_PER_RESIDENT["attached"], M2_PER_RESIDENT["detached"]))
@@ -501,7 +502,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
         **({"buildingFill": fill} if fill else {}),
-        **({"censusShortfall": shortfall, "calibrateByDefault": shortfall > CALIBRATE_SHORTFALL}
+        **({"censusShortfall": shortfall, "calibrateByDefault": abs(shortfall) > CALIBRATE_THRESHOLD}
            if shortfall is not None else {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "

@@ -289,7 +289,7 @@ describe('right-sizing overlay: what the freed land becomes', () => {
 describe('right-sizing overlay: growth', () => {
   it('moves only the grown city\'s thinnest cells, and keeps its residents', () => {
     const d = city('boulder');
-    const mk = (on: boolean) => base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = on; p.rightsize.threshold = 0.2; });
+    const mk = (on: boolean) => base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = on; p.rightsize.threshold = 0.1; }); // 0.2 moves nothing once the occupancy defaults shrank Boulder (#157)
     const off = runSimulation(d, mk(false));
     const on = runSimulation(d, mk(true));
     const rs = on.rightsize!;

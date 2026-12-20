@@ -56,9 +56,11 @@ Turning on **Calibrate to Census** scales every cell's residents by one factor s
 Census count (`web/src/sim/calibrate.ts`). The header note, the metrics and the slider percentages then use it.
 The Census count is for reference only otherwise; the model's baseline is the OSM estimate.
 
-A city whose estimate falls more than 30% short of the Census count carries `calibrateByDefault` in its manifest,
-and the app opens it with calibration on and a footnote saying so. New Haven is the one such city today: the
-shortfall there comes from untagged building heights, which no footprint source can supply.
+A city whose estimate differs from the Census count by more than 20%, short or over, carries `calibrateByDefault`
+in its manifest (the pipeline's `CALIBRATE_THRESHOLD`, applied to the absolute `censusShortfall`), and the app opens
+it with calibration on and a footnote saying so. Berkeley and New Haven are the two such cities today. New Haven's
+shortfall comes from untagged building heights, which no footprint source can supply; Berkeley's from many small
+multi-family buildings that carry no type or level tags.
 
 **Filling gaps from Overture.** OSM maps only about 20,000 buildings in Baton Rouge. Building that city and New
 Haven uses `--fill-buildings overture`, which adds [Overture Maps](https://overturemaps.org/) footprints (Esri

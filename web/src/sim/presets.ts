@@ -228,7 +228,7 @@ export function targetRange(baselinePopulation: number): { min: number; max: num
   return { min, max, step };
 }
 
-/** Default growth: about a quarter of today's residents (Boulder: +30,000), on the slider's steps. */
+/** Default growth: about a quarter of today's residents (Boulder: +25,000), on the slider's steps. */
 /** The lowest growth target (a shrinking city, issue #121): -25% of today's residents, in steps. */
 export function targetFloor(baselinePopulation: number): number {
   const step = targetStep(baselinePopulation);

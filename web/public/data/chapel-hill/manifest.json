@@ -1416,82 +1416,14 @@
    }
   }
  },
- "schools": {
-  "count": 30,
-  "names": [
-   "Carrboro Elementary School",
-   "Carrboro High School",
-   "Cely's House",
-   "Chapel Hill High School",
-   "Children's Campus of Chapel Hill",
-   "Community School for People under 6",
-   "Creekside Elementary School",
-   "East Chapel Hill High School",
-   "Emerson Waldorf School",
-   "Ephesus Elementary School",
-   "Estes Hills Elementary School",
-   "Forest View Elementary School",
-   "Frank Porter Graham Elementary School",
-   "Glenwood Elementary School",
-   "Grey Culbreth Middle School",
-   "Montessori Community School",
-   "Northside School",
-   "Pace Academy",
-   "Phillips Middle School",
-   "Rashkis Elementary School",
-   "Seawell School",
-   "Sherwood Githens Middle School",
-   "Smith Middle School",
-   "St. Thomas More School",
-   "The International Montessori School Chapel Hill",
-   "The Morningside School",
-   "Trinity School of Durham and Chapel Hill",
-   "Wildflower Preschool & Kindergarten"
-  ]
+ "amenities": {
+  "grocery": 45,
+  "pharmacy": 10,
+  "clinic": 37,
+  "library": 12,
+  "food": 275,
+  "culture": 21
  },
- "state": "North Carolina",
- "placeFips": "3711800",
- "msa": "Durham\u2013Chapel Hill, NC MSA",
- "backdropName": null,
- "census2020": 61960,
- "censusShortfall": -0.192,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 73878,
-  "jobs": 41122,
-  "buildings": 27704
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -1576,14 +1508,82 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 45,
-  "pharmacy": 10,
-  "clinic": 37,
-  "library": 12,
-  "food": 275,
-  "culture": 21
+ "schools": {
+  "count": 30,
+  "names": [
+   "Carrboro Elementary School",
+   "Carrboro High School",
+   "Cely's House",
+   "Chapel Hill High School",
+   "Children's Campus of Chapel Hill",
+   "Community School for People under 6",
+   "Creekside Elementary School",
+   "East Chapel Hill High School",
+   "Emerson Waldorf School",
+   "Ephesus Elementary School",
+   "Estes Hills Elementary School",
+   "Forest View Elementary School",
+   "Frank Porter Graham Elementary School",
+   "Glenwood Elementary School",
+   "Grey Culbreth Middle School",
+   "Montessori Community School",
+   "Northside School",
+   "Pace Academy",
+   "Phillips Middle School",
+   "Rashkis Elementary School",
+   "Seawell School",
+   "Sherwood Githens Middle School",
+   "Smith Middle School",
+   "St. Thomas More School",
+   "The International Montessori School Chapel Hill",
+   "The Morningside School",
+   "Trinity School of Durham and Chapel Hill",
+   "Wildflower Preschool & Kindergarten"
+  ]
  },
+ "state": "North Carolina",
+ "placeFips": "3711800",
+ "msa": "Durham\u2013Chapel Hill, NC MSA",
+ "backdropName": null,
+ "census2020": 61960,
+ "censusShortfall": -0.025,
+ "calibrateByDefault": false,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 63523,
+  "jobs": 41122,
+  "buildings": 27704
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -1600,8 +1600,8 @@
   "burdenedRenterShare": 0.5066,
   "medianIncome": 98981,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 124672,
-  "residentsPerHousehold": 3.28
+  "residents": 110640,
+  "residentsPerHousehold": 2.91
  },
  "transit": {
   "source": "gtfs",

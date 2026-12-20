@@ -28,7 +28,7 @@ export function hasCensus(m: Pick<Manifest, 'census2020'>): boolean {
   return (m.census2020 ?? 0) > 0;
 }
 
-/** Cities whose building estimate falls far short of the Census count open with calibration on. */
+/** Cities whose building estimate is far from the Census count (more than 20% either way) open with calibration on. */
 export function calibratesByDefault(m: Pick<Manifest, 'census2020' | 'calibrateByDefault'>): boolean {
   return hasCensus(m) && m.calibrateByDefault === true;
 }

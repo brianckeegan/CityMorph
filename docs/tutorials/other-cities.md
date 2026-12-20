@@ -12,7 +12,7 @@ Berkeley, Pasadena, Fort Collins and Eugene, a harbor and seaports in New Haven,
 The growth target scales with the city: the slider runs from 20% to 200% of its residents.
 
 Today's population is an estimate from OpenStreetMap footprints, so it can differ from the Census; the header note
-says by how much. New Haven opens with **Calibrate to Census** on because its estimate is more than 30% short.
+says by how much. Berkeley and New Haven open with **Calibrate to Census** on because their estimates are more than 20% from the Census count.
 
 ## Load any US city live
 
