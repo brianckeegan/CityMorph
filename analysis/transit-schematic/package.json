@@ -1,0 +1,19 @@
+{
+  "name": "citymorph-transit-schematic",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Prototype: City Morph transit networks drawn with transitive.js (issue 158). Not part of the app.",
+  "scripts": {
+    "export": "npx --yes tsx@4 export.ts",
+    "convert": "node convert.mjs",
+    "build": "esbuild main.js --bundle --outfile=dist/bundle.js --format=iife --minify --main-fields=browser,main --log-level=warning",
+    "shots": "NODE_PATH=$(npm root -g) node shots.cjs"
+  },
+  "dependencies": {
+    "transitive-js": "0.14.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "lodash": "^4.18.1"
+  }
+}
