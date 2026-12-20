@@ -38,7 +38,7 @@ RESIDENTIAL = {"house", "detached", "residential", "apartments", "semidetached_h
 NON_FLOOR = {"garage", "garages", "shed", "roof", "carport", "hut", "greenhouse", "ruins",
              "construction", "parking", "transformer_tower", "storage_tank", "silo", "kiosk",
              "bridge", "toilets", "service"}
-DEFAULT_LEVELS = {"house": 1.6, "detached": 1.6, "residential": 2.0, "apartments": 3.0,
+DEFAULT_LEVELS = {"house": 1.3, "detached": 1.3, "residential": 2.0, "apartments": 2.0,
                   "dormitory": 4.0, "terrace": 2.0, "townhouse": 2.0, "commercial": 2.0,
                   "retail": 1.2, "office": 3.0, "industrial": 1.3, "warehouse": 1.2,
                   "university": 3.0, "school": 2.0, "hospital": 4.0, "church": 1.5}
@@ -53,7 +53,7 @@ NONRES_LANDUSE = ["commercial", "retail", "industrial", "education", "institutio
 FLOOR_HEIGHT = 3.3
 # Nuisance distances are capped here: buffers wider than this are not offered.
 NUISANCE_REACH = 3000.0
-ATTACHED = {"apartments", "terrace", "townhouse", "residential", "semidetached_house", "duplex"}
+ATTACHED = {"apartments", "terrace", "townhouse", "semidetached_house", "duplex"}
 # A city whose building-based estimate falls more than this share short of the 2020 Census count
 # opens in the app with Census calibration on (manifest ``calibrateByDefault``).
 CALIBRATE_SHORTFALL = 0.30
@@ -97,6 +97,7 @@ def classify_buildings(bld: gpd.GeoDataFrame, landuse: gpd.GeoDataFrame) -> gpd.
     kind = np.where(untyped & (in_res | houselike), "res", kind)
     b["kind"] = kind
     b["floor"] = b["footprint"] * b["levels"]
+    # ``building=residential`` is untyped housing, often house-sized: attached only when it has 3+ levels.
     attached = b["building"].isin(ATTACHED) | (b["levels"] >= 3)
     per = np.where(b["building"] == "dormitory", M2_PER_RESIDENT["dormitory"],
                    np.where(attached, M2_PER_RESIDENT["attached"], M2_PER_RESIDENT["detached"]))
