@@ -1,0 +1,69 @@
+{
+ "slug": "baton-rouge",
+ "name": "Baton Rouge",
+ "placeFips": "2205000",
+ "census2020": 227470,
+ "calibrateByDefault": false,
+ "modeled": 238153.7001183927,
+ "manifest_population": 238154,
+ "modeled_over_census": 0.04696751271988697,
+ "place_area_km2_tiger_land_plus_water": 229.266481,
+ "place_land_km2": 223.557844,
+ "place_area_km2_projected": 229.26539137002,
+ "mask_area_km2": 229.12000000000003,
+ "mask_area_km2_soft": 229.5369110107422,
+ "place_in_extent_km2": 229.26809692382812,
+ "mask_in_place_km2": 225.82730102539062,
+ "mask_outside_place_km2": 3.292698974609408,
+ "place_outside_mask_km2": 3.440800189971924,
+ "pop_mask_in_place_cellwise": 237160.95592148826,
+ "pop_mask_outside_place_cellwise": 992.7441969044448,
+ "pop_place_not_in_mask_cellwise": 1270.4121725519524,
+ "floor_res_mask_m2": 23961136.214068413,
+ "outside_cells_by_place": {
+  "(no 2020 place)": {
+   "cells": 120,
+   "pop0": 234.86474585533142
+  },
+  "Baton Rouge": {
+   "cells": 7,
+   "pop0": 50.552371978759766
+  },
+  "Westminster": {
+   "cells": 3,
+   "pop0": 23.02060604095459
+  },
+  "Merrydale": {
+   "cells": 3,
+   "pop0": 15.568232536315918
+  },
+  "Monticello": {
+   "cells": 7,
+   "pop0": 5.026098072528839
+  },
+  "Brownfields": {
+   "cells": 2,
+   "pop0": 0.0
+  }
+ },
+ "acs_pop": 223699.0,
+ "acs_gq": 12489.0,
+ "acs_gq_moe": 178.0,
+ "acs_housing_units": 106421.0,
+ "acs_households": 87607.0,
+ "acs_avg_hh_size": 2.41,
+ "household_pop": 214981.0,
+ "bundle_hh_in_place_cellwise": 87571.89055823375,
+ "bundle_hh_in_mask": 87463.13449469442,
+ "bundle_hh_in_mask_in_place": 87087.2119959803,
+ "bundle_hh_vs_acs_place": -0.0004007606899706362,
+ "pop_in_place_cellwise": 238431.3680940402,
+ "modeled_pop_per_acs_hh": 2.721601790884749,
+ "census_pop_per_acs_hh": 2.596482016277238,
+ "census_hhpop_per_acs_hh": 2.453924914675768,
+ "modeled_pop_per_bundle_hh_mask": 2.722903786770177,
+ "modeled_m2_per_resident_mask": 100.61206776193978,
+ "census_m2_per_resident_mask": 105.33756633432283,
+ "census_hh_m2_per_resident_mask": 111.45699486963225,
+ "building_level": false
+}

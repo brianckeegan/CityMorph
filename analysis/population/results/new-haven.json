@@ -1,0 +1,61 @@
+{
+ "slug": "new-haven",
+ "name": "New Haven",
+ "placeFips": "0952000",
+ "census2020": 134023,
+ "calibrateByDefault": true,
+ "modeled": 56171.714188829064,
+ "manifest_population": 56172,
+ "modeled_over_census": -0.5808800415687676,
+ "place_area_km2_tiger_land_plus_water": 52.145365,
+ "place_land_km2": 48.407074,
+ "place_area_km2_projected": 52.142412454793686,
+ "mask_area_km2": 49.40000000000001,
+ "mask_area_km2_soft": 49.54069900512695,
+ "place_in_extent_km2": 52.14249801635742,
+ "mask_in_place_km2": 49.03019332885742,
+ "mask_outside_place_km2": 0.3698066711425909,
+ "place_outside_mask_km2": 3.112300157546997,
+ "pop_mask_in_place_cellwise": 56021.13106914726,
+ "pop_mask_outside_place_cellwise": 150.5831196818035,
+ "pop_place_not_in_mask_cellwise": 317.88610971830883,
+ "floor_res_mask_m2": 5327054.803859711,
+ "outside_cells_by_place": {
+  "(no 2020 place)": {
+   "cells": 5,
+   "pop0": 29.718046188354492
+  },
+  "New Haven": {
+   "cells": 1,
+   "pop0": 6.9980621337890625
+  },
+  "East Haven": {
+   "cells": 1,
+   "pop0": 0.0
+  },
+  "North Haven": {
+   "cells": 1,
+   "pop0": 0.0
+  }
+ },
+ "acs_pop": 132893.0,
+ "acs_gq": 8241.0,
+ "acs_gq_moe": 88.0,
+ "acs_housing_units": 59626.0,
+ "acs_households": 53424.0,
+ "acs_avg_hh_size": 2.33,
+ "household_pop": 125782.0,
+ "bundle_hh_in_place_cellwise": 53318.98125179065,
+ "bundle_hh_in_mask": 53255.56068496406,
+ "bundle_hh_in_mask_in_place": 53139.808137554784,
+ "bundle_hh_vs_acs_place": -0.001965759737371897,
+ "pop_in_place_cellwise": 56339.01717886557,
+ "modeled_pop_per_acs_hh": 1.0545638136205744,
+ "census_pop_per_acs_hh": 2.508666516921234,
+ "census_hhpop_per_acs_hh": 2.3544100029949084,
+ "modeled_pop_per_bundle_hh_mask": 1.0547577279509956,
+ "modeled_m2_per_resident_mask": 94.83518316624755,
+ "census_m2_per_resident_mask": 39.747318026455986,
+ "census_hh_m2_per_resident_mask": 42.35148752492177,
+ "building_level": false
+}
