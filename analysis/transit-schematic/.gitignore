@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Not committed: the install tree carries old build-time advisories (see REPORT.md); package.json pins transitive-js exactly.
+package-lock.json
