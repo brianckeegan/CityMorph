@@ -28,6 +28,8 @@ export interface SliderOpts {
   kind?: SliderKind;
   /** Explanation behind the label's info button, and inline when "Explain everything" is on. */
   help?: Help;
+  /** A slider that runs below 0 and is not a provocation (a pull between two ends, such as spread out and clustered): it fills from its middle in the accent color. */
+  bipolar?: boolean;
   onInput: (v: number) => void;
 }
 
@@ -65,8 +67,14 @@ export function slider(o: SliderOpts): Slider {
     const at = (v: number) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 0);
     const fill = at(Number(input.value));
     input.style.setProperty('--fill', `${fill}%`);
-    const provoke = lo < 0 && hi > 0;
+    const provoke = lo < 0 && hi > 0 && !o.bipolar;
     input.classList.toggle('provoke', provoke);
+    input.classList.toggle('bipolar', !!o.bipolar && lo < 0 && hi > 0);
+    if (o.bipolar && lo < 0 && hi > 0) {
+      const zero = at(0);
+      input.style.setProperty('--b-from', `${Math.min(zero, fill)}%`);
+      input.style.setProperty('--b-to', `${Math.max(zero, fill)}%`);
+    }
     if (provoke) {
       const zero = at(0);
       input.style.setProperty('--zero', `${zero}%`);

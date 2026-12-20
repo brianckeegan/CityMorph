@@ -171,8 +171,8 @@ export const HELP = {
     text: 'Share of each repaired cell set aside for plazas, courtyards and pocket parks. More green means less floor area per cell.',
   },
   concentration: {
-    text: 'A drawing choice for the zoomed-in view; it changes no homes, jobs or floor area. At 0, new buildings are drawn on every block that gains floor area, as liners and courtyards, or as large buildings on commercial and industrial land. Higher values put the same floor area on fewer blocks in each neighborhood, the best sites first (surface parking, strip commercial, dated single-story buildings), as one or a few large buildings at a lower floor-area ratio that replace what stands there; the replaced buildings show as red ghosts. At 1 it uses the fewest blocks that can hold the floor area.',
-    beginner: 'Choose how the new buildings are drawn when you zoom in: spread over every block, or gathered onto a few whole blocks that are rebuilt. The number of homes and jobs does not change.',
+    text: 'A drawing choice for the zoomed-in view; it changes no homes, jobs or floor area, and it is not the Clustering overlay, which moves where the plan puts new floor area. At 0, new buildings are drawn on every block that gains floor area, as liners and courtyards, or as large buildings on commercial and industrial land. Higher values put the same floor area on fewer blocks in each neighborhood, the best sites first (surface parking, strip commercial, dated single-story buildings), as one or a few large buildings at a lower floor-area ratio that replace what stands there; the replaced buildings show as red ghosts. At 1 it uses the fewest blocks that can hold the floor area.',
+    beginner: 'Choose how the new buildings are drawn when you zoom in: spread over every block, or gathered onto a few whole blocks that are rebuilt. The number of homes and jobs does not change. To change where new homes and jobs go, use Clustering under Overlays.',
   },
   parkingReform: {
     text: 'How much of today\u2019s surface parking the plan may redevelop, and how far parking minimums are relaxed. At 0 nothing changes. Higher values release up to 80% of each cell\u2019s parking: where the cell takes new homes, 70% of the released land is built on and 30% becomes green and stormwater land; anywhere else all of it becomes green. Dropping the minimums also lets buildings cover more of a cell and lifts the floor-area ratio a little where parking is common, and sites with parking rank higher for repair. The note under the slider reports the land recovered and where it went.',
@@ -189,6 +189,18 @@ export const HELP = {
   },
   'rightsize.reuse': {
     text: 'What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it; with the water overlay on, a mix goes wholly to stormwater land. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space.',
+  },
+  // ---- overlay: clustering (#163) ----
+  'overlay.cluster': {
+    text: 'An overlay on the seven steps, in every plan: how new, denser development sits relative to itself. At 0 the plan is as before. Toward clustered, new floor gathers into a few intense nodes: in sprawl repair each batch of new floor raises the appeal of the sites near it (along transit lines, with \u201cFollow transit\u201d above 0); on a clean slate the blocks at the planned stops are built denser; in growth the city grows along the corridors between its seeds. Toward spread out, new floor is pushed apart as gentle infill across many neighborhoods: in sprawl repair a site loses appeal near new floor, with a soft minimum spacing and a cap on how much one site takes; on a clean slate the density gradient flattens; in growth the city fills in between the corridors. The note under the card counts the nodes (groups of adjacent cells that each gain at least 0.3 floor-area ratio), the share of new homes within {len:400} of frequent transit, and how unevenly the new floor falls over the neighborhoods (a Gini index, 0 even to 1 all in one). Trade-offs: clustering supports frequent transit and walkable main streets, but concentrates change, and displacement pressure, in fewer neighborhoods; dispersal spreads change thinly, but cannot support frequent service on its own and can leave transit lines without riders. This is not the \u201cGather new buildings on fewer blocks (drawing)\u201d slider, which only changes how the same floor area is drawn. It moves where homes and jobs go, not how many.',
+    beginner: 'Should new homes and jobs spread thinly across many neighborhoods, or gather into a few busy places along transit lines? The middle keeps the plan as it is. Clustering makes frequent transit easier to support but packs change into fewer places; spreading out does the opposite.',
+    source: 'Calthorpe, The Next American Metropolis (1993); Cervero and Kockelman, Transportation Research D (1997); Tachieva, Sprawl Repair Manual (2010)',
+  },
+  'cluster.transit': {
+    text: 'How strongly the pull follows transit. At 0, new density gathers (or spreads) by itself, without regard to routes. At 1 it gathers only along transit routes and around stops, or, when spreading out, spreads across the transit network and never into car-only land. In sprawl repair the routes are today\u2019s frequent lines where the city has them, else every stop; the clean slate and growth plans use their own planned corridors and stops.',
+  },
+  'cluster.reach': {
+    text: 'How far one site\u2019s pull or push carries, in distance along the street grid or the transit line. Short reach makes tight, small nodes; long reach makes broad nodes, or wider gaps when spreading out. The soft minimum spacing between intense sites when spreading out is 40% of it.',
   },
   // ---- overlay: the 15-minute city (#129) ----
   access: {

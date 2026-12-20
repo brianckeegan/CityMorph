@@ -1,6 +1,6 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
-import { type CenterTier, GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
+import { type CenterTier, GROWTH_DEFAULTS, type ClusterParams, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -145,6 +145,16 @@ export function clampStreet(s: Partial<StreetOverlay> | undefined): StreetOverla
   };
 }
 
+/** Clustering overlay (issue #163): the ranges of its three settings, and the defaults (`pull` 0 is today). */
+export const CLUSTER_RANGE = { pull: { min: -1, max: 1, step: 0.05 }, transit: { min: 0, max: 1, step: 0.05 }, reach: { min: 200, max: 2000, step: 100 } } as const;
+export const DEFAULT_CLUSTER: ClusterParams = { pull: 0, transit: 0.7, reach: 800 };
+
+export function clampCluster(c: Partial<ClusterParams> | undefined): ClusterParams {
+  const d = DEFAULT_CLUSTER, r = CLUSTER_RANGE;
+  const v = (x: number | undefined, k: keyof ClusterParams) => clampTo(Number.isFinite(x) ? x! : d[k], r[k].min, r[k].max);
+  return { pull: v(c?.pull, 'pull'), transit: v(c?.transit, 'transit'), reach: v(c?.reach, 'reach') };
+}
+
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Overlay settings (issue #129): the threshold to whole minutes in 10-20, the hub budget to whole units, a known mode, and at
@@ -209,6 +219,8 @@ export function clampParams(p: Params): Params {
   clampWater(p);
   // Overlays are stackable and off by default; each clamps its own settings. Street space (#126):
   p.street = clampStreet(p.street);
+  // Clustering (#163): always on; a pull of 0 is today.
+  p.cluster = clampCluster(p.cluster);
   return p;
 }
 
@@ -293,6 +305,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     access: defaultAccess(),
     water: { ...WATER_DEFAULTS },
     street: { ...DEFAULT_STREET },
+    cluster: { ...DEFAULT_CLUSTER },
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

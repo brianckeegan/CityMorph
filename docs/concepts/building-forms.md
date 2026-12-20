@@ -2,8 +2,9 @@
 
 When you zoom in on a repaired city, the new buildings are illustrative massings. The model puts a floor
 area on each 100 m cell; the zoomed-in view draws that floor area as buildings. This page explains which
-form each building takes and how the *Concentrate new building* setting moves it from scattered to
-concentrated. All of it is drawing. Homes, jobs, floor area and every other result are the same at every
+form each building takes and how the *Gather new buildings on fewer blocks (drawing)* setting moves it from scattered to
+concentrated. (That slider only changes how a floor area is drawn. For where the model puts new floor area, see
+[Clustering](clustering.md).) All of it is drawing. Homes, jobs, floor area and every other result are the same at every
 value of the setting and for every form (`web/tests/buildingForms.test.ts` checks it).
 
 The rules live in `web/src/scene/landUse.ts` (use and form), `web/src/scene/redevelop.ts` (which blocks, and
@@ -42,7 +43,8 @@ names the uses on screen, and the inspector names the use and forms drawn in a c
 
 ## Concentrating new building
 
-*Concentrate new building* (Step 5, from Intermediate) runs from 0 to 1.
+*Gather new buildings on fewer blocks (drawing)*, called *Concentrate new building* before [#163](https://github.com/brianckeegan/CityMorph/issues/163)
+(Step 5, from Intermediate; its share-link key is still `concentration`), runs from 0 to 1.
 
 - **0** draws new building on every block that gains floor area, each in its use's own form, as before. Nothing
   existing is replaced. This is the default.

@@ -37,6 +37,8 @@ import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainFi
 import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
 import { type CivicKept, civicKept, isCivic } from './civic';
 import { FREQUENT_REACH } from './frequent';
+import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';
+import { plannedSource, transitAnchor } from './transitAnchor';
 import { MIN_HOMES, ratio } from './ratio';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -250,6 +252,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const hubs = sites.map((s, k) => ({ ...s, k })).filter((s) => s.tier !== 'neighborhood');
   const corridors = transitNetwork(hubs.map((h) => xyOf(h.cell, nx, cellSize)));
   const { stops, dStop } = corridorStops(d, corridors, sl.detour);
+  // Overlay (#163): the transit anchor of the planned corridors and stops tilts the density of each block.
+  const clAnchor = clusterOn(p) ? transitAnchor(d, p.cluster, plannedSource(corridors, stops, dStop)) : null;
 
   const greenShare = 0.06 * p.profile.green;
   // Civic and institutional land (#135) keeps its buildings, residents and jobs: the new city houses the rest.
@@ -317,6 +321,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const suitability = new Float32Array(n);
     const stories = new Uint8Array(n);
     const owner = new Int32Array(n).fill(-1);
+    const clCap = clAnchor ? new Float32Array(n) : null;
     for (let i = 0; i < n; i++) {
       const z = zone[i];
       if (z < Zone.T3 || land[i] <= 0.02) continue;
@@ -338,7 +343,13 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       const net = clamp01(1 - sl.shares[z] - greenShare - civicLand);
       const far = Math.min(PLANNED_FAR[z] * p.profile.intensity * (z >= Zone.T4 ? boost.hi : boost.lo), st * std.coverage * net);
       planned[i] = far * land[i] * cellArea;
+      if (clCap) clCap[i] = st * std.coverage * net * land[i] * cellArea;
       suitability[i] = 0.5 * access[i] + 0.2 * terrain[i] + 0.15 * clamp01(1 - dStop[i] / 800) - 0.5 * penalty[i];
+    }
+    if (clAnchor && clCap) {
+      const cells: number[] = [];
+      for (let i = 0; i < n; i++) if (owner[i] >= 0) cells.push(i);
+      reshapePlanned(p.cluster, planned, clCap, cells, clAnchor, access);
     }
     const members: number[][] = sites.map(() => []);
     for (let i = 0; i < n; i++) if (owner[i] >= 0 && planned[i] > 50) members[owner[i]].push(i);
@@ -549,9 +560,13 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   });
   proposed.transitSupportiveCenters = centers.filter((c) => c.duPerAcre >= 15).length;
   const baseline = todayMetrics(d, p, penalty);
+  // Overlay (#163): where the new floor went, against the planned stops.
+  const homesPer = new Float32Array(n);
+  for (let i = 0; i < n; i++) homesPer[i] = residents[i];
+  const clusterOut = clusterStats({ d, newFloor, homes: homesPer, src: plannedSource(corridors, stops, dBus) });
 
   return {
-    plan: 'clean', streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
+    plan: 'clean', cluster: clusterOut, streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
     zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
     placedResidents: placed - baselinePop, shortfall: buildout ? 0 : Math.max(0, target - placed), retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n), consolidatedResidents: 0, consolidatedPop: new Float32Array(n), consolidatedOpenHa: 0,

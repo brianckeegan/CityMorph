@@ -87,6 +87,7 @@ export const CONTROL_LEVELS = {
   overlays: 'beginner', 'overlay.rightsize': 'beginner', 'overlay.rightsize.more': 'intermediate',
   'access.on': 'beginner', 'access.more': 'intermediate',
   'overlay.street': 'beginner', 'overlay.street.more': 'intermediate',
+  'cluster.pull': 'beginner', 'cluster.transit': 'intermediate', 'cluster.note': 'intermediate', 'cluster.reach': 'advanced', // the clustering overlay (#163)
   // ---- step 6: hazards, retreat, mitigation ----
   'retreat.flood.on': 'intermediate', 'retreat.fire.on': 'intermediate', 'retreat.nuisance.on': 'intermediate',
   'retreat.flood.more': 'advanced', 'retreat.fire.more': 'advanced', 'retreat.nuisance.more': 'advanced', // the shares of residents who move

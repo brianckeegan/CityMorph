@@ -264,6 +264,8 @@ export interface CellData {
   centerDist: Uint16Array;
   /** Optional walking network for routing from arbitrary sites. */
   walk?: WalkGraph;
+  /** Today's frequent transit (#159), for the clustering overlay's route anchor (set by the loader; absent without the data). */
+  frequent?: FrequentTransit;
   /** Optional vehicle layer for routing transit (absent in bundles before format 2: transit then routes on the walk graph's roads). */
   road?: RoadGraph;
   /** Set by mitigatedCells when flood mitigation is on: what the measures took out of the flood extents. */
@@ -353,6 +355,32 @@ export interface WaterParams { on: boolean; corridorWidth: number; capture: numb
 /** Street-space overlay settings (issue #126): `filters` closes calm cells to through traffic with modal filters;
  *  `superblocks` also reallocates the interior street, and lets larger cells form. */
 export type StreetMode = 'filters' | 'superblocks';
+/** The clustering overlay's settings (issue #163, sim/overlays/cluster.ts). */
+export interface ClusterParams {
+  /** -1 dispersed (new density pushed apart), 0 as today (off), +1 clustered (pulled together). */
+  pull: number;
+  /** 0-1: how strongly the pull follows transit (routes and stops) rather than any new density. */
+  transit: number;
+  /** Reach of the push or pull, meters along the network (Advanced). */
+  reach: number;
+}
+
+/** What the clustering overlay reports for a run, with the overlay on or off: where the new floor went (issue #163). */
+export interface ClusterStats {
+  /** Distinct nodes: 8-connected groups of cells whose new floor reaches the node threshold. */
+  nodes: number;
+  /** The largest node's share of all new floor (0-1). */
+  largestShare: number;
+  /** Share (0-1) of new homes within a 5-minute walk of frequent transit (planned stops in the clean slate and growth plans). */
+  nearTransit: number;
+  /** Where the transit comes from: today's frequent routes, today's stops (a bundle without them), or the plan's own corridors. */
+  basis: 'frequent' | 'stops' | 'planned';
+  /** Gini index of the new floor over the city's neighborhood blocks, about 500 m square (0 the same in every block, toward 1 all in one). */
+  gini: number;
+  /** New floor (m2) the figures are over. */
+  floor: number;
+}
+
 export interface StreetOverlay {
   on: boolean;
   mode: StreetMode;
@@ -485,6 +513,9 @@ export interface Params {
    *  and the interior street area reclaimed. Off by default; with it off every result is as before. Sprawl repair
    *  (on today's street network); the clean slate and growth plans read the superblock pattern's own hierarchy. */
   street: StreetOverlay;
+  /** Overlay (issue #163): how new, denser development sits relative to itself, from dispersed to clustered on transit. Always
+   *  on, at `pull` 0 (today) it does nothing and every result is as before. */
+  cluster: ClusterParams;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -868,6 +899,8 @@ export interface SimResult {
   water?: WaterResult;
   /** Street-space overlay (issue #126), when it is on and the city has street classes. */
   street?: StreetSpaceResult;
+  /** Clustering overlay (#163): nodes, transit share and concentration of the new floor. */
+  cluster?: ClusterStats;
   ms: number;
 }
 

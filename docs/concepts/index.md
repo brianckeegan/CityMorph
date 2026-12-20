@@ -19,6 +19,7 @@ fifteen-minute
 right-sizing
 alternatives
 street-space
+clustering
 color-rules
 ```
 

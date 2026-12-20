@@ -69,13 +69,13 @@ describe('level table', () => {
 });
 
 describe('what each level shows', () => {
-  it('Beginner: three scenario cards, three sliders (the target and the two that move people), one step panel (centers, for editing them on the map)', () => {
+  it('Beginner: three scenario cards, four sliders (the target, the two that move people and the clustering pull), one step panel (centers, for editing them on the map)', () => {
     expect(shown(controls.root, '.scenario-card', 'beginner')).toHaveLength(3);
     // Step 3 opens at every level for "Edit centers on map" (#162), the only way to add a center; its counts and list stay Advanced.
     expect(shown(controls.root, 'details.step:not(.overlays-section)', 'beginner')).toHaveLength(1);
     expect(shown(controls.root, '.seed-editor input[type=checkbox]', 'beginner')).toHaveLength(1);
     expect(shown(controls.root, '.center-list', 'beginner')).toHaveLength(0);
-    expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(3);
+    expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(4);
     expect(shown(controls.root, '#profile', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, '.plan-switch', 'beginner')).toHaveLength(0);
   });
@@ -105,10 +105,23 @@ describe('what each level shows', () => {
     const switches = (level: Level) => shown(controls.root, '.overlay-card > .toggle-row, .overlay-card > .toggle', level);
     expect(shown(controls.root, 'details.overlays-section', 'beginner')).toHaveLength(1);
     // One switch per overlay card (right-sizing hides itself only in a clean slate).
-    expect(switches('beginner')).toHaveLength(controls.root.querySelectorAll('.overlay-card').length);
+    // The clustering overlay (#163) has no switch: its pull slider is the one control at Beginner.
+    expect(switches('beginner')).toHaveLength(controls.root.querySelectorAll('.overlay-card:not([data-overlay="cluster"])').length);
     expect(switches('beginner').length).toBeGreaterThanOrEqual(2);
-    expect(shown(controls.root, '.overlay-card input[type=range]', 'beginner')).toHaveLength(0);
+    expect(shown(controls.root, '.overlay-card input[type=range]', 'beginner')).toHaveLength(1);
+    expect(shown(controls.root, '.overlay-card[data-overlay="cluster"] input[type=range]', 'beginner')).toHaveLength(1);
     expect(shown(controls.root, '.overlay-card input[type=range]', 'intermediate').length).toBeGreaterThan(0);
+  });
+
+  it('the clustering card: the pull at Beginner, Follow transit and the note from Intermediate, the reach at Advanced (#163)', () => {
+    const sliders = (level: Level) => shown(controls.root, '.overlay-card[data-overlay="cluster"] .slider label', level).map((l) => l.textContent);
+    expect(sliders('beginner')).toEqual(['Spread out or cluster new development']);
+    expect(sliders('intermediate')).toEqual(['Spread out or cluster new development', 'Follow transit']);
+    expect(sliders('advanced')).toEqual(['Spread out or cluster new development', 'Follow transit', 'Reach of the pull']);
+    expect(shown(controls.root, '.overlay-card[data-overlay="cluster"] .cluster-note', 'beginner')).toHaveLength(0);
+    expect(shown(controls.root, '.overlay-card[data-overlay="cluster"] .cluster-note', 'intermediate')).toHaveLength(1);
+    // The end labels, with the middle marked.
+    expect(shown(controls.root, '.overlay-card[data-overlay="cluster"] .slider-ends span', 'beginner').map((s) => s.textContent)).toEqual(['Spread out', 'As today', 'Clustered on transit']);
   });
 
   it('Advanced: every control', () => {
