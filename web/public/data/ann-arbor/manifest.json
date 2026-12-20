@@ -1773,84 +1773,14 @@
    }
   }
  },
- "schools": {
-  "count": 60,
-  "names": [
-   "Abbot Elementary School",
-   "Allen Elementary School",
-   "Angell School",
-   "Ann Arbor STEAM",
-   "Annie's Children's Center",
-   "Bach Elementary School",
-   "Bilingual House",
-   "Bryant Elementary School",
-   "Burns\u00a0Park Elementary School",
-   "Carpenter Elementary School",
-   "Central Academy",
-   "Clague Middle School",
-   "Clonlara School",
-   "Community High School",
-   "Daycroft Montessori School",
-   "Dicken Elementary School",
-   "Eberwhite Elementary School",
-   "Father Gabriel\u00a0Richard High\u00a0School",
-   "Forsythe Middle School",
-   "Foundations Preschool",
-   "Freeman Environmental Education Center",
-   "Fritz School",
-   "Greenhills School",
-   "Gretchen's House Child Care",
-   "Haisley Elementary School",
-   "Holy Ghost Mission Seminary",
-   "Huron High School",
-   "Lakewood School",
-   "Lawton Elementary School",
-   "Little\u00a0Lamb Nursery\u00a0& Kindergarten"
-  ]
+ "amenities": {
+  "grocery": 131,
+  "pharmacy": 20,
+  "clinic": 151,
+  "library": 18,
+  "food": 549,
+  "culture": 41
  },
- "state": "Michigan",
- "placeFips": "2603000",
- "msa": "Ann Arbor, MI MSA",
- "backdropName": null,
- "census2020": 123851,
- "censusShortfall": -0.07,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 132479,
-  "jobs": 96464,
-  "buildings": 45918
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -1943,14 +1873,84 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 131,
-  "pharmacy": 20,
-  "clinic": 151,
-  "library": 18,
-  "food": 549,
-  "culture": 41
+ "schools": {
+  "count": 60,
+  "names": [
+   "Abbot Elementary School",
+   "Allen Elementary School",
+   "Angell School",
+   "Ann Arbor STEAM",
+   "Annie's Children's Center",
+   "Bach Elementary School",
+   "Bilingual House",
+   "Bryant Elementary School",
+   "Burns\u00a0Park Elementary School",
+   "Carpenter Elementary School",
+   "Central Academy",
+   "Clague Middle School",
+   "Clonlara School",
+   "Community High School",
+   "Daycroft Montessori School",
+   "Dicken Elementary School",
+   "Eberwhite Elementary School",
+   "Father Gabriel\u00a0Richard High\u00a0School",
+   "Forsythe Middle School",
+   "Foundations Preschool",
+   "Freeman Environmental Education Center",
+   "Fritz School",
+   "Greenhills School",
+   "Gretchen's House Child Care",
+   "Haisley Elementary School",
+   "Holy Ghost Mission Seminary",
+   "Huron High School",
+   "Lakewood School",
+   "Lawton Elementary School",
+   "Little\u00a0Lamb Nursery\u00a0& Kindergarten"
+  ]
  },
+ "state": "Michigan",
+ "placeFips": "2603000",
+ "msa": "Ann Arbor, MI MSA",
+ "backdropName": null,
+ "census2020": 123851,
+ "censusShortfall": 0.068,
+ "calibrateByDefault": false,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 115482,
+  "jobs": 96464,
+  "buildings": 45918
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -1965,10 +1965,10 @@
   "households": 71967,
   "renterShare": 0.5073,
   "burdenedRenterShare": 0.5346,
-  "medianIncome": 94938,
+  "medianIncome": 95776,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 188637,
-  "residentsPerHousehold": 2.62
+  "residents": 165852,
+  "residentsPerHousehold": 2.3
  },
  "transit": {
   "source": "gtfs",

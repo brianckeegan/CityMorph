@@ -80,8 +80,8 @@ list the results for these settings.
 
 ## 3. Calibrate to the Census
 
-Today's population is estimated from OpenStreetMap building footprints: 113,684 for Boulder, against the 2020 Census
-count of 108,250. Turn on **Calibrate to Census** (below the growth slider) to scale every cell's residents by one
+Today's population is estimated from OpenStreetMap building footprints: 92,818 for Boulder, against the 2020 Census
+count of 108,250 (14% short). Turn on **Calibrate to Census** (below the growth slider) to scale every cell's residents by one
 factor so the total matches the Census.
 
 ```{image} ../_static/shots/advanced-calibrate.jpg
@@ -89,10 +89,10 @@ factor so the total matches the Census.
 :class: screenshot
 ```
 
-With it on, today's population is 108,250, so +30,000 gives 138,250 residents instead of 143,684, and every
+With it on, today's population is 108,250, so the default +25,000 gives 133,250 residents instead of 117,818, and every
 percentage on the growth slider and in the metrics is measured against the Census base. Residents in the
-100-year floodplain fall from 12,455 to 11,864 and the share within a 5-minute walk of a center moves from 18.7% to
-19.2%. Cities whose estimate is more than 20% above or below the Census (Berkeley and New Haven) open with calibration on. The switch is
+100-year floodplain rise from 10,086 to 11,765 and the share within a 5-minute walk of a center moves from 19.0% to
+17.4%. Cities whose estimate is more than 20% above or below the Census (Berkeley and New Haven) open with calibration on. The switch is
 absent for a city without a Census count (a live-built city). See
 [Population](../concepts/population.md#census-calibration).
 

@@ -188,8 +188,8 @@ describe('the edits themselves (#162)', () => {
 
 describe('with no edits every plan gives the same results as before (#162)', () => {
   const GOLDEN: Record<string, { pop: number; homes: number; devHa: number; greenHa: number; jobs: number }> = {
-    repair: { pop: 143683.7, homes: 63734.2, devHa: 4338.7, greenHa: 1562.9, jobs: 132935.9 },
-    clean: { pop: 143683.7, homes: 68420.8, devHa: 2670.8, greenHa: 4298.7, jobs: 124381.6 },
+    repair: { pop: 117817.7, homes: 52276.7, devHa: 4338.7, greenHa: 1561.2, jobs: 131915.6 },
+    clean: { pop: 117817.7, homes: 56103.7, devHa: 2432.2, greenHa: 4520.3, jobs: 124381.6 },  // re-recorded for the #157 occupancy defaults
   };
   const digest = (r: SimResult) => ({ pop: r.proposed.population, homes: r.proposed.homes, devHa: r.proposed.developedHa, greenHa: r.proposed.greenHa, jobs: r.proposed.jobs });
   for (const plan of ['repair', 'clean'] as const) {

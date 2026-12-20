@@ -47,6 +47,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   shown per cell. Bundles without the fields show no table.
 
 ### Changed
+- **Population estimates use lower default occupancy** (#157). Buildings without a levels tag now count as 1.3 floors for
+  houses and detached homes (was 1.6) and 2.0 for apartments (was 3.0), and `residential` counts as attached only at 3 or
+  more levels. Across the 12 cities the gap between the modeled population and the 2020 Census falls from about 14.5% to
+  7.6% on average (Pasadena from 35% over to under 1%, Eugene from 28% over to 3%). Boulder's estimate falls from 113,684 to
+  92,818 (Census 108,250), so its default growth target is now +25,000. Two cities held out of the tuning got worse
+  (Durham from 9% to 18% under, Evanston from 47% to 56% under); see #167. A city now opens calibrated to the Census when
+  its estimate is more than 20% off in either direction (was 20% short only): Berkeley and New Haven. All 12 bundles were
+  rebuilt; `analysis/population/` has the diagnosis.
 - The app release workflow also runs when a `v*` release is published from the web page (#21). It attaches the site
   zip, the wheel and `SHA256SUMS` to that release, and fills in the changelog notes when the description was left empty.
 - The app release workflow can be run by hand for an existing tag (**Actions → Release → Run workflow**, #21). It

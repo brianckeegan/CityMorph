@@ -320,7 +320,7 @@ describe('the provocation sliders in the control panel', () => {
     setLevel('advanced', false);
     push('New residents to welcome', -10_000);
     expect(p.targetResidents).toBe(-10_000);
-    expect(find('New residents to welcome').querySelector('output')!.textContent).toMatch(/^Provocation: \u221210,000 \(\u22129%\)$/);
+    expect(find('New residents to welcome').querySelector('output')!.textContent).toMatch(/^Provocation: \u221210,000 \(\u221211%\)$/);
     push('New residents to welcome', 0);
     expect(p.targetResidents).toBe(0);
     expect(find('New residents to welcome').querySelector('output')!.textContent).toBe('None');

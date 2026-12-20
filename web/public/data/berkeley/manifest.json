@@ -1013,84 +1013,14 @@
    }
   }
  },
- "schools": {
-  "count": 167,
-  "names": [
-   "APS/Pixar Child Development Center",
-   "Acupuncture and Integrative Medicine College - Berkeley",
-   "Albany Children's Center",
-   "Albany High School",
-   "Albany Middle School",
-   "Albany Preschool",
-   "Alvarado Adult School",
-   "American International Montessori",
-   "Andrew University",
-   "Anthony Chabot Elementary School",
-   "Aquatic Park center pre school",
-   "Archway School",
-   "Argosy University - San Francisco Bay Area",
-   "Balboa School",
-   "Bay Area Kinder Stube",
-   "Bentley School",
-   "Berkeley Adult School",
-   "Berkeley Arts Magnet School",
-   "Berkeley Chess School",
-   "Berkeley City College",
-   "Berkeley High School",
-   "Berkeley Rep School Of Theatre",
-   "Berkeley Technology Academy",
-   "Berkley-Maynard Academy",
-   "Berkwood Hedge School",
-   "Black Pine Circle",
-   "Black Pine Circle Lower School",
-   "Black Pine Circle Upper School",
-   "Bright Star Montessori",
-   "California Orientation Center for the Blind"
-  ]
+ "amenities": {
+  "grocery": 249,
+  "pharmacy": 21,
+  "clinic": 95,
+  "library": 50,
+  "food": 1085,
+  "culture": 91
  },
- "state": "California",
- "placeFips": "0606000",
- "msa": "San Francisco\u2013Oakland\u2013Berkeley, CA MSA",
- "backdropName": "Berkeley Hills",
- "census2020": 124321,
- "censusShortfall": 0.247,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 93587,
-  "jobs": 72138,
-  "buildings": 90141
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -1180,14 +1110,84 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 249,
-  "pharmacy": 21,
-  "clinic": 95,
-  "library": 50,
-  "food": 1085,
-  "culture": 91
+ "schools": {
+  "count": 167,
+  "names": [
+   "APS/Pixar Child Development Center",
+   "Acupuncture and Integrative Medicine College - Berkeley",
+   "Albany Children's Center",
+   "Albany High School",
+   "Albany Middle School",
+   "Albany Preschool",
+   "Alvarado Adult School",
+   "American International Montessori",
+   "Andrew University",
+   "Anthony Chabot Elementary School",
+   "Aquatic Park center pre school",
+   "Archway School",
+   "Argosy University - San Francisco Bay Area",
+   "Balboa School",
+   "Bay Area Kinder Stube",
+   "Bentley School",
+   "Berkeley Adult School",
+   "Berkeley Arts Magnet School",
+   "Berkeley Chess School",
+   "Berkeley City College",
+   "Berkeley High School",
+   "Berkeley Rep School Of Theatre",
+   "Berkeley Technology Academy",
+   "Berkley-Maynard Academy",
+   "Berkwood Hedge School",
+   "Black Pine Circle",
+   "Black Pine Circle Lower School",
+   "Black Pine Circle Upper School",
+   "Bright Star Montessori",
+   "California Orientation Center for the Blind"
+  ]
  },
+ "state": "California",
+ "placeFips": "0606000",
+ "msa": "San Francisco\u2013Oakland\u2013Berkeley, CA MSA",
+ "backdropName": "Berkeley Hills",
+ "census2020": 124321,
+ "censusShortfall": 0.289,
+ "calibrateByDefault": true,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 88405,
+  "jobs": 72138,
+  "buildings": 90141
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -1202,10 +1202,10 @@
   "households": 119641,
   "renterShare": 0.5248,
   "burdenedRenterShare": 0.4735,
-  "medianIncome": 136331,
+  "medianIncome": 137275,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 222401,
-  "residentsPerHousehold": 1.86
+  "residents": 210219,
+  "residentsPerHousehold": 1.76
  },
  "transit": {
   "source": "gtfs",

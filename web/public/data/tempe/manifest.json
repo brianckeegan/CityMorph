@@ -1394,84 +1394,14 @@
    }
   }
  },
- "schools": {
-  "count": 136,
-  "names": [
-   "ACCEL East Campus",
-   "AZ Aspire Academy",
-   "Adams Elementary School",
-   "Aguilar School",
-   "Arcadia Montessori School",
-   "Arizona College Prep Middle School",
-   "Arizona Cultural Academy & College Prep",
-   "Arredondo Elementary School",
-   "Atlas IED",
-   "BASIS Ahwatukee",
-   "Ball Charter School at Dobson",
-   "Best Friends Preschool",
-   "Bridges Preschool",
-   "Bright Beginnings School Number 1",
-   "Bright Horizons",
-   "Broadmor Elementary School",
-   "Brunson Lee Elementary School",
-   "Bustoz Elementary School",
-   "C.I. Waggoner Elementary School",
-   "Calvary Christian Preschool & Daycare",
-   "Carminati Elementary School",
-   "Chandler Traditional Academy - Goodman Campus",
-   "Charter For Excellence School",
-   "Compadre Academy",
-   "Connolly Middle School",
-   "Corona Del Sol High School",
-   "Coronado High School",
-   "Desert Garden Montessori",
-   "Dobson High School",
-   "Eagleridge Enrichment Program"
-  ]
+ "amenities": {
+  "grocery": 239,
+  "pharmacy": 59,
+  "clinic": 258,
+  "library": 11,
+  "food": 1150,
+  "culture": 48
  },
- "state": "Arizona",
- "placeFips": "0473000",
- "msa": "Phoenix\u2013Mesa\u2013Chandler, AZ MSA",
- "backdropName": null,
- "census2020": 180587,
- "censusShortfall": -0.21,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 218547,
-  "jobs": 199595,
-  "buildings": 100631
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -1575,14 +1505,84 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 239,
-  "pharmacy": 59,
-  "clinic": 258,
-  "library": 11,
-  "food": 1150,
-  "culture": 48
+ "schools": {
+  "count": 136,
+  "names": [
+   "ACCEL East Campus",
+   "AZ Aspire Academy",
+   "Adams Elementary School",
+   "Aguilar School",
+   "Arcadia Montessori School",
+   "Arizona College Prep Middle School",
+   "Arizona Cultural Academy & College Prep",
+   "Arredondo Elementary School",
+   "Atlas IED",
+   "BASIS Ahwatukee",
+   "Ball Charter School at Dobson",
+   "Best Friends Preschool",
+   "Bridges Preschool",
+   "Bright Beginnings School Number 1",
+   "Bright Horizons",
+   "Broadmor Elementary School",
+   "Brunson Lee Elementary School",
+   "Bustoz Elementary School",
+   "C.I. Waggoner Elementary School",
+   "Calvary Christian Preschool & Daycare",
+   "Carminati Elementary School",
+   "Chandler Traditional Academy - Goodman Campus",
+   "Charter For Excellence School",
+   "Compadre Academy",
+   "Connolly Middle School",
+   "Corona Del Sol High School",
+   "Coronado High School",
+   "Desert Garden Montessori",
+   "Dobson High School",
+   "Eagleridge Enrichment Program"
+  ]
  },
+ "state": "Arizona",
+ "placeFips": "0473000",
+ "msa": "Phoenix\u2013Mesa\u2013Chandler, AZ MSA",
+ "backdropName": null,
+ "census2020": 180587,
+ "censusShortfall": -0.103,
+ "calibrateByDefault": false,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 199255,
+  "jobs": 199595,
+  "buildings": 100631
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -1597,10 +1597,10 @@
   "households": 168779,
   "renterShare": 0.5289,
   "burdenedRenterShare": 0.4688,
-  "medianIncome": 86044,
+  "medianIncome": 87315,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 473428,
-  "residentsPerHousehold": 2.81
+  "residents": 421351,
+  "residentsPerHousehold": 2.5
  },
  "transit": {
   "source": "gtfs",

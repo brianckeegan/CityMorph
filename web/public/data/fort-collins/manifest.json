@@ -2784,84 +2784,14 @@
    }
   }
  },
- "schools": {
-  "count": 77,
-  "names": [
-   "Avila's Barber School",
-   "Bacon Elementary School - Poudre School District",
-   "Bamford Elementary School",
-   "Bauder Elementary School",
-   "Beattie Elementary School",
-   "Bennett Elementary School",
-   "Blevins Middle School",
-   "Boltz Middle School",
-   "Boxelder School",
-   "Bright Horizons at Little Acorns",
-   "Bright Horizons at West Fort Collins",
-   "Cache La Poudre Elementary and Middle School",
-   "Canyon Concert Ballet",
-   "Colorado State University Extension Office",
-   "Compass Charter School",
-   "Cottonwood Plains Elementary",
-   "Coyote Ridge Elementary",
-   "Digital Workshop Center",
-   "District Number 35 School",
-   "Dunn Elementary School",
-   "Fort Collins Christian School",
-   "Fort Collins High School",
-   "Fort Collins Montessori School",
-   "Fossil Ridge High School",
-   "Front Range Community College",
-   "Fullana Learning Center",
-   "Harmony School Christian Early Childhood Center",
-   "IBMC",
-   "Irish Elementary",
-   "Johnson Elementary"
-  ]
+ "amenities": {
+  "grocery": 104,
+  "pharmacy": 22,
+  "clinic": 103,
+  "library": 4,
+  "food": 499,
+  "culture": 22
  },
- "state": "Colorado",
- "placeFips": "0827425",
- "msa": "Fort Collins, CO MSA",
- "backdropName": "Horsetooth foothills",
- "census2020": 169810,
- "censusShortfall": 0.001,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 169695,
-  "jobs": 91673,
-  "buildings": 76026
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -2955,14 +2885,84 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 104,
-  "pharmacy": 22,
-  "clinic": 103,
-  "library": 4,
-  "food": 499,
-  "culture": 22
+ "schools": {
+  "count": 77,
+  "names": [
+   "Avila's Barber School",
+   "Bacon Elementary School - Poudre School District",
+   "Bamford Elementary School",
+   "Bauder Elementary School",
+   "Beattie Elementary School",
+   "Bennett Elementary School",
+   "Blevins Middle School",
+   "Boltz Middle School",
+   "Boxelder School",
+   "Bright Horizons at Little Acorns",
+   "Bright Horizons at West Fort Collins",
+   "Cache La Poudre Elementary and Middle School",
+   "Canyon Concert Ballet",
+   "Colorado State University Extension Office",
+   "Compass Charter School",
+   "Cottonwood Plains Elementary",
+   "Coyote Ridge Elementary",
+   "Digital Workshop Center",
+   "District Number 35 School",
+   "Dunn Elementary School",
+   "Fort Collins Christian School",
+   "Fort Collins High School",
+   "Fort Collins Montessori School",
+   "Fossil Ridge High School",
+   "Front Range Community College",
+   "Fullana Learning Center",
+   "Harmony School Christian Early Childhood Center",
+   "IBMC",
+   "Irish Elementary",
+   "Johnson Elementary"
+  ]
  },
+ "state": "Colorado",
+ "placeFips": "0827425",
+ "msa": "Fort Collins, CO MSA",
+ "backdropName": "Horsetooth foothills",
+ "census2020": 169810,
+ "censusShortfall": 0.066,
+ "calibrateByDefault": false,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 158531,
+  "jobs": 91673,
+  "buildings": 76026
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -2977,10 +2977,10 @@
   "households": 85095,
   "renterShare": 0.4279,
   "burdenedRenterShare": 0.5416,
-  "medianIncome": 98295,
+  "medianIncome": 100399,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 222235,
-  "residentsPerHousehold": 2.61
+  "residents": 209704,
+  "residentsPerHousehold": 2.46
  },
  "transit": {
   "source": "gtfs",

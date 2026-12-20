@@ -3512,84 +3512,14 @@
    }
   }
  },
- "schools": {
-  "count": 138,
-  "names": [
-   "Abundant Life Christian School",
-   "Ada Deer Elementary School",
-   "Aldo Leopold Elementary School",
-   "Allis Elementary School",
-   "Arboretum Elementary School",
-   "Badger Ridge Middle School",
-   "Badger Rock Middle School",
-   "Blackhawk Middle School / Samuel Gompers Elementary School",
-   "Blessed Sacrament School",
-   "Bright Horizons at the American Center",
-   "Burke Station School",
-   "Capital High",
-   "Carl Sandburg Elementary School",
-   "Catfish School",
-   "Central Wisconsin Training School",
-   "Charis Classical Academy",
-   "Charmany Instructional Facility",
-   "Cherokee Heights Middle School",
-   "Clark Street Community School",
-   "Country View Elementary School",
-   "Creando Preschool",
-   "Creekside Elementary School",
-   "Crestwood Elementary School",
-   "Cultured Kids of Madison",
-   "Dr. Virginia Henderson Elementary School",
-   "E G Kromrey Middle School",
-   "EAGLE School",
-   "Elm Lawn Elementary School",
-   "Emerson Elementary School",
-   "Franklin Elementary School"
-  ]
+ "amenities": {
+  "grocery": 253,
+  "pharmacy": 50,
+  "clinic": 151,
+  "library": 30,
+  "food": 1118,
+  "culture": 87
  },
- "state": "Wisconsin",
- "placeFips": "5548000",
- "msa": "Madison, WI MSA",
- "backdropName": null,
- "census2020": 269840,
- "censusShortfall": -0.105,
- "calibrateByDefault": false,
- "assumptions": {
-  "m2PerResident": {
-   "detached": 110.0,
-   "attached": 48.0,
-   "dormitory": 28.0
-  },
-  "m2PerJob": {
-   "office": 28.0,
-   "commercial": 45.0,
-   "retail": 55.0,
-   "industrial": 110.0,
-   "warehouse": 140.0,
-   "university": 70.0,
-   "school": 90.0,
-   "hospital": 60.0,
-   "hotel": 110.0,
-   "church": 250.0,
-   "public": 80.0
-  },
-  "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
- },
- "baseline": {
-  "population": 298115,
-  "jobs": 222617,
-  "buildings": 115444
- },
- "sources": [
-  "OpenStreetMap contributors (ODbL) via OSMnx",
-  "USGS 3DEP 1/3 arc-second DEM",
-  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
-  "USDA Forest Service Wildfire Risk to Communities (2024)",
-  "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
- ],
- "built": "2026-12-19",
  "civic": {
   "threshold": 0.5,
   "categories": {
@@ -3685,14 +3615,84 @@
   },
   "note": "Places of worship are not civic land. Military land is."
  },
- "amenities": {
-  "grocery": 253,
-  "pharmacy": 50,
-  "clinic": 151,
-  "library": 30,
-  "food": 1118,
-  "culture": 87
+ "schools": {
+  "count": 138,
+  "names": [
+   "Abundant Life Christian School",
+   "Ada Deer Elementary School",
+   "Aldo Leopold Elementary School",
+   "Allis Elementary School",
+   "Arboretum Elementary School",
+   "Badger Ridge Middle School",
+   "Badger Rock Middle School",
+   "Blackhawk Middle School / Samuel Gompers Elementary School",
+   "Blessed Sacrament School",
+   "Bright Horizons at the American Center",
+   "Burke Station School",
+   "Capital High",
+   "Carl Sandburg Elementary School",
+   "Catfish School",
+   "Central Wisconsin Training School",
+   "Charis Classical Academy",
+   "Charmany Instructional Facility",
+   "Cherokee Heights Middle School",
+   "Clark Street Community School",
+   "Country View Elementary School",
+   "Creando Preschool",
+   "Creekside Elementary School",
+   "Crestwood Elementary School",
+   "Cultured Kids of Madison",
+   "Dr. Virginia Henderson Elementary School",
+   "E G Kromrey Middle School",
+   "EAGLE School",
+   "Elm Lawn Elementary School",
+   "Emerson Elementary School",
+   "Franklin Elementary School"
+  ]
  },
+ "state": "Wisconsin",
+ "placeFips": "5548000",
+ "msa": "Madison, WI MSA",
+ "backdropName": null,
+ "census2020": 269840,
+ "censusShortfall": 0.06,
+ "calibrateByDefault": false,
+ "assumptions": {
+  "m2PerResident": {
+   "detached": 110.0,
+   "attached": 48.0,
+   "dormitory": 28.0
+  },
+  "m2PerJob": {
+   "office": 28.0,
+   "commercial": 45.0,
+   "retail": 55.0,
+   "industrial": 110.0,
+   "warehouse": 140.0,
+   "university": 70.0,
+   "school": 90.0,
+   "hospital": 60.0,
+   "hotel": 110.0,
+   "church": 250.0,
+   "public": 80.0
+  },
+  "floorHeight": 3.3,
+  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+ },
+ "baseline": {
+  "population": 253592,
+  "jobs": 222617,
+  "buildings": 115444
+ },
+ "sources": [
+  "OpenStreetMap contributors (ODbL) via OSMnx",
+  "USGS 3DEP 1/3 arc-second DEM",
+  "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
+  "USDA Forest Service Wildfire Risk to Communities (2024)",
+  "U.S. DOT National Transportation Noise Map (2020 aviation)",
+  "city2graph network_cost_matrix"
+ ],
+ "built": "2026-12-20",
  "acs": {
   "vintage": "2019-2023 5-year (summary files 2023)",
   "tables": {
@@ -3707,10 +3707,10 @@
   "households": 185609,
   "renterShare": 0.493,
   "burdenedRenterShare": 0.4526,
-  "medianIncome": 93088,
+  "medianIncome": 93494,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 484821,
-  "residentsPerHousehold": 2.61
+  "residents": 407053,
+  "residentsPerHousehold": 2.19
  },
  "transit": {
   "source": "gtfs",
