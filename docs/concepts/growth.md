@@ -128,10 +128,13 @@ one run you get exactly the single run described above. With several:
 
 ## Placing seeds
 
-For the seeded models, **Edit seeds on map** lets you place the seeds yourself: click open land to add one, click a
-seed to remove it, drag to move it, shift-click to make it the core (the first seed, the rest are towns), and Esc to
-finish. Each seed snaps to the nearest buildable ground within 200 m; one that cannot be built on is left out and
-the metrics panel says so. **Reset to automatic seeds** returns to the automatic placement.
+For the seeded models, **Edit centers on map** (in Step 3, the same switch the other plans use) lets you place the
+seeds yourself: click open land to add one (a marker and a chooser appear: town or core, then **Add**), click a seed
+for **Move**, **Make core** and **Remove...** (it asks first), drag it to move it, and Esc or **Done** to finish. A click
+on a seed outside the mode only selects it. Each seed snaps to the nearest buildable ground within 200 m; one that
+cannot be built on is refused. Every edit has an **Undo**. The seeds live in `growth.manual`, as before, so links made
+earlier still open. **Reset to automatic seeds** returns to the automatic placement. See
+[Editing centers](seven-steps.md#editing-centers).
 
 ## Example: Boulder
 

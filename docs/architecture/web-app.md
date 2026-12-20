@@ -9,7 +9,7 @@ typed DOM builders (`ui/dom.ts`). Everything runs in the browser; there is no se
 |---|---|
 | `src/data/` | `load.ts` fetches a city's bundle (or reads a live one from IndexedDB) and assembles typed arrays into `CellData` |
 | `src/sim/` | The model, as pure functions over typed arrays: `model.ts` (the seven steps), `cleanSlate.ts`, `growth.ts`, `streets.ts`, `hazards.ts`, `mitigate.ts`, `siting.ts`, `network.ts` (walking distances), `transport.ts` (transit generators), `thoroughfare.ts`, `calibrate.ts`, `compare.ts`, `presets.ts` (profiles and defaults) |
-| `src/scene/` | three.js rendering: `world.ts` (renderer, camera, controls), `terrain.ts` (heightmap mesh with three draped layers), `cells.ts` (regional prisms), `buildings.ts` and `placement.ts` (footprints and illustrative massings), `overlays.ts` (map modes), `transit.ts`, `seeds.ts`, street labels |
+| `src/scene/` | three.js rendering: `world.ts` (renderer, camera, controls), `terrain.ts` (heightmap mesh with three draped layers), `cells.ts` (regional prisms), `buildings.ts` and `placement.ts` (footprints and illustrative massings), `overlays.ts` (map modes), `transit.ts`, `centers.ts`, street labels |
 | `src/ui/` | Panels and controls: `controls.ts` (the seven steps), `metrics.ts`, `legend.ts`, `inspector.ts`, `help.ts` (every plain-language explanation), `viewcluster.ts` (compass, tilt, relief), `units.ts` (metric and imperial formatting), `liveCity.ts` |
 | `src/live/` | The in-browser city builder; see [Live city builds](live-builds.md) |
 | `src/main.ts` | The `App` class that wires it all together; exposed as `window.citymorph` for debugging and scripted tours |

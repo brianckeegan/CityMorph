@@ -208,3 +208,55 @@ describe('camera', () => {
     expect(cameraMoved(a, { ...a, distance: 5100 })).toBe(true);
   });
 });
+
+describe('centers edited by hand (#162)', () => {
+  const enc = (o: unknown) => `v1=${btoa(JSON.stringify(o)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`;
+  it('round trips the centers placed by hand, the tier choices and the dropped centers', () => {
+    const p = defaults();
+    p.addedCenters = [{ x: 1000.5, y: 2000, tier: 'town' }, { x: 5000, y: 6000.3, tier: 'core' }];
+    p.centerTiers = { a3: 'core', c1204: 'neighborhood', n77: 'town' };
+    p.excludedCenters = ['a1', 'n12'];
+    const state: ShareState = { params: diffParams(p, defaults()) };
+    expect(Object.keys(state.params).sort()).toEqual(['addedCenters', 'centerTiers', 'excludedCenters']);
+    const back = decodeState(`#${encodeState(state)}`, ctx);
+    expect(back).toEqual(state);
+    const applied = defaults();
+    applyParams(applied, back!.params);
+    expect(applied.addedCenters).toEqual(p.addedCenters);
+    expect(applied.centerTiers).toEqual(p.centerTiers);
+    expect(applied.excludedCenters).toEqual(p.excludedCenters);
+    expect(diffParams(applied, defaults())).toEqual(state.params);
+  });
+
+  it('adds nothing to a link with no edits', () => {
+    expect(diffParams(defaults(), defaults())).toEqual({});
+  });
+
+  it('clamps and filters what a link carries', () => {
+    const raw = {
+      p: {
+        addedCenters: [{ x: -5, y: 99999, tier: 'town' }, { x: 1, y: 2, tier: 'castle' }, { x: 'a', y: 1, tier: 'core' }, null, ...Array(30).fill({ x: 10, y: 10, tier: 'core' })],
+        centerTiers: { a1: 'core', 'x9': 'town', c2: 'castle', n5: 'neighborhood' },
+      },
+    };
+    const s = decodeState(`#${enc(raw)}`, ctx)!;
+    const added = s.params.addedCenters as { x: number; y: number; tier: string }[];
+    expect(added[0]).toEqual({ x: 0, y: ctx.height, tier: 'town' });
+    expect(added.length).toBe(13); // only the first 16 entries are read, and 3 of them are not centers
+    expect(s.params.centerTiers).toEqual({ a1: 'core', n5: 'neighborhood' });
+    expect(decodeState(`#${enc({ p: { addedCenters: 'x', centerTiers: [1] } })}`, ctx)!.params).toEqual({});
+  });
+
+  it('keeps hand-placed growth seeds in growth.manual, so a link from before still opens with them', () => {
+    // A link as #92 wrote it: no addedCenters, no centerTiers.
+    const old = { p: { plan: 'growth', 'growth.manual': [{ x: 1000, y: 2000, core: true }, { x: 5000, y: 6000, core: false }], excludedCenters: ['a2'] } };
+    const s = decodeState(`#${enc(old)}`, ctx)!;
+    const applied = defaults();
+    applyParams(applied, s.params);
+    expect(applied.plan).toBe('growth');
+    expect(applied.growth.manual).toEqual(old.p['growth.manual']);
+    expect(applied.excludedCenters).toEqual(['a2']);
+    expect(applied.addedCenters).toEqual([]);
+    expect(applied.centerTiers).toEqual({});
+  });
+});

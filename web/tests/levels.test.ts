@@ -69,9 +69,12 @@ describe('level table', () => {
 });
 
 describe('what each level shows', () => {
-  it('Beginner: three scenario cards, three sliders (the target and the two that move people), no step panels', () => {
+  it('Beginner: three scenario cards, three sliders (the target and the two that move people), one step panel (centers, for editing them on the map)', () => {
     expect(shown(controls.root, '.scenario-card', 'beginner')).toHaveLength(3);
-    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'beginner')).toHaveLength(0);
+    // Step 3 opens at every level for "Edit centers on map" (#162), the only way to add a center; its counts and list stay Advanced.
+    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'beginner')).toHaveLength(1);
+    expect(shown(controls.root, '.seed-editor input[type=checkbox]', 'beginner')).toHaveLength(1);
+    expect(shown(controls.root, '.center-list', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, 'input[type=range]', 'beginner')).toHaveLength(3);
     expect(shown(controls.root, '#profile', 'beginner')).toHaveLength(0);
     expect(shown(controls.root, '.plan-switch', 'beginner')).toHaveLength(0);
@@ -91,7 +94,7 @@ describe('what each level shows', () => {
     expect(shown(controls.root, '#profile', 'advanced')).toHaveLength(1);
     expect(shown(controls.root, '.profile-card', 'advanced')).toHaveLength(0);
     expect(controls.root.querySelectorAll('#profile option')).toHaveLength(10);
-    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'intermediate')).toHaveLength(4); // steps 2, 4, 5 and 6: centers (step 3) moved to Advanced with #103 and the level table of #107
+    expect(shown(controls.root, 'details.step:not(.overlays-section)', 'intermediate')).toHaveLength(5); // steps 2, 3 (centers: the edit toggle only, #162), 4, 5 and 6
     expect(shown(controls.root, '.plan-switch', 'intermediate')).toHaveLength(0);
     expect(shown(controls.root, '#growth-model', 'intermediate')).toHaveLength(0);
     // The main sliders only: fewer than Advanced shows.

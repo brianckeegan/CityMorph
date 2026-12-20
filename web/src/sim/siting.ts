@@ -125,15 +125,16 @@ export interface SiteChoice {
   score: number;
 }
 
-/** Greedy spaced selection over per-cell scores; `excluded` cells are skipped. */
+/** Greedy spaced selection over per-cell scores; `excluded` cells are skipped. `fixed` sites (issue #162: centers placed by
+ *  hand) are kept apart from like the others, take no tier from the list and are not returned. */
 export function pickSites(
-  d: CellData, score: Float32Array, tiers: CenterTier[], excluded: Set<number>,
+  d: CellData, score: Float32Array, tiers: CenterTier[], excluded: Set<number>, fixed: SiteChoice[] = [],
 ): SiteChoice[] {
   const { nx, cellSize } = d.manifest;
   const order: number[] = [];
   for (let i = 0; i < score.length; i++) if (score[i] > 0.05 && !excluded.has(i)) order.push(i);
   order.sort((a, b) => score[b] - score[a]);
-  const chosen: SiteChoice[] = [];
+  const chosen: SiteChoice[] = [...fixed];
   for (const tier of tiers) {
     const min = SPACING[tier];
     const pick = order.find((i) => chosen.every((c) => {
@@ -144,7 +145,7 @@ export function pickSites(
     if (pick === undefined) break;
     chosen.push({ cell: pick, tier, score: score[pick] });
   }
-  return chosen;
+  return chosen.slice(fixed.length);
 }
 
 export function sitingScore(d: CellData, p: Params, mode: CenterSiting): Float32Array {

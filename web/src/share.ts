@@ -82,7 +82,9 @@ type Spec =
   | { t: 'bool' }
   | { t: 'enum'; of: readonly string[] }
   | { t: 'ids' }
-  | { t: 'seeds' };
+  | { t: 'seeds' }
+  | { t: 'centers' }
+  | { t: 'tiers' };
 
 const num = (min: number, max: number, int = false, nullable = false): Spec => ({ t: 'num', min, max, int, nullable });
 const bool: Spec = { t: 'bool' };
@@ -122,6 +124,8 @@ export const SETTINGS: Record<string, Spec> = {
   neighborhoodCenters: num(0, 16, true),
   centerSiting: en('activity', 'terrain', 'blend'),
   excludedCenters: { t: 'ids' },
+  addedCenters: { t: 'centers' },
+  centerTiers: { t: 'tiers' },
   maxStories: num(STORIES_RANGE.min, STORIES_RANGE.max, true),
   'penalties.flood.weight': weight, 'penalties.flood.buffer': num(0, 200),
   'penalties.stream.weight': weight, 'penalties.stream.buffer': num(0, 200),
@@ -165,11 +169,14 @@ export const SETTINGS: Record<string, Spec> = {
 
 const MAX_IDS = 64;
 const MAX_SEEDS = 16;
+const MAX_ADDED = 16;
+const TIERS = ['core', 'town', 'neighborhood'];
 const MAX_HASH = 12_000;
 
 /** The settings as dotted-path leaves (arrays and null count as leaves). */
 export function flatten(value: unknown, prefix = '', out: Record<string, Json> = {}): Record<string, Json> {
-  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+  // `centerTiers` is one setting, a map from center ids to tiers: not a nest of settings.
+  if (value !== null && typeof value === 'object' && !Array.isArray(value) && prefix !== 'centerTiers') {
     for (const [k, v] of Object.entries(value)) if (v !== undefined) flatten(v, prefix ? `${prefix}.${k}` : k, out);
   } else out[prefix] = value as Json;
   return out;
@@ -208,8 +215,26 @@ export function clampValue(spec: Spec, v: unknown, ctx: ShareContext, key = ''):
     }
     case 'ids': {
       if (!Array.isArray(v)) return undefined;
-      const ids = v.filter((x): x is string => typeof x === 'string' && /^[ach]\d{1,8}$/.test(x));
+      const ids = v.filter((x): x is string => typeof x === 'string' && /^[achn]\d{1,8}$/.test(x));
       return [...new Set(ids)].slice(0, MAX_IDS);
+    }
+    case 'centers': {
+      if (!Array.isArray(v)) return undefined;
+      const added: Json[] = [];
+      for (const a of v.slice(0, MAX_ADDED)) {
+        const o = a as { x?: unknown; y?: unknown; tier?: unknown } | null;
+        if (!o || typeof o.x !== 'number' || typeof o.y !== 'number' || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue;
+        if (typeof o.tier !== 'string' || !TIERS.includes(o.tier)) continue;
+        added.push({ x: Math.min(ctx.width, Math.max(0, round(o.x, 1))), y: Math.min(ctx.height, Math.max(0, round(o.y, 1))), tier: o.tier });
+      }
+      return added;
+    }
+    case 'tiers': {
+      if (v === null || typeof v !== 'object' || Array.isArray(v)) return undefined;
+      const tiers: Record<string, Json> = {};
+      for (const [id, t] of Object.entries(v).slice(0, MAX_ADDED * 4))
+        if (/^[achn]\d{1,8}$/.test(id) && typeof t === 'string' && TIERS.includes(t)) tiers[id] = t;
+      return tiers;
     }
     case 'seeds': {
       if (v === null) return null;

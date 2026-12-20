@@ -49,7 +49,7 @@ export const CONTROL_LEVELS = {
   // ---- step panels ----
   'step.1': 'advanced', // repair domains
   'step.2': 'intermediate', // preservation and reservation
-  'step.3': 'advanced', // centers (the counts moved only a few percent of cells in the sweeps)
+  'step.3': 'beginner', // centers: the panel opens at every level for "Edit centers on map" (#162); its counts and list stay Advanced (the counts moved only a few percent of cells in the sweeps)
   'step.4': 'intermediate', // transit
   'step.5': 'intermediate', // targets and form
   'step.6': 'intermediate', // retreat and mitigation
@@ -72,6 +72,7 @@ export const CONTROL_LEVELS = {
   centerCount: 'advanced', // one number of centers, over the regional, town and neighborhood counts
   centerMix: 'advanced', // how the total splits among the three kinds
   centerList: 'advanced',
+  editCenters: 'beginner', // add, move, retier and remove centers on the map, in every plan: the only way to add one (#162)
   // ---- step 4: transit ----
   transit: 'intermediate', // transit emphasis
   localBus: 'advanced', // clean slate only

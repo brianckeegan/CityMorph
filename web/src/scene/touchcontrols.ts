@@ -39,7 +39,7 @@ export class TouchControls {
 
   private down(e: PointerEvent): void {
     if (e.pointerType !== 'touch') return;
-    if ((e.target as HTMLElement | null)?.closest?.('.seed-marker')) return;
+    if ((e.target as HTMLElement | null)?.closest?.('.seed-marker, .center-pop')) return;
     this.tracks.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.tracks.size === 2) this.gesture = new TwoFingerGesture(this.pair());
     else if (this.tracks.size > 2) this.gesture = null;

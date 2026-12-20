@@ -12,7 +12,9 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
 2. **Centers.** A civic core goes on the best flat, clear ground near the middle of the buildable land.
    Neighborhood centers sit on a half-mile (800 m) hexagonal lattice around it, so their 5-minute walk sheds
    just touch, each nudged onto the best ground nearby. Every third lattice point in each direction is a town
-   center.
+   center. **Edit centers on map** (Step 3) adds, moves, retiers and removes lattice centers by hand; the civic core
+   stays, and a center you add replaces any lattice center within half a lattice step of it
+   ([Editing centers](seven-steps.md#editing-centers)).
 3. **Streets and transit.** A connected street layout (see below). Transit corridors link the core and town
    centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them, with stops about every 400 m.
 4. **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance to its center

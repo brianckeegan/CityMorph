@@ -57,8 +57,8 @@ export const HELP = {
   seeds: {
     text: 'Places growth starts from: a core on the best central ground, then town seeds on flat, clear ground at least {dist:2.4} apart. More seeds give a city of several towns.',
   },
-  editSeeds: {
-    text: 'Place the seeds yourself. Click open land to add one, click a seed to remove it, drag to move it, shift-click to make it the core (the first seed; the rest are towns). Each snaps to the nearest buildable ground within {len:200}; water, the floodway, hills and land above the Blue Line are refused. Works with directed aggregation and the gravity model; annealing finds its own centers. Reset returns to the automatic seeds.',
+  editCenters: {
+    text: 'Turn this on to change the centers on the map, in any plan. Click open land to add one (touch: press and hold): a marker and a small chooser appear where it will go, with Neighborhood, Town and Core and Add or Cancel. Click a center for Move, Change tier, Make core and Remove (it asks first, unless you placed the center). Drag a center to move it. Each place snaps to the nearest buildable ground within {len:200}; water, the floodway, hills and steep land are refused. Every edit has an Undo, and Ctrl or Cmd+Z undoes the last one. Esc or Done finishes. Centers you add come on top of the number of centers; one within the spacing of a computed center replaces it. In the growth plan the centers are the seeds (directed aggregation and gravity; annealing finds its own), and Reset returns to the automatic seeds. With this off, a click on a center only selects it: the map flies there and shows its name, tier and density.',
   },
   coupling: {
     text: 'How strongly built land attracts built land, against each site\u2019s penalty. Higher: built land clumps into districts even on worse ground. 0: only the penalties matter.',
@@ -127,7 +127,7 @@ export const HELP = {
     source: TACHIEVA,
   },
   centers: {
-    text: 'The centers in this plan, with homes per acre within a quarter-mile walk, today \u2192 proposed. Click one to drop it; the next best site takes its place.',
+    text: 'The centers in this plan, with homes per acre within a quarter-mile walk, today \u2192 proposed. Click one to select it: the map flies there and shows its details. The \u2715 removes a center after asking; Delete or Backspace on a focused row does the same. A removed center goes to the Dropped group, where each one can be restored, and the next best site takes its place.',
   },
 
   // ---- step 4: transit ---------------------------------------------------------------------

@@ -28,7 +28,7 @@ import { runCleanSlate } from './cleanSlate';
 import { runGrowth } from './growth';
 import { FREQUENT_REACH } from './frequent';
 import { MIN_HOMES, ratio } from './ratio';
-import { pickSites, sitingScore } from './siting';
+import { SPACING, pickSites, sitingScore } from './siting';
 import { calibratedCells, isCityCell } from './calibrate';
 import { CI_THRESHOLD, civicExempt, civicShare, isCivic } from './civic';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
@@ -161,6 +161,24 @@ export interface CenterPlan {
   siting: Float32Array;
 }
 
+/** The cell a hand-placed center (issue #162) sits in. */
+export function addedCell(d: CellData, a: { x: number; y: number }): number {
+  const { nx, ny, cellSize } = d.manifest;
+  const col = Math.min(nx - 1, Math.max(0, Math.floor(a.x / cellSize))), row = Math.min(ny - 1, Math.max(0, Math.floor(a.y / cellSize)));
+  return row * nx + col;
+}
+
+/** Walking distances (m) from `cell`, into `out`: on the walk network when the city has one, else by straight line. */
+function distancesFrom(d: CellData, cell: number, out: Uint16Array): void {
+  if (d.walk) { cellDistancesFrom(d.walk, cell, d.fields.snap, REACH_LIMIT, out, new Float32Array(d.walk.offsets.length - 1)); return; }
+  const { nx, cellSize } = d.manifest;
+  const cx = cell % nx, cy = Math.floor(cell / nx);
+  for (let i = 0; i < out.length; i++) {
+    const m = Math.hypot((i % nx) - cx, Math.floor(i / nx) - cy) * cellSize * 1.3;
+    out[i] = m <= REACH_LIMIT ? Math.round(m) : UNREACHABLE;
+  }
+}
+
 export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): CenterPlan {
   const { centers, cellSize, nx, streetNames } = d.manifest;
   const n = d.n;
@@ -171,24 +189,41 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
   ];
   const excluded = new Set(p.excludedCenters);
   const mode = d.walk ? p.centerSiting : 'activity';
+  // Issue #162: hand-placed centers come first, on top of the counts; the tier the user chose wins over the slot's.
+  const added = p.addedCenters ?? [];
+  const over = p.centerTiers ?? {};
+  const addedCells = added.map((a) => addedCell(d, a));
+  const addedChosen = (): ChosenCenter[] => added.map((a, k) => ({
+    id: `m${k}`, index: k, name: `Added center ${k + 1}`, tier: a.tier, added: true,
+    x: a.x, y: a.y, duPerAcre: 0, duPerAcreBefore: 0,
+  }));
+  const addedDist = (dist: Uint16Array) => addedCells.forEach((cell, k) => distancesFrom(d, cell, dist.subarray(k * n, (k + 1) * n)));
 
   if (mode === 'activity') {
     const eligible = eligibleClusters(d);
-    const ranked = centers
+    const ranked0 = centers
       .map((c, k) => {
         const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
         const pen = penalty[row * nx + col] ?? 0;
         return { c, k, score: c.activity * (1 - 0.8 * pen) };
       })
       .filter((r) => eligible.has(r.k) && !excluded.has(`a${r.k}`))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, tiers.length);
-    const dist = new Uint16Array(ranked.length * n);
-    ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), slot * n));
+      .sort((a, b) => b.score - a.score);
+    // A cluster within the spacing of a hand-placed center gives way to it.
+    const ranked: typeof ranked0 = [];
+    for (const r of ranked0) {
+      if (ranked.length >= tiers.length) break;
+      const tier = tiers[ranked.length];
+      if (added.some((a) => Math.hypot(a.x - r.c.x, a.y - r.c.y) < SPACING[tier])) continue;
+      ranked.push(r);
+    }
+    const dist = new Uint16Array((added.length + ranked.length) * n);
+    addedDist(dist);
+    ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), (added.length + slot) * n));
     return {
-      centers: distinctNames(ranked.map((r, slot) => ({
-        id: `a${r.k}`, index: slot, name: r.c.name, tier: tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
-      })), d),
+      centers: distinctNames([...addedChosen(), ...ranked.map((r, slot) => ({
+        id: `a${r.k}`, index: added.length + slot, name: r.c.name, tier: over[`a${r.k}`] ?? tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
+      }))], d),
       dist,
       siting: new Float32Array(n),
     };
@@ -196,18 +231,19 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
 
   const siting = sitingScore(d, p, mode);
   const excludedCells = new Set([...excluded].filter((id) => id.startsWith('c')).map((id) => Number(id.slice(1))));
-  const sites = pickSites(d, siting, tiers, excludedCells);
-  const dist = new Uint16Array(sites.length * n);
+  const sites = pickSites(d, siting, tiers, excludedCells, addedCells.map((cell, k) => ({ cell, tier: added[k].tier, score: siting[cell] })));
+  const dist = new Uint16Array((added.length + sites.length) * n);
+  addedDist(dist);
   const scratch = new Float32Array(d.walk!.offsets.length - 1);
-  const chosen: ChosenCenter[] = [];
+  const chosen: ChosenCenter[] = addedChosen();
   for (const s of sites) {
     const slot = chosen.length;
     cellDistancesFrom(d.walk!, s.cell, d.fields.snap, REACH_LIMIT, dist.subarray(slot * n, (slot + 1) * n), scratch);
     const sid = d.fields.street ? d.fields.street[s.cell] : -1;
     const street = streetNames && sid >= 0 ? streetNames[sid] : null;
     chosen.push({
-      id: `c${s.cell}`, index: slot, tier: s.tier,
-      name: street ? `${street} site` : `Site ${slot + 1}`,
+      id: `c${s.cell}`, index: slot, tier: over[`c${s.cell}`] ?? s.tier,
+      name: street ? `${street} site` : `Site ${slot + 1 - added.length}`,
       x: ((s.cell % nx) + 0.5) * cellSize, y: (Math.floor(s.cell / nx) + 0.5) * cellSize,
       duPerAcre: 0, duPerAcreBefore: 0,
     });

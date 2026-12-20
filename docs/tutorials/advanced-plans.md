@@ -73,8 +73,8 @@ picks a new random seed, so you can see how much a particular city is chance.
 | Gravity and springs | Gravity 0.60; spring stiffness 0.30 | Stiffness 1 gives 17 evenly spread pieces; gravity 1 gives a core with 2 pieces |
 
 Directed aggregation and gravity start from **Seeds** (1 to 8, default 3); annealing finds its own centers. For the seeded models you can
-turn on **Edit seeds on map**: click open land to add a seed, click a seed to remove it, drag to move it,
-shift-click to make it the core, Esc to finish. The metrics panel reports the fractal dimension, the number of
+turn on **Edit centers on map** (Step 3): click open land to add a seed, click a seed for its options (move, make it the
+core, remove after a confirmation), drag it to move it, Esc to finish. Every edit can be undone. The metrics panel reports the fractal dimension, the number of
 separate pieces and the largest piece's share. The tables in [Growth models](../concepts/growth.md#example-boulder)
 list the results for these settings.
 

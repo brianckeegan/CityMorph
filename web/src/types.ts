@@ -419,8 +419,14 @@ export interface Params {
   neighborhoodCenters: number;
   /** How Step 3 sites centers: today's commerce, landform alone, or a blend. */
   centerSiting: CenterSiting;
-  /** Ids of centers the user has dropped (see ChosenCenter.id). */
+  /** Ids of centers the user has dropped (see ChosenCenter.id). Sprawl repair and the clean slate. */
   excludedCenters: string[];
+  /** Centers placed by hand (issue #162): local meters and tier. Sprawl repair and the clean slate; they come on top of the
+   *  number of centers (a computed center within the spacing of one is replaced), and each is the id `m<k>` for entry k.
+   *  The growth plan keeps its hand-placed seeds in `growth.manual`. */
+  addedCenters: AddedCenter[];
+  /** The tier the user chose for a computed center, by center id (issue #162). Sprawl repair and the clean slate. */
+  centerTiers: Record<string, CenterTier>;
   maxStories: number;
   penalties: {
     flood: PenaltySetting; // buffer = offset (m) from 100-yr floodplain
@@ -583,9 +589,15 @@ export const enum Sector {
 
 export type CenterTier = 'core' | 'town' | 'neighborhood';
 
+/** A center placed by hand (issue #162), in local meters. */
+export interface AddedCenter { x: number; y: number; tier: CenterTier }
+
 export interface ChosenCenter {
-  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain, 'h<cell>' for an access hub (15-minute city overlay). */
+  /** Stable id: 'a<k>' for OSM activity cluster k, 'c<cell>' for a site picked by terrain, 'h<cell>' for an access hub (15-minute city
+   *  overlay), 'n<cell>' for a clean-slate lattice site, 'g<cell>' for a growth seed, 'm<k>' for the hand-placed center k (issue #162). */
   id: string;
+  /** Placed by hand (id 'm<k>'): the user's, not computed. */
+  added?: boolean;
   /** Row of this center in SimResult.centerDist. */
   index: number;
   name: string;

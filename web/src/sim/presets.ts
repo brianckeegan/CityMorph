@@ -1,6 +1,6 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
-import { GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
+import { type CenterTier, GROWTH_DEFAULTS, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -177,6 +177,18 @@ function clampWater(p: Params): void {
  * Bring settings that fall outside a control's current range back inside it (older saved or shared
  * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
  */
+/** Hand-placed centers and tier choices (issue #162): a list that is not one, or an entry that is not a place or a tier, is dropped. */
+export function clampCenters(p: Params): void {
+  const tier = (t: unknown): t is CenterTier => t === 'core' || t === 'town' || t === 'neighborhood';
+  p.addedCenters = (Array.isArray(p.addedCenters) ? p.addedCenters : [])
+    .filter((a) => a && Number.isFinite(a.x) && Number.isFinite(a.y) && tier(a.tier)).slice(0, MAX_ADDED);
+  const t = p.centerTiers && typeof p.centerTiers === 'object' && !Array.isArray(p.centerTiers) ? p.centerTiers : {};
+  p.centerTiers = Object.fromEntries(Object.entries(t).filter(([id, v]) => /^[achn]\d{1,8}$/.test(id) && tier(v)).slice(0, MAX_ADDED * 4));
+}
+
+/** Most hand-placed centers a plan takes. */
+export const MAX_ADDED = 16;
+
 export function clampParams(p: Params): Params {
   p.profile.intensity = clampTo(p.profile.intensity, INTENSITY_RANGE.min, INTENSITY_RANGE.max);
   p.maxStories = clampTo(Math.round(p.maxStories), STORIES_RANGE.min, STORIES_RANGE.max);
@@ -185,6 +197,7 @@ export function clampParams(p: Params): Params {
   p.consolidation = clampTo(p.consolidation ?? 0, CONSOLIDATION_MIN, CONSOLIDATION_MAX);
   p.hazardInto = clampTo(p.hazardInto ?? 0, 0, 1);
   p.concentration = clampTo(p.concentration ?? 0, 0, 1);
+  clampCenters(p);
   p.parkingReform = clampTo(p.parkingReform ?? 0, 0, 1);
   const rl = p.relocate ?? (p.relocate = RELOCATE_DEFAULTS());
   for (const k of RELOCATABLE) rl[k] = rl[k] === true;
@@ -245,6 +258,8 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     neighborhoodCenters: 8,
     centerSiting: 'activity',
     excludedCenters: [],
+    addedCenters: [],
+    centerTiers: {},
     maxStories: 5,
     penalties: {
       flood: { weight: 0.9, buffer: 30 },

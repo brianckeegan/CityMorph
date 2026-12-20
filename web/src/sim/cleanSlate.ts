@@ -182,7 +182,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const s = terrain[i] * (1 - clamp01(dist / 6000)) ** 2;
     if (s > best) { best = s; core = i; }
   }
-  const sites: { cell: number; tier: CenterTier }[] = [];
+  const sites: { cell: number; tier: CenterTier; added?: number }[] = [];
   if (core >= 0) {
     const cx = ((core % nx) + 0.5) * cellSize, cy = (Math.floor(core / nx) + 0.5) * cellSize;
     const span = Math.max(nx, ny) * cellSize;
@@ -204,6 +204,25 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
         const tier: CenterTier = isCore ? 'core' : mod3(k) === 0 && mod3(j) === 0 ? 'town' : 'neighborhood';
         sites.push({ cell, tier });
       }
+    // Issue #162: the user's edits. A dropped lattice site is skipped and a chosen tier replaces the lattice's (the core stays),
+    // and each hand-placed center joins, replacing any lattice site within half a lattice step of it.
+    const gone = new Set(p.excludedCenters), over = p.centerTiers ?? {};
+    for (let k = sites.length - 1; k >= 0; k--) {
+      const s = sites[k];
+      if (s.cell === core) continue;
+      if (gone.has(`n${s.cell}`)) sites.splice(k, 1);
+      else s.tier = over[`n${s.cell}`] ?? s.tier;
+    }
+    (p.addedCenters ?? []).forEach((a, k) => {
+      const col = Math.min(nx - 1, Math.max(0, Math.floor(a.x / cellSize))), row = Math.min(ny - 1, Math.max(0, Math.floor(a.y / cellSize)));
+      const cell = terrain[row * nx + col] > 0.05 ? row * nx + col : snapToBest(terrain, nx, ny, col, row, 2);
+      if (cell < 0 || sites.some((s) => s.added !== undefined && s.cell === cell)) return;
+      for (let j = sites.length - 1; j >= 0; j--) {
+        const s = sites[j];
+        if (s.cell !== core && s.added === undefined && Math.hypot(((s.cell % nx) - (cell % nx)) * cellSize, (Math.floor(s.cell / nx) - Math.floor(cell / nx)) * cellSize) < LATTICE / 2) sites.splice(j, 1);
+      }
+      if (cell !== core) sites.push({ cell, tier: a.tier, added: k });
+    });
     // Core first (the compactness term routes from row 0), then towns, then neighborhoods,
     // each nearest-first.
     const rank = { core: 0, town: 1, neighborhood: 2 };
@@ -493,11 +512,12 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       homes += residents[i] / HOUSING.householdSize;
       area += cellArea * land[i];
     }
-    if (homes <= 0 && s.tier !== 'core') return;
+    if (homes <= 0 && s.tier !== 'core' && s.added === undefined) return;
     const [x, y] = xyOf(s.cell, nx, cellSize);
-    const name = s.tier === 'core' ? 'Civic core' : s.tier === 'town' ? `Town center ${++townNo}` : `Neighborhood ${++nbhdNo}`;
+    const name = s.added !== undefined ? `Added center ${s.added + 1}`
+      : s.tier === 'core' ? (slot === 0 ? 'Civic core' : 'Civic core 2') : s.tier === 'town' ? `Town center ${++townNo}` : `Neighborhood ${++nbhdNo}`;
     centers.push({
-      id: `n${s.cell}`, index: slot, name, tier: s.tier, x, y,
+      id: s.added !== undefined ? `m${s.added}` : `n${s.cell}`, ...(s.added !== undefined ? { added: true } : {}), index: slot, name, tier: s.tier, x, y,
       duPerAcre: area > 0 ? homes / (area / ACRE) : 0, duPerAcreBefore: 0,
     });
   });
@@ -676,7 +696,7 @@ export function massing(
 
 /** Today's city, measured against today's activity centers, for comparison. */
 export function todayMetrics(d: CellData, p: Params, penalty: Float32Array): Metrics {
-  const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [] }, penalty);
+  const todayPlan = chooseCenters(d, { ...p, centerSiting: 'activity', excludedCenters: [], addedCenters: [], centerTiers: {} }, penalty);
   const todayDomain = classifyDomains(d, p);
   return metrics({ ...withoutMitigation(d), centerDist: todayPlan.dist }, p, todayPlan.centers, todayDomain, null);
 }
