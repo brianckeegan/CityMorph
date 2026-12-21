@@ -203,6 +203,21 @@ export const GENERATOR_COLORS: Record<'fourstep' | 'slime' | 'ot', string> = {
   ot: '#2b2238',
 };
 
+/**
+ * Route colors for the designed transit network (#158): the busiest routes each take one, in rank order, whichever
+ * generator drew them (the method is named in the legend, not by color). Six hues, the most a categorical set can hold
+ * apart for the common color-vision deficiencies (palette.test.ts measures it) and still read on the terrain under a white
+ * halo; no red, which means removal in this app. Each route also carries its label. Routes beyond the sixth are drawn in
+ * `TRANSIT_NEUTRAL`.
+ */
+export const TRANSIT_ROUTE_COLORS = ['#0072b2', '#e69f00', '#35978f', '#8c510a', '#56b4e9', '#a6761d'] as const;
+/** The rest of a busy network: a dark violet-gray, apart from today's frequent transit gray. */
+export const TRANSIT_NEUTRAL = '#4a4560';
+/** Line width in screen pixels for each load class, quietest first (the map and the legend draw the same five). */
+export const TRANSIT_WIDTHS = [3, 5, 7, 9, 12] as const;
+/** Stop rings, the squares and the core mark: the ink of the network layer. */
+export const TRANSIT_INK = '#2b2238';
+
 /** Today's frequent transit (#159): a route with no color in its feed, or a red one (red means removal in this app), is drawn in this neutral gray. */
 export const FREQUENT_NEUTRAL = '#6b7280';
 

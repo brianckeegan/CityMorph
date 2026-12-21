@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CHANGE_RAMP, DOMAIN_COLORS, FOOTPRINT_RAMP, HAZARD_FIRE_RAMP, HAZARD_FLOOD, HAZARD_NUISANCE, LOSS_RAMP, NEW_GREEN, PENALTY_RAMP,
   PARKING_RGB, GREENWAY_RGB, SECTOR_COLORS, SITING_RAMP, SUIT_RAMP, TIER_COLORS, WATER, ZONE_COLORS, GENERATOR_COLORS,
-  ACCESS_RAMP, FREQUENT_NEUTRAL, frequentColor, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, TIER_RGB,
+  ACCESS_RAMP, FREQUENT_NEUTRAL, TRANSIT_NEUTRAL, TRANSIT_ROUTE_COLORS, frequentColor, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, TIER_RGB,
 } from '../src/scene/palette';
 import { WATER_NET } from '../src/scene/overlays';
 import { USE_SHADE } from '../src/scene/landUse';
@@ -73,6 +73,7 @@ describe('color rule: no red outside removal and loss', () => {
     'flood and nuisance': [...Object.values(HAZARD_FLOOD), HAZARD_NUISANCE],
     'greenway, parking, water': [GREENWAY_RGB, PARKING_RGB, hexRgb(WATER)],
     'transit lines': Object.values(GENERATOR_COLORS).map(hexRgb),
+    'transit route colors (#158)': [...TRANSIT_ROUTE_COLORS, TRANSIT_NEUTRAL].map(hexRgb),
     // Today's frequent transit (#159): every agency color, red ones included, comes out of the mapping without a red.
     'frequent transit lines': [FREQUENT_NEUTRAL, ...[
       '#ff0000', '#e31837', '#c8102e', '#d62828', '#b22222', '#ff4500', '#800000', '#dc143c', '#e60012', '#cc3366', '#ee0079',
@@ -150,6 +151,22 @@ describe('zone and sector ramps stay legible (the dataviz validator thresholds)'
   };
   adjacent('zones', ordered(ZONE_COLORS));
   adjacent('sectors', ordered(SECTOR_COLORS));
+});
+
+describe('transit route colors (#158) stay apart', () => {
+  // Six hues and a neutral cannot all be far apart for every viewer, so the bar is dE 10 (the zone ramps' is 13 to 15,
+  // for neighbors only), and each route also carries its label.
+  const colors = [...TRANSIT_ROUTE_COLORS, TRANSIT_NEUTRAL].map(hexRgb);
+  it('every pair clears dE 10 for normal vision, protanopia and deuteranopia', () => {
+    for (let i = 0; i < colors.length; i++) for (let j = i + 1; j < colors.length; j++) {
+      expect(dE(colors[i], colors[j]), `${rgbHex(colors[i])} / ${rgbHex(colors[j])} normal`).toBeGreaterThanOrEqual(10);
+      for (const kind of ['protan', 'deutan'] as const)
+        expect(dE(simulate(colors[i], kind), simulate(colors[j], kind)), `${rgbHex(colors[i])} / ${rgbHex(colors[j])} ${kind}`).toBeGreaterThanOrEqual(10);
+    }
+  });
+  it('the neutral is apart from today\u2019s frequent-transit gray', () => {
+    expect(dE(hexRgb(TRANSIT_NEUTRAL), hexRgb(FREQUENT_NEUTRAL))).toBeGreaterThan(10);
+  });
 });
 
 describe('default map', () => {
