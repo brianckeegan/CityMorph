@@ -1253,9 +1253,10 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
     }
   }
   // Keep today's frequent network: the generated lines stay, and the frequent lines they do not follow join them.
+  const generated = lines.segs.length / 4;
   if (use?.keep && band) { const k = keepFrequent(d, use.src, band, lines); lines = { ...lines, segs: k.segs, load: k.load }; }
   const net = { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n, p.scaffold) };
-  return use && band ? { ...net, scaffold: scaffoldNetwork(d, use.src, band, net.segs) } : net;
+  return use && band ? { ...net, scaffold: scaffoldNetwork(d, use.src, band, net.segs, generated) } : net;
 }
 
 /** All three generators for a plan, the active one first. */

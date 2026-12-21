@@ -155,8 +155,8 @@ export function clampCluster(c: Partial<ClusterParams> | undefined): ClusterPara
   return { pull: v(c?.pull, 'pull'), transit: v(c?.transit, 'transit'), reach: v(c?.reach, 'reach') };
 }
 
-/** Frequent-transit scaffold (issue #160): all off by default. There is no control; the settings are shared and swept in the sensitivity inventory. */
-export const SCAFFOLD_RANGE = { siting: { min: 0, max: 1, step: 0.05 }, prior: { min: 0, max: 1, step: 0.05 } } as const;
+/** Frequent-transit scaffold (issue #160): all off by default. Siting has a slider and keep a switch; the prior has no control. Siting stops at 0.5: its effect levels off near 0.25. */
+export const SCAFFOLD_RANGE = { siting: { min: 0, max: 0.5, step: 0.05 }, prior: { min: 0, max: 1, step: 0.05 } } as const;
 export const DEFAULT_SCAFFOLD: ScaffoldParams = { siting: 0, prior: 0, keep: false };
 
 export function clampScaffold(c: Partial<ScaffoldParams> | undefined): ScaffoldParams {

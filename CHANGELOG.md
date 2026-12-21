@@ -21,7 +21,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   evaluation in `analysis/transit-schematic/`; no new dependency.
 
 ### Added
-- **Today's frequent transit as a scaffold** (#160), an experiment with no control in the app. Three options, all off by default
+- **Two controls for today's frequent transit** (#160), shown only where a city has frequent lines and only in sprawl repair.
+  *Keep today's frequent network* (Step 4, from Intermediate) adds the designed lines to today's instead of replacing them, and
+  says how much of the network follows today's lines, how much is new, and how much of what was kept meets nothing else.
+  *Favor frequent transit* (Step 3, Advanced) pulls centers toward frequent stops. Both are off by default, and results with them
+  off are unchanged. `scaffold.siting` now stops at 0.5, where its effect has already leveled off.
+- **Today's frequent transit as a scaffold** (#160), an experiment. Three options, all off by default
   and with results identical while off: siting that favors cells near today's frequent stops, more where frequent lines meet
   (`scaffold.siting`); the frequent lines as a prior for each generator, with cheaper links along them for the four-step model
   and optimal transport and cheaper streets for the slime mold (`scaffold.prior`); and keeping today's frequent network so the

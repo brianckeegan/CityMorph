@@ -118,6 +118,9 @@ export const HELP = {
   siting: {
     text: 'How centers are chosen: from today\u2019s clusters of shops and services, from the ground alone, or a blend. The map\u2019s siting score shows the terrain ranking.',
   },
+  sitingFrequent: {
+    text: 'How strongly the plan favors sites for centers near today\u2019s frequent transit stops, most of all where several frequent lines meet. It acts fully with \u201cTerrain only\u201d and \u201cBlend\u201d; with \u201cExisting activity\u201d it only reorders today\u2019s clusters. Most of the effect comes by the middle of the slider. The share of residents near frequent transit rises because the slider puts centers there, so do not read that rise as a finding. Centers you placed stay where they are.',
+  },
   centerCount: {
     text: 'How many centers the plan builds around: regional cores, town centers and neighborhood centers together. The three counts moved together in every test, so one number is enough. More centers spread growth across more walkable places, until the city runs out of places the data supports; past that, the number changes nothing.',
     source: TACHIEVA,
@@ -133,6 +136,11 @@ export const HELP = {
   // ---- step 4: transit ---------------------------------------------------------------------
   transit: {
     text: 'How much frequent bus service lifts the land near stops. Higher values raise the zoning near stops and make those sites more appealing to build on.',
+  },
+  keepFrequent: {
+    text: 'Keeps the lines that run every 20 minutes or better today, and adds the designed lines to them. Off, the network is designed from scratch and today\u2019s lines are dropped. The amount of new line barely changes. The designed network\u2019s own share of residents near a stop rises because today\u2019s stops now count in it.',
+    beginner: 'Keeps today\u2019s frequent bus and rail lines, and adds the new lines to them.',
+    source: 'Agency GTFS feeds via the Mobility Database; OpenStreetMap routes where a city has none',
   },
   network: {
     text: 'Three ways to design a transit network for the plan. The chosen one is drawn on the map; the table on the right scores all three on the same plan. In sprawl repair, the lines follow today\u2019s arterials and collectors, and use local streets only for the last stretch to a center; travel times use the streets\u2019 true lengths.',

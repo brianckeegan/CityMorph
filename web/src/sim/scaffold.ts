@@ -1,5 +1,6 @@
 /**
- * Today's frequent transit as a scaffold for the plan (issue #160): an experiment, off by default.
+ * Today's frequent transit as a scaffold for the plan (issue #160), off by default. Siting has a slider (Step 3) and keep a switch (Step 4);
+ * the prior is an experiment with no control.
  *
  * Three options, each off at 0 / false, and with all three off every result is as before:
  *   1. `siting`: center siting favors cells near today's frequent stops, more where frequent lines meet. The nearness to
@@ -219,12 +220,13 @@ export function reusedKm(segs: number[], idx: LineIndex): number {
   return km;
 }
 
-/** What a network shares with today's frequent lines (km): the length along them, the rest, and the most it could share. */
-export function scaffoldNetwork(d: CellData, src: TransitSource, band: Uint8Array, segs: number[]): ScaffoldNetwork {
+/** What a network shares with today's frequent lines (km): the length along them, the rest, and the most it could share. The first
+ *  `generated` segments are the generator's; any after them are kept lines, checked for a join. */
+export function scaffoldNetwork(d: CellData, src: TransitSource, band: Uint8Array, segs: number[], generated = segs.length / 4): ScaffoldNetwork {
   let total = 0;
   for (let e = 0; e + 3 < segs.length; e += 4) total += Math.hypot(segs[e + 2] - segs[e], segs[e + 3] - segs[e + 1]) / 1000;
   const reused = reusedKm(segs, frequentIndex(d, src));
-  return { reusedKm: reused, newKm: Math.max(0, total - reused), frequentKm: frequentPieces(d, src, band).km };
+  return { reusedKm: reused, newKm: Math.max(0, total - reused), frequentKm: frequentPieces(d, src, band).km, looseKm: looseKm(segs, generated) };
 }
 
 // ------------------------------------------------------------------------------------------- 2. the prior
@@ -292,6 +294,47 @@ class PointSet {
         }
     return hit;
   }
+}
+
+/**
+ * km of the kept segments (those after the first `generated`) that do not meet the generated network: a run of kept segments meets it
+ * when any part of it comes within `JOIN` m, a short walk between stops, of a generated line or of a kept run that meets it.
+ */
+export function looseKm(segs: number[], generated: number): number {
+  const m = segs.length / 4;
+  if (generated >= m || generated === 0) return 0; // nothing kept, or nothing generated to join
+  const seg = (e: number): [number, number][] => [[segs[4 * e], segs[4 * e + 1]], [segs[4 * e + 2], segs[4 * e + 3]]];
+  // Runs: kept segments that share an end.
+  const root = Array.from({ length: m - generated }, (_, i) => i);
+  const find = (i: number): number => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+  const at = new Map<string, number>();
+  for (let i = 0; i < root.length; i++)
+    for (const [x, y] of seg(generated + i)) {
+      const k = `${Math.round(x)},${Math.round(y)}`;
+      const j = at.get(k);
+      if (j === undefined) at.set(k, i); else root[find(i)] = find(j);
+    }
+  const runs = new Map<number, number[]>();
+  for (let i = 0; i < root.length; i++) { const r = find(i); const l = runs.get(r); if (l) l.push(generated + i); else runs.set(r, [generated + i]); }
+  let apart = [...runs.values()];
+  let front: [number, number][][] = Array.from({ length: generated }, (_, e) => seg(e));
+  while (apart.length && front.length) {
+    const idx = new LineIndex(front, JOIN);
+    const meets = (e: number) => {
+      const [[ax, ay], [bx, by]] = seg(e);
+      const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 40));
+      for (let s = 0; s <= n; s++) if (idx.near(ax + ((bx - ax) * s) / n, ay + ((by - ay) * s) / n, JOIN)) return true;
+      return false;
+    };
+    const joined = apart.filter((run) => run.some(meets));
+    if (!joined.length) break;
+    const hit = new Set(joined);
+    apart = apart.filter((run) => !hit.has(run));
+    front = joined.flat().map(seg);
+  }
+  let km = 0;
+  for (const e of apart.flat()) km += Math.hypot(segs[4 * e + 2] - segs[4 * e], segs[4 * e + 3] - segs[4 * e + 1]) / 1000;
+  return km;
 }
 
 /**
