@@ -8,6 +8,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Changed
+- **One visual language for the transit overlay** (#158). The designed network is read into routes and drawn like a
+  transit map, the same for all three generators in every plan: routes numbered R1 upward by load times length, the six
+  busiest each in a color of their own from one color-blind-checked palette with a label on the line (the rest of a busy
+  network, such as Cambridge's four-step model with 18 routes, in one dark neutral); five widths by quantile of length
+  instead of `floor(load * 5)`, which had put almost every four-step route in the thinnest class; crosstown links dashed;
+  parallel routes offset side by side as you zoom; and one set of stop, terminal and transfer symbols. The method is named
+  by the legend's title, never by a different drawing style. Lines stay on the true geometry, so they drape on the terrain
+  and follow tilt and rotation. Presentation only: the networks, metrics and comparisons are unchanged (a test compares
+  the network byte for byte; the Boulder defaults are pinned). New `web/src/sim/routes.ts`, ported from the transitive.js
+  evaluation in `analysis/transit-schematic/`; no new dependency.
+
 ### Added
 - **Today's frequent transit as a scaffold** (#160), an experiment with no control in the app. Three options, all off by default
   and with results identical while off: siting that favors cells near today's frequent stops, more where frequent lines meet

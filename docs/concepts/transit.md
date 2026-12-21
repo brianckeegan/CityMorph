@@ -2,8 +2,9 @@
 
 Each time the model runs, the worker designs a transit network for the new plan: where people live and
 work once growth, retreat and the clean slate's new neighborhoods are in place. Three generators each
-build one; the map draws the active one (lines in the method's color, wider where they carry more, plus
-stops) and the metrics panel compares all three. Changing a network setting rebuilds only the network, not
+build one; the map draws the active one as a transit map (routes, each in a color of its own, wider where they
+carry more, with stops and transfers; see [How the map draws a network](#how-the-map-draws-a-network)) and the
+metrics panel compares all three. Changing a network setting rebuilds only the network, not
 the plan. Building one takes about 100 to 500 ms in the worker. Code: `web/src/sim/transport.ts`, with the
 street routing in `web/src/sim/thoroughfare.ts`.
 
@@ -56,7 +57,72 @@ transfer downtown) to 1 (**hub to hub**: a wheel, with a ring linking the town c
 core). The default is 0.5. Each method honors it its own way: the four-step model sends that share of trips
 directly and the rest through the core; the slime mold adds ring and nearest-neighbor links, shortest first;
 optimal transport adds trips to every hub (core and towns, up to eight), one commodity per hub, after Lonardi et
-al. (2021). On the map, crosstown links are drawn in a lighter shade.
+al. (2021). On the map, crosstown links are drawn dashed.
+
+## How the map draws a network
+
+The generators return a bag of short links, each with a load (its share of the busiest link). Drawn as they come, the
+three methods looked unlike each other and none of them read as a network: the lines overlap, and a crossing and a
+transfer look the same ([#158](https://github.com/brianckeegan/CityMorph/issues/158)). So the map reads every network the
+same way before drawing it, and every generator, in every plan (sprawl repair, clean slate, growth), is drawn in the one
+visual language below. **The method is named by the legend's title** (for example "Transit: Optimal transport, 9
+routes"), never by a different color or drawing style.
+
+This is presentation only. The routes are computed from the finished network in `web/src/sim/routes.ts`, and nothing
+reads them back: the network, the metrics and the comparison are unchanged (a test compares the network byte for byte
+before and after, and the Boulder defaults are pinned). Lines stay on the true geometry, on their streets, so they drape on
+the terrain and follow tilt and rotation. We looked at drawing the networks with the transitive.js library and decided
+against it: it lays a 2D schematic out in screen space and cannot sit on the 3D scene; the techniques that gave most of
+the readability (routes, parallel offset, one set of symbols) work on the true geometry and are ported (see
+`analysis/transit-schematic/REPORT.md`).
+
+**Routes.** A route is a through-line a rider could stay on:
+
+1. Link ends within a meter are welded into nodes, with one link per pair of nodes (the busiest load).
+2. The graph is cut into *chains*: maximal paths whose inner nodes have exactly two links.
+3. At each junction the chains are paired, cheapest first. A pairing costs its turn (nothing for straight on), 0.6 for
+   each step of difference in load, and 0.8 when only one is a crosstown link; none crosses a turn sharper than about
+   110 degrees from straight. So a trunk runs on through a junction, and lighter branches end at it.
+4. A route shorter than 1.5 km that touches a longer one is folded into it, as a second pattern of that route.
+5. Routes are numbered by load times length, so R1 is the busiest. Every link is in exactly one route.
+
+**Widths: five classes by quantile of length, not by load.** Loads fall off fast from the busiest link, so cutting the
+range of load into five equal steps (`floor(load * 5)`, as the map did before) put nearly every route of the four-step
+model in the first class and drew it at the thinnest width. Now routes are sorted by their length-weighted load and each
+takes the class of the share of the network's *length* at which it sits, so every width covers about a fifth of the
+line length: the thinnest is the quietest fifth, the widest the busiest. Routes of equal load are one group and are
+never split between two classes. In a network with only a few routes, not every width is used. The widths are 3, 5, 7, 9
+and 12 pixels, a white halo around each, in screen pixels as before. The legend gives the load at which each step starts.
+
+**Colors: the busiest six, the rest neutral.** One palette serves every generator: six hues (a blue, an orange, a
+teal, a brown, a sky blue and a gold) chosen to stay apart for normal vision and for the common color-vision
+deficiencies (every pair, with the neutral, is at least 10 on the OKLab scale in a test), with no red (red means removal
+in this app), under a white halo so they read on the terrain. Six is as many as a categorical set can hold apart.
+The four-step model builds its lines from a budget of independent corridor links, so on a gridded city it gives many
+routes (15 in Boulder, 18 in Cambridge and 25 in Tempe at defaults; the slime mold and optimal transport give 4 to 8), more than any
+palette can separate. The rule, applied to every generator the same way: **the six busiest routes get a color and a
+label (R1 to R6) on the line, and every other route is drawn in one dark neutral**, with the same widths and symbols. A
+network with six routes or fewer is entirely colored.
+
+**Crosstown links are dashed**, at the route's width and color, so they survive a gray-scale printout where a lighter
+tint does not. **Parallel routes are offset side by side.** Where two routes run alongside each other closer than their
+drawn widths, the points of each are nudged sideways until the strips sit next to each other with a hairline between.
+Points where routes meet or end stay put, and the nudge eases in over a stretch on either side, as on a metro map. The
+offset is in meters at the current zoom, so the map redraws it as you zoom (a half step at a time).
+
+**Symbols** are the same for every generator:
+
+| Symbol | Meaning |
+|---|---|
+| Small white disc, dark ring | A **stop**: a place to board |
+| Larger disc, heavy ring | A **terminal**: where a line ends |
+| Largest disc, dark center | A **transfer**: two or more routes meet. Stops within 100 m of each other are one place |
+| White disc, large dark center | The **core**: where crosstown trips through the center transfer (or, in the four-step model, the destination) |
+| Squares, sized by weight | What the generator was built from: zones, attractors or trip origins |
+
+This layer is the *designed* network. It is distinct from [today's frequent transit](#todays-frequent-transit),
+which is drawn thinner, in the agencies' colors, muted, and under it; the dark neutral here is a different gray from
+the one used there for a route with no color of its own.
 
 ## Routing on today's roads
 

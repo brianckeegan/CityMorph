@@ -197,6 +197,13 @@ input[type='range']:focus-visible { outline: 2px solid var(--accent); outline-of
 .lg-load { display: inline-flex; flex-direction: column; justify-content: center; gap: 2px; width: 16px; flex: none; }
 .lg-load > span { display: block; width: 100%; border-radius: 2px; }
 .sw.stop { width: 10px; height: 10px; margin: 0 2px; border-radius: 50%; background: #fff; border: 2px solid; box-shadow: none; }
+.lg-chips { display: inline-flex; gap: 1px; flex: none; }
+.lg-chips > span { display: block; width: 6px; height: 10px; }
+.lg-chips > span:first-child { border-radius: 3px 0 0 3px; }
+.lg-chips > span:last-child { border-radius: 0 3px 3px 0; }
+.sw.dashed { height: 4px; border-radius: 0; box-shadow: none; background: repeating-linear-gradient(90deg, var(--c) 0 5px, transparent 5px 8px); }
+.sw.terminal { width: 12px; height: 12px; margin: 0 1px; border-radius: 50%; background: #fff; border: 3px solid; box-shadow: none; }
+.sw.transfer { width: 14px; height: 14px; margin: 0; border-radius: 50%; background: radial-gradient(var(--c) 0 20%, #fff 24%); border: 2.5px solid; box-shadow: none; }
 .sw.dest { width: 12px; height: 12px; margin: 0 1px; border-radius: 50%; background: radial-gradient(var(--c) 0 30%, #fff 34%); border: 2.5px solid; box-shadow: none; }
 
 /* ---------- metrics ---------- */
