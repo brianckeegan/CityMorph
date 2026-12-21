@@ -231,22 +231,29 @@ transportation networks and optimal transport-based infrastructures," *Nature Co
 (2024). Lonardi, Facca, Putti and De Bacco, "Designing optimal networks for multicommodity transport
 problem," *Physical Review Research* 3:043010 (2021). Ortuzar and Willumsen, *Modelling Transport* (Wiley).
 
-## Today's frequent transit as a scaffold (experiment)
+## Today's frequent transit as a scaffold
 
 Can today's frequent lines (above) serve as a scaffold for the plan: a prior on where centers go and on how the new network is laid
 out, in place of designing both from scratch? Three options test it ([#160](https://github.com/brianckeegan/CityMorph/issues/160)). All
-are **off by default and have no control in the app**: they are settings in `Params.scaffold`, carried in share links and listed in
-the sensitivity inventory, and with them off every result is as before. They act only in sprawl repair, on a bundle that has frequent
+are **off by default**, and with them off every result is as before. Two have a control in the app, shown only where the city has
+frequent lines: *Favor frequent transit* (Step 3, Advanced) and *Keep today's frequent network* (Step 4, from Intermediate). The third,
+the prior, stays an experiment with no control. All are settings in `Params.scaffold`, carried in share links and listed in the
+sensitivity inventory. They act only in sprawl repair, on a bundle that has frequent
 lines; a clean slate, a grown city, a city built in the browser and a city with no frequent line (Baton Rouge) behave as if they
 were off. Code: `web/src/sim/scaffold.ts`, with the nearness to transit from the shared transit anchor (`web/src/sim/transitAnchor.ts`).
 
 | Option | Setting | What it does |
 |---|---|---|
-| Siting | `scaffold.siting` (0 to 1) | A candidate center's siting score is multiplied by `1 - w + w s`, where `s` rises toward a frequent stop (0 at a 600 m walk) and where several frequent routes meet within a walk. Hand-placed centers keep their priority. |
+| Siting | `scaffold.siting` (0 to 0.5) | A candidate center's siting score is multiplied by `1 - w + w s`, where `s` rises toward a frequent stop (0 at a 600 m walk) and where several frequent routes meet within a walk. Hand-placed centers keep their priority. |
 | Prior | `scaffold.prior` (0 to 1) | The four-step model and optimal transport route over a grid whose links along frequent lines cost up to 60% less (optimal transport also starts them with more conductivity); the slime mold's street search finds those streets cheaper. |
 | Keep | `scaffold.keep` | The generators only add to today's frequent network: its lines join the generated ones, which are never removed. |
 
-A network built with an option on records how much of its length lies within 60 m of a frequent line and how much is new. On eleven
+The siting slider stops at 0.5 because its effect levels off near 0.25, and it acts fully only with *Terrain only* and *Blend* siting; with
+*Existing activity* it can only reorder today's clusters.
+
+A network built with the prior or *keep* on records how much of its length lies within 60 m of a frequent line and how much is new; the note
+under the switch reads them out. It also says when a kept line comes within 150 m of nothing else in the network, so riders on it cannot
+transfer to the rest. On eleven
 cities, siting moves centers toward the lines (3 km on average with terrain siting, where "near frequent transit" rises by
 construction), the prior raises the network's share on today's lines from 44% to 62% (optimal transport) at some cost in
 coverage, and keeping the network adds no new line length. The evaluation, the circularity it has to avoid and the recommendation

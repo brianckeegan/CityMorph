@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SETTINGS, applyParams, diffParams } from '../src/share';
 import { runSimulation } from '../src/sim/model';
 import { DEFAULT_SCAFFOLD, clampParams, clampScaffold, defaultParams } from '../src/sim/presets';
-import { frequentIndex, frequentPieces, frequentSiting, reusedKm, scaffoldSource, scaffoldUse } from '../src/sim/scaffold';
+import { frequentIndex, frequentPieces, frequentSiting, looseKm, reusedKm, scaffoldSource, scaffoldUse } from '../src/sim/scaffold';
 import { SPACING } from '../src/sim/siting';
 import { GENERATORS, type Generator, cityBand, planNetwork, regionGrid, settingsKey, snapshot } from '../src/sim/transport';
 import type { CellData, Params, PlanMode, ScaffoldParams, SimResult } from '../src/types';
@@ -12,7 +12,7 @@ import { params as townParams, town } from './fixtures';
 import { realCity } from './realCity';
 
 const PLANS: PlanMode[] = ['repair', 'clean', 'growth'];
-const ON: ScaffoldParams = { siting: 0.8, prior: 1, keep: true };
+const ON: ScaffoldParams = { siting: 0.5, prior: 1, keep: true };
 
 const real = (d: CellData, plan: PlanMode, sc: Partial<ScaffoldParams> = {}, more: (p: Params) => void = () => {}): Params => {
   const p = defaultParams(d.manifest.blueLine ?? null, d.manifest.baseline.population);
@@ -69,7 +69,7 @@ describe('with every option off, results are as before', () => {
   });
 
   it('the settings are clamped, and shared like any other', () => {
-    expect(clampScaffold({ siting: 3, prior: -1, keep: 'yes' as unknown as boolean })).toEqual({ siting: 1, prior: 0, keep: false });
+    expect(clampScaffold({ siting: 3, prior: -1, keep: 'yes' as unknown as boolean })).toEqual({ siting: 0.5, prior: 0, keep: false });
     expect(clampScaffold(undefined)).toEqual(DEFAULT_SCAFFOLD);
     expect(DEFAULT_SCAFFOLD).toEqual({ siting: 0, prior: 0, keep: false });
     const d = realCity('boulder');
@@ -211,6 +211,16 @@ describe('2. the prior and 3. keeping the network', () => {
       expect(on.metrics.coverage).toBeGreaterThan(off.metrics.coverage);
     }, 60_000);
   }
+
+  it('a kept line that meets nothing is counted apart; one that comes within a short walk, itself or through another kept line, is not', () => {
+    const gen = [0, 0, 1000, 0];
+    expect(looseKm(gen, 1)).toBe(0); // nothing kept
+    expect(looseKm([...gen, 0, 100, 0, 1100], 1)).toBe(0); // starts 100 m from the generated line
+    expect(looseKm([...gen, 0, 5000, 0, 6000], 1)).toBeCloseTo(1, 6);
+    expect(looseKm([...gen, 0, 5000, 0, 6000, 0, 6000, 500, 6000], 1)).toBeCloseTo(1.5, 6); // two pieces of one run
+    expect(looseKm([...gen, 0, 100, 0, 1100, 0, 1200, 0, 2200, 9000, 9000, 9000, 9500], 1)).toBeCloseTo(0.5, 6); // the second kept line joins through the first
+    for (const g of GENERATORS) expect(net({ keep: true }, g).scaffold!.looseKm, g).toBe(0);
+  }, 60_000);
 
   it('the prior is gentle: the budget of the four-step model is still spent, and the plan is the same plan', () => {
     const off = net({}, 'fourstep'), on = net({ prior: 1 }, 'fourstep');

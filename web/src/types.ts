@@ -381,11 +381,11 @@ export interface ClusterStats {
   floor: number;
 }
 
-/** Today's frequent transit as a scaffold for the plan (issue #160, sim/scaffold.ts). An experiment: all three options are off by default,
- *  there is no control for them, and with them off every result is as before. They act only in sprawl repair, on a bundle that has
+/** Today's frequent transit as a scaffold for the plan (issue #160, sim/scaffold.ts). All three options are off by default, and with them off
+ *  every result is as before. `siting` has a slider in Step 3 and `keep` a switch in Step 4; `prior` is an experiment with no control. They act only in sprawl repair, on a bundle that has
  *  frequent lines (`frequent.json`); elsewhere (a clean slate, a grown city, a live-built city, a city with no frequent lines) they do nothing. */
 export interface ScaffoldParams {
-  /** 0-1: how strongly center siting favors cells near today's frequent stops, more where frequent lines meet. 0 is off. */
+  /** 0-0.5 (the effect levels off near 0.25): how strongly center siting favors cells near today's frequent stops, more where frequent lines meet. 0 is off. */
   siting: number;
   /** 0-1: how strongly each transit generator is drawn to today's frequent lines (cheaper links, a head start for optimal transport). 0 is off. */
   prior: number;
@@ -591,6 +591,8 @@ export interface ScaffoldNetwork {
   newKm: number;
   /** km of today's frequent lines inside the city's band (the most `reusedKm` could be). */
   frequentKm: number;
+  /** km of the kept lines that meet neither the generated lines nor, through other kept lines, anything joined to them (`keep` only). */
+  looseKm: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */

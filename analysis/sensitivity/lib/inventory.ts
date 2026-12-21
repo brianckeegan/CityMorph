@@ -263,10 +263,10 @@ export const SETTINGS: Setting[] = [
   num('network.beta', 'Economy of scale (\u03b2), optimal transport', 'Network', 1, 1.95, 0.05, 'num:beta', { layer: 'network', beyond: [1.99], context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
   cat('network.od', 'Trips from, optimal transport', 'Network', ['centers', 'distributed'], 'Trips from', { layer: 'network', context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
   num('network.topology', 'Topology (hub and spoke to wheel)', 'Network', 0, 1, 0.05, 'num:topology', { layer: 'network' }),
-  // Today's frequent transit as a scaffold (#160): an experiment with no control, off by default, in sprawl repair on a bundle with frequent lines.
-  num('scaffold.siting', 'Scaffold: center siting near frequent stops (no control)', 'Network', 0, 1, 0.05, null, { hidden: true, plans: repairOnly, needs: hasFrequent }),
+  // Today's frequent transit as a scaffold (#160): off by default, in sprawl repair on a bundle with frequent lines. The prior has no control.
+  num('scaffold.siting', 'Favor frequent transit (center siting)', '3', 0, 0.5, 0.05, 'slider:Favor frequent transit', { beyond: [1], plans: repairOnly, needs: hasFrequent }),
   num('scaffold.prior', 'Scaffold: generators drawn to frequent lines (no control)', 'Network', 0, 1, 0.05, null, { layer: 'network', hidden: true, plans: repairOnly, needs: hasFrequent }),
-  bool('scaffold.keep', 'Scaffold: keep today\'s frequent network (no control)', 'Network', null, { layer: 'network', hidden: true, plans: repairOnly, needs: hasFrequent }),
+  bool('scaffold.keep', 'Keep today\'s frequent network', '4', 'frequent network', { layer: 'network', plans: repairOnly, needs: hasFrequent }),
 ];
 
 export const landSettings = () => SETTINGS.filter((s) => (s.layer ?? 'land') === 'land');

@@ -59,6 +59,8 @@ export class ControlPanel {
   private paintRetreat: () => void = () => {};
   /** Repaints the two moving sliders under the target from the settings and the latest result. */
   private paintMoves: () => void = () => {};
+  /** Under the switch that keeps today's frequent lines: the new and the kept length, and any kept line that meets nothing. */
+  private keepNote = el('p', { class: 'move-note muted', role: 'status' });
   private parkingNote = el('p', { class: 'move-note muted', 'data-move': 'parking' });
   private paintMix: () => void = () => {};
   private paintAccess: () => void = () => {};
@@ -509,6 +511,14 @@ export class ControlPanel {
       paint();
       seg.append(...buttons.map((x) => x.b));
       s3.body.append(onlyIn(lv('siting', el('div', { class: 'lvg' }, fieldHead('Site centers by', HELP.siting), seg, hint)), 'repair'));
+      if (this.hasFrequent) {
+        // No link or setting reaches past 0.5: the effect levels off near 0.25 (analysis/transit-scaffold).
+        const near = slider({ label: 'Favor frequent transit', min: 0, max: 0.5, step: 0.05, value: p.scaffold.siting,
+          format: (v) => (v <= 0 ? 'Off' : fmt.pct(v)), help: HELP.sitingFrequent,
+          onInput: (v) => { this.params.scaffold.siting = v; this.change(); } });
+        this.sliders.sitingFrequent = near;
+        s3.body.append(onlyIn(lv('sitingFrequent', near.root), 'repair'));
+      }
     }
     // One number of centers, and a tier mix for how it splits (issue #103). The three counts stay in Params.
     const maxCenters = Math.max(1, Math.min(MAX_CENTERS, this.manifest.centers?.length || MAX_CENTERS));
@@ -572,6 +582,12 @@ export class ControlPanel {
     lv('localBus', bus.root);
     this.toggles.localBus = bus;
     s4.body.append(bus.root);
+    if (this.hasFrequent) {
+      const keep = toggle('Keep today\u2019s frequent network', p.scaffold.keep,
+        (v) => { this.params.scaffold.keep = v; this.paintKeep(); this.onNetworkChange(); }, HELP.keepFrequent);
+      this.toggles.keepFrequent = keep;
+      s4.body.append(onlyIn(lv('keepFrequent', el('div', { class: 'lvg' }, keep.root, this.keepNote)), 'repair'));
+    }
     this.buildNetwork(s4.body);
     // --- 5 targets ---------------------------------------------------------------------------
     const s5 = this.section('5', 'Repair targets & form',
@@ -1160,6 +1176,23 @@ export class ControlPanel {
     return root;
   }
 
+  /** Whether the city has transit lines that run often today; without them the scaffold settings do nothing, so they have no controls. */
+  private get hasFrequent(): boolean {
+    return (this.manifest.transit?.routes ?? 0) > 0;
+  }
+
+  /** The note under the switch that keeps today's frequent lines (issue #160). */
+  private paintKeep(): void {
+    const on = this.params.scaffold.keep;
+    const s = this.lastNet?.scaffold;
+    this.keepNote.hidden = !on;
+    // A network from before the switch was turned on says nothing of kept lines.
+    if (!on || !s || !this.lastNet!.settings.endsWith('k')) { this.keepNote.textContent = on ? 'Designing the network\u2026' : ''; return; }
+    const parts = [`${fmt.dist(s.reusedKm)} of the network follows today\u2019s frequent lines; ${fmt.dist(s.newKm)} is new.`];
+    if (s.looseKm >= 0.05) parts.push(`${fmt.dist(s.looseKm)} of today\u2019s lines does not meet the new ones: riders there cannot transfer to the rest.`);
+    this.keepNote.textContent = parts.join(' ');
+  }
+
   /** Step 4's network designer: the generator, and its two settings. */
   private buildNetwork(body: HTMLElement): void {
     const n = this.params.network;
@@ -1229,6 +1262,7 @@ export class ControlPanel {
     this.summaries.network.textContent = m
       ? `${fmt.dist(m.km)} of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within ${fmt.len(400)}`
       : 'Designing the network\u2026';
+    this.paintKeep();
   }
 
   /** Push params into widgets (after a profile switch). */
@@ -1271,6 +1305,9 @@ export class ControlPanel {
     this.toggles.keepInfrastructure?.set(p.clean.keepInfrastructure);
     for (const k of RELOCATABLE) this.toggles[`relocate.${k}`]?.set(p.relocate[k]);
     this.toggles.localBus?.set(p.clean.localBus);
+    this.toggles.keepFrequent?.set(p.scaffold.keep);
+    this.paintKeep();
+    set('sitingFrequent', p.scaffold.siting);
     this.toggles.blue?.set(p.blueLine.enabled);
     this.toggles.natFloodway?.set(p.natural.floodway);
     this.toggles.natProminence?.set(p.natural.prominence);

@@ -133,6 +133,69 @@ describe('what each level shows', () => {
   });
 });
 
+describe('today\u2019s frequent transit in the plan (#160)', () => {
+  const summary = (routes: number) => ({ ...manifest, transit: { routes, source: 'gtfs' } }) as unknown as Manifest;
+  const panel = (m: Manifest, on: () => void = () => {}) => {
+    document.body.innerHTML = '';
+    const c = new ControlPanel(params, m, on, () => {});
+    document.body.append(c.root);
+    return c;
+  };
+  const keep = (c: ControlPanel) => [...c.root.querySelectorAll<HTMLElement>('.toggle')].find((e) => /frequent network/.test(e.textContent!));
+  const near = (c: ControlPanel) => [...c.root.querySelectorAll<HTMLElement>('.slider')].find((e) => /Favor frequent transit/.test(e.textContent!));
+  const net = (scaffold: object | undefined, settings = '2|80|0|scaffold:0k') =>
+    ({ settings, scaffold, metrics: { km: 100, stops: 10, coverage: 0.5 } }) as unknown as Parameters<ControlPanel['showNetwork']>[0];
+
+  it('has no control where the city has no frequent line, or no transit data', () => {
+    for (const c of [panel(manifest), panel(summary(0))]) {
+      expect(keep(c)).toBeUndefined();
+      expect(near(c)).toBeUndefined();
+    }
+  });
+
+  it('shows the switch from Intermediate and the slider at Advanced, in sprawl repair only', () => {
+    const c = panel(summary(4));
+    const at = (e: Element) => LEVELS.filter((l) => shownAt(e, l));
+    expect(at(keep(c)!)).toEqual(['intermediate', 'advanced']);
+    expect(at(near(c)!)).toEqual(['advanced']);
+    const hidden = (e: Element) => !!e.closest('.plan-off, [hidden]');
+    expect([hidden(keep(c)!), hidden(near(c)!)]).toEqual([false, false]);
+    for (const plan of ['clean', 'growth'] as const) {
+      params.plan = plan;
+      c.sync();
+      expect([hidden(keep(c)!), hidden(near(c)!)], plan).toEqual([true, true]);
+    }
+  });
+
+  it('the switch redesigns the network only, the slider reruns the plan, and both follow the settings', () => {
+    const run = vi.fn(), redesign = vi.fn();
+    const c = panel(summary(4), run);
+    c.onNetworkChange = redesign;
+    keep(c)!.querySelector('input')!.click();
+    expect(params.scaffold.keep).toBe(true);
+    expect([run.mock.calls.length, redesign.mock.calls.length]).toEqual([0, 1]);
+    params.scaffold = { siting: 0.25, prior: 0, keep: false };
+    c.sync();
+    expect(keep(c)!.querySelector('input')!.checked).toBe(false);
+    expect(near(c)!.querySelector('input')!.value).toBe('0.25');
+  });
+
+  it('says how much is new and how much is kept, and when a kept line meets nothing', () => {
+    params.scaffold.keep = true;
+    const c = panel(summary(4));
+    const note = () => keep(c)!.closest('.lvg')!.querySelector('.move-note')!;
+    c.showNetwork(net(undefined, '2|80|0')); // the network from before the switch
+    expect(note().textContent).toMatch(/Designing/);
+    c.showNetwork(net({ reusedKm: 60, newKm: 40, frequentKm: 50, looseKm: 0 }));
+    expect(note().textContent).toMatch(/follows today.*is new\.$/);
+    c.showNetwork(net({ reusedKm: 60, newKm: 40, frequentKm: 50, looseKm: 3 }));
+    expect(note().textContent).toMatch(/does not meet the new ones/);
+    params.scaffold.keep = false;
+    c.sync();
+    expect((note() as HTMLElement).hidden).toBe(true);
+  });
+});
+
 describe('switching levels', () => {
   it('never changes the params', () => {
     params.plan = 'growth';

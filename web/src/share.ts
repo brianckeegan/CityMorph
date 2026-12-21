@@ -13,7 +13,7 @@
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
 import { WATER_RANGE } from './sim/overlays/waterSettings';
-import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, STORIES_RANGE } from './sim/presets';
+import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, SCAFFOLD_RANGE, STORIES_RANGE } from './sim/presets';
 import { ACCESS_HUBS_MAX, ACCESS_MINUTES } from './sim/overlays/access';
 import type { Params } from './types';
 
@@ -116,8 +116,8 @@ export const SETTINGS: Record<string, Spec> = {
   'street.cellSize': num(250, 600), 'street.reclaim': num(0, 1),
   // Overlay: clustering (#163).
   'cluster.pull': num(-1, 1), 'cluster.transit': num(0, 1), 'cluster.reach': num(200, 2000),
-  // Experiment: today's frequent transit as a scaffold (#160). No control; shared like any setting.
-  'scaffold.siting': num(0, 1), 'scaffold.prior': num(0, 1), 'scaffold.keep': bool,
+  // Today's frequent transit as a scaffold (#160). The prior is an experiment with no control, shared like any setting.
+  'scaffold.siting': num(SCAFFOLD_RANGE.siting.min, SCAFFOLD_RANGE.siting.max), 'scaffold.prior': num(0, 1), 'scaffold.keep': bool,
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

@@ -69,6 +69,7 @@ export const CONTROL_LEVELS = {
   natural: 'advanced',
   // ---- step 3: centers ----
   siting: 'advanced',
+  sitingFrequent: 'advanced', // pull centers toward today's frequent stops (#160); only where the city has frequent lines
   centerCount: 'advanced', // one number of centers, over the regional, town and neighborhood counts
   centerMix: 'advanced', // how the total splits among the three kinds
   centerList: 'advanced',
@@ -76,6 +77,7 @@ export const CONTROL_LEVELS = {
   // ---- step 4: transit ----
   transit: 'intermediate', // transit emphasis
   localBus: 'advanced', // clean slate only
+  keepFrequent: 'intermediate', // the designed network adds to today's frequent lines (#160); only where the city has them
   network: 'advanced', // the three network generators and their settings
   // ---- step 5: targets and form ----
   intensity: 'intermediate', maxStories: 'intermediate', green: 'intermediate', streets: 'advanced',

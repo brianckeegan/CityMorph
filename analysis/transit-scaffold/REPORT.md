@@ -2,7 +2,7 @@
 
 Does today's frequent transit network (#159) work as a **scaffold** for the repaired city: as a prior on where centers go
 and on how the new transit network is laid out, instead of designing both from scratch? This is an experiment. The model
-side is built and off by default, with no control in the interface; this report evaluates it on all twelve cities and
+side is built and off by default; this report evaluates it on all twelve cities and
 recommends which options to expose and at which level.
 
 Everything here is reproducible:
@@ -15,7 +15,7 @@ python3 analysis/transit-scaffold/tables.py           # -> results/tables.md (th
 ## The options
 
 All three are off by default, share the `Params.scaffold` group (`siting`, `prior`, `keep`), are carried in share links and
-are listed in the sensitivity inventory (hidden: they have no control). They act only in **sprawl repair**, on a bundle that
+are listed in the sensitivity inventory. They act only in **sprawl repair**, on a bundle that
 has frequent lines. A clean slate and a grown city replace the streets today's lines run on, a live-built city has no schedule
 data, and Baton Rouge has no frequent line: in all of these the options do nothing, with no error and bit-identical results
 (tests: `web/tests/scaffold.test.ts`). Code: `web/src/sim/scaffold.ts`; the nearness to transit is the shared transit anchor
@@ -246,6 +246,14 @@ today's lines and add 0.6 to 7.7 km of new line, with the hazard and green chang
 - The slime mold's prior only changes the cost of streets already on its routes; it adds no attractors on the lines.
 
 ## Recommendation
+
+**What was built.** Options 1 and 3 now have a control, as recommended: *Favor frequent transit* (Step 3, Advanced, 0 to 0.5) and *Keep today's
+frequent network* (Step 4, from Intermediate, outside the Advanced Network panel). Both are hidden in a city with no frequent line. The
+open point on islands is settled by saying so: the note under the switch gives any kept length that meets nothing else in the network
+(`looseKm`: no part of it within 150 m of a generated line, or of a kept line that joins one). That is 0.7 to 5.4 km in Ann Arbor, Berkeley, Eugene, New Haven and Tempe, depending on the
+generator. In Fort Collins and Pasadena the kept lines do come within a walk of the new ones, so the note says nothing, though "centers
+joined" still reads 83% there: it counts a transfer only where two lines share a node. The prior still has no control. The rest of
+this report describes the experiment as it was run, when siting could be set up to 1.
 
 | Option | Recommendation | Why |
 |---|---|---|
