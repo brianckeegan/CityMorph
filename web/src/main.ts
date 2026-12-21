@@ -308,7 +308,7 @@ class App {
 
   private onNetwork(g: Generator, net: TransitNetwork): void {
     // A network for settings already changed again stays out; its replacement is coming.
-    if (net.settings !== settingsKey(g, this.params.network)) return;
+    if (net.settings !== settingsKey(g, this.params.network, this.params.scaffold)) return;
     this.networks[g] = net;
     this.networkPlan.set(g, this.planSeq);
     this.showNetworks(g === this.params.network.generator);
@@ -324,7 +324,7 @@ class App {
   private get stale(): Set<Generator> {
     return new Set(GENERATORS.filter((g) => {
       const net = this.networks[g];
-      return !net || net.settings !== settingsKey(g, this.params.network) || this.networkPlan.get(g) !== this.planSeq;
+      return !net || net.settings !== settingsKey(g, this.params.network, this.params.scaffold) || this.networkPlan.get(g) !== this.planSeq;
     }));
   }
 

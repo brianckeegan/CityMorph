@@ -116,6 +116,8 @@ export const SETTINGS: Record<string, Spec> = {
   'street.cellSize': num(250, 600), 'street.reclaim': num(0, 1),
   // Overlay: clustering (#163).
   'cluster.pull': num(-1, 1), 'cluster.transit': num(0, 1), 'cluster.reach': num(200, 2000),
+  // Experiment: today's frequent transit as a scaffold (#160). No control; shared like any setting.
+  'scaffold.siting': num(0, 1), 'scaffold.prior': num(0, 1), 'scaffold.keep': bool,
   'profile.intensity': num(INTENSITY_RANGE.min, INTENSITY_RANGE.max),
   'profile.green': num(0.5, 2),
   'profile.transit': num(0.6, 1.6),

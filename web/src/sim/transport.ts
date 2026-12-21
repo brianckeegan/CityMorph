@@ -40,10 +40,11 @@
  * Pure functions over typed arrays, so it runs in the worker and in tests.
  */
 
-import type { CellData, ChosenCenter, Params, SimResult } from '../types';
+import type { CellData, ChosenCenter, Params, ScaffoldNetwork, ScaffoldParams, SimResult } from '../types';
 import { HOUSING, ZONE_STANDARDS, greenDistance } from './model';
 import { isCityCell } from './calibrate';
 import { Heap } from './network';
+import { type LineIndex, PRIOR_DISCOUNT, frequentIndex, keepFrequent, nodesAlong, priorGrid, scaffoldNetwork, scaffoldUse } from './scaffold';
 import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
@@ -122,6 +123,8 @@ export interface TransitNetwork {
   metrics: TransitMetrics;
   /** How often routing fell back to a straight link where no street route existed (repaired cities only; issue #85). */
   fallbacks?: Fallbacks;
+  /** The scaffold options (#160) were on: the length shared with today's frequent lines, and the length that is new. */
+  scaffold?: ScaffoldNetwork;
   ms: number;
 }
 
@@ -622,7 +625,9 @@ const CORE_REACH = 1500;
  * to each attractor's p nearest neighbors, are added shortest first: a share t of them (all at
  * t = 1; none at t = 0, a star).
  */
-export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density', topology = 1): Lines {
+export function slimeMold(
+  d: CellData, s: PlanSnapshot, p: number, attractors: 'centers' | 'density', topology = 1, prior?: { idx: LineIndex; strength: number },
+): Lines {
   const pts = attractors === 'density'
     ? densityAttractors(d, s)
     : s.centers.map((c) => ({ x: c.x, y: c.y, w: c.tier === 'core' ? 3 : c.tier === 'town' ? 2 : 1, town: c.tier === 'town' }));
@@ -656,6 +661,12 @@ export function slimeMold(d: CellData, s: PlanSnapshot, p: number, attractors: '
     const lengths = Float32Array.from(csr.lengths);
     for (let v = 0; v < csr.n; v++)
       for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) if (!open[v] || !open[csr.targets[k]]) lengths[k] = Infinity;
+    // Scaffold prior (#160): streets along today's frequent lines cost less, so the shortest walks follow them.
+    if (prior && prior.strength > 0) {
+      const along = nodesAlong(X, Y, prior.idx);
+      for (let v = 0; v < csr.n; v++)
+        for (let k = csr.offsets[v]; k < csr.offsets[v + 1]; k++) if (along[v] && along[csr.targets[k]]) lengths[k] *= 1 - PRIOR_DISCOUNT * prior.strength;
+    }
     csr = { ...csr, lengths };
     nodeOf = onRoad ? () => -1 : (cell) => d.walk!.cellNode[cell];
   } else {
@@ -815,13 +826,13 @@ function solve(g: EdgeGraph, w: Float64Array, f: Float64Array, u: Float64Array, 
  *  the shared conductivities need their flows only to a few digits. */
 const MULTI_TOL = 1e-3;
 
-export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5): DmkResult {
+export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5, mu0?: Float64Array): DmkResult {
   // Several commodities (one per destination) share the conductivities: each is solved on its
   // own, and an edge grows with the 2-norm of its fluxes (the multi-commodity dynamics of
   // Lonardi, Facca, Putti & De Bacco 2021). With one commodity the flux keeps its sign.
   const fs = Array.isArray(f) ? f : [f];
   const E = g.ea.length;
-  const mu = new Float64Array(E).fill(1);
+  const mu = mu0 ? Float64Array.from(mu0) : new Float64Array(E).fill(1);
   const w = new Float64Array(E);
   const flux = new Float64Array(E);
   const us = fs.map(() => new Float64Array(g.n));
@@ -878,7 +889,7 @@ const OT_HUBS = 8;
  * from every home on the grid. With topology t > 0, a share t of the trips instead goes to
  * every hub in proportion to its catchment, one commodity per hub.
  */
-export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed', topology = 0): Lines {
+export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid, beta: number, od: 'centers' | 'distributed', topology = 0, mu0?: Float64Array): Lines {
   const { g, res, comp } = grid;
   const inputs: TransitNetwork['inputs'] = [];
   const dest = hubCenter(d, s);
@@ -950,7 +961,7 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
     for (let i = 0; i < g.n; i++) if (comp[i] && i !== dn && res[i] > 0) inputs.push({ x: g.x[i], y: g.y[i], kind: 'origin', weight: res[i] });
   } else hubs.forEach((c, k) => { if (k > 0) inputs.push({ x: c.x, y: c.y, kind: 'origin', weight: hubW[k] }); });
   inputs.push({ x: dest.x, y: dest.y, kind: 'destination', weight: od === 'distributed' ? homeW : hubW.reduce((a, b) => a + b, 0) - hubW[0] });
-  const { mu, flux, iterations } = dmk(g, fs, beta);
+  const { mu, flux, iterations } = dmk(g, fs, beta, undefined, undefined, mu0);
   let fmax = 0, mumax = 0;
   for (let e = 0; e < flux.length; e++) { fmax = Math.max(fmax, Math.abs(flux[e])); mumax = Math.max(mumax, mu[e]); }
   const segs: number[] = [], load: number[] = [];
@@ -1207,11 +1218,10 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   };
 }
 
-/** The settings a generator reads, as a key: a network is current while this is unchanged. */
-export function settingsKey(g: Generator, n: Params['network']): string {
-  if (g === 'fourstep') return `${n.decay}|${n.budgetKm}|${n.topology}`;
-  if (g === 'slime') return `${n.proximity}|${n.attractors}|${n.topology}`;
-  return `${n.beta}|${n.od}|${n.topology}`;
+/** The settings a generator reads, as a key: a network is current while this is unchanged. The scaffold options (#160) that reach the network add to it only when on. */
+export function settingsKey(g: Generator, n: Params['network'], sc?: Pick<ScaffoldParams, 'prior' | 'keep'>): string {
+  const base = g === 'fourstep' ? `${n.decay}|${n.budgetKm}|${n.topology}` : g === 'slime' ? `${n.proximity}|${n.attractors}|${n.topology}` : `${n.beta}|${n.od}|${n.topology}`;
+  return sc && (sc.prior > 0 || sc.keep) ? `${base}|scaffold:${sc.prior}${sc.keep ? 'k' : ''}` : base;
 }
 
 /** One generator's network for a plan. */
@@ -1219,10 +1229,16 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   const t0 = performance.now();
   if (s.plan === 'growth') s = { ...s, centers: networkCenters(d, s) };
   const n = p.network;
+  // The scaffold options (#160) act in sprawl repair on a bundle with frequent lines; otherwise `use` is null and nothing below changes.
+  const use = scaffoldUse(d, { plan: s.plan, scaffold: p.scaffold });
+  const band = use && (use.prior > 0 || use.keep) ? cityBand(d) : null;
+  const idx = use && use.prior > 0 ? frequentIndex(d, use.src) : null;
   let lines: Lines;
-  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology);
+  if (generator === 'slime') lines = slimeMold(d, s, n.proximity, n.attractors, n.topology, idx ? { idx, strength: use!.prior } : undefined);
   else {
     grid ??= regionGrid(d, s);
+    let mu0: Float64Array | undefined;
+    if (idx) ({ grid, mu0 } = priorGrid(grid, idx, use!.prior));
     // A repaired city's lines follow its existing arterials and collectors (issue #51): the
     // grid's corridors are laid onto the street network. Lengths stay the streets' own.
     const road = d.road ?? (d.walk?.cls ? d.walk : undefined);
@@ -1232,11 +1248,14 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
       // The budget counts the lines as laid on the streets, so the selection routes as it goes.
       lines = fourStep(grid, n.decay, n.budgetKm, n.topology, hub ? nearestNode(grid, hub.x, hub.y) : -1, route);
     } else {
-      lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology);
+      lines = optimalTransport(d, s, grid, n.beta, n.od, n.topology, mu0);
       if (route) lines = route(lines);
     }
   }
-  return { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n) };
+  // Keep today's frequent network: the generated lines stay, and the frequent lines they do not follow join them.
+  if (use?.keep && band) { const k = keepFrequent(d, use.src, band, lines); lines = { ...lines, segs: k.segs, load: k.load }; }
+  const net = { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n, p.scaffold) };
+  return use && band ? { ...net, scaffold: scaffoldNetwork(d, use.src, band, net.segs) } : net;
 }
 
 /** All three generators for a plan, the active one first. */

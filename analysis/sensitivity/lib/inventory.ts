@@ -82,6 +82,8 @@ const hasSchools = (d: CellData) => (d.manifest.schools?.count ?? 0) > 0;
 const hasViews = (d: CellData) => (d.manifest.viewTargets ?? 1) > 0;
 const hasBlue = (d: CellData) => d.manifest.blueLine != null;
 const hasWalk = (d: CellData) => !!d.manifest.walkGraph;
+/** The frequent-transit scaffold (#160) needs the lines (`frequent.json`); this folder's loader does not read them, so its sweeps leave the scaffold out: see analysis/transit-scaffold/. */
+const hasFrequent = (d: CellData) => !!d.frequent?.routes.length;
 
 /** The retreat slider is 0.05-1 with an off switch, so the swept range runs from 0 (off) to 1. */
 const retreat = (k: 'flood' | 'fire' | 'nuisance', label: string, ctl: string): Setting =>
@@ -261,6 +263,10 @@ export const SETTINGS: Setting[] = [
   num('network.beta', 'Economy of scale (\u03b2), optimal transport', 'Network', 1, 1.95, 0.05, 'num:beta', { layer: 'network', beyond: [1.99], context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
   cat('network.od', 'Trips from, optimal transport', 'Network', ['centers', 'distributed'], 'Trips from', { layer: 'network', context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
   num('network.topology', 'Topology (hub and spoke to wheel)', 'Network', 0, 1, 0.05, 'num:topology', { layer: 'network' }),
+  // Today's frequent transit as a scaffold (#160): an experiment with no control, off by default, in sprawl repair on a bundle with frequent lines.
+  num('scaffold.siting', 'Scaffold: center siting near frequent stops (no control)', 'Network', 0, 1, 0.05, null, { hidden: true, plans: repairOnly, needs: hasFrequent }),
+  num('scaffold.prior', 'Scaffold: generators drawn to frequent lines (no control)', 'Network', 0, 1, 0.05, null, { layer: 'network', hidden: true, plans: repairOnly, needs: hasFrequent }),
+  bool('scaffold.keep', 'Scaffold: keep today\'s frequent network (no control)', 'Network', null, { layer: 'network', hidden: true, plans: repairOnly, needs: hasFrequent }),
 ];
 
 export const landSettings = () => SETTINGS.filter((s) => (s.layer ?? 'land') === 'land');
