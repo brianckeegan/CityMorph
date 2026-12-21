@@ -1,0 +1,138 @@
+{
+ "census2020": 78110,
+ "tiger_land_km2": 20.148775,
+ "tiger_water_km2": 0.05739,
+ "mask_km2": 20.120000000000005,
+ "mask_in_place_km2": 19.838199615478516,
+ "place_outside_mask_km2": 0.35260000824928284,
+ "mask_outside_place_km2": 0.2818003845214889,
+ "osm_only": {
+  "res_buildings_in_place": 6062,
+  "buildings_in_place": 6821,
+  "footprint_km2_in_place": 2.2612997997094366,
+  "residents_mask": 34325.44286297143,
+  "residents_place": 35490.76030972543,
+  "residents_mask_outside_place": 111.2410666268409,
+  "residents_place_outside_mask": 1276.5585133808443,
+  "tagged_levels_share_res_in_place": 0.024744308808973936,
+  "by_type_in_place": {
+   "apartments": {
+    "buildings": 259,
+    "residents": 14802.885084880314
+   },
+   "yes": {
+    "buildings": 3693,
+    "residents": 8007.897782196819
+   },
+   "dormitory": {
+    "buildings": 55,
+    "residents": 6539.693633605951
+   },
+   "house": {
+    "buildings": 1650,
+    "residents": 2842.4344056786554
+   },
+   "residential": {
+    "buildings": 328,
+    "residents": 2708.646826139719
+   },
+   "terrace": {
+    "buildings": 23,
+    "residents": 316.4605288940759
+   },
+   "semidetached_house": {
+    "buildings": 41,
+    "residents": 247.93563024851517
+   },
+   "detached": {
+    "buildings": 13,
+    "residents": 24.806418081386276
+   }
+  },
+  "pop_new": 34325.44286297143,
+  "pop_old": 41135.824696854244,
+  "sensitivity": {
+   "untyped (and other) default 2.0 levels": 36909.28089707564,
+   "untyped default 1.0 level": 31741.604828867232,
+   "house 1.6 levels, apartments 3.0": 38855.47642423852,
+   "attached rate 40 m2 (detached 110)": 37460.8034289603,
+   "detached rate 90 m2 (attached 48)": 37016.31984062058
+  },
+  "res_buildings_per_housing_unit": 0.17874624049065282,
+  "dorm_residents": 6539.693633605951,
+  "dense_residents": 16719.39364379801,
+  "sparse_residents": 12231.673032321478
+ },
+ "with_overture": {
+  "res_buildings_in_place": 17522,
+  "buildings_in_place": 18461,
+  "footprint_km2_in_place": 3.7583373853269526,
+  "residents_mask": 61608.83830116879,
+  "residents_place": 62757.84771383091,
+  "residents_mask_outside_place": 212.3317644850953,
+  "residents_place_outside_mask": 1361.3411771472156,
+  "tagged_levels_share_res_in_place": 0.6625385229996575,
+  "by_type_in_place": {
+   "yes": {
+    "buildings": 15153,
+    "residents": 35274.9851863023
+   },
+   "apartments": {
+    "buildings": 259,
+    "residents": 14802.885084880314
+   },
+   "dormitory": {
+    "buildings": 55,
+    "residents": 6539.693633605951
+   },
+   "house": {
+    "buildings": 1650,
+    "residents": 2842.4344056786554
+   },
+   "residential": {
+    "buildings": 328,
+    "residents": 2708.646826139719
+   },
+   "terrace": {
+    "buildings": 23,
+    "residents": 316.4605288940759
+   },
+   "semidetached_house": {
+    "buildings": 41,
+    "residents": 247.93563024851517
+   },
+   "detached": {
+    "buildings": 13,
+    "residents": 24.806418081386276
+   }
+  },
+  "pop_new": 61608.838301168784,
+  "pop_old": 68419.22013505161,
+  "sensitivity": {
+   "untyped (and other) default 2.0 levels": 64193.05512617063,
+   "untyped default 1.0 level": 59024.62147616694,
+   "house 1.6 levels, apartments 3.0": 66138.87186243587,
+   "attached rate 40 m2 (detached 110)": 65493.96176393036,
+   "detached rate 90 m2 (attached 48)": 69529.62215755878
+  },
+  "res_buildings_per_housing_unit": 0.5166597865188418,
+  "dorm_residents": 6539.693633605951,
+  "dense_residents": 20456.228418753693,
+  "sparse_residents": 35761.925661471265
+ },
+ "overture_footprints_in_extent": 57494,
+ "overture_from_osm": 25696,
+ "overture_by_dataset": {
+  "Microsoft ML Buildings": 31798,
+  "OpenStreetMap": 25696
+ },
+ "osm_buildings_in_extent": 29508,
+ "osm_levels_tag_share_all_buildings": 0.18750847227870407,
+ "acs_pop": 76552.0,
+ "acs_gq": 7204.0,
+ "acs_gq_moe": 168.0,
+ "acs_housing_units": 33914.0,
+ "acs_households": 31387.0,
+ "acs_pop_1unit_mobile": 33336.0,
+ "acs_pop_2plus_units": 36012.0
+}

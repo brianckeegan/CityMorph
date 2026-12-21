@@ -1,0 +1,23 @@
+{
+"slug": "dayton",
+"fill": false,
+"bundle_pop0": 99583.03125,
+"pipeline_residents": 99583.03237982898,
+"res_buildings": 57775,
+"tagged_share": 0.0008135006490696668,
+"T_det": 2780.665382472274,
+"T_att": 234188.27786849477,
+"T_dorm": 0.0,
+"T_resi_lt3": 0.0,
+"U": {
+"apartments": 124504.66802266565,
+"cabin": 77.34698138823903,
+"detached": 21771.675241214718,
+"house": 1940295.353234954,
+"residential": 14884.330795450625,
+"semidetached_house": 149.42085740357285,
+"static_caravan": 14425.614333143512,
+"terrace": 4418.54444930254,
+"yes": 4814032.996227456
+}
+}

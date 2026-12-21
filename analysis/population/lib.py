@@ -23,7 +23,9 @@ sys.path.insert(0, str(REPO / "pipeline"))
 
 from citymorph_pipeline import raster
 
+# Bundles: the committed ones, and a scratch folder (set CITYMORPH_BUNDLES) for the cities built for #167.
 DATA = REPO / "web" / "public" / "data"
+SCRATCH = Path(os.environ["CITYMORPH_BUNDLES"]) if "CITYMORPH_BUNDLES" in os.environ else None
 # Downloads (TIGER, ACS) live in a gitignored folder.
 DL = REPO / ".cache" / "population"
 # The pipeline's per-city OSM cache (osm_buildings.parquet, osm_landuse.parquet). Set CITYMORPH_OSM_CACHE
@@ -37,12 +39,23 @@ SLUGS = ["pasadena", "eugene", "tempe", "chapel-hill", "madison", "berkeley",
          "new-haven", "baton-rouge", "ann-arbor", "boulder", "cambridge", "fort-collins"]
 
 
+def bundle_dir(slug: str) -> Path:
+    """The scratch bundle if there is one (a #167 city, or a rebuild), else the committed bundle."""
+    if SCRATCH is not None and (SCRATCH / slug / "manifest.json").exists():
+        return SCRATCH / slug
+    return DATA / slug
+
+
 def load_bundle(slug: str) -> tuple[dict, dict[str, np.ndarray]]:
-    base = DATA / slug
+    base = bundle_dir(slug)
     m = json.loads((base / "manifest.json").read_text())
     n = m["nx"] * m["ny"]
     raw = np.fromfile(base / "cells.bin", dtype="<f4")
     assert raw.size == n * len(m["fields"]), (slug, raw.size, n, len(m["fields"]))
+    if "placeFips" not in m:  # a city built with `--place` (a #167 hold-out) carries no Census metadata
+        from cities import census_for, fips
+
+        m["placeFips"], m["census2020"] = fips(slug), census_for(slug)
     return m, {f: raw[k * n:(k + 1) * n] for k, f in enumerate(m["fields"])}
 
 

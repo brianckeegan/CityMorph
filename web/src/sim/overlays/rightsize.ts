@@ -172,7 +172,7 @@ export function fitMove(m: RsMove, room: number): void {
 /** The result record: tiers, the use of each freed lot, hectares by use, and the streets and services that go with emptied cells. */
 export function summarize(
   d: CellData, p: Params, t: Tiers, domain: Uint8Array, mode: RightsizeResult['mode'], moves: RsMove[],
-  extra: { removed: number; moved: number; placedInStabilize: number; destCells: number },
+  extra: { removed: number; moved: number; stuck: number; placedInStabilize: number; destCells: number },
 ): RightsizeResult {
   const f = d.fields, n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
@@ -243,12 +243,13 @@ export function rightSizeGrown(d: CellData, p: Params, domain: Uint8Array, city:
   for (const j of dest) free += cap[j];
   const gone = emptyMove(n);
   const given = new Float64Array(n);
-  let moved = 0, k = 0;
+  let moved = 0, stuck = 0, k = 0;
   for (const i of built) {
     if (t.tier[i] !== RS_TIER.transform) break;
     // Whole cells only: a cell that does not fit entirely stays, so a cell is either emptied or untouched.
     const r = residents[i];
-    if (!(r > 0) || r > free - moved + 1e-6) continue;
+    if (!(r > 0)) continue;
+    if (r > free - moved + 1e-6) { stuck += r; continue; }
     let left = r;
     while (left > 1e-6 && k < dest.length) {
       const j = dest[k];
@@ -273,5 +274,5 @@ export function rightSizeGrown(d: CellData, p: Params, domain: Uint8Array, city:
     newFloor[j] += given[j] * perResident;
     destCells++;
   }
-  return summarize(d, p, t, domain, 'grown', [gone], { removed: 0, moved, placedInStabilize: moved, destCells });
+  return summarize(d, p, t, domain, 'grown', [gone], { removed: 0, moved, stuck, placedInStabilize: moved, destCells });
 }

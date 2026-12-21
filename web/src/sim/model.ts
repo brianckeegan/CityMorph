@@ -470,6 +470,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   }
   // Right-sizing moves only as many residents as the stabilize tier has room for, so no one is lost.
   let rsRoom = 0;
+  const rsWant = rsMove?.moved ?? 0;
   if (rsz && rsMove && rsMove.moved > 0) {
     for (let i = 0; i < n; i++)
       if (rsz.tier[i] === RS_TIER.stabilize && capacity[i] > 50 && suitability[i] > 0.05) rsRoom += (capacity[i] * ZONE_STANDARDS[zone[i]].resShare) / perResident;
@@ -567,7 +568,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
   // Right-sizing: the result record, and the use of each freed lot for the metrics.
   const rightsize = rsz ? summarizeRightsize(d, p, rsz, domain, p.growthMode !== 'buildout' && (p.targetResidents ?? 0) < 0 ? 'decline' : 'consolidate', [dec, ...(rsMove ? [rsMove] : [])], {
-    removed: dec.moved, moved: rsMoved, placedInStabilize: rsPlaced,
+    removed: dec.moved, moved: rsMoved, stuck: Math.max(0, rsWant - rsMoved), placedInStabilize: rsPlaced,
     destCells: newFloor.reduce((a, v, i) => a + (v > 0 && rsz.tier[i] === RS_TIER.stabilize && rsMoved > 0 ? 1 : 0), 0),
   }) : undefined;
   const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen, reuse: rightsize?.reuse, reclaim: street?.reclaim };

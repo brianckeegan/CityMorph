@@ -1,0 +1,22 @@
+{
+"slug": "somerville",
+"fill": false,
+"bundle_pop0": 52383.6171875,
+"pipeline_residents": 52383.6201791714,
+"res_buildings": 13852,
+"tagged_share": 0.08886803349696795,
+"T_det": 84345.62875509172,
+"T_att": 1219697.0872541885,
+"T_dorm": 0.0,
+"T_resi_lt3": 2582.7577480423392,
+"U": {
+"apartments": 181598.79984304577,
+"detached": 36590.98028489454,
+"dormitory": 3948.3589220069957,
+"house": 30955.623135246497,
+"residential": 9101.671966463036,
+"semidetached_house": 12720.663779271894,
+"terrace": 1916.6728418959265,
+"yes": 1218154.1609681542
+}
+}

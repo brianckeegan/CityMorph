@@ -1,0 +1,23 @@
+slug,set,region,placeFips,place,census2020_pl,census2020_pipeline,pipeline_minus_pl
+boulder,tuning,West,0807850,Boulder city,108250,108250.0,0.0
+ann-arbor,tuning,Midwest,2603000,Ann Arbor city,123851,123851.0,0.0
+cambridge,tuning,Northeast,2511000,Cambridge city,118403,118403.0,0.0
+berkeley,tuning,West,0606000,Berkeley city,124321,124321.0,0.0
+madison,tuning,Midwest,5548000,Madison city,269840,269840.0,0.0
+chapel-hill,tuning,South,3711800,Chapel Hill town,61960,61960.0,0.0
+pasadena,tuning,West,0656000,Pasadena city,138699,138699.0,0.0
+fort-collins,tuning,West,0827425,Fort Collins city,169810,169810.0,0.0
+tempe,tuning,West,0473000,Tempe city,180587,180587.0,0.0
+eugene,tuning,West,4123850,Eugene city,176654,176654.0,0.0
+new-haven,tuning,Northeast,0952000,New Haven city,134023,134023.0,0.0
+baton-rouge,tuning,South,2205000,Baton Rouge city,227470,227470.0,0.0
+durham,holdout,South,3719000,Durham city,283506,,
+evanston,holdout,Midwest,1724582,Evanston city,78110,,
+oak-park,holdout,Midwest,1754885,Oak Park village,54583,,
+somerville,holdout,Northeast,2562535,Somerville city,81045,,
+bloomington,holdout,Midwest,1805860,Bloomington city,79168,,
+des-moines,holdout,Midwest,1921000,Des Moines city,214133,,
+dayton,holdout,Midwest,3921000,Dayton city,137644,,
+chattanooga,holdout,South,4714000,Chattanooga city,181099,,
+providence,holdout,Northeast,4459000,Providence city,190934,,
+plano,holdout,South,4858016,Plano city,285494,,

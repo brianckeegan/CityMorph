@@ -1,0 +1,22 @@
+{
+"slug": "new-haven",
+"fill": false,
+"bundle_pop0": 52950.0625,
+"pipeline_residents": 52555.16901694087,
+"res_buildings": 26130,
+"tagged_share": 0.012361270570225794,
+"T_det": 63447.63495269034,
+"T_att": 321126.5387662526,
+"T_dorm": 0.0,
+"T_resi_lt3": 689.1066493029421,
+"U": {
+"apartments": 87636.95859855654,
+"detached": 8668.82320148334,
+"dormitory": 4984.484620760895,
+"house": 408734.95976839383,
+"residential": 10620.13487168352,
+"semidetached_house": 360.9976177921987,
+"terrace": 3394.398943983011,
+"yes": 2613570.718534044
+}
+}

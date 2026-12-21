@@ -173,8 +173,10 @@ export function rightsizeNote(r: SimResult): string | null {
   const who = x.mode === 'decline'
     ? `${fmt.int(x.removed)} residents leave, most distressed land first.`
     : x.moved >= 0.5
-    ? `${fmt.int(x.moved)} residents move from the transform tier into ${fmt.int(x.destCells)} stabilize-tier cells.`
-    : 'No one has to move.';
+    ? `${fmt.int(x.moved)} residents move from the transform tier into ${fmt.int(x.destCells)} stabilize-tier cells.${x.stuck >= 0.5 ? ` There is no room there for ${fmt.int(x.stuck)} more, who stay.` : ''}`
+    : x.stuck >= 0.5
+    ? `no one moves: the stabilize tier has no room for the ${fmt.int(x.stuck)} residents of the transform tier, so they stay.`
+    : 'no one has to move.';
   const uses = ([['green', 'green space'], ['water', 'stormwater'], ['productive', 'productive landscape']] as const)
     .filter(([k]) => x.freedHa[k] >= 0.05)
     .map(([k, name]) => `${fmt.area(x.freedHa[k])} ${name}`);

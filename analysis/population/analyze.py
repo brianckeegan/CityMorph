@@ -134,7 +134,8 @@ def city_report(slug: str, acs: dict[str, pd.DataFrame]) -> dict:
     r["household_pop"] = census - r["acs_gq"]  # Census population less ACS group quarters (a proxy)
 
     # ---- 4. bundle ACS households ---------------------------------------------------------------
-    hh = (f["acs_owner"] + f["acs_renter"]).astype(np.float64)
+    # Cities built with `--place` have no ACS fields until `python -m citymorph_pipeline.acs` has run on them.
+    hh = (f["acs_owner"] + f["acs_renter"]).astype(np.float64) if "acs_owner" in f else np.full(len(pop0), np.nan)
     r["bundle_hh_in_place_cellwise"] = float((hh * pf).sum())
     r["bundle_hh_in_mask"] = float(hh[mask].sum())
     r["bundle_hh_in_mask_in_place"] = float((hh * inside).sum())
@@ -268,6 +269,7 @@ def scenario_table(res: pd.DataFrame) -> dict[str, float]:
 
 def main() -> None:
     slugs = sys.argv[1:] or SLUGS
+    summary = "summary.csv" if not sys.argv[1:] else "summary-extra.csv"  # keep the 12-city table when run on others
     acs = {t: acs_table(t) for t in ("b01003", "b26001", "b25001", "b25003", "b25010", "b25033")}
     out = []
     for s in slugs:
@@ -275,7 +277,7 @@ def main() -> None:
         r = city_report(s, acs)
         (OUT / f"{s}.json").write_text(json.dumps(r, indent=1))
         out.append({k: v for k, v in r.items() if not isinstance(v, (dict, list))})
-    pd.DataFrame(out).to_csv(OUT / "summary.csv", index=False)
+    pd.DataFrame(out).to_csv(OUT / summary, index=False)
 
 
 if __name__ == "__main__":
