@@ -11,6 +11,7 @@ pipelines; the bundle's `pop0` is the check.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from citymorph_pipeline import build, overture
 from lib import OSM_CACHE, load_bundle
 
 HERE = Path(__file__).resolve().parent
-OV_CACHE = Path("/tmp/claude-0/s/837932175234/scratchpad/r167/ovcache")
+OV_CACHE = Path(os.environ.get("CITYMORPH_OVERTURE_CACHE", Path(__file__).resolve().parents[2] / ".cache" / "population" / "overture"))
 AGG_DIR = HERE / "results" / "agg"
 
 FALLBACK_TYPES = {"house", "detached", "apartments", "residential"}  # types with their own parameter

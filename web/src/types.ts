@@ -801,6 +801,8 @@ export interface RightsizeResult {
   /** Residents who left the region (decline), and who moved from transform cells (to the stabilize tier). */
   removed: number;
   moved: number;
+  /** Residents the ranking would have moved, had the stabilize tier the room for them; they stay where they are. */
+  stuck: number;
   /** Of those who moved, how many were housed in stabilize-tier cells, and in how many cells. */
   placedInStabilize: number;
   destCells: number;

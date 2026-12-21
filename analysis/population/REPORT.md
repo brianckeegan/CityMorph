@@ -320,7 +320,7 @@ bundled 12 would move by +0.0% to +4.3% (Madison +4.3%, Tempe +3.6%, Boulder +3.
 ## Task 2: Ten held-out cities
 
 Each was built with the pipeline's `build` (`build_holdout.py`), margins 1,500 m on each side, into
-`/tmp/claude-0/s/837932175234/scratchpad/r167/bundles` (not committed). All eight new cities built. The FEMA flood
+a scratch folder (`CITYMORPH_BUNDLES`; the bundles are not committed). All eight new cities built. The FEMA flood
 service (`hazards.fema.gov`) was unreachable from this sandbox (connection reset), so their flood layers are empty
 and the terrain estimate covers them; flood plays no part in `pop0`. The replay in `occ.py` matches the bundle's
 `pop0` to the person for all 22 cities (the 12 bundled ones included, with the Overture fill replayed for New Haven
@@ -562,7 +562,9 @@ Boulder, growth plan, 4,000 new residents:
 - **A real, small problem: the note.** `rightsizeNote` (`web/src/ui/fit.ts:175-177`) says "No one has to move." when
   `moved < 0.5`. In Boulder at 0.15 the transform tier holds 111 cells and 3,658 residents who cannot move because
   nothing has room; "No one has to move" is wrong. A line such as "N residents are in the transform tier, but the
-  stabilize tier has no room for them" would be accurate. Not changed (this task does not touch `web/`).
+  stabilize tier has no room for them" would be accurate. **Since fixed:** the result now counts
+  the residents who stay for want of room (`stuck`), the note says so, and the test runs on Tempe at 0.2 with the invariants checked on
+  Boulder and Tempe at four thresholds. Boulder at the default threshold of 0.2 was a case that read wrongly.
 
 ## Recommendation
 
@@ -576,13 +578,13 @@ Boulder, growth plan, 4,000 new residents:
 3. **Spend the next effort on building coverage.** It is the largest single error in the set (Evanston, Des Moines,
    Chattanooga, and the New Haven and Baton Rouge of #69). Concretely: record the OSM share of buildings (OSM
    footprints against OSM plus Overture) in the manifest, and use `--fill-buildings overture` by default
-   when it is under about 75%. This is a pipeline change and a data release, so it is for the user to decide; this
-   task changed neither.
+   when it is under about 75%. This is a pipeline change and a data release, so it is tracked in #174; this task
+   changed neither.
 4. **Then small multi-family housing** (Somerville, Providence, Oak Park, Berkeley): the ACS units-in-structure
-   tables already in `acs.py` could set the attached share per block group. Separate issue (see step 2 above).
+   tables already in `acs.py` could set the attached share per block group. Tracked in #175.
 5. **Keep the 20% calibration threshold.** It catches Evanston, Somerville, Des Moines, Dayton, Providence and
    Plano, and for those cities the density and capacity still come from the uncalibrated model.
-6. **Rewrite the right-sizing growth test** around a city with room, and fix the note's wording.
+6. **Rewrite the right-sizing growth test** around a city with room, and fix the note's wording. (Done.)
 
 ## Files and reproduction
 

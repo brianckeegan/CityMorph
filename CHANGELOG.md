@@ -20,6 +20,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   the network byte for byte; the Boulder defaults are pinned). New `web/src/sim/routes.ts`, ported from the transitive.js
   evaluation in `analysis/transit-schematic/`; no new dependency.
 
+### Fixed
+- **Right-sizing no longer says "No one has to move" when no one can** (#167). Where the stabilize tier has no room, as in Boulder's
+  growth plan at the default threshold, the note now says how many residents stay for want of room. Results are unchanged.
+
 ### Added
 - **Two controls for today's frequent transit** (#160), shown only where a city has frequent lines and only in sprawl repair.
   *Keep today's frequent network* (Step 4, from Intermediate) adds the designed lines to today's instead of replacing them, and

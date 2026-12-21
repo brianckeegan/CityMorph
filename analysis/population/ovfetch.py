@@ -19,7 +19,7 @@ from citymorph_pipeline import overture
 from lib import SLUGS, load_bundle
 from shapely.geometry import box
 
-OV_CACHE = Path(os.environ.get("CITYMORPH_OVERTURE_CACHE", "/tmp/claude-0/s/837932175234/scratchpad/r167/ovcache"))
+OV_CACHE = Path(os.environ.get("CITYMORPH_OVERTURE_CACHE", Path(__file__).resolve().parents[2] / ".cache" / "population" / "overture"))
 
 
 def area_of(m: dict) -> SimpleNamespace:

@@ -4,6 +4,7 @@ import { runSimulation } from '../src/sim/model';
 import { RIGHTSIZE_DEFAULTS, clampParams, defaultParams } from '../src/sim/presets';
 import { designate, tierCounts } from '../src/sim/overlays/rightsize';
 import { classifyDomains } from '../src/sim/model';
+import { rightsizeNote } from '../src/ui/fit';
 import { FLAG_RETREAT, RS_TIER, RS_USE, type CellData, type Params, type SimResult } from '../src/types';
 
 const CITIES = ['boulder', 'tempe', 'madison'] as const;
@@ -288,8 +289,9 @@ describe('right-sizing overlay: what the freed land becomes', () => {
 
 describe('right-sizing overlay: growth', () => {
   it('moves only the grown city\'s thinnest cells, and keeps its residents', () => {
-    const d = city('boulder');
-    const mk = (on: boolean) => base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = on; p.rightsize.threshold = 0.1; }); // 0.2 moves nothing once the occupancy defaults shrank Boulder (#157)
+    // Tempe has room in its stabilize tier well past this threshold; Boulder's runs out just above 0.1 (#167, analysis/population).
+    const d = city('tempe');
+    const mk = (on: boolean) => base('tempe', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = on; p.rightsize.threshold = 0.2; });
     const off = runSimulation(d, mk(false));
     const on = runSimulation(d, mk(true));
     const rs = on.rightsize!;
@@ -306,8 +308,34 @@ describe('right-sizing overlay: growth', () => {
     };
     expect(med(RS_TIER.transform)).toBeLessThan(med(RS_TIER.stabilize));
     for (let i = 0; i < d.n; i++) if (on.residents[i] < off.residents[i] - 1e-3) expect(rs.tier[i]).toBe(RS_TIER.transform);
+    // Emptied cells are counted where they free land: one that is all road, open land and water today frees none.
+    const f = d.fields;
     let emptied = 0;
-    for (let i = 0; i < d.n; i++) if (rs.tier[i] === RS_TIER.transform && on.residents[i] === 0 && off.residents[i] > 0) emptied++;
+    for (let i = 0; i < d.n; i++)
+      if (rs.tier[i] === RS_TIER.transform && on.residents[i] === 0 && off.residents[i] > 0 && 1 - f.road[i] - f.open[i] - f.water[i] > 0) emptied++;
     expect(emptied).toBe(rs.emptiedCells);
   });
+
+  it('everyone in the transform tier either moves or is counted as staying, and the note never says no one has to move when no one can', () => {
+    for (const slug of ['boulder', 'tempe'] as const) {
+      const d = city(slug);
+      const mk = (on: boolean, threshold = 0.1) => base(slug, (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = on; p.rightsize.threshold = threshold; });
+      const off = runSimulation(d, mk(false));
+      for (const threshold of [0.05, 0.1, 0.2, 0.5]) {
+        const on = runSimulation(d, mk(true, threshold));
+        const rs = on.rightsize!;
+        let tier = 0;
+        for (let i = 0; i < d.n; i++) if (rs.tier[i] === RS_TIER.transform) tier += off.residents[i];
+        expect(rs.moved + rs.stuck, `${slug} ${threshold}`).toBeCloseTo(tier, 0);
+        expect(sum(on.residents), `${slug} ${threshold}`).toBeCloseTo(sum(off.residents), 0);
+        const note = rightsizeNote(on)!;
+        if (tier >= 0.5) expect(note).not.toMatch(/no one has to move/);
+        if (rs.moved < 0.5 && rs.stuck >= 0.5) expect(note).toMatch(/no one moves: the stabilize tier has no room/);
+      }
+    }
+    // Boulder at the default threshold is the case that read "No one has to move" (#167).
+    const b = runSimulation(city('boulder'), base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = true; }));
+    expect(b.rightsize!.moved).toBe(0);
+    expect(b.rightsize!.stuck).toBeGreaterThan(1000);
+  }, 60_000);
 });
