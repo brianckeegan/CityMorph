@@ -1,0 +1,22 @@
+{
+"slug": "bloomington",
+"fill": false,
+"bundle_pop0": 88251.34375,
+"pipeline_residents": 88251.3388490158,
+"res_buildings": 17770,
+"tagged_share": 0.03140123804164322,
+"T_det": 89280.65655411626,
+"T_att": 466899.92597801547,
+"T_dorm": 155925.36166560798,
+"T_resi_lt3": 0.0,
+"U": {
+"apartments": 662062.9122960328,
+"detached": 8284.946988300357,
+"dormitory": 33824.23467273485,
+"house": 2070051.2999316088,
+"residential": 79301.37922314384,
+"semidetached_house": 123502.44263819871,
+"static_caravan": 21745.643596091217,
+"yes": 701498.0034438827
+}
+}

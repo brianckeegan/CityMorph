@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from lib import SLUGS
 
 RES = Path(__file__).resolve().parent / "results"
+SLUGS = sys.argv[1:] or SLUGS  # `python tables.py durham evanston ...` prints the same tables for other cities
 R = {s: json.loads((RES / f"{s}.json").read_text()) for s in SLUGS}
 BUILDING = [s for s in SLUGS if R[s]["building_level"]]
 

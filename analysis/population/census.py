@@ -39,7 +39,7 @@ def url(state_fips: str) -> str:
 
 
 def download(state_fips: str) -> Path:
-    name, st = STATES[state_fips]
+    _, st = STATES[state_fips]
     dest = DL / f"{st}2020.pl.zip"
     if dest.exists() and dest.stat().st_size > 0:
         return dest
