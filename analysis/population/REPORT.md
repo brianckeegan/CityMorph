@@ -228,3 +228,34 @@ issue item 4 without a separate threshold.
 - **New Haven and Baton Rouge at building level.** Overture gap-fill is not replayed here.
 - **Structure-class mapping.** B25033's "1 unit" merges detached and attached; the sparse/dense split above is
   approximate, so the per-class differences are indicative to a few thousand people.
+
+---
+
+# Do the #157 defaults generalize? (#167)
+
+This part was added after #157 shipped. The hold-out list below was written and committed before any of the new
+cities was built, so the choice cannot have been steered by their results.
+
+## Hold-out set, chosen before building
+
+Two held-out cities already existed from the #157 work: Durham, NC and Evanston, IL (cached, not bundled). Eight more
+were chosen for form, none of them among the 12 tuning cities. The reasons are about the built form, not about what
+the model might do with them. Every city on the list is reported in the results, including any that fail to build or
+fit badly.
+
+| # | City | Why it is on the list |
+|---|---|---|
+| 1 | Plano, Texas | Sun Belt master-planned suburb: wide lots, single-family tracts, big-box strip retail, few levels tags |
+| 2 | Oak Park, Illinois | Older streetcar suburb on the Chicago border: Victorian houses with courtyard apartment buildings, a close cousin of Evanston |
+| 3 | Somerville, Massachusetts | Dense streetcar suburb of triple-deckers (small multi-family on house-sized lots), the case the model should handle worst |
+| 4 | Bloomington, Indiana | Small college town: a large university, dormitories and a student rental stock |
+| 5 | Des Moines, Iowa | Mid-size Midwestern city with a grid of older single-family homes and a downtown |
+| 6 | Dayton, Ohio | Shrinking Rust Belt city: high vacancy, so occupied housing falls short of the building stock |
+| 7 | Chattanooga, Tennessee | Hilly Southeastern mid-size city of mixed low-density form |
+| 8 | Providence, Rhode Island | Dense Northeastern city of brick triple-deckers, apartments and a university |
+
+Durham and Evanston make ten held-out cities. The 12 bundled cities are the tuning set.
+
+Rules fixed in advance: the Census count comes from the downloaded 2020 PL 94-171 file (`analysis/population/census.py`),
+not from memory; cities are built with the pipeline's own `build` into a scratch folder; margins are 1,500 m on each
+side unless the extent needs more; and a city that cannot be built is reported as such.
