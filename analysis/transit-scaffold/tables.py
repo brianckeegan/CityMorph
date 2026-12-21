@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Turns results/scenarios.csv and results/dose.csv into the tables of REPORT.md (results/tables.md). Standard library only.
 
     python3 analysis/transit-scaffold/tables.py

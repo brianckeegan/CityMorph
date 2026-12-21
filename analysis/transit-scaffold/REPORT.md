@@ -218,6 +218,9 @@ Today's frequent lines inside the routing band average 60.5 km per city.
   the generated length that does not follow a line) and **adds no new construction**: the new length stays 13.8 km (13.6
   without). Total length rises from 24.8 to 77.1 km because it now includes today's service. Residents near a stop rise from
   42.0% to 56.4%. The three generators behave alike.
+- **That 14-point rise is circular too.** Without *keep* the measure counts only the stops of the generated network; with it, the
+  stops of today's lines count as planned stops as well. Nobody gains service they lack today. The rise says how much of today's
+  frequent service the generated network alone leaves out, not that keeping it improves on today.
 - The cost: in three cities a kept line that does not meet the generated network is an island, and one center's nearest line node
   is on it; the "centers joined" metric then reads 83% of pairs in Fort Collins (OT), New Haven (four-step) and Pasadena. The
   lines are real, the generated network just does not reach them. A designer would add a link; the model does not invent one.
@@ -248,7 +251,7 @@ today's lines and add 0.6 to 7.7 km of new line, with the hazard and green chang
 |---|---|---|
 | **1. Siting** | **Expose at Advanced**, as a slider beside *Site centers by* (Step 3), with a note that it acts fully only for terrain and blend siting and that "near frequent transit" rises by construction. | It does what it says, moves centers 0.5 to 3 km, and no tested measure gets consistently worse. In the default mode its effect is +1.5 points, so it belongs with the siting choice rather than with the sliders a beginner meets. The slider saturates near 0.25, so a three-position choice (off, favor, strongly) would be honest; use the range 0 to 0.5 if it stays a slider. |
 | **2. Prior** | **Keep as an experiment**; do not expose. | Raising the share on today's lines from 44% to 62% (OT) is real but costs coverage of residents by new stops (-2.7 points, OT) and adds little to what *keep* does. If anything is exposed, merge it with keep as one choice with three positions: *Design fresh*, *Favor today's lines*, *Keep today's lines*. |
-| **3. Keep** | **Expose at Intermediate**, as a switch in the Network panel (*Keep today's frequent network*), shown only where the bundle has frequent lines. | It is the easiest to read: today's service stays, generated lines are added, new construction is unchanged, and residents near a stop rise 14 points. Report new against reused length beside it (the model returns it). Open point: join an island of kept lines to the network, or say it is not joined. |
+| **3. Keep** | **Expose at Intermediate**, as a switch in the Network panel (*Keep today's frequent network*), shown only where the bundle has frequent lines. | It is the easiest to read: today's service stays, generated lines are added, and new construction is unchanged. Residents near a stop rise 14 points because today's stops are counted (finding 4), so the reason to expose it is realism and not that gain. Report new against reused length beside it (the model returns it). Open point: join an island of kept lines to the network, or say it is not joined. |
 
 None of the three should enter the clustering overlay or the scenarios until a user study says what people expect "scaffold on
 transit" to mean; the clustering slider already covers *where new homes go* (#163), and this adds *where the centers and the
