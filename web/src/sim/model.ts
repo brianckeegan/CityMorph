@@ -29,6 +29,7 @@ import { runGrowth } from './growth';
 import { FREQUENT_REACH } from './frequent';
 import { MIN_HOMES, ratio } from './ratio';
 import { SPACING, pickSites, sitingScore } from './siting';
+import { frequentSiting, scaffoldUse, sitingFactor } from './scaffold';
 import { calibratedCells, isCityCell } from './calibrate';
 import { CI_THRESHOLD, civicExempt, civicShare, isCivic } from './civic';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
@@ -191,6 +192,9 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
   ];
   const excluded = new Set(p.excludedCenters);
   const mode = d.walk ? p.centerSiting : 'activity';
+  // Experiment (#160): favor sites near today's frequent stops (more where frequent lines meet); null with the option off or no frequent lines.
+  const scaf = scaffoldUse(d, p);
+  const near = scaf && scaf.siting > 0 ? sitingFactor(frequentSiting(d, scaf.src), scaf.siting) : null;
   // Issue #162: hand-placed centers come first, on top of the counts; the tier the user chose wins over the slot's.
   const added = p.addedCenters ?? [];
   const over = p.centerTiers ?? {};
@@ -207,7 +211,8 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
       .map((c, k) => {
         const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
         const pen = penalty[row * nx + col] ?? 0;
-        return { c, k, score: c.activity * (1 - 0.8 * pen) };
+        const score = c.activity * (1 - 0.8 * pen);
+        return { c, k, score: near ? score * near(row * nx + col) : score };
       })
       .filter((r) => eligible.has(r.k) && !excluded.has(`a${r.k}`))
       .sort((a, b) => b.score - a.score);

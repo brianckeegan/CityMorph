@@ -13,6 +13,7 @@
 
 import type { CellData, CenterSiting, CenterTier, Params } from '../types';
 import { waterNetwork, waterSite } from './overlays/water';
+import { frequentSiting, scaffoldUse, sitingFactor } from './scaffold';
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (a: number, b: number, v: number) => {
@@ -153,6 +154,12 @@ export function sitingScore(d: CellData, p: Params, mode: CenterSiting): Float32
   if (mode === 'blend') {
     const a = activityScore(d);
     for (let i = 0; i < t.length; i++) t[i] = t[i] * (0.25 + 0.75 * a[i]);
+  }
+  // Experiment (#160): favor cells near today's frequent stops, more where frequent lines meet. Nothing changes with the option off.
+  const scaf = scaffoldUse(d, p);
+  if (scaf && scaf.siting > 0) {
+    const near = sitingFactor(frequentSiting(d, scaf.src), scaf.siting);
+    for (let i = 0; i < t.length; i++) if (t[i] > 0) t[i] *= near(i);
   }
   return t;
 }

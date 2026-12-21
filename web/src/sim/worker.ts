@@ -43,7 +43,7 @@ async function buildTransit(id: number, params: Params): Promise<void> {
   for (const g of order) {
     await yieldToQueue();
     if (id !== latest || !plan || !data) return;
-    const key = settingsKey(g, params.network);
+    const key = settingsKey(g, params.network, params.scaffold);
     const prev = built.get(g);
     if (prev && prev.key === key && prev.version === plan.version) continue;
     if (g !== 'slime') plan.grid ??= regionGrid(data, plan.snap);

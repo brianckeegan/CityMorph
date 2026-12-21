@@ -9,6 +9,15 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Added
+- **Today's frequent transit as a scaffold** (#160), an experiment with no control in the app. Three options, all off by default
+  and with results identical while off: siting that favors cells near today's frequent stops, more where frequent lines meet
+  (`scaffold.siting`); the frequent lines as a prior for each generator, with cheaper links along them for the four-step model
+  and optimal transport and cheaper streets for the slime mold (`scaffold.prior`); and keeping today's frequent network so the
+  generators only add to it (`scaffold.keep`). They act in sprawl repair on a bundle with frequent lines, and do nothing on a
+  clean slate, a grown city, a live-built city or Baton Rouge. Hand-placed centers keep priority over the siting term. The
+  settings are shared in links and listed in the sensitivity inventory, and a network built with one on reports the length it
+  shares with today's lines and the length that is new. `analysis/transit-scaffold/` evaluates all twelve cities and recommends
+  what to expose; a section is added to the Transit networks page.
 - **Clustering overlay** (#163): one slider under Overlays, at every level, from *Spread out* through *As today* to *Clustered
   on transit*, that sets how new, denser development sits relative to itself, in all three plans. In sprawl repair, Step 5c
   allocates in 12 batches when the pull is not 0, and each batch sees where the last went: clustered adds to the appeal of

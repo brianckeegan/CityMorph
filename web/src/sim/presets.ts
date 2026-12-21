@@ -1,6 +1,6 @@
 import { ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, defaultAccess } from './overlays/access';
 import { WATER_DEFAULTS, WATER_RANGE } from './overlays/waterSettings';
-import { type CenterTier, GROWTH_DEFAULTS, type ClusterParams, type NetworkParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
+import { type CenterTier, GROWTH_DEFAULTS, type ClusterParams, type NetworkParams, type ScaffoldParams, Params, ProfileScalars, RELOCATABLE, RIGHTSIZE_REUSES, type RightsizeParams, type StreetOverlay } from '../types';
 
 /** What a profile may set beyond the five scalars. Nested groups are merged over the defaults. */
 export interface ProfileTweak {
@@ -155,6 +155,16 @@ export function clampCluster(c: Partial<ClusterParams> | undefined): ClusterPara
   return { pull: v(c?.pull, 'pull'), transit: v(c?.transit, 'transit'), reach: v(c?.reach, 'reach') };
 }
 
+/** Frequent-transit scaffold (issue #160): all off by default. There is no control; the settings are shared and swept in the sensitivity inventory. */
+export const SCAFFOLD_RANGE = { siting: { min: 0, max: 1, step: 0.05 }, prior: { min: 0, max: 1, step: 0.05 } } as const;
+export const DEFAULT_SCAFFOLD: ScaffoldParams = { siting: 0, prior: 0, keep: false };
+
+export function clampScaffold(c: Partial<ScaffoldParams> | undefined): ScaffoldParams {
+  const d = DEFAULT_SCAFFOLD, r = SCAFFOLD_RANGE;
+  const v = (x: number | undefined, k: 'siting' | 'prior') => clampTo(Number.isFinite(x) ? x! : d[k], r[k].min, r[k].max);
+  return { siting: v(c?.siting, 'siting'), prior: v(c?.prior, 'prior'), keep: c?.keep === true };
+}
+
 const clampTo = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 /** Overlay settings (issue #129): the threshold to whole minutes in 10-20, the hub budget to whole units, a known mode, and at
@@ -221,6 +231,8 @@ export function clampParams(p: Params): Params {
   p.street = clampStreet(p.street);
   // Clustering (#163): always on; a pull of 0 is today.
   p.cluster = clampCluster(p.cluster);
+  // Frequent-transit scaffold (#160): an experiment, off by default.
+  p.scaffold = clampScaffold(p.scaffold);
   return p;
 }
 
@@ -306,6 +318,7 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
     water: { ...WATER_DEFAULTS },
     street: { ...DEFAULT_STREET },
     cluster: { ...DEFAULT_CLUSTER },
+    scaffold: { ...DEFAULT_SCAFFOLD },
     retreat: { ...DEFAULT_RETREAT },
     mitigation: { measure: 'channel', reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' },
     clean: { keepInfrastructure: true, jobsPerHome: null, localBus: true, localStopSpacing: 400, pattern: 'square', bearing: null, irregularity: 0.6, blockHa: 1, arterial: 600 },

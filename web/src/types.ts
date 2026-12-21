@@ -381,6 +381,18 @@ export interface ClusterStats {
   floor: number;
 }
 
+/** Today's frequent transit as a scaffold for the plan (issue #160, sim/scaffold.ts). An experiment: all three options are off by default,
+ *  there is no control for them, and with them off every result is as before. They act only in sprawl repair, on a bundle that has
+ *  frequent lines (`frequent.json`); elsewhere (a clean slate, a grown city, a live-built city, a city with no frequent lines) they do nothing. */
+export interface ScaffoldParams {
+  /** 0-1: how strongly center siting favors cells near today's frequent stops, more where frequent lines meet. 0 is off. */
+  siting: number;
+  /** 0-1: how strongly each transit generator is drawn to today's frequent lines (cheaper links, a head start for optimal transport). 0 is off. */
+  prior: number;
+  /** Keep today's frequent network: the generators add to it and never replace it. */
+  keep: boolean;
+}
+
 export interface StreetOverlay {
   on: boolean;
   mode: StreetMode;
@@ -516,6 +528,8 @@ export interface Params {
   /** Overlay (issue #163): how new, denser development sits relative to itself, from dispersed to clustered on transit. Always
    *  on, at `pull` 0 (today) it does nothing and every result is as before. */
   cluster: ClusterParams;
+  /** Experiment (issue #160): today's frequent transit as a scaffold for center siting and the transit generators. Off by default. */
+  scaffold: ScaffoldParams;
   /** Step 6, flood mitigation: an alternative or complement to retreat; one measure at a time. `reduction` is
    *  the share (0-1) of the floodplain extent the measure takes on (nearest the channel first, or the farthest
    *  100-year land first for fill); the regulatory floodway never changes. 0 = off. `leveeFails` (levee only)
@@ -568,6 +582,15 @@ export interface NetworkParams {
   /** Shared by all three (issue #29): 0 routes crosstown trips through the core (hub and
    *  spoke), 1 links the hubs directly (a wheel), between them a blend. */
   topology: number;
+}
+
+/** What the scaffold options did to a network (issue #160): the length it shares with today's frequent lines, and the length that is new. */
+export interface ScaffoldNetwork {
+  /** km of the network within 60 m of a frequent line, and km that is not. */
+  reusedKm: number;
+  newKm: number;
+  /** km of today's frequent lines inside the city's band (the most `reusedKm` could be). */
+  frequentKm: number;
 }
 
 /** Flood retreat applies to the regulatory floodway, the 100-yr or the 500-yr floodplain. */
