@@ -5,6 +5,7 @@
 **An interactive, regional-scale sprawl-repair simulator built on three.js.**
 **Try it: [www.brianckeegan.com/CityMorph](https://www.brianckeegan.com/CityMorph/)**
 **Docs: [www.brianckeegan.com/CityMorph/docs](https://www.brianckeegan.com/CityMorph/docs/)**
+**Slides: [PDF decks for residents, policymakers and planners](https://www.brianckeegan.com/CityMorph/docs/slides.html)** (sources in [docs/slides](docs/slides/README.md))
 
 City Morph takes a real mid-sized city (Boulder, Colorado by default) and asks: *if we
 welcomed tens of thousands more neighbors, where should they live?* It follows the
