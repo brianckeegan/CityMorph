@@ -52,8 +52,8 @@ Eugene, New Haven and Baton Rouge: eleven peers from the similar-to-Boulder coho
 chosen to vary in landform and sprawl pattern. Pick one from the header, or open `?city=<slug>`.
 
 Today's residents in these cities are 2020 Census block counts, placed within each block by residential floor area.
-Jobs are estimated from OpenStreetMap buildings. A city you load in the browser estimates residents from buildings
-too. The full table, with sizes and Census counts, is in the
+Jobs are estimated from OpenStreetMap buildings. A city you load in the browser has no Census step, so it estimates
+both from buildings. The full table, with sizes and Census counts, is in the
 [cities reference](https://www.brianckeegan.com/CityMorph/docs/reference/cities.html).
 
 ## Documentation
