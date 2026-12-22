@@ -104,6 +104,18 @@ describe('growth averaged over several runs (issue #108)', () => {
     expect(one.shortfall).toBe(plain.shortfall);
   });
 
+  it('reports everyday needs as the mean of the single runs, and keeps the street overlay (#178)', async () => {
+    const singles = ensembleSeeds(growth(4)).map((seed) => runSimulation(d, growth(1, (p) => { p.growth.seed = seed; })).access!.proposed);
+    const mean = (f: (a: (typeof singles)[0]) => number) => singles.reduce((s, a) => s + f(a), 0) / 4;
+    const got = (await avg(4)).access!;
+    expect(got.proposed.all).toBeCloseTo(mean((a) => a.all), 9);
+    expect(got.proposed.byCategory.health).toBeCloseTo(mean((a) => a.byCategory.health), 9);
+    expect(got.proposed.missingHa.commerce).toBeCloseTo(mean((a) => a.missingHa.commerce), 6);
+    const street = (p: Params) => { p.clean.pattern = 'superblock'; p.street.on = true; };
+    expect(runSimulation(d, growth(1, street)).street).toBeDefined();
+    expect((await avg(2, street)).street).toBeDefined();
+  });
+
   it('is repeatable for a given set of seeds, and a new set for another seed', async () => {
     const a = await avg(4), b = await avg(4), c = await avg(4, (p) => { p.growth.seed = 2; });
     const ea = a.growth!.ensemble!;

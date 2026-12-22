@@ -331,10 +331,14 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   return r;
 }
 
+/** One growth run with its overlays and access figures. The averaged plan (ensemble.ts) uses it for every run, so it reports what a single run does. */
+export const growthRun = (d: CellData, p: Params): SimResult =>
+  withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);
+
 function runPlan(d: CellData, p: Params): SimResult {
   d = mitigatedCells(d, p);
   if (p.plan === 'clean') return withAccess(streetOnPlan(withWater(d, p, runCleanSlate(d, p)), d, p), d, p);
-  if (p.plan === 'growth') return withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);
+  if (p.plan === 'growth') return growthRun(d, p);
   const t0 = performance.now();
   const f = d.fields;
   const n = d.n;

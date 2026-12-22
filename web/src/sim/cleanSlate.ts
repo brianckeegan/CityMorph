@@ -606,7 +606,7 @@ export function landform(d: CellData, p: Params) {
       // School grounds and kept hospitals and emergency stations stay as civic space: no new city on them.
       land[i] = f.city[i] * (1 - wet) * (1 - penalty[i]) * (1 - reservedShare(f, i, p));
     }
-    passable[i] = wet < 0.5 && f.slope[i] < 22 ? 1 : 0;
+    passable[i] = isPassable(f, i) ? 1 : 0;
   }
   return { penalty, viewStories, domain, land, passable, naturalLand };
 }
@@ -750,15 +750,22 @@ function shedLand(land: Float32Array, nx: number, ny: number, cell: number, r: n
   return s / c;
 }
 
-/** Walking meters over passable cells (8-neighbor grid with a street-grid detour factor). */
+/** Walkable for routing in a city laid out anew (including greenway trails): inside the limits, dry and not too steep. */
+export const isPassable = (f: CellData['fields'], i: number): boolean =>
+  isCityCell(f.city[i]) && clamp01(f.water[i]) < 0.5 && f.slope[i] < 22;
+
+/** Walking meters over passable cells (8-neighbor grid with a street-grid detour factor), from one cell or the nearest of several. */
 export function gridDistances(
-  passable: Uint8Array, nx: number, ny: number, size: number, src: number, row: Uint16Array, dist: Float32Array, detour = DETOUR,
+  passable: Uint8Array, nx: number, ny: number, size: number, src: number | readonly number[], row: Uint16Array, dist: Float32Array,
+  detour = DETOUR, reach = REACH,
 ): void {
   dist.fill(Infinity);
   row.fill(UNREACHABLE);
-  dist[src] = 0;
   const heap = new Heap();
-  heap.push(src, 0);
+  for (const s of typeof src === 'number' ? [src] : src) {
+    dist[s] = 0;
+    heap.push(s, 0);
+  }
   const steps = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
   while (heap.size) {
     const [u, du] = heap.pop();
@@ -773,7 +780,7 @@ export function gridDistances(
       // Work in float32, like `dist`: a float64 key that rounds on storage would look
       // stale when popped (du > dist[u]) and the cell would never be settled.
       const dv = Math.fround(du + w * size * detour);
-      if (dv < dist[v] && dv <= REACH) {
+      if (dv < dist[v] && dv <= reach) {
         dist[v] = dv;
         heap.push(v, dv);
       }

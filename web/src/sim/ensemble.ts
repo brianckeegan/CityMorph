@@ -6,18 +6,17 @@
  *
  * What comes out:
  *  - for every cell, the share of runs that built on it (`growth.ensemble.probability`);
- *  - every metric as its mean over the runs (in `proposed`), with the least and most it took;
+ *  - every metric as its mean over the runs (in `proposed`), with the least and most it took, and the mean access to
+ *    everyday needs;
  *  - the arrays, street pattern and centers of the median run: the run whose footprint disagrees
  *    with the consensus (cells built in at least half the runs) on the fewest cells. The transit
  *    network is built on that run: a coherent city, with real centers, residents and streets, where
  *    an averaged footprint is a blur that has no single set of centers to connect.
  */
-import type { CellData, GrowthEnsemble, Metrics, Params, SimResult } from '../types';
+import type { AccessCategory, AccessSummary, CellData, GrowthEnsemble, Metrics, Params, SimResult } from '../types';
 import { GROWTH_DEFAULTS } from '../types';
-import { runGrowth } from './growth';
 import { mitigatedCells } from './mitigate';
-import { runSimulation } from './model';
-import { withWater } from './overlays/water';
+import { growthRun, runSimulation } from './model';
 import { relocationSummary, withRelocation } from './relocate';
 
 /** Most runs that can be averaged. */
@@ -54,6 +53,7 @@ export class EnsembleAccumulator {
   private sum: Record<string, number> = {};
   private lo: Record<string, number> = {};
   private hi: Record<string, number> = {};
+  private access: AccessSummary[] = [];
   done = 0;
 
   constructor(n: number) {
@@ -70,7 +70,16 @@ export class EnsembleAccumulator {
       this.lo[k] = Math.min(this.lo[k] ?? v, v);
       this.hi[k] = Math.max(this.hi[k] ?? v, v);
     }
+    if (r.access) this.access.push(r.access.proposed);
     this.done++;
+  }
+
+  /** The plan's access to everyday needs, as the mean over the runs. */
+  meanAccess(): AccessSummary {
+    const mean = (f: (a: AccessSummary) => number) => this.access.reduce((s, a) => s + f(a), 0) / this.access.length;
+    const each = (f: (a: AccessSummary) => Record<AccessCategory, number>) =>
+      Object.fromEntries(Object.keys(f(this.access[0])).map((c) => [c, mean((a) => f(a)[c as AccessCategory])])) as Record<AccessCategory, number>;
+    return { residents: mean((a) => a.residents), all: mean((a) => a.all), byCategory: each((a) => a.byCategory), missingHa: each((a) => a.missingHa) };
   }
 
   /** Share of the runs so far that built on each cell. */
@@ -111,6 +120,7 @@ export function averaged(median: SimResult, acc: EnsembleAccumulator, runs: numb
   for (const k of Object.keys(proposed) as (keyof Metrics)[]) if (typeof proposed[k] === 'number') (proposed[k] as number) = acc.mean(k);
   return {
     ...median, proposed, placedResidents: acc.mean('placedResidents'), shortfall: acc.mean('shortfall'), ms,
+    ...(median.access ? { access: { ...median.access, proposed: acc.meanAccess() } } : {}),
     growth: { ...median.growth!, ensemble: acc.summary(runs, seeds, acc.median()) },
   };
 }
@@ -143,7 +153,7 @@ export async function runGrowthEnsemble(d: CellData, userParams: Params, hooks: 
   const results: SimResult[] = [];
   for (let k = 0; k < runs; k++) {
     if (k > 0 && hooks.proceed && !(await hooks.proceed())) return null;
-    const r = withWater(cells, p, runGrowth(cells, runParams(p, k))); // the water-led overlay (#127) adds its network to each run
+    const r = growthRun(cells, runParams(p, k));
     const relocated = relocationSummary(d, userParams, r.centers);
     if (relocated) r.relocated = relocated;
     results.push(r);

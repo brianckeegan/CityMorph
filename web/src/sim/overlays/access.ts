@@ -11,7 +11,9 @@
  *     every function within the threshold, the share for each function and the land that lacks each are the metrics.
  *  2. **The plan's supply.** A plan's centers bring functions to their surroundings. Every chosen center supplies
  *     commerce and work (its ground-floor retail and offices). With the overlay on they supply their tier's full mix of
- *     uses: a neighborhood center adds education and recreation, town and regional centers all six.
+ *     uses: a neighborhood center adds education and recreation, town and regional centers all six. A clean slate and a
+ *     growth plan erase today's shops and offices, so there the sources are what the plan itself lays out: its homes, its
+ *     green land, the civic land it keeps, and every center's full mix, whatever the switch says (`planSources`, issue #178).
  *  3. **Access hubs** (overlay on, sprawl repair). Step 3 adds small mixed-use centers where the most residents lack the most
  *     functions, greedily and under a land budget: a neighborhood hub costs 1 unit, a town hub 2. Hubs join the chosen centers,
  *     so the zoning, density and transit steps that follow treat them like any other.
@@ -22,8 +24,10 @@ import type {
   AccessCategory, AccessMode, AccessParams, AccessResult, AccessSummary, CellData, CenterTier, ChosenCenter, FieldName, Params,
   SimResult, WalkGraph,
 } from '../../types';
+import { FLAG_VIEW_PARK } from '../../types';
 import { isCityCell } from '../today';
-import { CIVIC_EDUCATION, CIVIC_HEALTH, civicCellKind } from '../civic';
+import { CIVIC_EDUCATION, CIVIC_HEALTH, civicCellKind, civicExempt } from '../civic';
+import { gridDistances as passableDistances, isPassable, streetLayout } from '../cleanSlate';
 import { Heap, UNREACHABLE, cellDistancesFrom } from '../network';
 
 export const ACCESS_CATEGORIES: readonly AccessCategory[] = ['living', 'working', 'commerce', 'health', 'education', 'recreation'];
@@ -237,7 +241,7 @@ export function supplyOf(tier: CenterTier, on: boolean): number {
 }
 
 /** Network distance (m) from a center to every cell: the center's own row when it reaches far enough, else a run on the graph. */
-function centerMeters(d: CellData, c: ChosenCenter, limit: number): Float32Array {
+function centerMeters(d: CellData, c: ChosenCenter, limit: number, route?: Route): Float32Array {
   const n = d.n;
   const out = new Float32Array(n).fill(Infinity);
   if (limit <= ROW_REACH && d.centerDist.length >= (c.index + 1) * n) {
@@ -251,7 +255,7 @@ function centerMeters(d: CellData, c: ChosenCenter, limit: number): Float32Array
   const cell = cellOf(d, c.x, c.y);
   const source = new Uint8Array(n);
   source[cell] = 1;
-  return travelMeters(d, source, limit);
+  return route ? route(source) : travelMeters(d, source, limit);
 }
 
 const cellOf = (d: CellData, x: number, y: number): number => {
@@ -261,25 +265,29 @@ const cellOf = (d: CellData, x: number, y: number): number => {
   return row * nx + col;
 };
 
+/** Distances (m) from the nearest of several source cells to every cell, `Infinity` beyond the threshold. */
+type Route = (source: Uint8Array) => Float32Array;
+
 /**
- * The plan's distance to each function: today's sources (`today`, or none for a clean slate) and every chosen center's
- * supply. `d.centerDist` must hold the chosen centers' rows.
+ * The plan's distance to each function: the other sources (`base`: today's, or what a new city lays out) and every chosen
+ * center's supply. `d.centerDist` must hold the chosen centers' rows; past their reach a center is routed by `route`, or on
+ * today's walk graph without one.
  */
 export function planDistances(
-  d: CellData, a: AccessParams, today: Float32Array[] | null, centers: ChosenCenter[], on: boolean,
+  d: CellData, a: AccessParams, base: Float32Array[] | null, centers: ChosenCenter[], on: boolean, route?: Route,
 ): Float32Array[] {
   const n = d.n;
   const limit = accessLimit(a);
   const byMask = new Map<number, Float32Array>();
   for (const c of centers) {
     const mask = supplyOf(c.tier, on);
-    const row = centerMeters(d, c, limit);
+    const row = centerMeters(d, c, limit, route);
     const cur = byMask.get(mask);
     if (!cur) byMask.set(mask, row);
     else for (let i = 0; i < n; i++) if (row[i] < cur[i]) cur[i] = row[i];
   }
   return ACCESS_CATEGORIES.map((_, k) => {
-    const out = today ? Float32Array.from(today[k]) : new Float32Array(n).fill(Infinity);
+    const out = base ? Float32Array.from(base[k]) : new Float32Array(n).fill(Infinity);
     for (const [mask, row] of byMask) {
       if (!(mask & (1 << k))) continue;
       for (let i = 0; i < n; i++) if (row[i] < out[i]) out[i] = row[i];
@@ -321,26 +329,76 @@ export function summarize(
   return { summary: { residents: total, all: share(all), byCategory: by, missingHa: miss }, count, missing };
 }
 
+/**
+ * What a clean slate or a growth plan lays out, apart from its centers (issue #178). 1 = a source. Today's shops, offices,
+ * clinics and libraries are gone; what counts is
+ *  - living: cells where the plan houses at least two residents;
+ *  - working: civic land the plan keeps, with at least 10 of today's jobs;
+ *  - health care and education: the hospitals, schools and universities the plan keeps (the same cells as today);
+ *  - recreation: view parks, and dry land inside the limits that the plan leaves unbuilt and that is not farmland.
+ * Commerce comes from the centers alone.
+ */
+export function planSources(d: CellData, r: Pick<SimResult, 'residents' | 'newFloor' | 'flags'>): Record<AccessCategory, Uint8Array> {
+  const n = d.n;
+  const f = d.fields;
+  const half = d.manifest.cellSize / 2;
+  const out = Object.fromEntries(ACCESS_CATEGORIES.map((c) => [c, new Uint8Array(n)])) as Record<AccessCategory, Uint8Array>;
+  for (let i = 0; i < n; i++) {
+    if (!isCityCell(f.city[i])) continue;
+    if (r.residents[i] >= 2) out.living[i] = 1;
+    const kept = civicExempt(f, i);
+    if (f.jobs0[i] * kept >= 10) out.working[i] = 1;
+    const kind = civicCellKind(f, i);
+    if ((f.d_hospital_min?.[i] ?? Infinity) < half || kind === CIVIC_HEALTH) out.health[i] = 1;
+    if ((f.school?.[i] ?? 0) >= 0.05 || kind === CIVIC_EDUCATION) out.education[i] = 1;
+    const unbuilt = !(r.newFloor[i] > 0) && kept < 0.5 && f.water[i] < 0.5 && (f.farm?.[i] ?? 0) < 0.5;
+    if (unbuilt || r.flags[i] & FLAG_VIEW_PARK) out.recreation[i] = 1;
+  }
+  return out;
+}
+
 /** The access result for a finished plan. `weight` is the plan's residents per cell; `hubs` are those Step 3 added. */
 export function accessResult(
   d: CellData, p: Pick<Params, 'access'>, centers: ChosenCenter[], weight: Float32Array, hubs: AccessResult['hubs'],
-  opts: { builtToday: boolean },
+  opts: { builtToday: true } | { builtToday: false; sources: Record<AccessCategory, Uint8Array>; route: Route },
 ): AccessResult {
   const a = accessOf(p);
   const limit = accessLimit(a);
   const cats = chosenCategories(a);
   const today = todayDistances(d, a);
   const baseWeight = d.fields.pop0;
-  const dist = planDistances(d, a, opts.builtToday ? today : null, centers, a.on);
+  const dist = opts.builtToday ? planDistances(d, a, today, centers, a.on)
+    : planDistances(d, a, ACCESS_CATEGORIES.map((c) => opts.route(opts.sources[c])), centers, true, opts.route);
   const now = summarize(d, today, baseWeight, cats, limit);
   const plan = summarize(d, dist, weight, cats, limit);
-  return { minutes: a.minutes, mode: a.mode, limit, categories: cats, today: now.summary, proposed: plan.summary, hubs, count: plan.count, missing: plan.missing };
+  const res: AccessResult = { minutes: a.minutes, mode: a.mode, limit, categories: cats, today: now.summary, proposed: plan.summary, hubs, count: plan.count, missing: plan.missing };
+  if (!opts.builtToday) {
+    const supplied = centers.reduce((m, c) => m | supplyOf(c.tier, true), 0);
+    res.unplaced = cats.filter((c) => !(supplied & bit(c)) && !opts.sources[c].some((v) => v > 0));
+  }
+  return res;
 }
 
-/** Attach the access result to a clean-slate or growth result: there is no built city, so the centers are the only supply. */
+/**
+ * Attach the access result to a clean-slate or growth result: what the plan lays out (`planSources`) and its centers' full
+ * mix, over the plan's own walkable ground rather than today's streets, as the centers' distances are.
+ */
 export function withAccess(r: SimResult, d: CellData, p: Params): SimResult {
   const dd = { ...d, centerDist: r.centerDist };
-  r.access = accessResult(dd, p, r.centers, r.residents, [], { builtToday: false });
+  const { nx, ny, cellSize } = d.manifest;
+  const limit = accessLimit(accessOf(p));
+  const passable = new Uint8Array(d.n);
+  for (let i = 0; i < d.n; i++) passable[i] = isPassable(d.fields, i) ? 1 : 0;
+  const row = new Uint16Array(d.n);
+  const { detour } = streetLayout(d, p);
+  const route: Route = (source) => {
+    const cells: number[] = [];
+    source.forEach((v, i) => { if (v) cells.push(i); });
+    const out = new Float32Array(d.n);
+    passableDistances(passable, nx, ny, cellSize, cells, row, out, detour, limit);
+    return out;
+  };
+  r.access = accessResult(dd, p, r.centers, r.residents, [], { builtToday: false, sources: planSources(d, r), route });
   return r;
 }
 

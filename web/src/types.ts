@@ -948,6 +948,8 @@ export interface AccessResult {
   proposed: AccessSummary;
   /** Hubs the overlay added (ids `h<cell>`; they are also in `centers`). */
   hubs: { id: string; tier: CenterTier; cell: number }[];
+  /** Clean slate and growth: the chosen functions that nothing in the plan supplies. They read "not modeled", never 0%. */
+  unplaced?: AccessCategory[];
   /** Per cell, the number of chosen functions within the threshold in the plan (0 where nobody lives), and a bitmask of the
    *  chosen ones that are missing (bit k is ACCESS_CATEGORIES[k]). */
   count: Uint8Array;

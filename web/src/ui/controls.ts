@@ -777,8 +777,11 @@ export class ControlPanel {
     const a = r.access;
     if (!a) { this.accessNote.textContent = ''; return; }
     const all = ACCESS_CATEGORIES.every((c) => accessOf(this.params).categories[c]) ? 'all six' : `all ${a.categories.length} chosen`;
-    this.accessNote.textContent = `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes (${fmt.pct(a.today.all)} today).${
-      a.hubs.length ? ` ${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added.` : ''}`;
+    const now = a.unplaced?.length ? `This plan does not place ${a.unplaced.map((c) => ACCESS_LABELS[c].toLowerCase()).join(' or ')}`
+      : `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes`;
+    this.accessNote.textContent = `${now} (${fmt.pct(a.today.all)} today).${
+      a.hubs.length ? ` ${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added.` : ''}${
+      r.plan === 'repair' ? '' : ' A new city\u2019s centers always hold their full mix of uses, so the switch changes nothing in this plan.'}`;
   }
 
   /** Street space (issue #126): its card (ui/streetOverlay.ts), a switch at Beginner and its controls from Intermediate. */

@@ -4,9 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { loadBundle as loadCity } from './bundle';
 import { runSimulation } from '../src/sim/model';
 import {
-  ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, SPEED_M_PER_MIN, accessLimit, categorySources, chosenCategories, defaultAccess,
-  multiSourceDistances, placeHubs, planDistances, supplyOf, todayDistances, travelMeters,
+  ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, SPEED_M_PER_MIN, accessLimit, accessResult, categorySources, chosenCategories,
+  defaultAccess, multiSourceDistances, placeHubs, planDistances, planSources, supplyOf, todayDistances, travelMeters, withAccess,
 } from '../src/sim/overlays/access';
+import { gridDistances } from '../src/sim/cleanSlate';
 import { clampParams, defaultParams } from '../src/sim/presets';
 import type { CellData, ChosenCenter, FieldName, Metrics, Params, SimResult, WalkGraph } from '../src/types';
 import { hazardTown, params, town } from './fixtures';
@@ -347,15 +348,94 @@ describe('stacking with the other settings', () => {
     }
   });
 
-  it('reports on the clean slate and the growth plan, and the overlay lifts the center supply there', () => {
+  it('reports on the clean slate and the growth plan, where the switch changes nothing', () => {
     for (const plan of ['clean', 'growth'] as const) {
       const off = runSimulation(town(), params((p) => { p.plan = plan; p.targetResidents = 3000; }));
       const on = runSimulation(town(), params((p) => { p.plan = plan; p.targetResidents = 3000; p.access.on = true; }));
       finite(off); finite(on);
       expect(on.access!.hubs).toEqual([]);
-      expect(on.access!.proposed.all, plan).toBeGreaterThanOrEqual(off.access!.proposed.all);
+      expect(on.access!.proposed, plan).toEqual(off.access!.proposed);
       expect(off.access!.today.residents).toBeGreaterThan(0);
     }
+  });
+});
+
+// --------------------------------------------------------------------------- plans that start over (#178)
+
+describe('what a clean slate and a growth plan lay out', () => {
+  const none = (n: number) => ({ residents: new Float32Array(n), newFloor: new Float32Array(n), flags: new Uint8Array(n) });
+
+  it('counts homes, unbuilt green land and kept civic land, and nothing the plan erases', () => {
+    const d = withFields(town(), {
+      city: (i) => (i === 9 ? 0 : 1), water: (i) => (i === 3 ? 1 : 0), farm: (i) => (i === 4 ? 1 : 0),
+      school: (i) => (i === 5 ? 0.5 : 0), civic: (i) => (i === 6 || i === 7 ? 1 : 0), civic_kind: (i) => (i === 6 ? 2 : i === 7 ? 1 : 0),
+      jobs0: () => 50, lu_com: () => 1, poi: () => 9, d_hospital_min: () => 1e4,
+    });
+    const r = none(d.n);
+    r.residents[0] = 40; r.newFloor[0] = 4000;
+    r.newFloor[1] = 4000;
+    const s = planSources(d, r);
+    const cells = (k: keyof typeof s) => [...s[k].slice(0, 10)].flatMap((v, i) => (v ? [i] : []));
+    expect(cells('living')).toEqual([0]);
+    expect(cells('working')).toEqual([6, 7]); // jobs only on the land that stays
+    expect(cells('commerce')).toEqual([]); // today's shops are gone; the centers bring new ones
+    expect(cells('health')).toEqual([6]);
+    expect(cells('education')).toEqual([5, 7]);
+    expect(cells('recreation')).toEqual([2, 5, 8]); // not built, wet, farmed, civic or outside the limits
+  });
+
+  it('lists a function that nothing supplies, instead of leaving it at 0%', () => {
+    const d = withFields(town(), { school: () => 0, civic: () => 0, d_hospital_min: () => 1e4 });
+    const r = none(d.n);
+    r.residents.fill(10); r.newFloor.fill(1000);
+    const far = () => new Float32Array(d.n).fill(Infinity);
+    const run = (centers: ChosenCenter[]) => accessResult(d, { access: defaultAccess() }, centers, r.residents, [],
+      { builtToday: false, sources: planSources(d, r), route: far }).unplaced;
+    expect(run([])).toEqual(['working', 'commerce', 'health', 'education', 'recreation']);
+    const c = { id: 'n0', index: 0, name: 'N', tier: 'neighborhood', x: 50, y: 50, duPerAcre: 0, duPerAcreBefore: 0 } as ChosenCenter;
+    expect(run([c])).toEqual(['health']);
+    expect(runSimulation(town(), params((p) => { p.targetResidents = 1000; })).access!.unplaced).toBeUndefined();
+  });
+
+  it('routes from several cells as the nearest of them', () => {
+    const n = 20 * 20, open = new Uint8Array(n).fill(1);
+    const run = (src: number | number[]) => { const out = new Float32Array(n); gridDistances(open, 20, 20, 100, src, new Uint16Array(n), out, 1.15, 3600); return out; };
+    const a = run(21), b = run(330), both = run([21, 330]);
+    both.forEach((v, i) => expect(v).toBe(Math.min(a[i], b[i])));
+  });
+
+  it('measures the plan on its own ground at every reach, not on the erased streets', () => {
+    // Bicycle distances pass the reach of the centers' rows, so they are routed: taking today's walk graph away changes nothing.
+    const d = loadCity('boulder');
+    for (const plan of ['clean', 'growth'] as const) {
+      const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+      p.plan = plan;
+      p.access.mode = 'bike';
+      const r = runSimulation(d, p);
+      const { access } = withAccess({ ...r }, { ...d, walk: undefined }, p);
+      expect(access!.proposed).toEqual(r.access!.proposed);
+    }
+  });
+
+  it.each(['boulder', 'new-haven', 'baton-rouge'])('%s: no function reads 0%% in either plan', (slug) => {
+    const d = loadCity(slug);
+    for (const plan of ['clean', 'growth'] as const) {
+      const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+      p.plan = plan;
+      const a = runSimulation(d, p).access!;
+      expect(a.unplaced).toEqual([]);
+      for (const c of ACCESS_CATEGORIES) expect(a.proposed.byCategory[c], `${plan} ${c}`).toBeGreaterThan(0.01);
+      expect(a.proposed.all, plan).toBeGreaterThan(0.01);
+    }
+  });
+
+  it('leaves sprawl repair as it was: today\u2019s sources and the base mix', () => {
+    const d = loadCity('boulder');
+    const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+    const a = runSimulation(d, p).access!;
+    // Recorded before the change (#178).
+    expect(Object.fromEntries(ACCESS_CATEGORIES.map((c) => [c, Number(a.proposed.byCategory[c].toFixed(4))]))).toEqual({ living: 1, working: 0.9989, commerce: 0.8446, health: 0.7174, education: 0.9316, recreation: 0.9996 });
+    expect(Number(a.proposed.all.toFixed(4))).toBe(0.6648);
   });
 });
 
