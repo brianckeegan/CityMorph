@@ -10,6 +10,7 @@ import { GENERATORS, type TransitNetwork, planNetwork, regionGrid, snapshot } fr
 import type { PlanMode } from '../src/types';
 import { renderLegend } from '../src/ui/legend';
 import { params, town } from './fixtures';
+import { BOULDER } from './golden/boulder';
 import { realCity } from './realCity';
 
 /** A hand-made network: an east-west trunk with a branch off its middle and a separate crosstown (ring) link. */
@@ -219,16 +220,16 @@ describe('defaults are identical to main: drawing the routes changes no result',
       return runSimulation(d, p).proposed;
     };
     const repair = at('repair');
-    expect(repair.population).toBeCloseTo(117817.7, 0);
-    expect(repair.homes).toBeCloseTo(52276.7, 0);
-    expect(repair.developedHa).toBeCloseTo(4338.7, 0);
-    expect(repair.greenHa).toBeCloseTo(1561.2, 0);
-    expect(repair.jobs).toBeCloseTo(131915.6, 0);
+    expect(repair.population).toBeCloseTo(BOULDER.repair.pop, 0);
+    expect(repair.homes).toBeCloseTo(BOULDER.repair.homes, 0);
+    expect(repair.developedHa).toBeCloseTo(BOULDER.repair.devHa, 0);
+    expect(repair.greenHa).toBeCloseTo(BOULDER.repair.greenHa, 0);
+    expect(repair.jobs).toBeCloseTo(BOULDER.repair.jobs, 0);
     const clean = at('clean');
-    expect(clean.homes).toBeCloseTo(56103.7, 0);
-    expect(clean.developedHa).toBeCloseTo(2432.2, 0);
-    expect(clean.greenHa).toBeCloseTo(4520.3, 0);
-    expect(clean.jobs).toBeCloseTo(124381.6, 0);
+    expect(clean.homes).toBeCloseTo(BOULDER.clean.homes, 0);
+    expect(clean.developedHa).toBeCloseTo(BOULDER.clean.devHa, 0);
+    expect(clean.greenHa).toBeCloseTo(BOULDER.clean.greenHa, 0);
+    expect(clean.jobs).toBeCloseTo(BOULDER.clean.jobs, 0);
   }, 60_000);
 
   it('the network of each generator is the same with and without routes read from it', () => {

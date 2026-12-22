@@ -31,8 +31,8 @@ import { isCivic } from './civic';
  *    (sector O-2 in every plan), the nearest first, in proportion to the reduction.
  *
  * The result is a copy of the city whose flood extents carry the mitigation, so the Step 2
- * penalties, retreat, the clean slate and the metrics all see the same extents (the census
- * calibration pattern). At zero reduction the input is returned untouched.
+ * penalties, retreat, the clean slate and the metrics all see the same extents.
+ * At zero reduction the input is returned untouched.
  */
 export function mitigatedCells(d: CellData, p: Pick<Params, 'mitigation'>): CellData {
   const m = p.mitigation;

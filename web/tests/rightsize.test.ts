@@ -174,15 +174,17 @@ describe('right-sizing overlay: a shrinking city (negative target)', () => {
     const slug = 'boulder';
     const d = city(slug);
     const r = runSimulation(d, base(slug, (p) => { p.targetResidents = -4000; p.rightsize.on = true; }));
-    let flagged = 0;
+    let flagged = 0, withFloor = 0;
     for (let i = 0; i < d.n; i++) {
       if (!(r.declinedPop![i] > 0)) continue;
       flagged++;
       expect(r.flags[i] & FLAG_RETREAT).toBeTruthy();
       expect(r.lostResidents[i]).toBeGreaterThan(0);
-      expect(r.lostFloor[i]).toBeGreaterThan(0);
+      // The Census counts a few people in cells where the map has no residential building: they have no floor to lose.
+      if (d.fields.floor_res[i] > 0) { withFloor++; expect(r.lostFloor[i]).toBeGreaterThan(0); }
     }
     expect(flagged).toBeGreaterThan(0);
+    expect(withFloor).toBeGreaterThan(0.5 * flagged);
   });
 });
 
@@ -333,9 +335,9 @@ describe('right-sizing overlay: growth', () => {
         if (rs.moved < 0.5 && rs.stuck >= 0.5) expect(note).toMatch(/no one moves: the stabilize tier has no room/);
       }
     }
-    // Boulder at the default threshold is the case that read "No one has to move" (#167).
-    const b = runSimulation(city('boulder'), base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = true; }));
-    expect(b.rightsize!.moved).toBe(0);
-    expect(b.rightsize!.stuck).toBeGreaterThan(1000);
+    // With no room at all the note must say so, not "no one has to move" (#167). No prebuilt city is that full any more.
+    const r = runSimulation(city('boulder'), base('boulder', (p) => { p.plan = 'growth'; p.targetResidents = 4000; p.rightsize.on = true; }));
+    r.rightsize = { ...r.rightsize!, moved: 0, stuck: 1200 };
+    expect(rightsizeNote(r)).toMatch(/no one moves: the stabilize tier has no room for the 1,200 residents/);
   }, 60_000);
 });

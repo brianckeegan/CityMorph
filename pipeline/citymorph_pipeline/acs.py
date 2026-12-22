@@ -211,13 +211,21 @@ def extent_share(geoms: gpd.GeoSeries, extent: tuple) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------------------- bundles
+def resident_summary(arrays: dict[str, np.ndarray], pop0: np.ndarray) -> dict:
+    """The parts of the manifest entry that weigh the ACS estimates by residents: recomputed when ``pop0`` changes."""
+    households = round(float(arrays["acs_owner"].sum() + arrays["acs_renter"].sum()))
+    income = arrays["acs_income"]
+    has = (income > 0) & (pop0 > 0)
+    med = float(np.median(np.repeat(income[has], np.maximum(pop0[has], 1).astype(int)))) if has.any() else 0.0
+    residents = round(float(pop0.sum()))
+    return {"medianIncome": round(med), "residents": residents,
+            "residentsPerHousehold": round(residents / households, 2) if households else 0.0}
+
+
 def summary(arrays: dict[str, np.ndarray], pop0: np.ndarray, nbg: int, matched: int) -> dict:
     """Manifest entry: the vintage, the method and the totals the fields add up to."""
     hh = float(arrays["acs_owner"].sum() + arrays["acs_renter"].sum())
     renters = float(arrays["acs_renter"].sum())
-    income = arrays["acs_income"]
-    has = (income > 0) & (pop0 > 0)
-    med = float(np.median(np.repeat(income[has], np.maximum(pop0[has], 1).astype(int)))) if has.any() else 0.0
     return {
         "vintage": f"{PERIOD} 5-year (summary files {VINTAGE})",
         "tables": {"B25003": "tenure", "B25070": "gross rent as a share of income", "B25024": "units in structure",
@@ -226,8 +234,8 @@ def summary(arrays: dict[str, np.ndarray], pop0: np.ndarray, nbg: int, matched: 
         "blockGroups": nbg, "withData": matched,
         "households": round(hh), "renterShare": round(renters / hh, 4) if hh else 0.0,
         "burdenedRenterShare": round(float(arrays["acs_burden"].sum()) / renters, 4) if renters else 0.0,
-        "medianIncome": round(med),
         "method": NOTE,
+        **resident_summary(arrays, pop0),
     }
 
 
@@ -268,8 +276,6 @@ def add_acs(slug: str, out_dir: Path, cache_root: Path, tables: pd.DataFrame | N
             fh.write(np.ascontiguousarray(new[k], dtype="<f4").tobytes())
     tmp.replace(root / "cells.bin")
     info = summary(new, arrays["pop0"], len(bgs), int(has_data.sum()))
-    info["residents"] = round(float(arrays["pop0"].sum()))
-    info["residentsPerHousehold"] = round(info["residents"] / info["households"], 2) if info["households"] else 0.0
     manifest["fields"] = kept + list(new)
     manifest["acs"] = info
     mf_path.write_text(json.dumps(manifest, indent=1))

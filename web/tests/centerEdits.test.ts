@@ -8,6 +8,7 @@ import { clampParams, defaultParams } from '../src/sim/presets';
 import { SPACING } from '../src/sim/siting';
 import type { ChosenCenter, Params, PlanMode, SimResult } from '../src/types';
 import { params, town } from './fixtures';
+import { BOULDER } from './golden/boulder';
 import { realCity } from './realCity';
 
 const pen = (d: ReturnType<typeof town>) => new Float32Array(d.n);
@@ -187,10 +188,6 @@ describe('the edits themselves (#162)', () => {
 });
 
 describe('with no edits every plan gives the same results as before (#162)', () => {
-  const GOLDEN: Record<string, { pop: number; homes: number; devHa: number; greenHa: number; jobs: number }> = {
-    repair: { pop: 117817.7, homes: 52276.7, devHa: 4338.7, greenHa: 1561.2, jobs: 131915.6 },
-    clean: { pop: 117817.7, homes: 56103.7, devHa: 2432.2, greenHa: 4520.3, jobs: 124381.6 },  // re-recorded for the #157 occupancy defaults
-  };
   const digest = (r: SimResult) => ({ pop: r.proposed.population, homes: r.proposed.homes, devHa: r.proposed.developedHa, greenHa: r.proposed.greenHa, jobs: r.proposed.jobs });
   for (const plan of ['repair', 'clean'] as const) {
     it(`gives Boulder's ${plan} plan the numbers it had before centers could be edited`, () => {
@@ -198,7 +195,7 @@ describe('with no edits every plan gives the same results as before (#162)', () 
       const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
       p.plan = plan;
       const got = digest(runSimulation(d, p));
-      for (const k of ['pop', 'homes', 'devHa', 'greenHa', 'jobs'] as const) expect(got[k], `${plan} ${k}`).toBeCloseTo(GOLDEN[plan][k], 0);
+      for (const k of ['pop', 'homes', 'devHa', 'greenHa', 'jobs'] as const) expect(got[k], `${plan} ${k}`).toBeCloseTo(BOULDER[plan][k], 0);
       // An older saved or shared settings set has neither new setting: the same run.
       const old = { ...p } as Partial<typeof p>;
       delete old.addedCenters;

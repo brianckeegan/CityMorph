@@ -1,5 +1,9 @@
 # City Morph settings: which ones matter?
 
+> **Before Census residents.** These results were measured while today's residents were estimated from building footprints.
+> Since #175 they are 2020 Census block counts, and the *Calibrate to Census* switch listed below is gone. The sweep has not
+> been rerun.
+
 Sensitivity analysis of every user-facing setting (issue #82). It feeds the simplification work (#78) and the three-model growth cleanup (#83).
 This file is generated: edit `REPORT.template.md` and run `analyze.py report` (see `README.md`). Raw numbers are in `results/`, plots in `figures/`.
 

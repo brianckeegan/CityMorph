@@ -488,14 +488,9 @@ export const HELP = {
     source: 'Agency GTFS feeds via the Mobility Database; OpenStreetMap routes where a city has none',
   },
 
-  calibrateCensus: {
-    text: 'Scales today\u2019s residents in every cell by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
-    source: 'U.S. Census Bureau, 2020 Census',
-  },
-
   // ---- metrics -----------------------------------------------------------------------------
   population: {
-    text: 'Residents after the plan, and the change from today\u2019s estimate.',
+    text: 'Residents after the plan, and the change from today. In the prebuilt cities, today\u2019s residents are 2020 Census block counts.',
     beginner: 'How many people live in the city after the plan, and how that compares with today.',
   },
   homes: {

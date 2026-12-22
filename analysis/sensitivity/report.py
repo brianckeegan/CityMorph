@@ -650,7 +650,6 @@ def main() -> None:
 CURATED = {
     "targetFrac": "Keep. Total residents placed is the plainest lever; beyond 2x today the plan cannot fit them (shortfall)",
     "growthMode": "Keep as a two-way choice (fit a target, or fill to capacity); it swaps which of the other controls matters",
-    "calibrateCensus": "Keep as a switch; it rescales today's residents (Tempe 273,547 to 235,587), so every share moves",
     "profile.intensity": "Re-range: the effect is at 0.3 to 1.0 and it flattens above about 1.25, because a 25% growth target already fits; couple it with the target (it matters when the target is large)",
     "maxStories": "Narrow to 2-10: 10, 11 and 12 give identical maps; 2 to 5 carries the effect",
     "profile.green": "Weak on the map; acts mainly on green per resident (about +3% in growth). Keep for a park-oriented scenario, or merge into it",
@@ -722,7 +721,7 @@ CURATED = {
 CURATED_LEVEL = {
     "Beginner": ["targetFrac", "maxStories"],
     "Intermediate": ["profile.intensity", "profile.terrainSensitivity", "profile.green", "profile.transit", "retreat.flood", "retreat.fire",
-                     "retreat.nuisance", "exposure.flood", "exposure.fire", "exposure.nuisance.industry", "growthMode", "calibrateCensus",
+                     "retreat.nuisance", "exposure.flood", "exposure.fire", "exposure.nuisance.industry", "growthMode",
                      "mitigation.reduction", "clean.keepInfrastructure", "clean.pattern", "clean.localBus", "growth.model", "growth.seeds"],
 }
 

@@ -1,4 +1,4 @@
-"""Overture building gap fill and the Census shortfall flag (fixtures only, no network)."""
+"""Overture building gap fill (fixtures only, no network)."""
 
 import geopandas as gpd
 import pandas as pd
@@ -67,16 +67,3 @@ def test_filled_buildings_flow_through_classification():
     empty = gpd.GeoDataFrame({"landuse": pd.array([], dtype="string")}, geometry=[], crs=CRS)
     b = build.classify_buildings(out, empty)
     assert len(b) == 2 and b["residents"].sum() > 0
-
-
-def test_census_shortfall_flag_threshold():
-    assert build.census_shortfall(55_777, 134_023) == pytest.approx(0.584, abs=1e-3)
-    assert build.census_shortfall(100, None) is None
-    assert build.census_shortfall(100, 0) is None
-    assert build.census_shortfall(150, 100) < 0
-    # Symmetric: more than 20% either way opens calibrated; exactly 20% does not.
-    assert abs(build.census_shortfall(80, 100)) <= build.CALIBRATE_THRESHOLD
-    assert abs(build.census_shortfall(79, 100)) > build.CALIBRATE_THRESHOLD
-    assert abs(build.census_shortfall(120, 100)) <= build.CALIBRATE_THRESHOLD
-    assert abs(build.census_shortfall(121, 100)) > build.CALIBRATE_THRESHOLD
-    assert build.census_shortfall(121, 100) < 0  # over-counts keep the negative sign

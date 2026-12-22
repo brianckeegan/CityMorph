@@ -2302,8 +2302,6 @@
  "msa": "Eugene, OR MSA",
  "backdropName": "Spencer Butte & South Hills",
  "census2020": 176654,
- "censusShortfall": -0.034,
- "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,
@@ -2324,10 +2322,10 @@
    "public": 80.0
   },
   "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+  "baselineNote": "Residents are 2020 Census block counts, placed within each block by residential floor area. Jobs are estimated from OSM building footprints."
  },
  "baseline": {
-  "population": 182573,
+  "population": 175781,
   "jobs": 119805,
   "buildings": 85985
  },
@@ -2337,7 +2335,8 @@
   "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
+  "city2graph network_cost_matrix",
+  "U.S. Census Bureau 2020 Census redistricting data (P.L. 94-171) and TIGER/Line 2020 blocks"
  ],
  "built": "2026-12-20",
  "acs": {
@@ -2354,10 +2353,10 @@
   "households": 99357,
   "renterShare": 0.4903,
   "burdenedRenterShare": 0.5366,
-  "medianIncome": 79103,
+  "medianIncome": 73214,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 247524,
-  "residentsPerHousehold": 2.49
+  "residents": 234694,
+  "residentsPerHousehold": 2.36
  },
  "transit": {
   "source": "gtfs",
@@ -2394,5 +2393,11 @@
   },
   "attribution": "Schedule data: Lane Transit District",
   "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
+ },
+ "residents": {
+  "source": "census2020",
+  "blocks": 4459,
+  "fromBuildings": 182573,
+  "unplacedByFloor": 348
  }
 }

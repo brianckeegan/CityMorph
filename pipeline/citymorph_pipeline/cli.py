@@ -76,11 +76,15 @@ def preset_meta(slug: str) -> dict:
 
 
 def build_preset(slug: str, out: Path, cache: Path, cell: float, fill_buildings: str | None = None) -> Path:
+    from .census import add_census
+
     p = PRESETS[slug]
     meta = preset_meta(slug)
-    return build(p["place"], slug, out, cache, cell, margins=p["margins"], blue_line_m=p.get("blue_line_m"),
+    path = build(p["place"], slug, out, cache, cell, margins=p["margins"], blue_line_m=p.get("blue_line_m"),
                  backdrop_m=p.get("backdrop_m"), view_direction=p.get("view"), meta=meta,
                  fill_buildings=fill_buildings or p.get("fill_buildings"))
+    add_census(slug, out, cache)  # today's residents: 2020 Census blocks, not the estimate from buildings
+    return path
 
 
 def write_index(out: Path) -> Path:

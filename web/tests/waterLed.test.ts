@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadCity } from '../../analysis/sensitivity/lib/load';
 import { runSimulation } from '../src/sim/model';
@@ -81,20 +83,10 @@ describe('D8 flow accumulation', () => {
 describe('the overlay is off by default, and then nothing changes (#127)', () => {
   // Digests of the default plans on Boulder, Tempe and Madison from the model before the overlay existed (the commit before it),
   // re-recorded when the bundles gained the civic and institutional layer (#135) and again when the occupancy defaults
-  // and the bundles were rebuilt (#157), which the off state must match too:
+  // changed (#157) and when residents came from the Census (#175), which the off state must match too:
   // population, homes, jobs, green hectares, impervious share now and today, developed hectares, new floor area, summed
   // penalty, a weighted sum of the zones, and the residents placed.
-  const GOLDEN: Record<string, number[]> = {
-  'boulder/repair': [117817.72966111582, 52276.65014624585, 131915.60144044214, 1561.1825966348074, 0.24521062548666628, 4338.700000405312, 0.24270360315190553, 1366920.4469604492, 3824.3238830672294, 74452, 25000],
-  'boulder/clean': [117817.7293279022, 56103.68063233439, 124381.60066336644, 4520.298668581683, 0.14167556698107805, 2432.198000060495, 0.24270360315190553, 8784366.717712402, 3824.3238830672294, 55386, 25000],
-  'boulder/growth': [117817.7306432575, 56103.68125869405, 124381.59960570351, 5290.078928542973, 0.09162945417285473, 1596.9742000938945, 0.24270360315190553, 8784366.723358154, 3824.3238830672294, 48538, 25000],
-  'tempe/repair': [249255.00499237984, 110449.08448357922, 204462.23790932106, 883.8173203610912, 0.3425233693683687, 8500.680000603199, 0.33916583063295447, 2249617.022338867, 5210.727475583553, 126294, 50000],
-  'tempe/clean': [249255.01452961192, 118692.86406171297, 199595.25876702092, 3538.4111503134272, 0.2510219637240985, 6998.82719998556, 0.33916583063295447, 17234739.645996094, 5210.727475583553, 118961, 50000],
-  'tempe/growth': [249255.0106848739, 118692.86223088123, 199595.25323611274, 2888.788960074296, 0.23162946284749972, 7654.999200236256, 0.33916583063295447, 17234739.241485596, 5210.727475583553, 109612, 50000],
-  'madison/repair': [318591.5285279208, 141212.6622239004, 234705.18027497773, 4820.794966386161, 0.18067917794248176, 12781.210000693798, 0.17925755875579585, 3177951.8712005615, 14883.145947622666, 255684, 65000],
-  'madison/clean': [318591.5261203535, 151710.25053350328, 222616.86534804752, 17422.572721352677, 0.07120612528428129, 4353.730200385652, 0.17925755875579585, 19422096.34298706, 14883.145947622666, 175265, 65000],
-  'madison/growth': [318591.5292417295, 151710.25201988127, 222616.86457430493, 13767.682921301097, 0.10238431049004605, 8242.094300404802, 0.17925755875579585, 19422096.434509277, 14883.145947622666, 180824, 65000],
-  };
+  const GOLDEN = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/golden/waterOff.json'), 'utf8')) as Record<string, number[]>;
   const digest = (r: SimResult) => {
     let nf = 0, pen = 0, zone = 0;
     for (let i = 0; i < r.newFloor.length; i++) { nf += r.newFloor[i]; pen += r.penalty[i]; zone += r.zone[i] * ((i % 7) + 1); }

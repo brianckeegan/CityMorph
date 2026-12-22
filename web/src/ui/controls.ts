@@ -1,5 +1,4 @@
 import { GENERATOR_LABELS } from '../scene/palette';
-import { hasCensus, todayPopulation } from '../sim/calibrate';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
 import { NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
@@ -86,8 +85,6 @@ export class ControlPanel {
   private lastNet?: TransitNetwork;
   private editNote = el('p', { class: 'hint seed-note', role: 'status' });
   /** Says when the plan uses settings the current level hides. */
-  /** Says what calibrating did, e.g. "Population scaled +28% to match the 2020 Census." */
-  private calibrateNote = el('p', { class: 'calibrate-note' });
   private levelNote = lv('note.level', el('p', { class: 'level-note', role: 'status' }));
   private cards: { b: HTMLButtonElement; id: string }[] = [];
 
@@ -152,15 +149,6 @@ export class ControlPanel {
     this.profileBlurb.textContent = `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileSelect.title = tpl(PROFILE_HELP[key].text);
     this.paintLevelNote();
-  }
-
-  private paintCalibrateNote(): void {
-    const census = this.manifest.census2020 ?? 0;
-    const est = this.manifest.baseline.population;
-    const pct = est > 0 && census > 0 ? Math.round(100 * (census / est - 1)) : 0;
-    this.calibrateNote.textContent = this.params.calibrateCensus && census > 0 && pct !== 0
-      ? `Today\u2019s population is scaled ${pct > 0 ? '+' : '\u2212'}${Math.abs(pct)}% to match the 2020 Census count of ${fmt.int(census)}. The percentage on the slider is measured against that count.`
-      : '';
   }
 
   /** Turn center editing off (on leaving a plan or a seeded model, on Esc or Done, or after a reset). */
@@ -233,7 +221,7 @@ export class ControlPanel {
     const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
     this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
-      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
+      assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
       this.profileBlurb.textContent = describe(this.profileSelect.value);
       this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
       this.paintProfileCards();
@@ -242,7 +230,7 @@ export class ControlPanel {
     });
     // 20% to 200% of today's residents, with a "none" stop one step below the minimum.
     const today = this.manifest.baseline.population;
-    const todayNow = () => this.baselinePop ?? todayPopulation(this.manifest, this.params);
+    const todayNow = () => this.baselinePop ?? this.manifest.baseline.population;
     const range = targetRange(today);
     // The slider counts from "None" (0) so that the 20% gap below the first real target is skipped, and runs below 0 into the
     // provocation side (a shrinking city, issue #121): position u below 0 is that target; above 0 it is u + `none`.
@@ -349,18 +337,6 @@ export class ControlPanel {
     this.sliders.target = target;
     target.root.classList.add('target-field');
     target.root.append(targetNote);
-    const calibrate = toggle('Calibrate to Census', p.calibrateCensus, (v) => {
-      p.calibrateCensus = v;
-      // Show the new baseline at once; the next result confirms it.
-      this.baselinePop = todayPopulation(this.manifest, p);
-      this.paintPlan();
-      this.paintCalibrateNote();
-      this.sliders.target.set(toU(p.targetResidents));
-      this.change();
-    }, HELP.calibrateCensus);
-    this.toggles.calibrate = calibrate;
-    calibrate.root.append(this.calibrateNote);
-    calibrate.root.hidden = !hasCensus(this.manifest);
     const planSeg = el('div', { class: 'segmented wide plan-switch', role: 'radiogroup', 'aria-label': 'Plan' });
     const planHint = el('p', { class: 'intro' });
     const plans: [PlanMode, string, string][] = [
@@ -389,7 +365,7 @@ export class ControlPanel {
       applyPlan(this.root, plan);
       this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
       this.paintMode();
-      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? todayPopulation(this.manifest, this.params)));
+      this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? this.manifest.baseline.population));
     };
     planSeg.append(...planButtons.map((x) => x.b));
     const group = (...kids: (Node | null)[]) => el('div', { class: 'lvg' }, ...kids);
@@ -401,7 +377,6 @@ export class ControlPanel {
     lv('consolidation', onlyIn(consolidation.root, 'repair'));
     lv('hazardMove', onlyIn(hazard.root, 'repair'));
     lv('intensity', intensity.root);
-    lv('calibrate', calibrate.root);
     this.root.append(
       el('div', { class: 'scenario' },
         this.levelNote,
@@ -410,7 +385,7 @@ export class ControlPanel {
         this.growthControls(),
         lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileCardGrid(), this.profileSelect, this.profileBlurb))),
         lv('growthMode', group(modeField, modeNote)),
-        tour('target', target.root), consolidation.root, hazard.root, intensity.root, calibrate.root),
+        tour('target', target.root), consolidation.root, hazard.root, intensity.root),
     );
     this.paintPlan();
     this.paintLevelNote();
@@ -1273,8 +1248,6 @@ export class ControlPanel {
     const set = (k: string, v: number) => this.sliders[k]?.set(v);
     set('target', this.toU(p.targetResidents));
     this.paintMoves();
-    this.toggles.calibrate?.set(p.calibrateCensus);
-    this.paintCalibrateNote();
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school', 'fire', 'nuisance'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
       set(`${k}.b`, p.penalties[k].buffer);
@@ -1356,7 +1329,6 @@ export class ControlPanel {
       this.paintPlan();
       this.sliders.target?.set(this.toU(this.params.targetResidents));
     }
-    this.paintCalibrateNote();
     this.paintAccessNote(r);
     this.cluster?.note(r.cluster);
     if (r.plan === 'growth') {

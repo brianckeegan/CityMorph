@@ -505,8 +505,6 @@ body:not([data-level='beginner']) .beginner-only { display: none !important; }
 .level-note:empty { display: none; }
 /* A plainer explanation for Beginner (Help.beginner): one of the two spans shows, by level. */
 body[data-level='beginner'] .h-full, body:not([data-level='beginner']) .h-beginner { display: none; }
-.calibrate-note { margin: 0 0 2px; font-size: 11px; color: var(--ink-2); }
-.calibrate-note:empty { display: none; }
 
 .scenario-cards { display: grid; gap: 8px; }
 .scenario-card {

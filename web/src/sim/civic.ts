@@ -9,7 +9,7 @@
  * behaves as it did.
  */
 import type { CellData } from '../types';
-import { isCityCell } from './calibrate';
+import { isCityCell } from './today';
 
 type Fields = CellData['fields'];
 

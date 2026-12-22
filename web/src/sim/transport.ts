@@ -42,7 +42,7 @@
 
 import type { CellData, ChosenCenter, Params, ScaffoldNetwork, ScaffoldParams, SimResult } from '../types';
 import { HOUSING, ZONE_STANDARDS, greenDistance } from './model';
-import { isCityCell } from './calibrate';
+import { isCityCell } from './today';
 import { Heap } from './network';
 import { type LineIndex, PRIOR_DISCOUNT, frequentIndex, keepFrequent, nodesAlong, priorGrid, scaffoldNetwork, scaffoldUse } from './scaffold';
 import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';

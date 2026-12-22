@@ -22,7 +22,7 @@ import type {
   AccessCategory, AccessMode, AccessParams, AccessResult, AccessSummary, CellData, CenterTier, ChosenCenter, FieldName, Params,
   SimResult, WalkGraph,
 } from '../../types';
-import { isCityCell } from '../calibrate';
+import { isCityCell } from '../today';
 import { CIVIC_EDUCATION, CIVIC_HEALTH, civicCellKind } from '../civic';
 import { Heap, UNREACHABLE, cellDistancesFrom } from '../network';
 
