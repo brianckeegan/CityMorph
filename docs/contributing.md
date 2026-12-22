@@ -2,7 +2,7 @@
 
 ## Development setup
 
-You need Node 22 and, for the pipeline and the docs, Python 3.11 or newer.
+You need Node 22 and, for the pipeline, Python 3.11 or newer (the docs need 3.13; see below).
 
 ```bash
 git clone https://github.com/brianckeegan/CityMorph
@@ -40,7 +40,9 @@ Continuous integration (`.github/workflows/ci.yml`) runs these on every pull req
    the 2020 Census count, the metro area, the `view` direction and `backdrop` name if a mountain backdrop is worth
    protecting, extent `margins` (west, south, east, north, m), and optionally `blue_line_m`, `backdrop_m` and
    `fill_buildings`.
-2. Run `citymorph-build --city <slug>`. It writes the bundle and refreshes `cities.json`.
+2. Run `citymorph-build --city <slug>`. It writes the bundle and refreshes `cities.json`. Then add the two layers the
+   build does not write: `python -m citymorph_pipeline.acs --city <slug>` and
+   `python -m citymorph_pipeline.transit --city <slug>`.
 3. Open `?city=<slug>` and check it: the population estimate against the Census, the hazard layers, the centers.
 4. If the estimate is far short of the Census because OSM is thin, try `--fill-buildings overture`.
 5. Add the city to the [cities table](reference/cities.md) if it becomes a preset, and cut a
@@ -118,6 +120,16 @@ To add a shot, add an entry to `SHOTS` with a name, a city, an experience `level
 :class: screenshot
 ```
 ````
+
+The script also writes the README picture, `docs/screenshot.jpg` (larger, and kept under about 900 KB).
+
+`docs/shots/numbers.cjs` gathers the figures the pages quote, so update them from a run and not from memory. It
+applies each tutorial's settings in the app and saves what it shows as JSON (the header of the script says where):
+
+```bash
+cd web
+node ../docs/shots/numbers.cjs            # all sections; or name some: beginner transit
+```
 
 Commit the regenerated images with the UI change that made them stale. Keep them under about 250 KB each, cropping panels with `clip`.
 

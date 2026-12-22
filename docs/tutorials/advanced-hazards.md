@@ -7,7 +7,7 @@ and town centers, through transfer of development rights, and turns the vacated 
 **Flood mitigation** shrinks the mapped floodplain with an engineered measure so the land can stay in use, though it
 remains a residual risk. You can use either alone or both together and compare them.
 
-Boulder has 12,689 residents in the 100-year floodplain today. (The numbers below are for Courtyard city, +30,000.)
+Boulder has 10,251 residents in the 100-year floodplain today. (The numbers below are for Courtyard city, +25,000.)
 
 ```{note}
 The screenshots in this tutorial use Metric. A browser set to US English opens the app in Imperial, so your
@@ -36,7 +36,7 @@ Set the map colors to **Hazards and nuisances**:
 ```
 
 Flood classes are blues, land under retreat is drawn solid and exposed land that stays is faint. With the 100-year
-extent and everyone moving, 11,892 residents relocate and 5,047 remain in the 100-year floodplain, against 12,455
+extent and everyone moving, 8,615 residents relocate and 4,868 remain in the 100-year floodplain, against 10,086
 with the defaults. (Exposure is a share of each 100 m cell and a cell joins the retreat once 15% of it is flood land, so some exposure remains.) Wildfire and nuisance retreat have their own blocks,
 start off, and work the same way.
 
@@ -58,8 +58,8 @@ Turn retreat back to the defaults (25%, floodway) and open the **Flood mitigatio
 
 The measures are channel improvements, levees (100-year only), detention basins, fill and stream restoration. The
 measure takes the share of the floodplain nearest the creek first, and the shrunken extents feed the Step 2
-penalties, retreat, the metrics alike. With retreat off and a 60% channel reduction, residents in the
-100-year floodplain fall from 12,876 (before mitigation) to 6,697, and 17,755 residents live on 915 ha of
+penalties, retreat, the metrics alike. With retreat at its default and a 60% channel reduction, residents in the
+100-year floodplain fall from 10,171 (before mitigation) to 5,288, and 13,630 residents live on 915 ha of
 *mitigated* land: no longer mapped as floodplain, but still a residual risk that the hazards map draws striped, the
 inspector labels, and the Residual-risk penalty keeps new homes off. Levees can be made to **fail**, which restores
 the mapped floodplain and counts who is exposed again; fill raises land, and can push neighbors into the 100-year zone.
@@ -74,8 +74,8 @@ With both on (retreat 100% on the 100-year extent, and a 60% channel):
 ```
 
 The **Retreat vs. mitigation** table in the metrics panel puts retreat alone, mitigation alone and both side by side:
-residents in the floodplain, the land each gives up, the cost index and more. Together they leave 3,444 residents
-in the floodplain (of 9,192 before mitigation) and relocate 5,934; retreat alone leaves 5,047 after moving 11,892.
+residents in the floodplain, the land each gives up, the cost index and more. Together they leave 2,877 residents
+in the floodplain (of 7,545 before mitigation) and relocate 4,636; retreat alone leaves 4,868 after moving 8,615.
 Mitigation protects people without moving them but leaves residual risk, retreat removes the exposure and the people
 with it. The cost index is relative, in points, not dollars, and the distance-to-creek screen is not an engineering
 design (no flood depth).
@@ -84,7 +84,7 @@ design (no flood depth).
 
 | Setting | Value |
 |---|---|
-| City, level | Boulder, Advanced, Sprawl repair, Courtyard city, +30,000 |
+| City, level | Boulder, Advanced, Sprawl repair, Courtyard city, +25,000 |
 | Retreat (step 1) | Floodplains share 100%, extent 100-year, map colors Hazards and nuisances |
 | Mitigation (step 2) | Retreat 25% floodway, Mitigate flooding on, Channel, 60% |
 | Both (step 3) | Share 100%, 100-year extent, Channel 60% |

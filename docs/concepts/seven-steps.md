@@ -83,7 +83,7 @@ set it (Green weave 10, Park city 20, the rest 4).
 
 Three tiers of centers each get a real walking shed on the street network: regional **cores**,
 **town centers** and **neighborhood centers**. One slider, **Number of centers**, sets how many; its top is the
-number of candidate centers the city's data holds (Boulder's data lists 18, and the model fills at most about 14 of them). At Advanced, a
+number of candidate centers the city's data holds (Boulder's data lists 18, and the model places up to 17 of them). At Advanced, a
 **Tier mix** (downtown-led, balanced or neighborhood-led) says how that number splits among the three kinds. The
 three counts are still stored separately, so a scenario can set its own. Centers can be sited three
 ways:
@@ -95,6 +95,9 @@ ways:
   setbacks. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m. Distances are routed
   in the browser with Dijkstra over the walk graph (`siting.ts`, `network.ts`).
 - **Blend** of the two.
+
+Where a city has frequent transit today, **Favor frequent transit** (Advanced, sprawl repair, off by default) also
+raises the score of sites near it (see [the scaffold](transit.md#todays-frequent-transit-as-a-scaffold)).
 
 ### Editing centers
 
@@ -289,28 +292,28 @@ buildings 25 m).
 - Civic land no longer depends on the school protection weight (Step 2), which now governs existing parks and
   bundles without the layer.
 - **Universities and colleges** used to be the *campus* repair domain, intensified like a commercial strip. They are
-  now civic land: this lowers the new floor area and homes a plan can place in college towns (Ann Arbor, Berkeley,
-  Chapel Hill and Madison most) and raises nothing. The *campus* domain on the Domains map is the civic land.
+  now civic land: this lowers the new floor area and homes a plan can place in college towns (Ann Arbor, Chapel Hill,
+  Cambridge and Berkeley most) and raises nothing. The *campus* domain on the Domains map is the civic land.
 
 Bundles built before the layer have no `civic` field, and the model then works as it did.
 
-How much it changes, for the twelve prebuilt cities at their default settings (the default plan adds about 30%
+How much it changes, for the twelve prebuilt cities at their default settings (the default plan adds about a quarter
 to the population, which every city still fits) and at **build-out**, which fills every buildable cell:
 
 | City | Civic cells | Residents kept on civic land | Default plan: new floor area | Build-out: homes | Build-out: jobs | Build-out: green space |
 |---|---|---|---|---|---|---|
-| Boulder | 512 | 11,011 | -0.5% | 160,486 to 154,175 (-3.9%) | -0.9% | -0.4% |
-| Ann Arbor | 1,344 | 20,361 | -0.4% | 266,458 to 245,691 (-7.8%) | -3.1% | -1.1% |
-| Cambridge | 827 | 31,599 | -3.1% | 87,789 to 83,369 (-5.0%) | -1.3% | -1.2% |
-| Berkeley | 809 | 13,150 | -1.9% | 93,525 to 88,273 (-5.6%) | -2.6% | -1.4% |
-| Madison | 1,551 | 21,517 | -0.2% | 503,975 to 492,939 (-2.2%) | -0.7% | -0.2% |
-| Chapel Hill | 572 | 7,820 | -2.4% | 196,894 to 184,502 (-6.3%) | -5.4% | -0.9% |
-| Pasadena | 554 | 6,476 | -0.3% | 200,452 to 197,134 (-1.7%) | -0.9% | -0.3% |
-| Fort Collins | 912 | 7,041 | -0.9% | 327,779 to 312,619 (-4.6%) | -2.7% | -0.3% |
-| Tempe | 1,190 | 12,294 | -0.0% | 232,049 to 224,820 (-3.1%) | -0.6% | -0.8% |
-| Eugene | 612 | 11,066 | -0.9% | 321,678 to 317,361 (-1.3%) | -0.9% | -0.1% |
-| New Haven | 802 | 5,634 | -0.7% | 154,803 to 148,515 (-4.1%) | -1.9% | -0.5% |
-| Baton Rouge | 2,255 | 14,159 | -0.0% | 366,196 to 360,396 (-1.6%) | -0.2% | -0.4% |
+| Boulder | 512 | 9,636 | -0.7% | 159,614 to 153,252 (-4.0%) | -0.9% | -0.4% |
+| Ann Arbor | 1,344 | 17,223 | -0.3% | 264,328 to 243,215 (-8.0%) | -3.2% | -1.1% |
+| Cambridge | 827 | 26,807 | -2.9% | 86,899 to 82,412 (-5.2%) | -1.3% | -1.2% |
+| Berkeley | 809 | 9,024 | -2.0% | 108,450 to 103,133 (-4.9%) | -2.6% | -1.4% |
+| Madison | 1,551 | 16,927 | -0.2% | 505,852 to 494,552 (-2.2%) | -0.7% | -0.2% |
+| Chapel Hill | 572 | 7,418 | -1.1% | 197,164 to 184,765 (-6.3%) | -5.3% | -0.9% |
+| Pasadena | 554 | 4,019 | -0.3% | 196,061 to 192,723 (-1.7%) | -0.9% | -0.3% |
+| Fort Collins | 912 | 5,493 | -1.0% | 328,001 to 312,695 (-4.7%) | -2.7% | -0.3% |
+| Tempe | 1,190 | 9,649 | -0.0% | 225,877 to 218,648 (-3.2%) | -0.6% | -0.8% |
+| Eugene | 612 | 8,234 | -1.0% | 326,839 to 322,462 (-1.3%) | -0.9% | -0.1% |
+| New Haven | 802 | 4,346 | -0.6% | 156,359 to 150,068 (-4.0%) | -1.9% | -0.5% |
+| Baton Rouge | 2,255 | 12,050 | -0.0% | 364,853 to 359,053 (-1.6%) | -0.2% | -0.4% |
 
 Homes, jobs and green space are the plan's totals, before (the campus domain, as before this layer) and after. Build-out
-loses the most in college towns (Ann Arbor, Chapel Hill, Berkeley) where universities and hospitals fill whole cells.
+loses the most in college towns (Ann Arbor, Chapel Hill, Cambridge) where universities and hospitals fill whole cells.

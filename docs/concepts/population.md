@@ -6,13 +6,14 @@ The pipeline estimates today's population and jobs from OpenStreetMap building f
 (`pipeline/citymorph_pipeline/build.py`):
 
 - **Residents:** floor area divided by 110 m2 per resident in detached homes, 48 m2 in attached homes and 28 m2
-  in dormitories. Detached footprints in OSM include garages, hence the larger figure.
+  in dormitories. Detached footprints in OSM include garages, hence the larger figure. A building tagged only
+  `building=residential` counts as attached when it has three or more levels, and as detached otherwise.
 - **Jobs:** floor area divided by a per-job figure by building type (for example 28 m2 for offices, 55 m2 for
   retail, 110 m2 for industrial, 140 m2 for warehouses), and 70 m2 for untyped non-residential buildings.
 - Floor area is footprint times levels (OSM `building:levels`, else a default by building type) times 3.3 m,
   aggregated to the 100 m cell as `floor_res`, `floor_nonres`, `pop0`, `jobs0`.
 
-This gives about 114,000 residents for Boulder against about 108,000 in the 2020 Census. The
+This gives 92,818 residents for Boulder against 108,250 in the 2020 Census. The
 [city table](../reference/cities.md) shows how far each city's estimate is from its Census count.
 
 **"Today's population" means one thing everywhere in the app:** the residents in cells whose city share is above

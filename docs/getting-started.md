@@ -5,7 +5,7 @@
 City Morph is a web app that runs a planning model in your browser. It reads a prebuilt data
 bundle for a city (terrain, flood and fire hazards, buildings, streets, bus stops), then
 decides where a chosen number of new residents could live. You change the priorities with
-sliders and the city is re-planned and redrawn in 3D in about 10 to 100 milliseconds.
+sliders and the city is re-planned and redrawn in 3D in a fraction of a second.
 
 It is a thinking tool, not a forecast. The model's rules come from the *Sprawl Repair Manual*
 (see [the seven steps](concepts/seven-steps.md)), and its assumptions are listed in
@@ -57,7 +57,7 @@ Toggle *Today* in the map bar to compare any plan with the real city.
 
 (Steps 4 and 5 need the Intermediate and Advanced levels; switch in the header.)
 
-1. Leave Boulder on *Sprawl repair* and read the population card: about +30,000 residents.
+1. Leave Boulder on *Sprawl repair* and read the population card: about +25,000 residents.
 2. Hover a built-up block in the center of the map to see its inspector card.
 3. Drag *New residents to welcome* up and down and watch new floor area appear in centers first.
 4. Open step 2, *Preservation & reservation*, and raise the floodplain weight; watch growth move.

@@ -14,6 +14,7 @@
  *  - `level` (default 'advanced') is the experience level the page opens at. `fresh: true` opens with no
  *    stored settings at all, as a first-time visitor sees it (the welcome appears). The tours are marked
  *    seen, so they never start by themselves, and units are metric.
+ *  - `units`, `viewport` and `file` (a path under docs/) override the defaults; the README picture uses all three.
  *  - `prepare(page, h)` drives the app to the state. The app is exposed as `window.citymorph`; `h` has
  *    helpers: `h.act(fn)` runs an action and waits for the model, `h.params(src)` edits the parameters
  *    (`p` is `app.params`), syncs the widgets and reruns, `h.openStep(n)`, `h.scrollTo(selector)`.
@@ -47,11 +48,25 @@ const PANEL_SCALE = 2; // panels are small, so they can afford more pixels
 
 // ------------------------------------------------------------------------------------ helpers
 
+/** Wait until the model, the averaged growth runs and the three transit networks are up to date. */
+async function settle(page) {
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => {
+    const a = window.citymorph;
+    const r = a.result;
+    if (!r || a.sim.busy || a.sim.pending || r.plan !== a.params.plan) return false;
+    if (r.plan === 'growth' && a.params.growth.runs > 1 && !r.growth.ensemble) return false;
+    if (r.growth?.ensemble && r.growth.ensemble.done < r.growth.ensemble.runs) return false;
+    return a.stale.size === 0;
+  }, null, { timeout: 180_000 });
+}
+
 /** Wait until the model has produced a new result after `fn`, then let the networks and camera settle. */
 async function act(page, fn) {
   await page.evaluate(() => { window.__before = window.citymorph.result; });
   await fn();
   await page.waitForFunction(() => window.citymorph.result !== window.__before, null, { timeout: 60_000 }).catch(() => {});
+  await settle(page);
   await page.waitForTimeout(2500);
 }
 
@@ -71,6 +86,14 @@ const openStep = (page) => (n) => page.evaluate((num) => {
 /** Scroll a panel so the element is at the top of the visible area. */
 const scrollTo = (page) => async (selector) => {
   await page.evaluate((s) => document.querySelector(s)?.scrollIntoView({ block: 'start' }), selector);
+  await page.waitForTimeout(400);
+};
+
+/** Minimize the legend, for shots where it would cover the city being shown. */
+const hideLegend = (page) => async () => {
+  await page.locator('button.min-btn[aria-label="Minimize Legend" i]').click();
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 0);
   await page.waitForTimeout(400);
 };
 
@@ -101,14 +124,26 @@ const mapColors = (page) => async (label) => {
 const helpers = (page) => ({
   act: (fn) => act(page, fn), params: params(page), openStep: openStep(page), scrollTo: scrollTo(page), box: box(page),
   click: click(page), level: level(page), mapColors: mapColors(page),
+  hideLegend: hideLegend(page),
 });
 
 /** Every documented state. */
 const SHOTS = [
+  // ---- the README picture ----------------------------------------------------------------
+  {
+    name: 'readme',
+    file: 'screenshot.jpg',
+    alt: 'City Morph showing where growth goes in Boulder',
+    city: 'boulder', units: 'imperial', viewport: { width: 1600, height: 1000 }, scale: 2, quality: 75,
+    prepare: async (page, h) => {
+      await h.openStep(2);
+      await h.mapColors('Where growth goes');
+    },
+  },
   // ---- getting started -------------------------------------------------------------------
   {
     name: 'boulder-default',
-    alt: 'Boulder with the default settings: sprawl repair, +30,000 residents',
+    alt: 'Boulder with the default settings: sprawl repair, +25,000 residents',
     city: 'boulder',
     prepare: async () => {},
   },
@@ -117,10 +152,22 @@ const SHOTS = [
     alt: 'The inspector card on a cell in Boulder',
     city: 'boulder',
     prepare: async (page) => {
-      // Hover a point near the middle of the map and wait for the card.
-      await page.mouse.move(VIEWPORT.width * 0.5, VIEWPORT.height * 0.55);
-      await page.mouse.move(VIEWPORT.width * 0.5 + 6, VIEWPORT.height * 0.55 + 4);
-      await page.waitForFunction(() => document.querySelector('.inspector')?.style.display !== 'none', null, { timeout: 10_000 });
+      // Hover built-up cells until one with residents gives a card that fits on screen (some spots are labels or empty land).
+      const fits = () => page.evaluate(() => {
+        const card = document.querySelector('.inspector');
+        if (!card || card.style.display === 'none') return false;
+        const r = card.getBoundingClientRect();
+        return r.bottom <= window.innerHeight - 4 && /Residents\s*[1-9]/.test(card.innerText);
+      });
+      let found = false;
+      for (let y = 0.2; y <= 0.6 && !found; y += 0.04) {
+        for (let x = 0.5; x <= 0.7 && !found; x += 0.03) {
+          await page.mouse.move(VIEWPORT.width * x, VIEWPORT.height * y);
+          await page.waitForTimeout(150);
+          found = await fits();
+        }
+      }
+      if (!found) throw new Error('no cell for the inspector shot');
       await page.waitForTimeout(300);
     },
   },
@@ -165,7 +212,7 @@ const SHOTS = [
   // ---- Intermediate tutorial -------------------------------------------------------------
   {
     name: 'intermediate-profile',
-    alt: 'The Intermediate level: the scenario list, the growth slider and the Step 2 landscape settings',
+    alt: 'The Intermediate level: the ten scenario cards, grouped by what each aims for',
     city: 'boulder', level: 'intermediate', scale: PANEL_SCALE,
     clip: async (page) => box(page)('#panel-controls'),
     prepare: async () => {},
@@ -191,7 +238,7 @@ const SHOTS = [
     alt: 'Boulder with the floodplain weight at its maximum, showing where growth goes with the FEMA flood zones drawn',
     city: 'boulder', level: 'intermediate',
     prepare: async (page, h) => {
-      await h.params('p.penalties.flood.weight = 1; p.penalties.flood.buffer = 100; p.penalties.stream.buffer = 60');
+      await h.params('p.penalties.flood.weight = 1; p.penalties.flood.buffer = 100');
       await h.mapColors('Where growth goes');
       await page.locator('details.layers summary').click();
       await page.locator('.layers-menu label').filter({ hasText: 'FEMA flood zones' }).locator('input').check();
@@ -216,13 +263,19 @@ const SHOTS = [
     name: 'advanced-clean-slate',
     alt: 'Boulder as a clean slate: a new city for the same people on the same land',
     city: 'boulder',
-    prepare: async (page, h) => { await h.act(() => h.click('Clean slate', '.plan-switch')); },
+    prepare: async (page, h) => {
+      await h.act(() => h.click('Clean slate', '.plan-switch'));
+      await h.hideLegend();
+    },
   },
   {
     name: 'advanced-growth-aggregation',
     alt: 'Boulder grown by directed aggregation at the default settings',
     city: 'boulder',
-    prepare: async (page, h) => { await h.act(() => h.click('Growth', '.plan-switch')); },
+    prepare: async (page, h) => {
+      await h.act(() => h.click('Growth', '.plan-switch'));
+      await h.hideLegend();
+    },
   },
   {
     name: 'advanced-growth-annealing',
@@ -231,6 +284,7 @@ const SHOTS = [
     prepare: async (page, h) => {
       await h.act(() => h.click('Growth', '.plan-switch'));
       await h.act(() => page.selectOption('#growth-model', 'annealing'));
+      await h.hideLegend();
     },
   },
   {
@@ -240,6 +294,7 @@ const SHOTS = [
     prepare: async (page, h) => {
       await h.act(() => h.click('Growth', '.plan-switch'));
       await h.act(() => page.selectOption('#growth-model', 'gravity'));
+      await h.hideLegend();
     },
   },
   {
@@ -250,6 +305,7 @@ const SHOTS = [
       await h.openStep(4);
       await h.act(() => h.click('Four-step', '.feature'));
       await h.scrollTo('details.step[open]');
+      await h.hideLegend();
     },
   },
   {
@@ -260,6 +316,7 @@ const SHOTS = [
       await h.openStep(4);
       await h.act(() => h.click('Slime mold', '.feature'));
       await h.scrollTo('details.step[open]');
+      await h.hideLegend();
     },
   },
   {
@@ -306,11 +363,14 @@ const SHOTS = [
   },
   {
     name: 'advanced-calibrate',
-    alt: 'The Calibrate to Census switch on, with the header note giving the Census count',
+    alt: 'The Calibrate to Census switch on, with the note under it giving the Census count',
     city: 'boulder', scale: PANEL_SCALE,
     clip: { x: 0, y: 140, width: 345, height: 500 },
     prepare: async (page, h) => {
       await h.act(() => page.locator('label.toggle', { hasText: 'Calibrate to Census' }).click());
+      // Bring the switch and its note to the middle of the clip.
+      await page.locator('label.toggle', { hasText: 'Calibrate to Census' }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(400);
     },
   },
 
@@ -355,21 +415,22 @@ function startServer() {
 
 async function openCity(browser, shot) {
   const context = await browser.newContext({
-    viewport: VIEWPORT, deviceScaleFactor: shot.scale ?? SCALE, locale: 'en-US',
+    viewport: shot.viewport ?? VIEWPORT, deviceScaleFactor: shot.scale ?? SCALE, locale: 'en-US',
   });
   if (!shot.fresh) {
     // Stored settings, as a returning visitor has them: a level, metric units, every tour already seen.
-    await context.addInitScript(([lvl]) => {
+    await context.addInitScript(([lvl, units]) => {
       localStorage.setItem('citymorph.level', lvl);
-      localStorage.setItem('citymorph.units', 'metric');
+      localStorage.setItem('citymorph.units', units);
       for (const l of ['beginner', 'intermediate', 'advanced']) localStorage.setItem(`citymorph.tour.${l}`, '1');
-    }, [shot.level ?? 'advanced']);
+    }, [shot.level ?? 'advanced', shot.units ?? 'metric']);
   }
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(`http://localhost:${PORT}/?city=${shot.city}`);
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120_000 });
   await page.waitForFunction(() => window.citymorph?.result?.proposed?.population > 0, null, { timeout: 120_000 });
+  await settle(page);
   await page.waitForTimeout(2500); // let the camera settle and the terrain texture land
   return { context, page };
 }
@@ -388,7 +449,7 @@ async function main() {
       const { context, page } = await openCity(browser, shot);
       const h = helpers(page);
       await shot.prepare(page, h);
-      const file = path.join(OUT, `${shot.name}.jpg`);
+      const file = shot.file ? path.resolve(OUT, '..', '..', shot.file) : path.join(OUT, `${shot.name}.jpg`);
       const clip = typeof shot.clip === 'function' ? await shot.clip(page) : shot.clip;
       await page.screenshot({ path: file, type: 'jpeg', quality: shot.quality ?? QUALITY, ...(clip ? { clip } : {}) });
       console.log(`${shot.name}: ${(fs.statSync(file).size / 1024).toFixed(0)} KB`);

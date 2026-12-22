@@ -138,29 +138,29 @@ earlier still open. **Reset to automatic seeds** returns to the automatic placem
 
 ## Example: Boulder
 
-Boulder at the defaults (+30,000 residents, 3 seeds), against the repaired city (sprawl repair) and the clean slate:
+Boulder at the defaults (+25,000 residents, 3 seeds, mean of 4 runs), against the repaired city (sprawl repair) and the clean slate:
 
 | Plan or model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Sprawl repair (Courtyard city) | 4,340 ha | 4.9 | | |
-| Clean slate | 2,450 ha | 11.3 | | |
-| Directed aggregation (directedness 0.35, sticking 0.8) | 1,490 ha | 18.6 | 1.55 | 1 |
-| Simulated annealing ($J=1$, $T=0.3$) | 1,185 ha | 23.4 | 1.42 | 10 |
-| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,170 ha | 23.7 | 1.59 | 6 |
+| Sprawl repair (Courtyard city) | 4,339 ha | 4.1 | | |
+| Clean slate | 2,432 ha | 9.3 | | |
+| Directed aggregation (directedness 0.35, sticking 0.8) | 1,612 ha | 14.1 | 1.48 | 1 |
+| Simulated annealing ($J=1$, $T=0.3$) | 1,381 ha | 16.4 | 1.34 | 10 |
+| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,381 ha | 16.4 | 1.51 | 2 |
 
-The settings move each model along its own axis (Boulder, +30,000, 3 seeds):
+The settings move each model along its own axis (Boulder, +25,000, 3 seeds, mean of 4 runs):
 
 | Change | Developed land | Fractal dimension | Pieces |
 |---|---|---|---|
-| Aggregation, directedness 0 (a blob) | 1,409 ha | 1.59 | 1 |
-| Aggregation, directedness 1, sticking 1 (long fingers) | 1,972 ha | 1.58 | 1 |
-| Annealing, $T=0.05$ (cold) | 1,180 ha | 1.37 | 10 |
-| Annealing, $T=1.5$ (hot) | 1,221 ha | 1.48 | 22 |
-| Gravity 0.6, stiffness 1 (stiff springs) | 1,174 ha | 1.50 | 17 |
-| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,178 ha | 1.58 | 2 |
+| Aggregation, directedness 0 (a blob) | 1,477 ha | 1.56 | 1 |
+| Aggregation, directedness 1, sticking 1 (growth at the tips) | 1,567 ha | 1.54 | 1 |
+| Annealing, $T=0.05$ (cold) | 1,387 ha | 1.33 | 10 |
+| Annealing, $T=1.5$ (hot) | 1,486 ha | 1.42 | 30 |
+| Gravity 0.6, stiffness 1 (stiff springs) | 1,343 ha | 1.42 | 32 |
+| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,389 ha | 1.53 | 3 |
 
 Developed land is the "Developed land" tile of the metrics panel. Growth houses everyone at general-urban and
-higher intensity, so it uses far less land than today's city (4,340 ha); what changes between models is where it
+higher intensity, so it uses far less land than today's city (4,339 ha); what changes between models is where it
 goes. Numbers shift when the data or the model is updated.
 
 ## Limits

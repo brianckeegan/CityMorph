@@ -27,6 +27,8 @@ absence as "no data".
 | `schools` | `{count, names}` of school grounds found |
 | `civic` | `{threshold, categories}`: the civic-cell threshold (0.5), and the count and some names of the sites found, by category (absent in older bundles) |
 | `transit` | Today's frequent transit (*newer*, #159): `{source, file, headwayMax, middayHours, amHours, feeds, skipped, routes, lengthKm, stops, byMode, attribution, note}`; `source` is `gtfs` or `osm` (the fallback), and each `feeds` entry has the agency, license, attribution, feed dates, the service day used and the route counts (absent in older bundles and live builds) |
+| `amenities` | Totals of the everyday-amenity counts by kind: `grocery`, `pharmacy`, `clinic`, `library`, `food`, `culture` (*newer*) |
+| `acs` | A note on the American Community Survey figures: vintage, tables, source, method and city totals (*newer*) |
 | `walkGraph` | `{nodes, arcs, cls}`: the size of `walkgraph.bin`, and whether it carries street classes |
 | `roadGraph` | `{nodes, arcs}`: the size of `roadgraph.bin`, the vehicle layer transit routes on (*newer*; absent in format 1 bundles) |
 | `formatVersion` | The bundle format: absent or 1 without the vehicle layer, 2 with it (*newer*) |
@@ -118,8 +120,18 @@ A buffer of *b* meters covers the share $(b - d_\min)/(d_\max - d_\min)$ of the 
 | `d_freq` | Walking distance (m) to the nearest stop of a route that runs every 20 minutes or better at midday today (up to 1,600 m; 65535 beyond) (*newer*, #159) |
 | `freq_stops` | Number of such frequent stops in the cell (*newer*) |
 | `poi` | Count of points of interest (shops, offices, services) |
+| `am_grocery`, `am_pharmacy`, `am_clinic`, `am_library`, `am_food`, `am_culture` | Count of everyday amenities of each kind in the cell, for the 15-minute city (*newer*, #129) |
 | `snap` | Distance (m) from the cell to its nearest walk-graph node (9999 if none within 250 m) |
 | `street` | Index into `manifest.streetNames` of the nearest named street, or -1 |
+
+### Demographics
+
+| Field | Meaning |
+|---|---|
+| `acs_owner`, `acs_renter` | Owner- and renter-occupied households in the cell, from the American Community Survey (*newer*) |
+| `acs_burden` | Renter households paying 30% or more of income on rent (*newer*) |
+| `acs_detached` | Households in detached homes, estimated (*newer*) |
+| `acs_income` | Median household income of the block group with most of the cell's residential floor area (*newer*) |
 
 ### Views
 

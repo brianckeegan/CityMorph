@@ -23,7 +23,7 @@ What you can do:
 
 - Repair today's city (**sprawl repair**), lay out a new one on the same land (**clean slate**), or let one
   **grow** by a simple physical rule, and compare the three.
-- Choose how much you see: **Beginner** (three scenario cards and one slider), **Intermediate** (all ten
+- Choose how much you see: **Beginner** (three scenario cards and three sliders), **Intermediate** (all ten
   scenarios and the main settings) or **Advanced** (everything), each with a short guided tour.
 - Protect floodplains, creeks and views, move people out of hazards (managed retreat) or shrink the floodplain
   (flood mitigation), and design a transit network by three methods.
@@ -51,8 +51,9 @@ Eugene, New Haven and Baton Rouge: eleven peers from the similar-to-Boulder coho
 [charting-boulder](https://github.com/brianckeegan/charting-boulder/blob/main/2025-06%20Population/similar-boulder.json),
 chosen to vary in landform and sprawl pattern. Pick one from the header, or open `?city=<slug>`.
 
-Today's population is estimated from OpenStreetMap building footprints, not Census counts. Five of the twelve
-cities are within 10% of their 2020 Census count (Boulder, Ann Arbor, Cambridge, Fort Collins and Baton Rouge); the
+Today's population is estimated from OpenStreetMap building footprints, not Census counts. Eight of the twelve
+cities are within 10% of their 2020 Census count (Ann Arbor, Cambridge, Madison, Chapel Hill, Pasadena, Fort
+Collins, Eugene and Baton Rouge); Boulder's estimate is 14% low. The
 **Calibrate to Census** switch scales the estimate to the Census count. The full table, with sizes and Census
 comparisons, is in the
 [cities reference](https://www.brianckeegan.com/CityMorph/docs/reference/cities.html).

@@ -19,14 +19,14 @@ OpenStreetMap, USGS terrain, FEMA flood zones, wildfire risk, aviation noise and
 
 **How good is today's population?**
 It is *estimated* from OpenStreetMap building footprints and levels: 110 m2 per resident in detached homes, 48 m2 in
-attached homes, 28 m2 in dorms, and job densities by building type. For Boulder that gives about 114,000 residents
-against about 108,000 in the 2020 Census. Five of the twelve cities are within 10% of their Census count (Boulder,
-Ann Arbor, Cambridge, Fort Collins and Baton Rouge). Berkeley is 25% low and New Haven 58% low, and Madison,
-Chapel Hill, Pasadena, Tempe and Eugene are 10% to 35% high, where homes are larger per resident than in Boulder. See
+attached homes, 28 m2 in dorms, and job densities by building type. For Boulder that gives 92,818 residents
+against 108,250 in the 2020 Census. Eight of the twelve cities are within 10% of their Census count (Ann Arbor,
+Cambridge, Madison, Chapel Hill, Pasadena, Fort Collins, Eugene and Baton Rouge). Tempe is 10% high, Boulder 14% low,
+Berkeley 29% low and New Haven 60% low. See
 [Cities](cities.md#how-far-the-estimates-are-from-the-census).
 
 **Can I use the Census count instead?**
-Yes: **Calibrate to Census** (Advanced) scales today's residents so the total matches. See the
+Yes: **Calibrate to Census** (Intermediate and up) scales today's residents so the total matches. See the
 [tutorial](../tutorials/advanced-plans.md#3-calibrate-to-the-census) and [Population](../concepts/population.md).
 A city whose estimate is more than 20% above or below the Census count opens with calibration on.
 
@@ -114,7 +114,7 @@ They exist to show the cost of the opposite choices: a city that shrinks, reside
 new homes built on flood, wildfire and nuisance land. The model keeps the population at today's plus the target,
 and the metrics show the consequence (for example more developed land and paving, or more residents in the
 floodplain). They are provocations, not recommendations: the *Sprawl Repair Manual* argues for the other direction.
-Beginner hides them, and each slider keeps its default of "None".
+Beginner hides them, and no default is below "None".
 
 **Why do I see so few controls?**
 You are probably at the Beginner or Intermediate level. See [Switch level](../howto/levels-and-tours.md).
@@ -124,7 +124,7 @@ Yes. **Copy link** in the header copies a link that restores the city, plan, set
 
 **Can I load my own city?**
 Yes, any US city up to about 20 km across: [Other cities](../tutorials/other-cities.md). A live build lacks wildfire,
-aviation noise, view corridors and the Census calibration.
+aviation noise, view corridors, today's frequent transit and the Census calibration.
 
 **Does it work on a phone?**
 Yes: [Use touch gestures](../howto/touch.md).

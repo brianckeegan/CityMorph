@@ -14,6 +14,7 @@
 | `amenities.py` | Everyday amenities by function (`am_grocery`, `am_pharmacy`, `am_clinic`, `am_library`, `am_food`, `am_culture`) for the 15-minute city overlay. `python -m citymorph_pipeline.amenities --all` adds them to existing bundles without a rebuild |
 | `acs.py` | American Community Survey block-group demographics (`acs_owner`, `acs_renter`, `acs_burden`, `acs_detached`, `acs_income`) from the keyless Census summary files and TIGER/Line boundaries, spread to cells by residential floor area, for the Who retreats table. `python -m citymorph_pipeline.acs --all` adds them to existing bundles without a rebuild |
 | `civic.py` | Civic and institutional land (schools, universities, hospitals, civic and municipal sites, military): the `civic` share and `civic_kind` fields. `python -m citymorph_pipeline.civic --all` adds them to existing bundles without a rebuild |
+| `transit.py` | Today's frequent transit from agency GTFS feeds (OpenStreetMap as a fallback): `frequent.json`, `d_freq` and `freq_stops`. A separate step: `python -m citymorph_pipeline.transit --all` |
 | `nuisance.py`, `schools.py` | Nuisance land uses (industry, airports, ports, landfills, wastewater, power), quasi-nuisances (hospitals, fire and police stations, helipads) and school grounds, as distance fields or cell shares |
 | `views.py` | Backdrop targets, per-cell view quality, designated viewpoints in public parks and the sightline height caps (view corridors) |
 | `gateways.py` | Nearby places, airports, universities and stations, projected to the extent edge and weighted by gravity |
@@ -32,6 +33,8 @@
 | Flood estimate | Height above the nearest OSM river or stream from the 10 m DEM (`hand`), and the share of the cell within 2.5 m and 300 m of it (`flood_est`), kept apart from the FEMA fields |
 | Wildfire | USFS Wildfire Risk to Communities: burn probability, risk to potential structures, and direct-exposure and wildfire-transmission zones (30 m) |
 | Aviation noise | U.S. DOT National Transportation Noise Map, 2020 aviation layer, decoded from its rendered tiles into 45 to 90 dB bands |
+| Frequent transit | Each agency's published GTFS schedule; OpenStreetMap route relations where there is no usable feed |
+| Demographics | American Community Survey 5-year summary files and TIGER/Line block groups |
 | Walking costs | city2graph `network_cost_matrix` |
 | Blocks | momepy street-enclosed blocks, for block-scale massing |
 | Optional building fill | Overture Maps (Esri Community Maps and Microsoft ML Buildings) |

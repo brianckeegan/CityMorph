@@ -56,9 +56,9 @@ Intermediate and Advanced the per-hazard switches and shares stay as overrides: 
 being on means, so they cannot disagree. When the three shares differ the slider reads **Custom, up to** the
 largest, and moving it replaces all three with its value (none turns all three switches off, and switching a
 hazard back on restores the share it last had). Today's default, floodway retreat at 25% alone, is therefore
-shown as *Custom, up to 25%*; no default changed. In Boulder, 50% on all three moves about 2,000 residents
-(1,100 from flood land, 900 from nuisance buffers) and 100% about 4,000; in Tempe, 50% moves about 2,500 and 100%
-about 5,000, most of them from the nuisance buffers around the airport and industry.
+shown as *Custom, up to 25%*; no default changed. In Boulder, 50% on all three moves about 1,000 residents
+(800 from flood land, 200 from nuisance buffers) and 100% about 2,000; in Tempe, 50% moves about 2,100 and 100%
+about 4,100, most of them from nuisance buffers.
 
 [Consolidation](seven-steps.md#5-repair-targets) moves residents of outlying low-density cells into the same
 receiving areas. Retreat comes first, and consolidation takes its share of whoever is left, so a resident moves
@@ -157,7 +157,7 @@ cells. Former buffer land is the rest of the cells at least 15% inside the buffe
 land that is no longer a nuisance), the residents no longer exposed (today's residents inside the counted buffers and
 the airport's noise contour, as retreat counts them), the jobs on the footprint cells (they would move with the
 facility), and the centers placed on freed land. In Boulder, relocating the airport frees about 54 ha of grounds and
-54 ha of buffer, and about 580 residents are no longer exposed, with about 420 jobs at the site.
+54 ha of buffer, and about 500 residents are no longer exposed, with about 420 jobs at the site.
 
 The model does not place the new facility. It has to go somewhere else in the region, and moving it moves its burden
 onto another community, often one with less say in the matter. The help text says so at every level. A landfill also

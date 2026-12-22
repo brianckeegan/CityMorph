@@ -73,6 +73,20 @@ python -m citymorph_pipeline.acs --city boulder           # one preset
 
 `--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
 
+## `python -m citymorph_pipeline.transit`
+
+Adds today's frequent transit (`frequent.json`, and the fields `d_freq` and `freq_stops`) to existing bundles; see
+[Today's frequent transit](../concepts/transit.md#todays-frequent-transit). A full `citymorph-build` does not write it,
+so run this afterward.
+
+```bash
+python -m citymorph_pipeline.transit --all                # every preset
+python -m citymorph_pipeline.transit --city boulder       # one preset
+```
+
+`--osm` (with `--city`) uses the OpenStreetMap fallback instead of the agency feeds. `--out` (default
+`web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
+
 ## `citymorph-release`
 
 Also `python -m citymorph_pipeline.release`. Packs bundles for a [data release](../architecture/releases.md#data-releases).

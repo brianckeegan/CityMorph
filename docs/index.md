@@ -11,7 +11,7 @@ hilltops and mountain views are protected. You set the priorities with sliders a
 city reorganize in 3D, with live metrics.
 
 ```{image} _static/shots/boulder-default.jpg
-:alt: Boulder with the default settings: sprawl repair, +30,000 residents
+:alt: Boulder with the default settings: sprawl repair, +25,000 residents
 :class: screenshot
 ```
 

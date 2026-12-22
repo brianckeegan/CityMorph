@@ -51,7 +51,8 @@ cached.
 ## What a live city lacks
 
 Compared with a prebuilt city (the `am_*` amenity counts are not on this list: a live city has them): wildfire risk and aviation noise (no CORS-friendly source), mountain view corridors and
-the Blue Line (no backdrop is assumed), the Census calibration and metro area, and a 20 m raster (the pipeline uses
+the Blue Line (no backdrop is assumed), today's frequent transit (a browser cannot fetch the feeds), the American
+Community Survey figures, the Census calibration and metro area, and a 20 m raster (the pipeline uses
 10 m) for derived fields. The manifest's `live.unavailable` lists what is missing. Where FEMA has not mapped, the build
 estimates the floodplain from the terrain exactly as the pipeline does. If FEMA cannot be reached the build still
 succeeds with no FEMA zones, and the app says so.

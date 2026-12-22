@@ -17,7 +17,7 @@ import type { FrequentRoute } from '../types';
 import { el, fmt } from './dom';
 import { onUnits, tpl } from './units';
 
-const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise', quasi: 'Neighbor', school: 'School' };
+const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise', quasi: 'Neighbor', school: 'School or park' };
 
 /** "flood", "flood and wildfire", ... for the hazards behind a cell's retreat. */
 function retreatKinds(flags: number): string {

@@ -23,10 +23,10 @@ how much you want to see. Beginner is preselected.
 ```
 
 Press **Start with Beginner**. The Beginner tour begins: it dims the page, spotlights one element at a time and
-says what to try. The seven steps cover the map, the Today and Repaired switch, the scenarios, the new-residents
-slider, the results, the help button and the level switch. Next, Back, Skip and Esc work from the keyboard;
-some steps wait for you to try the thing they point at (drag the map, tap a scenario), and Next is always
-available.
+says what to try. The eight steps cover the map, the Today and Repaired switch, the scenarios, the new-residents
+slider, the results, the overlays, the help button and the level switch. Next, Back, Skip and Esc work from the keyboard;
+some steps wait for you to try the thing they point at (drag the map, tap a scenario, switch on Street space),
+and Next is always available.
 
 ```{image} ../_static/shots/beginner-tour.jpg
 :alt: The Beginner tour spotlighting the three scenario cards
@@ -38,7 +38,8 @@ switch in the header, or see [Switch level and restart a tour](../howto/levels-a
 
 ## 2. Pick a scenario
 
-The left panel shows three cards and three sliders.
+The left panel shows three cards and three sliders. Under them are **Edit centers on map** (Step 3) and the
+**Overlays**.
 
 ```{image} ../_static/shots/beginner-scenarios.jpg
 :alt: The Beginner level: three scenario cards and three sliders
@@ -54,45 +55,48 @@ The left panel shows three cards and three sliders.
 Each card is one of the ten repair profiles. Picking one sets every detail for you (cores, towns, neighborhood
 centers, height limit, protections, retreat), and the map and numbers update at once. The map shows the repaired
 Boulder: the **Where growth goes** map, which draws new floor area in green (and, with the retreat sliders, residents who leave in red), the regional core and town centers labeled, and the transit
-network drawn over it.
+network drawn over it as named routes.
 
 ## 3. Choose how many new neighbors to welcome
 
 The slider **New residents to welcome** runs from *None* to +200% of today's residents, and starts at
-**+30,000 (+26%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
+**+25,000 (+27%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
 appear in the centers first, and spread outward as the centers fill.
 
 Directly under it, **Move outlying residents to centers** moves people who already live there. It runs from
 *None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
 outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
-become open space, and the city keeps the same number of people. At 20% in Boulder about 7,000 residents move and
-green and open space grows from 1,564 ha to about 1,760 ha. The map already shows red where
+become open space, and the city keeps the same number of people. At 20% in Boulder about 5,500 residents move and
+green and open space grows from 1,561 ha to about 1,755 ha. The map already shows red where
 people leave and green where they arrive.
 
 The third slider, **Move people out of hazard zones**, moves residents out of flood, wildfire and nuisance zones
 (land in the mapped floodway or wildfire zone, and next to airports, landfills, wastewater and power plants or
 under loud aircraft) into the same centers. Its help says what counts as a zone. In Boulder it starts at *Custom,
-up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 550). Drag it to 50%
-and all three hazards move about 2,000 residents; the red stripes on the map mark where they leave,
+up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 400). Drag it to 50%
+and all three hazards move about 990 residents; the red stripes on the map mark where they leave,
 and the count appears beside the slider. The two moves are reported apart in the Step 5 note at Intermediate and
 above. Moving this slider sets all three hazards together; Intermediate and Advanced keep a switch and a share for
 each one.
 
 ## 4. Read the results
 
-The right panel compares the plan with today. With the defaults (Courtyard city, +30,000):
+The right panel compares the plan with today. With the defaults (Courtyard city, +25,000):
 
 | Result | Repaired | Change from today |
 |---|---|---|
-| **Population** | 143,684 | +30,000 from 113,684 |
-| **Homes** | 63.7K | +14,308 |
-| **Jobs (est.)** | 133K | +8,686 |
-| **Green and open space** | 1,564 ha | +36 ha |
+| **Population** | 117,818 | +25,000 from 92,818 |
+| **Homes** | 52.3K | +11,921 |
+| **Jobs (est.)** | 132K | +7,534 |
+| **Green and open space** | 1,561 ha | +33 ha |
 | **Near a bus stop** | 75% of residents | today 68% |
-| **Near green space** | 85% of residents | today 85% |
+| **Near green space** | 86% of residents | today 86% |
+| **Reach all six** (everyday needs within 15 minutes) | 65% of residents | today 55% |
 
 - **Population** is the headline. Today's number is an *estimate* from OpenStreetMap building footprints and
   levels, not a Census count (the footnote says so, and gives the Census figure: 108,250 for Boulder).
+- **Reach all six** is the share of residents who can reach every kind of everyday need (living, working,
+  commerce, health care, education, recreation) within a 15-minute walk.
 - The two **access bars** show the share of residents who live near a bus stop or near a park, with a tick for
   today's share. A bar that grows past its tick means the plan helps.
 - Press the small **i** next to any label for a plain-language explanation, or the **?** button in the header to
@@ -105,16 +109,20 @@ Now compare scenarios. Click **Safe ground**:
 :class: screenshot
 ```
 
-Safe ground holds the same +30,000 residents, but near green space rises to 88% (from 85%) and near a bus stop to
-76%, because it keeps creeks and open land green and moves homes out of floods and fire. **Transit corridors**
-leaves near a bus stop at 75% but puts more people within a 5-minute walk of a center (an Intermediate measure; see
-the [next tutorial](intermediate.md)). Differences between scenarios are real but modest on Boulder, which is
+Safe ground holds the same +25,000 residents, but near green space rises to 89% (from 86% today), because it keeps
+creeks and open land green and moves homes out of floods and fire: about 1,800 residents relocate. Near a bus stop
+stays at 75%. **Transit corridors** also leaves near a bus stop at 75% but puts more people within a 5-minute walk
+of a center (an Intermediate measure; see the [next tutorial](intermediate.md)). Differences between scenarios are real but modest on Boulder, which is
 already compact and walkable in places and tightly bounded by open space.
 
 ## 5. Compare with today
 
 Above the map, **Today** shows the city as it is and **Repaired** shows the plan. Flip between them to see what
-changes: new floor area appears around the centers and corridors. Everything at Beginner is display only; the plan
+changes: new floor area appears around the centers and corridors.
+
+Two things to try when you are ready. **Edit centers on map** lets you add, move, retier or remove centers. Under
+**Overlays**, **Clustering** has a slider, *Spread out or cluster new development*, from spread out to clustered on
+transit. Everything at Beginner is display only; the plan
 never changes when you change the level, and a note appears if the plan on the map uses settings Beginner hides.
 
 ## Settings to reproduce this tutorial
@@ -124,7 +132,7 @@ never changes when you change the level, and a note appears if the plan on the m
 | City | Boulder (the default) |
 | Level | Beginner |
 | Scenario | Courtyard city, then Safe ground |
-| New residents to welcome | +30,000 (+26%), the default |
+| New residents to welcome | +25,000 (+27%), the default |
 
 ## Where next
 
