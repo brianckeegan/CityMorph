@@ -106,7 +106,7 @@ One run is a single draw of a random process, and chance dominates it: two seeds
 of the cells in zone and 12 to 57% of the residents block by block. A change of setting that really moves the
 city can hide inside that noise. Averaged over eight seeds, every growth setting is detectable in Boulder, Madison
 and Tempe (the one exception is the green share in Boulder; see the
-[sensitivity analysis](https://github.com/brianckeegan/CityMorph/blob/main/analysis/sensitivity/REPORT.md), section 6).
+[sensitivity analysis](https://github.com/brianckeegan/CityMorph/blob/main/analysis/sensitivity/REPORT.md), section 6). Those runs predate the Census resident counts.
 
 **Runs to average** (1 to 8, default 4) runs the plan that many times. Run $k$ uses random seed $s + 101k$, where $s$
 is the plan's seed, so the same settings always give the same average, and **Grow again** moves to a new set. With

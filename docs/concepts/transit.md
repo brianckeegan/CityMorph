@@ -256,5 +256,5 @@ under the switch reads them out. It also says when a kept line comes within 150 
 transfer to the rest. On eleven
 cities, siting moves centers toward the lines (3 km on average with terrain siting, where "near frequent transit" rises by
 construction), the prior raises the network's share on today's lines from 44% to 62% (optimal transport) at some cost in
-coverage, and keeping the network adds no new line length. The evaluation, the circularity it has to avoid and the recommendation
+coverage, and keeping the network adds no new line length. Those runs predate the Census resident counts. The evaluation, the circularity it has to avoid and the recommendation
 for each option are in [`analysis/transit-scaffold/REPORT.md`](https://github.com/brianckeegan/CityMorph/blob/main/analysis/transit-scaffold/REPORT.md).

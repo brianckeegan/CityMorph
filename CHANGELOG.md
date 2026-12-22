@@ -15,6 +15,7 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   longer change the total. Plans start from these counts, so their totals and per-resident figures change; jobs, land and
   buildings are as before. New pipeline step `python -m citymorph_pipeline.census`; preset builds run it. The estimate is kept in each
   manifest as `residents.fromBuildings`. A city you build in the browser still uses the estimate.
+  The docs, tutorials and screenshots use the new counts.
 - **The *Calibrate to Census* switch is gone,** because there is nothing left to calibrate. Older shared links that carry it still open.
 - **Tutorials, screenshots and docs brought up to date** (#168). Figures, tables, control names and claims now match the
   app and today's city data, every screenshot is regenerated (the README picture too, now by `docs/shots/shots.cjs`), and
