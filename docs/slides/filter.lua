@@ -27,8 +27,13 @@ function Table(el)
   local al, cols = {}, {}
   for i, a in ipairs(t.aligns) do
     al[i] = aligns[a]
-    cols[i] = i == 1 and '1.6fr' or '1fr'
   end
+  -- One column takes the spare width: a later column of running text if there is one, else the labels.
+  local wide = 1
+  for i = 2, #al do
+    if al[i] == 'left' then wide = i; break end
+  end
+  for i = 1, #al do cols[i] = i == wide and '1fr' or 'auto' end
   local function cell(blocks) return '[' .. typst_of(blocks) .. ']' end
   local head = {}
   for i, c in ipairs(t.headers) do head[i] = cell(c) end

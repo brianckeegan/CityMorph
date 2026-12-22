@@ -15,16 +15,16 @@
       set text(size: 11pt, fill: ink-2)
       grid(columns: (1fr, auto), footer-text, counter(page).display("1"))
     }, footer-descent: 16pt)
-  set text(font: "Inter", size: 20pt, fill: ink, lang: "en", region: "US")
+  set text(font: "Inter", size: 22pt, fill: ink, lang: "en", region: "US")
   set par(leading: 0.62em, spacing: 0.95em, justify: false)
   set list(marker: text(fill: accent)[•], spacing: 0.8em, indent: 2pt, body-indent: 10pt)
   set enum(spacing: 0.8em, numbering: n => text(fill: accent, weight: 600)[#n.])
   set table(stroke: (x, y) => (bottom: if y == 0 { 1.2pt + accent } else { 0.5pt + line-color }),
-    inset: (x: 9pt, y: 7pt))
-  show table: set text(size: 18pt, number-width: "tabular")
+    inset: (x: 10pt, y: 8pt))
+  show table: set text(size: 19pt, number-width: "tabular")
   show table.cell.where(y: 0): set text(weight: 600, fill: accent)
   show link: set text(fill: accent)
-  show heading.where(level: 2): it => block(below: 18pt, width: 100%,
+  show heading.where(level: 2): it => block(below: 0pt, width: 100%,
     text(size: 28pt, weight: 650, fill: accent, hyphenate: false, it.body))
   body
 }
@@ -33,9 +33,9 @@
 #let title-slide(title, subtitle, note) = {
   set page(fill: accent, footer: none)
   set text(fill: white)
-  show heading.where(level: 1): it => text(size: 48pt, weight: 700, hyphenate: false, it.body)
+  show heading.where(level: 1): it => text(size: 42pt, weight: 700, hyphenate: false, it.body)
   v(1fr)
-  block(width: 80%, heading(level: 1, title))
+  block(width: 100%, heading(level: 1, title))
   v(8pt)
   block(width: 75%, text(size: 24pt, subtitle))
   v(1fr)
@@ -46,6 +46,7 @@
 #let slide(number, title, body) = {
   pagebreak(weak: true)
   heading(level: 2, title)
+  v(26pt, weak: false)
   block(width: 100%, height: 1fr, breakable: false, layout(size => {
     let h = measure(body, width: size.width).height
     assert(h <= size.height + 0.5pt,
@@ -58,11 +59,16 @@
   pagebreak(weak: true)
   v(1fr)
   heading(level: 2, title)
+  v(20pt, weak: false)
   body
   v(1.4fr)
 }
 
-#let source(body) = block(above: 12pt, text(size: 13pt, fill: ink-2, body))
+// The source line sits at the foot of its slide.
+#let source(body) = {
+  v(1fr)
+  block(above: 12pt, text(size: 13pt, fill: ink-2, body))
+}
 
 #let equation(alt, body) = layout(size => {
   let eq = math.equation(block: true, alt: alt, body)
@@ -75,7 +81,7 @@
   let top = if max-value == none { calc.max(..rows.map(r => r.at(1))) } else { max-value }
   figure(alt: alt, kind: "chart", supplement: none, numbering: none, {
     set align(left)
-    set text(size: 18pt)
+    set text(size: 20pt)
     grid(columns: (auto, 1fr), column-gutter: 12pt, row-gutter: 12pt, align: horizon,
       ..rows.map(r => (
         r.at(0),
@@ -92,8 +98,6 @@
 
 // A few large figures, each with a short caption.
 #let stats(items) = grid(columns: (1fr,) * items.len(), column-gutter: 28pt,
-  ..items.map(i => {
-    text(size: 46pt, weight: 700, fill: accent, i.at(0))
-    linebreak()
-    text(size: 18pt, fill: ink-2, i.at(1))
-  }))
+  ..items.map(i => stack(spacing: 12pt,
+    text(size: 52pt, weight: 700, fill: accent, i.at(0)),
+    text(size: 20pt, fill: ink-2, i.at(1)))))

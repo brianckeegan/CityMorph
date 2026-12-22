@@ -79,7 +79,7 @@ async function read(page) {
     const g = r.growth && { ...r.growth, ensemble: r.growth.ensemble && { ...r.growth.ensemble, probability: undefined } };
     return {
       metricsPanel: text('#panel-metrics'),
-      moveNotes: [...document.querySelectorAll('.move-note, .calibrate-note')].map((e) => e.textContent).filter(Boolean),
+      moveNotes: [...document.querySelectorAll('.move-note')].map((e) => e.textContent).filter(Boolean),
       sliders: [...document.querySelectorAll('.scenario .slider')].map((e) => e.innerText.replace(/\s+/g, ' ')),
       baseline: r.baseline, proposed: r.proposed, growth: g, cluster: r.cluster, cleanFit: r.cleanFit,
       placed: r.placedResidents, shortfall: r.shortfall, retreated: r.retreatedResidents, retreat: r.retreat,
@@ -175,7 +175,7 @@ async function gather(browser) {
   // Constants of the model, read from the code so the equations slide cannot drift from it.
   const c = await a.page.evaluate(async () => {
     const m = await import('/src/sim/model.ts');
-    return { zones: m.ZONE_STANDARDS, housing: m.HOUSING };
+    return { zones: m.ZONE_STANDARDS, housing: m.HOUSING, rings: m.RINGS };
   });
   const manifest = json(`web/public/data/${CITY}/manifest.json`);
   await a.context.close();
@@ -185,6 +185,9 @@ async function gather(browser) {
     put(`t${z}_stories`, s.stories, 'int');
     put(`t${z}_coverage`, s.coverage, 'pct');
     put(`t${z}_residential`, s.resShare, 'pct');
+  }
+  for (const [tier, r] of Object.entries(c.rings)) {
+    for (const k of ['t6', 't5', 't4', 'reach']) put(`ring_${tier}_${k}`, r[k], 'int');
   }
   put('unit_size', c.housing.unitSize, 'int');
   put('household_size', c.housing.householdSize, 'dec1');

@@ -137,7 +137,7 @@ class Slide:
 
 def parse(path: Path) -> tuple[dict[str, str], list[Slide]]:
     text = path.read_text()
-    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    m = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
     if not m:
         raise DeckError(f"{path.name}: no front matter")
     meta = {}
@@ -173,7 +173,7 @@ def parse(path: Path) -> tuple[dict[str, str], list[Slide]]:
 def pandoc(markdown: str) -> str:
     cmd = ["pandoc", "-f", "markdown-implicit_figures-auto_identifiers", "-t", "typst",
            "--wrap=preserve", f"--lua-filter={SLIDES / 'filter.lua'}", "--fail-if-warnings"]
-    r = subprocess.run(cmd, input=markdown, capture_output=True, text=True)
+    r = subprocess.run(cmd, input=markdown, capture_output=True, text=True, check=False)
     if r.returncode:
         raise DeckError(f"pandoc: {r.stderr.strip()}")
     return r.stdout
@@ -182,7 +182,7 @@ def pandoc(markdown: str) -> str:
 def check_pandoc() -> None:
     if not shutil.which("pandoc"):
         raise DeckError("pandoc is not installed (see docs/slides/README.md)")
-    version = subprocess.run(["pandoc", "--version"], capture_output=True, text=True).stdout.split()[1]
+    version = subprocess.run(["pandoc", "--version"], capture_output=True, text=True, check=False).stdout.split()[1]
     if tuple(int(x) for x in version.split(".")[:3]) < PANDOC_MIN:
         raise DeckError(f"pandoc {version} is too old; 3.1.3 is the pinned version")
 
@@ -209,14 +209,17 @@ def compile_pdf(source: str, typ: Path, pdf: Path) -> None:
 def build(name: str, out: Path) -> None:
     meta, slides = parse(SLIDES / f"{name}.md")
     header = '#import "theme.typ": *\n'
-    doc = [header, f"#show: deck.with(title: {typst_string(fill(meta['title']))}, "
-           f"footer-text: {typst_string(fill(meta['footer']))})\n",
-           f"#title-slide([{inline(fill(meta['title']))}], [{inline(fill(meta['subtitle']))}], "
-           f"[{inline(fill(meta['note']))}])\n"]
-    notes = [header, f"#set document(title: {typst_string(fill(meta['title']) + ': speaker notes')}, date: none)\n",
-             '#set page(paper: "us-letter", margin: 2cm, numbering: "1")\n',
-             '#set text(font: "Inter", size: 11pt, lang: "en", region: "US")\n',
-             f"#heading(level: 1)[{inline(fill(meta['title']) + ': speaker notes')}]\n"]
+    title = fill(meta["title"])
+    deck = f"#show: deck.with(title: {typst_string(title)}, footer-text: {typst_string(fill(meta['footer']))})\n"
+    front = ", ".join(f"[{inline(fill(meta[k]))}]" for k in ("title", "subtitle", "note"))
+    doc = [header, deck, f"#title-slide({front})\n"]
+    notes = [
+        header,
+        f"#set document(title: {typst_string('Speaker notes: ' + title)}, date: none)\n",
+        '#set page(paper: "us-letter", margin: 2cm, numbering: "1")\n',
+        '#set text(font: "Inter", size: 11pt, lang: "en", region: "US")\n',
+        f"#heading(level: 1)[{inline('Speaker notes: ' + title)}]\n",
+    ]
     for number, s in enumerate(slides, start=2):
         kind = "divider" if "divider" in s.classes else "slide"
         doc.append(f"#{kind}({number}, [{inline(s.title)}])[\n{pandoc(s.body)}]\n")
