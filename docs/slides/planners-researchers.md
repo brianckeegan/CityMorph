@@ -193,7 +193,7 @@ Detail for questions.
 
 ## Backup: moving people changes walk access only a little
 
-| Repair variant | Residents who move | 5-minute walk to a center | Homes per acre |
+| Repair variant | Who moves | 5-minute walk | Homes per acre |
 |:--|--:|--:|--:|
 | Default | {{repair_moved}} | {{repair_walk}} | {{repair_density}} |
 | All covered hazard land | {{hazard_moved}} | {{hazard_walk}} | {{hazard_density}} |

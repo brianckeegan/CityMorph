@@ -132,6 +132,7 @@ class Slide:
     title: str
     classes: list[str]
     body: str
+    source: str = ""
     notes: list[str] = field(default_factory=list)
 
 
@@ -161,12 +162,15 @@ def parse(path: Path) -> tuple[dict[str, str], list[Slide]]:
             return ""
 
         rest = re.sub(r"(?ms)^::: notes\n(.*?)^:::\s*$", take, rest)
+        source = re.search(r"(?ms)^::: source\n(.*?)^:::\s*$", rest)
+        if source:
+            rest = rest[:source.start()] + rest[source.end():]
         rest = re.sub(
             r"(?ms)^```(chart|stats)([^\n]*)\n(.*?)^```\s*$",
             lambda c: "```{=typst}\n" + chart_block(c.group(1), c.group(2), c.group(3)) + "\n```",
             rest,
         )
-        slides.append(Slide(fill(h.group(1)), classes, fill(rest), notes))
+        slides.append(Slide(fill(h.group(1)), classes, fill(rest), fill(source.group(1)) if source else "", notes))
     return meta, slides
 
 
@@ -221,8 +225,13 @@ def build(name: str, out: Path) -> None:
         f"#heading(level: 1)[{inline('Speaker notes: ' + title)}]\n",
     ]
     for number, s in enumerate(slides, start=2):
-        kind = "divider" if "divider" in s.classes else "slide"
-        doc.append(f"#{kind}({number}, [{inline(s.title)}])[\n{pandoc(s.body)}]\n")
+        if "divider" in s.classes:
+            doc.append(f"#divider({number}, [{inline(s.title)}])[\n{pandoc(s.body)}]\n")
+        else:
+            # The largest body size (pt): a table, a chart or text beside a picture needs the width.
+            wide = "::: columns" in s.body or "\n|" in s.body or "#bars(" in s.body
+            foot = f"[{pandoc(s.source)}]" if s.source else "none"
+            doc.append(f"#slide({number}, [{inline(s.title)}], {24 if wide else 28}, [\n{pandoc(s.body)}], {foot})\n")
         if s.notes:
             notes.append(f"#heading(level: 2)[{number}. {inline(s.title)}]\n" + pandoc("\n\n".join(s.notes)))
     # The .typ files live beside theme.typ's copy inside docs/, the Typst root.

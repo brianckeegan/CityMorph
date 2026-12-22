@@ -393,18 +393,21 @@ const SHOTS = [
     name: 'slides-repair',
     alt: 'Map of Boulder repaired, colored by building intensity, with a new transit network',
     city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    clip: async () => CITY_CLIP,
     prepare: cityPlan(),
   },
   {
     name: 'slides-clean',
     alt: 'Map of Boulder as a clean slate: compact neighborhoods laid out anew, with open land around them',
     city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    clip: async () => CITY_CLIP,
     prepare: cityPlan('Clean slate'),
   },
   {
     name: 'slides-growth',
     alt: 'Map of Boulder grown by a simple rule: one dense, branching city on the flat ground',
     city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    clip: async () => CITY_CLIP,
     prepare: cityPlan('Growth'),
   },
 ];
@@ -432,11 +435,15 @@ function southBroadway(epoch) {
   };
 }
 
-/** The whole city under one plan, map only. */
+/** The built-up city in the 1100 x 800 view, so a map stays legible at a third of a slide. */
+const CITY_CLIP = { x: 250, y: 185, width: 590, height: 560 };
+
+/** The city under one plan, map only and without place names, which would be too small to read. */
 function cityPlan(plan) {
   return async (page, h) => {
     if (plan) await h.act(() => h.click(plan, '.plan-switch'));
     await mapOnly(page);
+    await page.addStyleTag({ content: '.center-label { display: none !important; }' });
     await page.waitForTimeout(1500);
   };
 }

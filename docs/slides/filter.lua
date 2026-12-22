@@ -1,4 +1,4 @@
--- Pandoc filter for the slide decks: images, columns, tables, equations and source lines become
+-- Pandoc filter for the slide decks: images, columns, tables and equations become
 -- Typst calls from theme.typ. Run by build.py with `-t typst`.
 
 local function raw(s) return pandoc.RawBlock('typst', s) end
@@ -62,12 +62,6 @@ function Div(el)
     end
     table.insert(out, 1, raw('#grid(columns: (' .. table.concat(widths, ', ') .. ',), column-gutter: 28pt,'))
     out[#out + 1] = raw(')')
-    return out
-  end
-  if el.classes:includes('source') then
-    local out = { raw('#source[') }
-    for _, b in ipairs(el.content) do out[#out + 1] = b end
-    out[#out + 1] = raw(']')
     return out
   end
   if el.classes:includes('equation') then

@@ -24,10 +24,10 @@ Homes today is the model's count of dwellings, derived from residents. Jobs come
 ## Repair adds homes near centers without using more land
 
 ::::: columns
-::: {.column width="58%"}
-![Map of Boulder after repair, showing named centers and a transit network across the existing city](../_static/shots/slides-repair.jpg){width=100%}
+::: {.column width="46%"}
+![Map of Boulder after repair, showing building intensity and a transit network across the existing city](../_static/shots/slides-repair.jpg){width=100%}
 :::
-::: {.column width="42%"}
+::: {.column width="54%"}
 - Homes: {{today_homes}} to {{repair_homes}}
 - Homes per acre: {{today_density}} to {{repair_density}}
 - Within a 5-minute walk of a center: {{today_walk}} to {{repair_walk}}
@@ -97,6 +97,10 @@ Do not read clean slate or growth as proposals. The walk figure for growth is lo
 :::
 :::::
 
+::: source
+Yellow is low buildings, orange is mid-size and purple is the tallest. Lines are the designed transit.
+:::
+
 ::: notes
 Maps are screenshots at default settings. Growth is directed aggregation averaged over several runs.
 :::
@@ -106,7 +110,7 @@ Maps are screenshots at default settings. Growth is directed aggregation average
 ```chart title="Residents who move out of hazard land or outlying areas"
 Default: a quarter of floodway residents | repair_moved
 Safe ground scenario | safe_moved
-All residents on the hazard land the settings cover | hazard_moved
+Everyone on covered hazard land | hazard_moved
 Default, plus 20% of outlying residents | consolidate_moved
 ```
 
@@ -133,7 +137,7 @@ FEMA National Flood Hazard Layer; City Morph counts.
 
 ## Transit designs trade coverage against length and speed
 
-| Design method | Line miles | Stops | Residents near a stop | Minutes between centers |
+| Design method | Line miles | Stops | Near a stop | Minutes between centers |
 |:--|--:|--:|--:|--:|
 | Travel demand (four-step) | {{net_fourstep_length}} | {{net_fourstep_stops}} | {{net_fourstep_coverage}} | {{net_fourstep_travel}} |
 | Slime mold | {{net_slime_length}} | {{net_slime_stops}} | {{net_slime_coverage}} | {{net_slime_travel}} |

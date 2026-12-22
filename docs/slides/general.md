@@ -14,7 +14,7 @@ Sprawl spreads homes, shops and jobs apart. Streets often dead-end, and large pa
 **Sprawl repair** works with what is there:
 
 - It adds homes and shops near a few walkable centers.
-- It leaves creeks, floodplains and steep hills alone.
+- It keeps most new building away from creeks, flood zones and steep hills.
 - It links the centers with transit.
 
 ::: source
@@ -49,17 +49,17 @@ Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA Nati
 
 **Light red:** homes that some residents would leave because of flooding.
 
-**Dashed line:** a possible new transit line.
+**Blue:** mapped flood hazard. The default settings limit new building there but do not rule it out.
 :::
 :::::
 
 ::: notes
-Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs.
+Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs. Some new buildings stand on mapped flood land at the edge of the creek: a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
 :::
 
-## The model keeps some land open and fills the rest near centers
+## The model protects some land and fills the rest near centers
 
-1. It sets aside land to protect: floodways, creeks, lakes, steep slopes and views.
+1. It marks land to protect: floodways, creeks, lakes, steep slopes and views.
 2. It picks centers, places within a short walk of many people.
 3. It adds homes close to those centers first.
 4. It draws transit lines to link them.
@@ -133,6 +133,10 @@ Ask the room who would gain and who would bear the cost. The model can inform th
 **Grow without a plan**, by a simple rule. Also a thought experiment.
 :::
 :::::
+
+::: source
+Yellow is low buildings, orange is mid-size and purple is the tallest. Lines are the designed transit.
+:::
 
 {{include shared/limits.md}}
 
