@@ -7,8 +7,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.06623431213595148,
   "hazard_cell_share_any_incl_500yr": 0.10013210832882964,
   "hazard_cells_outside_mapped": 132,
-  "baseline_residents_unmapped_share": 0.01616043411195278,
-  "baseline_residents_in_100yr_or_floodway_share": 0.06724487245082855,
+  "baseline_residents_unmapped_share": 0.017622314393520355,
+  "baseline_residents_in_100yr_or_floodway_share": 0.07180812209844589,
   "polygons": 3535,
   "panel_types": [
    "Community Based, Not Printed",
@@ -33,8 +33,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.038712921065862244,
   "hazard_cell_share_any_incl_500yr": 0.04785410667763609,
   "hazard_cells_outside_mapped": 12,
-  "baseline_residents_unmapped_share": 0.0005333115113899112,
-  "baseline_residents_in_100yr_or_floodway_share": 0.01391109824180603,
+  "baseline_residents_unmapped_share": 0.0007255413220264018,
+  "baseline_residents_in_100yr_or_floodway_share": 0.00980810821056366,
   "polygons": 596,
   "panel_types": [
    "Countywide, Not Printed",
@@ -53,8 +53,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.12247191011235956,
   "hazard_cell_share_any_incl_500yr": 0.18283963227783454,
   "hazard_cells_outside_mapped": 56,
-  "baseline_residents_unmapped_share": 0.006289381068199873,
-  "baseline_residents_in_100yr_or_floodway_share": 0.033580731600522995,
+  "baseline_residents_unmapped_share": 0.0024436796084046364,
+  "baseline_residents_in_100yr_or_floodway_share": 0.018264740705490112,
   "polygons": 504,
   "panel_types": [
    "Countywide, Not Printed",
@@ -77,8 +77,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.10431773236651286,
   "hazard_cell_share_any_incl_500yr": 0.12414853878268513,
   "hazard_cells_outside_mapped": 25,
-  "baseline_residents_unmapped_share": 0.0012727800058200955,
-  "baseline_residents_in_100yr_or_floodway_share": 0.012459628283977509,
+  "baseline_residents_unmapped_share": 0.0013612706679850817,
+  "baseline_residents_in_100yr_or_floodway_share": 0.011849579401314259,
   "polygons": 288,
   "panel_types": [
    "Community Based, Not Printed",
@@ -103,8 +103,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.1743642329778507,
   "hazard_cell_share_any_incl_500yr": 0.19186491659830462,
   "hazard_cells_outside_mapped": 168,
-  "baseline_residents_unmapped_share": 0.0010401597246527672,
-  "baseline_residents_in_100yr_or_floodway_share": 0.005249145906418562,
+  "baseline_residents_unmapped_share": 0.0009143234929069877,
+  "baseline_residents_in_100yr_or_floodway_share": 0.0031900156755000353,
   "polygons": 3032,
   "panel_types": [
    "Countywide, Not Printed",
@@ -126,8 +126,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.11837837837837838,
   "hazard_cell_share_any_incl_500yr": 0.12222222222222222,
   "hazard_cells_outside_mapped": 28,
-  "baseline_residents_unmapped_share": 0.0022341699805110693,
-  "baseline_residents_in_100yr_or_floodway_share": 0.027145078405737877,
+  "baseline_residents_unmapped_share": 0.001857006223872304,
+  "baseline_residents_in_100yr_or_floodway_share": 0.02060171216726303,
   "polygons": 1459,
   "panel_types": [
    "Statewide, Panel Printed"
@@ -147,7 +147,7 @@
   "hazard_cell_share_100yr_or_floodway": 0.0,
   "hazard_cell_share_any_incl_500yr": 0.00203847258110824,
   "hazard_cells_outside_mapped": 10,
-  "baseline_residents_unmapped_share": 0.020121078938245773,
+  "baseline_residents_unmapped_share": 0.018401067703962326,
   "baseline_residents_in_100yr_or_floodway_share": 0.0,
   "polygons": 59,
   "panel_types": [
@@ -167,8 +167,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.07181309216192937,
   "hazard_cell_share_any_incl_500yr": 0.08824289405684754,
   "hazard_cells_outside_mapped": 83,
-  "baseline_residents_unmapped_share": 0.0009623396908864379,
-  "baseline_residents_in_100yr_or_floodway_share": 0.0070644523948431015,
+  "baseline_residents_unmapped_share": 0.0010123064275830984,
+  "baseline_residents_in_100yr_or_floodway_share": 0.007929387502372265,
   "polygons": 1363,
   "panel_types": [
    "Countywide, Not Printed",
@@ -192,8 +192,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.03589528795811518,
   "hazard_cell_share_any_incl_500yr": 0.9213821989528795,
   "hazard_cells_outside_mapped": 16,
-  "baseline_residents_unmapped_share": 0.005222791340202093,
-  "baseline_residents_in_100yr_or_floodway_share": 0.0037806532345712185,
+  "baseline_residents_unmapped_share": 0.00412926496937871,
+  "baseline_residents_in_100yr_or_floodway_share": 0.004621824715286493,
   "polygons": 212,
   "panel_types": [
    "Countywide, Not Printed",
@@ -214,8 +214,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.14346238130021913,
   "hazard_cell_share_any_incl_500yr": 0.16744582420258097,
   "hazard_cells_outside_mapped": 72,
-  "baseline_residents_unmapped_share": 0.0018138051964342594,
-  "baseline_residents_in_100yr_or_floodway_share": 0.04723474383354187,
+  "baseline_residents_unmapped_share": 0.0014381266664713621,
+  "baseline_residents_in_100yr_or_floodway_share": 0.04297575727105141,
   "polygons": 464,
   "panel_types": [
    "Countywide, Not Printed",
@@ -235,8 +235,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.16324805339265852,
   "hazard_cell_share_any_incl_500yr": 0.17664071190211347,
   "hazard_cells_outside_mapped": 88,
-  "baseline_residents_unmapped_share": 0.0036968132480978966,
-  "baseline_residents_in_100yr_or_floodway_share": 0.05593832954764366,
+  "baseline_residents_unmapped_share": 0.002839727560058236,
+  "baseline_residents_in_100yr_or_floodway_share": 0.04400419443845749,
   "polygons": 1154,
   "panel_types": [
    "Countywide, Panel Printed"
@@ -256,8 +256,8 @@
   "hazard_cell_share_100yr_or_floodway": 0.4041735589769691,
   "hazard_cell_share_any_incl_500yr": 0.7701107011070111,
   "hazard_cells_outside_mapped": 252,
-  "baseline_residents_unmapped_share": 0.005623113829642534,
-  "baseline_residents_in_100yr_or_floodway_share": 0.20849917829036713,
+  "baseline_residents_unmapped_share": 0.0027227927930653095,
+  "baseline_residents_in_100yr_or_floodway_share": 0.20669510960578918,
   "polygons": 1215,
   "panel_types": [
    "Countywide, Not Printed",

@@ -6,7 +6,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 113683.6953125,
+  "baseline_residents": 108142.2421875,
   "airports": 1
  },
  "ann-arbor": {
@@ -16,7 +16,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 132478.796875,
+  "baseline_residents": 123676.203125,
   "airports": 1
  },
  "cambridge": {
@@ -26,7 +26,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 123159.734375,
+  "baseline_residents": 118399.25,
   "airports": 0
  },
  "berkeley": {
@@ -36,7 +36,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 93587.0546875,
+  "baseline_residents": 124348.5703125,
   "airports": 0
  },
  "madison": {
@@ -46,7 +46,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 298115.09375,
+  "baseline_residents": 274350.9375,
   "airports": 4
  },
  "chapel-hill": {
@@ -56,7 +56,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 73878.40625,
+  "baseline_residents": 62070.5625,
   "airports": 1
  },
  "pasadena": {
@@ -66,7 +66,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 187668.9375,
+  "baseline_residents": 139063.71875,
   "airports": 0
  },
  "fort-collins": {
@@ -76,7 +76,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 169695.0,
+  "baseline_residents": 167408.984375,
   "airports": 2
  },
  "tempe": {
@@ -86,7 +86,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 218546.96875,
+  "baseline_residents": 180282.84375,
   "airports": 1
  },
  "eugene": {
@@ -96,7 +96,7 @@
   "cells_within_1000m": 0,
   "residents_within_500m": 0.0,
   "residents_within_1000m": 0.0,
-  "baseline_residents": 226888.359375,
+  "baseline_residents": 175780.828125,
   "airports": 1
  },
  "new-haven": {
@@ -105,8 +105,8 @@
   "cells_within_500m": 115,
   "cells_within_1000m": 382,
   "residents_within_500m": 0.0,
-  "residents_within_1000m": 601.30810546875,
-  "baseline_residents": 55776.81640625,
+  "residents_within_1000m": 1287.575439453125,
+  "baseline_residents": 133744.046875,
   "airports": 1
  },
  "baton-rouge": {
@@ -130,8 +130,8 @@
   "cells_within_500m": 930,
   "cells_within_1000m": 1942,
   "residents_within_500m": 0.0,
-  "residents_within_1000m": 280.7179260253906,
-  "baseline_residents": 51895.5078125,
+  "residents_within_1000m": 815.2667236328125,
+  "baseline_residents": 226578.203125,
   "airports": 1
  }
 }

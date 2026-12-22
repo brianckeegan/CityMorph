@@ -6,7 +6,7 @@ bundles against independent data. It supports the managed-retreat option
 [#19](https://github.com/brianckeegan/CityMorph/issues/19)). It checks the data the
 app uses. It does not test the retreat model.
 
-The bundles were read as rebuilt on 2026-12-19 (the resident counts were recomputed on the 2026-12-20 bundles), for the twelve cities in
+The bundles were read as rebuilt on 2026-12-19 (the resident counts were recomputed on 2026-12-22, with 2020 Census residents), for the twelve cities in
 `web/public/data/cities.json`. The numbers come from the scripts in
 `docs/validation/` (in the repository, not rendered here) and are saved next to them as JSON, so every table can be
 regenerated. Raw downloads are not committed.
@@ -30,7 +30,7 @@ regenerated. Raw downloads are not committed.
   a radius that catches 90% of the 60 dB land is 500 m to 2,000 m depending on the
   city, and then only 17% to 66% of the buffered land is that noisy. The DOT map itself omits several small airports.
 - **Seaports:** New Haven (1 polygon) and Baton Rouge (32) are in the extents. Almost nobody
-  lives within 1 km of them (597 and 332 residents).
+  lives within 1 km of them (1,288 and 815 residents).
 
 ## Wildfire
 
@@ -92,8 +92,8 @@ Marshall had a mean burn probability index of 58, against 80 for the extent.
 | Marshall | 618 (471 residential) | 55.2% | 0.3% | 44.5% | 21.8% |
 | Eaton | 4,317 (4,140 residential) | 20.5% | 0.1% | 79.4% | 6.3% |
 
-Baseline residents (an OSM-based estimate) in burned cells: about 2,000 for Marshall
-and 11,700 for Eaton.
+Baseline residents (2020 Census counts, placed by floor area) in burned cells: about 2,800 for
+Marshall and 22,200 for Eaton.
 
 ### What this says
 
@@ -138,7 +138,7 @@ or AO polygon and no floodway anywhere in the extent; the bundle matches (0.2% o
 any zone, none in the 100-year class). The Arroyo Seco and Eaton Wash are channelized, which
 is a likely reason their banks are not mapped as 100-year land (this was not checked against
 the FEMA study reports). Zone D covers the San Gabriel foothills (55% of the extent, unmapped cells average
-1,040 m elevation against 265 m for mapped ones), where only 2.1% of baseline residents live.
+1,040 m elevation against 265 m for mapped ones), where only 1.8% of baseline residents live.
 So Pasadena's floodplain is a data gap that #11's estimate is meant to fill (below).
 
 Checking this turned up three smaller gaps in the pipeline's FEMA fetch, all fixed:
@@ -175,17 +175,17 @@ pipeline (`flood.py`); the bundle's own `fema_cov` field agrees (Pasadena 45%).
 
 | City | Extent (km²) | Mapped | 100-yr or floodway | Any zone incl. 500-yr | Residents in unmapped cells | FIRM panel years |
 |---|---|---|---|---|---|---|
-| Boulder | 333 | 99.4% | 6.6% | 10.0% | 1.7% | 2004-2024 |
+| Boulder | 333 | 99.4% | 6.6% | 10.0% | 1.8% | 2004-2024 |
 | Ann Arbor | 219 | 99.9% | 3.9% | 4.8% | 0.1% | 2012 |
-| Cambridge | 98 | 99.3% | 12.2% | 18.3% | 0.7% | 2009-2025 |
+| Cambridge | 98 | 99.3% | 12.2% | 18.3% | 0.2% | 2009-2025 |
 | Berkeley | 182 | 99.6% | 10.4% | 12.4% | 0.1% | 2009-2021 |
 | Madison | 731 | 99.6% | 17.4% | 19.2% | 0.1% | 2009-2025 |
 | Chapel Hill | 166 | 99.6% | 11.8% | 12.2% | 0.2% | 2007-2018 |
-| Pasadena | 348 | 45.2% | 0.0% | 0.2% | 2.1% | 2008 |
+| Pasadena | 348 | 45.2% | 0.0% | 0.2% | 1.8% | 2008 |
 | Fort Collins | 464 | 99.7% | 7.2% | 8.8% | 0.1% | 2006-2026 |
-| Tempe | 239 | 96.7% | 3.6% | 92.1% | 0.6% | 2013-2020 |
-| Eugene | 411 | 99.7% | 14.3% | 16.7% | 0.2% | 1999-2010 |
-| New Haven | 225 | 82.3% | 16.3% | 17.7% | 0.4% | 2010-2017 |
+| Tempe | 239 | 96.7% | 3.6% | 92.1% | 0.4% | 2013-2020 |
+| Eugene | 411 | 99.7% | 14.3% | 16.7% | 0.1% | 1999-2010 |
+| New Haven | 225 | 82.3% | 16.3% | 17.7% | 0.3% | 2010-2017 |
 | Baton Rouge | 786 | 99.6% | 40.4% | 77.0% | 0.3% | 2007-2014 |
 
 "100-yr or floodway" and "Any zone" are shares of 100 m cells whose flood fields exceed
@@ -198,7 +198,7 @@ Findings:
   Island Sound), which has no NFHL polygon. Tempe has 3.3% unmapped (3.2% Zone D). The others are slivers at the edges (under
   1%).
 - **Baton Rouge** has 40% of cells in the 100-year class or floodway and 77% in any zone, the
-  most of the twelve; 20% of its baseline residents live in 100-year or floodway cells. The
+  most of the twelve; 21% of its baseline residents live in 100-year or floodway cells. The
   city is low, flat land along the Mississippi.
 - **Age:** the oldest panels in an extent are from 1999 (Eugene) and 2004 (Boulder).
   Panels mix studies from different years within one city.
@@ -364,8 +364,8 @@ The two cities added for #19 do (`seaports.py`):
 
 | City | Port polygons | Cells within 500 m | Cells within 1 km | Residents within 500 m | Residents within 1 km |
 |---|---|---|---|---|---|
-| New Haven | 1 | 115 | 382 | 0 | 601 |
-| Baton Rouge | 32 | 930 | 1942 | 0 | 281 |
+| New Haven | 1 | 115 | 382 | 0 | 1,288 |
+| Baton Rouge | 32 | 930 | 1942 | 0 | 815 |
 
 - **New Haven** has one small polygon (about 160 m by 30 m) with no name in OSM, in the harbor.
   The Port of New Haven is larger than that, so OSM maps only a part of it.
@@ -373,14 +373,13 @@ The two cities added for #19 do (`seaports.py`):
   Lock, Louis Dreyfus, Associated Barge Terminal, Cargo Dock and Grain Dock). The west bank is
   across the river, inside the extent's western margin.
 - **Few people live near them.** Nobody is within 500 m in either city, so a port buffer of 500 m
-  or less retreats no residents and only keeps new housing away; a 1 km buffer reaches 597 (New
-  Haven) and 332 (Baton Rouge) residents in the OSM estimate, 1.1% and 0.1% of today's baseline.
+  or less retreats no residents and only keeps new housing away; a 1 km buffer reaches 1,288 (New
+  Haven) and 815 (Baton Rouge) residents, 1.0% and 0.4% of today's baseline.
 - **Limits:** OSM mapping of ports is uneven (a single polygon for all of New Haven's harbor),
   and no outside source (such as the USACE Navigation Data Center's facility list) was compared
   here; the identification of the New Haven polygon with the Port of New Haven rests on its
-  location in the harbor only. Baton Rouge's building footprints are sparse in OSM and are filled
-  from Overture Maps (its baseline is 233,676 against 227,470 in the 2020 Census); New Haven's estimate is low,
-  52,950 against 134,023, so it opens with "Calibrate to Census" on.
+  location in the harbor only. Residents are placed within each Census block by floor area, so
+  counts near a distance line are approximate.
 
 ## Sources and dates
 

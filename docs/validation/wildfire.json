@@ -82,7 +82,7 @@
     "Indirect, minimal or water": 0.7823655158276963
    }
   },
-  "baseline_residents_in_burned_cells": 2278.736733853668,
+  "baseline_residents_in_burned_cells": 2775.3647075779736,
   "raw_30m_zones": {
    "burned_share": {
     "Indirect exposure": 0.09407766990291262,
@@ -183,7 +183,7 @@
     "Indirect, minimal or water": 0.9360585765346844
    }
   },
-  "baseline_residents_in_burned_cells": 12826.892087831497,
+  "baseline_residents_in_burned_cells": 22186.512543577403,
   "raw_30m_zones": {
    "burned_share": {
     "Minimal exposure": 0.017932252090076678,
