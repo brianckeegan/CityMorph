@@ -11,7 +11,7 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ### Changed
 - **Tutorials, screenshots and docs brought up to date** (#168). Figures, tables, control names and claims now match the
   app and today's city data, every screenshot is regenerated (the README picture too, now by `docs/shots/shots.cjs`), and
-  the new `docs/shots/numbers.cjs` gathers the figures the pages quote. No change to the app, model or data.
+  the new `docs/shots/numbers.cjs` gathers the figures the pages quote. No change to the model or data.
 - **One visual language for the transit overlay** (#158). The designed network is read into routes and drawn like a
   transit map, the same for all three generators in every plan: routes numbered R1 upward by load times length, the six
   busiest each in a color of their own from one color-blind-checked palette with a label on the line (the rest of a busy
@@ -24,6 +24,8 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   evaluation in `analysis/transit-schematic/`; no new dependency.
 
 ### Fixed
+- **Inspector labels:** a park no longer appears in a row called "School", and the distance to a hospital or station follows the unit
+  switch (it was always in meters).
 - **Right-sizing no longer says "No one has to move" when no one can** (#167). Where the stabilize tier has no room, as in Boulder's
   growth plan at the default threshold, the note now says how many residents stay for want of room. Results are unchanged.
 

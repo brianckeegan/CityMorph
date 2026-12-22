@@ -305,6 +305,7 @@ const SHOTS = [
       await h.openStep(4);
       await h.act(() => h.click('Four-step', '.feature'));
       await h.scrollTo('details.step[open]');
+      await h.hideLegend();
     },
   },
   {
@@ -315,6 +316,7 @@ const SHOTS = [
       await h.openStep(4);
       await h.act(() => h.click('Slime mold', '.feature'));
       await h.scrollTo('details.step[open]');
+      await h.hideLegend();
     },
   },
   {

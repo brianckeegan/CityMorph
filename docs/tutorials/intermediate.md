@@ -121,8 +121,8 @@ are showing.
 ```
 
 Intermediate also adds a few things worth a look: **Edit centers on map** (Step 3) to add, move or remove
-centers; **Keep today’s frequent network** (Step 4) to plan transit on top of the frequent lines that run now; and
-under **Overlays**, **Clustering**, a note on how many places the new development goes to.
+centers; **Keep today’s frequent network** (Step 4) to add the designed lines to the frequent ones that run now; and
+under **Overlays**, **Clustering**, which spreads new development out or gathers it, along transit if you like.
 
 The **View** panel rotates the map, returns to north, looks straight down (Plan view) or resets the camera.
 

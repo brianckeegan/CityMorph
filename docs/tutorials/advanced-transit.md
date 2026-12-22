@@ -86,11 +86,13 @@ settings none does.
 - **Topology:** slide toward hub to hub to add a ring linking the town centers; crosstown time falls and fewer
   crosstown trips pass through the core. Crosstown links are dashed on the map.
 
-- **Keep today’s frequent network** (Step 4, sprawl repair; off by default) treats the frequent lines that run now
-  as built, and designs only new links. On Boulder the optimal transport network becomes 62 km with 71 stops, and
-  residents within 400 m of a stop rise from 43% to 59%; four-step reaches 61% (69 km) and slime mold 59% (59 km).
+- **Keep today’s frequent network** (Step 4, sprawl repair; off by default) keeps the frequent lines that run now
+  and adds the designed ones to them. The design itself does not change: a designed line that already follows a frequent one is
+  not drawn twice. On Boulder the optimal transport network becomes 62 km with 71 stops, and
+  residents within 400 m of a stop rise from 43% to 59%; four-step reaches 61% (69 km) and slime mold 59% (59 km). The rise is by
+  construction, because today’s stops now count.
 - **Favor frequent transit** (Step 3, sprawl repair; off by default) makes the model prefer centers near today’s
-  frequent lines.
+  frequent stops. It acts fully with *Terrain only* or *Blend* siting; with *Existing activity* it only reorders today’s clusters.
 
 The networks are sketches for comparing methods, not service plans: no frequencies, transfers or capacity limits.
 

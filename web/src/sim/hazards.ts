@@ -372,7 +372,7 @@ export function exposureLines(f: Fields, i: number, p: Params, fireBuffered?: Fl
         const b = qb * QUASI_RATIO[k];
         const share = withinShare(b, dmin[i], dmax[i]);
         // Quasi-nuisances weigh on the penalty but never bar homes or move residents: shown, not counted.
-        if (share > 0.01) out.push({ hazard: 'quasi', label: `Within ${Math.round(b)} m of ${QUASI_NAMES[k]}`, share: clamp01(share), inExtent: true, counts: false });
+        if (share > 0.01) out.push({ hazard: 'quasi', label: `Within {len:${Math.round(b)}} of ${QUASI_NAMES[k]}`, share: clamp01(share), inExtent: true, counts: false });
       }
     }
   if (f.park && f.park[i] > 0.01 && p.penalties.school?.weight > 0) out.push({ hazard: 'school', label: 'Existing park', share: clamp01(f.park[i]), inExtent: true, counts: false });
