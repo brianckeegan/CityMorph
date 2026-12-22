@@ -456,7 +456,7 @@ export const HELP = {
     text: 'The angle of the view, from 0\u00b0 (straight down) to 80\u00b0 (nearly level). Shortcuts: R tilts toward level, F toward straight down.',
   },
   'city.live': {
-    text: 'Builds a US city here in your browser from OpenStreetMap, terrain tiles and FEMA flood zones, for cities up to about {dist:20} across; it takes a few minutes. Wildfire risk, aviation noise and mountain view corridors are not available, so those settings change nothing, and a city whose flood zones cannot be reached shows no floodplains. Residents come from building footprints and levels, as in the prebuilt cities. The city is kept in this browser, and you can remove it from this window.',
+    text: 'Builds a US city here in your browser from OpenStreetMap, terrain tiles and FEMA flood zones, for cities up to about {dist:20} across; it takes a few minutes. Wildfire risk, aviation noise and mountain view corridors are not available, so those settings change nothing, and a city whose flood zones cannot be reached shows no floodplains. Residents are estimated from building footprints and levels; the prebuilt cities use 2020 Census counts instead. The city is kept in this browser, and you can remove it from this window.',
     source: 'OpenStreetMap, AWS terrain tiles, FEMA National Flood Hazard Layer',
   },
   'view.plan': { text: 'Look straight down with north at the top, like a printed plan.' },
@@ -488,14 +488,9 @@ export const HELP = {
     source: 'Agency GTFS feeds via the Mobility Database; OpenStreetMap routes where a city has none',
   },
 
-  calibrateCensus: {
-    text: 'Scales today\u2019s residents in every cell by the same factor so the city total matches the 2020 Census count, instead of the estimate from building footprints. Turning it on changes today\u2019s population and everything measured against it, such as the percentages on the growth slider; where people live relative to each other stays the same.',
-    source: 'U.S. Census Bureau, 2020 Census',
-  },
-
   // ---- metrics -----------------------------------------------------------------------------
   population: {
-    text: 'Residents after the plan, and the change from today\u2019s estimate.',
+    text: 'Residents after the plan, and the change from today. In the prebuilt cities, today\u2019s residents are 2020 Census block counts.',
     beginner: 'How many people live in the city after the plan, and how that compares with today.',
   },
   homes: {

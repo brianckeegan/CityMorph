@@ -13,7 +13,7 @@ Each tutorial below starts from what that level's tour shows.
 |---|---|---|
 | Beginner | [Repair Boulder with a scenario card](beginner.md) | Pick a scenario, welcome new neighbors and read the results |
 | Intermediate | [Compare scenarios, protect floodplains and creeks](intermediate.md) | Compare two scenarios, raise the Step 2 protections, use the inspector and the layers |
-| Advanced | [Three plans and the growth models](advanced-plans.md) | Compare sprawl repair, a clean slate and growth, tune a growth model, calibrate to the Census |
+| Advanced | [Three plans and the growth models](advanced-plans.md) | Compare sprawl repair, a clean slate and growth, tune a growth model |
 | Advanced | [Design a transit network](advanced-transit.md) | Compare the three network designs and the topology setting |
 | Advanced | [Hazards: retreat and flood mitigation](advanced-hazards.md) | Move people out of the floodplain, or shrink the floodplain, and compare |
 | Any | [Other cities](other-cities.md) | Switch to a prebuilt city, load any US city live, or build one with the pipeline |

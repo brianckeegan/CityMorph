@@ -5,8 +5,8 @@ Blue Line
   Boulder's elevation limit (5,750 ft) above which the city does not extend water service. In the app, an elevation
   above which development is barred. Only Boulder has one by default.
 
-Calibrate to Census
-  A switch that scales every cell's estimated residents by one factor so today's total matches the 2020 Census count.
+Block
+  The smallest area the Census publishes counts for. The pipeline takes today's residents from 2020 block counts.
 
 Cell
   One 100 m by 100 m square of the model grid (1 ha). Every field is one number per cell.

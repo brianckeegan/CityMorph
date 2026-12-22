@@ -14,7 +14,6 @@
  */
 import type { CellData, GrowthEnsemble, Metrics, Params, SimResult } from '../types';
 import { GROWTH_DEFAULTS } from '../types';
-import { calibratedCells } from './calibrate';
 import { runGrowth } from './growth';
 import { mitigatedCells } from './mitigate';
 import { runSimulation } from './model';
@@ -138,7 +137,7 @@ export async function runGrowthEnsemble(d: CellData, userParams: Params, hooks: 
     return r;
   }
   const t0 = performance.now();
-  const cells = mitigatedCells(calibratedCells(d, p), p);
+  const cells = mitigatedCells(d, p);
   const seeds = ensembleSeeds(p);
   const acc = new EnsembleAccumulator(d.n);
   const results: SimResult[] = [];

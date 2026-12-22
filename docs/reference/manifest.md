@@ -18,10 +18,10 @@ absence as "no data".
 | `blueLine` | Elevation (m) above which development is barred, or null |
 | `backdropElevation`, `viewDirection`, `viewTargets`, `backdropName` | The protected mountain backdrop: its face elevation, the compass direction (`W`, `E`, `N`, `S`, or null), the number of target points and its name |
 | `state`, `placeFips`, `msa` | Descriptive: state, Census place FIPS code, metro area |
-| `census2020` | The 2020 Census count for the place, for reference and calibration |
-| `censusShortfall`, `calibrateByDefault` | How far the estimate falls short of the Census (negative when above); true when the estimate is more than 20% above or below it, so the app opens with calibration on |
+| `census2020` | The 2020 Census count for the place, for reference |
+| `residents` | Where today's residents come from (absent when they are estimated from buildings): `source` (`census2020`), `blocks` (Census blocks touching the extent), `fromBuildings` (the city total the building estimate gave) and `unplacedByFloor` (residents in the study area placed in cells with no residential floor area) |
 | `buildingFill` | Present when gaps in OSM were filled from Overture: `{source, release, osmBuildings, added, datasets}` |
-| `assumptions` | `m2PerResident` by building type, `m2PerJob` by type, `floorHeight` (3.3 m) and a note |
+| `assumptions` | `m2PerResident` by building type, `m2PerJob` by type, `floorHeight` (3.3 m) and `baselineNote`, the footnote on where residents and jobs come from |
 | `baseline` | `{population, jobs, buildings}`: the sum over city cells (city share above one half) |
 | `hazards` | Metadata for the hazard layers: `floodEstimate` (method, thresholds), `fireZones` and `fireNote`, `noiseBands` and `noiseNote`, `nuisanceReach` (3,000 m cap on distances), `nuisances` and `quasiNuisances` (label, count, up to 20 names per kind) |
 | `schools` | `{count, names}` of school grounds found |
@@ -106,7 +106,8 @@ A buffer of *b* meters covers the share $(b - d_\min)/(d_\max - d_\min)$ of the 
 |---|---|
 | `bldg_cov` | Share covered by building footprints |
 | `floor_res`, `floor_nonres` | Residential and non-residential floor area (m2) of buildings whose representative point is in the cell |
-| `pop0`, `jobs0` | Estimated residents and jobs in the cell |
+| `pop0` | Today's residents in the cell: 2020 Census block counts in preset bundles, else estimated from buildings |
+| `jobs0` | Estimated jobs in the cell |
 | `bldg_h` | Mean building height (m), weighted by footprint |
 
 ### Streets and access

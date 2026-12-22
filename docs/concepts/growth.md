@@ -106,7 +106,7 @@ One run is a single draw of a random process, and chance dominates it: two seeds
 of the cells in zone and 12 to 57% of the residents block by block. A change of setting that really moves the
 city can hide inside that noise. Averaged over eight seeds, every growth setting is detectable in Boulder, Madison
 and Tempe (the one exception is the green share in Boulder; see the
-[sensitivity analysis](https://github.com/brianckeegan/CityMorph/blob/main/analysis/sensitivity/REPORT.md), section 6).
+[sensitivity analysis](https://github.com/brianckeegan/CityMorph/blob/main/analysis/sensitivity/REPORT.md), section 6). Those runs predate the Census resident counts.
 
 **Runs to average** (1 to 8, default 4) runs the plan that many times. Run $k$ uses random seed $s + 101k$, where $s$
 is the plan's seed, so the same settings always give the same average, and **Grow again** moves to a new set. With
@@ -142,22 +142,22 @@ Boulder at the defaults (+25,000 residents, 3 seeds, mean of 4 runs), against th
 
 | Plan or model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Sprawl repair (Courtyard city) | 4,339 ha | 4.1 | | |
-| Clean slate | 2,432 ha | 9.3 | | |
-| Directed aggregation (directedness 0.35, sticking 0.8) | 1,612 ha | 14.1 | 1.48 | 1 |
-| Simulated annealing ($J=1$, $T=0.3$) | 1,381 ha | 16.4 | 1.34 | 10 |
-| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,381 ha | 16.4 | 1.51 | 2 |
+| Sprawl repair (Courtyard city) | 4,339 ha | 4.6 | | |
+| Clean slate | 2,559 ha | 10.0 | | |
+| Directed aggregation (directedness 0.35, sticking 0.8) | 1,822 ha | 14.1 | 1.53 | 1 |
+| Simulated annealing ($J=1$, $T=0.3$) | 1,521 ha | 16.9 | 1.33 | 12 |
+| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,504 ha | 17.1 | 1.56 | 4 |
 
 The settings move each model along its own axis (Boulder, +25,000, 3 seeds, mean of 4 runs):
 
 | Change | Developed land | Fractal dimension | Pieces |
 |---|---|---|---|
-| Aggregation, directedness 0 (a blob) | 1,477 ha | 1.56 | 1 |
-| Aggregation, directedness 1, sticking 1 (growth at the tips) | 1,567 ha | 1.54 | 1 |
-| Annealing, $T=0.05$ (cold) | 1,387 ha | 1.33 | 10 |
-| Annealing, $T=1.5$ (hot) | 1,486 ha | 1.42 | 30 |
-| Gravity 0.6, stiffness 1 (stiff springs) | 1,343 ha | 1.42 | 32 |
-| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,389 ha | 1.53 | 3 |
+| Aggregation, directedness 0 (a blob) | 1,647 ha | 1.58 | 1 |
+| Aggregation, directedness 1, sticking 1 (growth at the tips) | 1,763 ha | 1.53 | 1 |
+| Annealing, $T=0.05$ (cold) | 1,520 ha | 1.32 | 8 |
+| Annealing, $T=1.5$ (hot) | 1,737 ha | 1.43 | 31 |
+| Gravity 0.6, stiffness 1 (stiff springs) | 1,527 ha | 1.46 | 30 |
+| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,511 ha | 1.58 | 5 |
 
 Developed land is the "Developed land" tile of the metrics panel. Growth houses everyone at general-urban and
 higher intensity, so it uses far less land than today's city (4,339 ha); what changes between models is where it

@@ -31,6 +31,9 @@ citymorph-build --index                           # only rewrite cities.json
 | `--margin W S E N` | Extent margins around the city limits, in meters (default 2000 each for `--place`) |
 | `--fill-buildings overture` | Add Overture Maps footprints where OSM has none (needs `pip install -e "pipeline[overture]"`, which adds DuckDB; downloads are cached in `.cache/<slug>/`) |
 
+A preset build (`--city` or `--all`) also takes today's residents from the Census (the step below). A `--place` build
+estimates residents from buildings.
+
 Each build rewrites `cities.json` in the output folder.
 
 ## `python -m citymorph_pipeline.civic`
@@ -57,6 +60,21 @@ python -m citymorph_pipeline.amenities --city boulder     # one preset
 ```
 
 `--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`.
+
+## `python -m citymorph_pipeline.census`
+
+Sets today's residents in existing preset bundles from 2020 Census block counts (see
+[Population](../concepts/population.md)). Preset builds run it, so use it only on bundles you already have. It
+downloads the state's redistricting file and one TIGER/Line block file per county, both public domain and keyless, and
+caches them under `<cache>/census`. Running it twice gives the same result.
+
+```bash
+python -m citymorph_pipeline.census --all                 # every preset
+python -m citymorph_pipeline.census --city boulder        # one preset
+```
+
+`--out` (default `web/public/data`) and `--cache` (default `.cache`) work as for `citymorph-build`. Without `--city` or
+`--all` it does Boulder.
 
 ## `python -m citymorph_pipeline.acs`
 

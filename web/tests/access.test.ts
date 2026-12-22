@@ -319,7 +319,7 @@ describe('stacking with the other settings', () => {
     for (const v of [r.access!.proposed.all, r.access!.today.all]) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); }
   };
 
-  it('runs with retreat, consolidation, mitigation, the provocations and a calibrated population', () => {
+  it('runs with retreat, consolidation, mitigation and the provocations', () => {
     // [setting, whether the plan still houses the same number of residents with the hubs as without]
     const variants: [(p: Params) => void, boolean][] = [
       [(p) => { p.retreat = { flood: 0.5, fire: 0.5, nuisance: 0.5 }; }, true],
@@ -384,7 +384,8 @@ const defaults = (d: CellData, plan: Params['plan']): Params => {
 
 describe('defaults are identical with the overlay off', () => {
   // The expected values were recorded from the app before the overlay existed (tests/golden/accessDefaults.json), and
-  // re-recorded when the bundles gained the civic and institutional layer (#135) and when the occupancy defaults changed (#157).
+  // re-recorded when the bundles gained the civic and institutional layer (#135) when the occupancy defaults changed (#157)
+  // and when residents came from the Census (#175).
   for (const [slug, plan] of [['boulder', 'repair'], ['tempe', 'repair'], ['madison', 'repair'], ['boulder', 'clean'], ['boulder', 'growth']] as const) {
     it(`${slug}, ${plan}: every metric, center and result array matches the recorded run`, () => {
       const d = loadCity(slug);

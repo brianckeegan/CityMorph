@@ -4,7 +4,7 @@ import {
   type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
   BAND, cityJobs, networkCenters, cityResidents, planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
-import { isCityCell } from '../src/sim/calibrate';
+import { isCityCell } from '../src/sim/today';
 import { assignInPlace } from '../src/sim/presets';
 import type { ChosenCenter, Params } from '../src/types';
 import { params, town } from './fixtures';

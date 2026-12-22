@@ -68,12 +68,10 @@ export interface Manifest {
   state?: string;
   placeFips?: string;
   msa?: string;
-  /** 2020 Census count for the place, for reference only (the model uses the OSM estimate). */
+  /** 2020 Census count for the place, for reference: the model's own total is the part that falls on its city cells. */
   census2020?: number | null;
-  /** Share by which the building-based estimate falls short of the Census count (negative when above). */
-  censusShortfall?: number | null;
-  /** The pipeline found the estimate more than 20% above or below the Census count: the app opens with Census calibration on. */
-  calibrateByDefault?: boolean;
+  /** Where today's residents come from. Absent when they are estimated from building footprints. */
+  residents?: { source: 'census2020'; blocks: number; fromBuildings: number; unplacedByFloor: number };
   /** Present when gaps in OpenStreetMap were filled from Overture Maps footprints. */
   buildingFill?: { source: string; release: string; osmBuildings: number; added: number; datasets: string[] };
   assumptions: {
@@ -451,8 +449,6 @@ export interface Params {
   /** Additional residents to accommodate (target-driven growth). On a clean slate the
    *  plan houses today's population plus this many. */
   targetResidents: number;
-  /** Opt-in: scale today's residents so the city total matches the 2020 Census (when the city has one). */
-  calibrateCensus: boolean;
   profile: ProfileScalars;
   regionalCores: number;
   townCenters: number;

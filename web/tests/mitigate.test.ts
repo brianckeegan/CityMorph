@@ -6,7 +6,6 @@ import { RESTORE_EFFECT, mitigatedCells } from '../src/sim/mitigate';
 import { runSimulation } from '../src/sim/model';
 import { applyProfile, assignInPlace, defaultParams } from '../src/sim/presets';
 import { Sector, type CellData } from '../src/types';
-import { calibratedCells } from '../src/sim/calibrate';
 import { params, town } from './fixtures';
 
 /** The synthetic town with a 500-year band (columns 2-3 and 7-8) beside its 100-year band (4 and 6). */
@@ -259,18 +258,9 @@ describe('flood mitigation', () => {
     expect(defaultParams(null).mitigation).toMatchObject({ reduction: 0, leveeFails: false, penalty: 0.25, fillOrder: 'populated' });
   });
 
-  it('keeps the same calibrated copy across runs so the mitigation cache hits', () => {
-    const cal = { ...d, manifest: { ...d.manifest, census2020: 40_000 } };
-    const p = params((q) => { q.calibrateCensus = true; q.mitigation = { measure: 'channel', reduction: 0.5, leveeFails: false, penalty: 0.25, fillOrder: 'populated' }; });
-    const a = calibratedCells(cal, p), b = calibratedCells(cal, p);
-    expect(b).toBe(a);
-    expect(b.fields).toBe(a.fields);
-    expect(a.fields.pop0).not.toBe(cal.fields.pop0);
-    expect(mitigatedCells(b, p)).toBe(mitigatedCells(a, p));
-    // A different scale gives a new copy; the shared arrays stay untouched.
-    const other = calibratedCells({ ...cal, manifest: { ...cal.manifest, census2020: 50_000 } }, p);
-    expect(other).not.toBe(a);
-    expect(calibratedCells(cal, p)).toBe(calibratedCells(cal, p));
+  it('returns the same copy for the same city and settings, so repeated runs reuse it', () => {
+    const p = params((q) => { q.mitigation = { measure: 'channel', reduction: 0.5, leveeFails: false, penalty: 0.25, fillOrder: 'populated' }; });
+    expect(mitigatedCells(d, p)).toBe(mitigatedCells(d, p));
   });
 
   it('assignInPlace keeps the mitigation settings the controls hold on to', () => {

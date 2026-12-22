@@ -48,10 +48,10 @@ resident, homes per acre, impervious cover, developed land, jobs per home and th
 
 | Measure | Today | Green weave | Transit corridors |
 |---|---|---|---|
-| Residents within a 5-minute walk of a center | 5% | 16% | 21% |
-| Green and open space | 1,529 ha | 1,594 ha | 1,559 ha |
-| Residents in the 100-year floodplain | 10,251 | 9,852 | 10,121 |
-| Residents who relocate by retreat | n/a | 791 | 395 |
+| Residents within a 5-minute walk of a center | 5% | 16% | 20% |
+| Green and open space | 1,529 ha | 1,596 ha | 1,560 ha |
+| Residents in the 100-year floodplain | 12,487 | 11,871 | 12,248 |
+| Residents who relocate by retreat | n/a | 1,083 | 541 |
 
 Each scenario improves what it aims at: Transit corridors puts the most people near a center, Green weave keeps the
 most green space and moves the most people out of the floodway. Neither costs the other much, which is a finding in
@@ -82,13 +82,13 @@ effect, read from the metrics panel:
 
 | Measure | Defaults | Protected |
 |---|---|---|
-| Residents in the 100-year floodplain (today 10,251) | 10,086 | 10,021 |
-| Residents within a 5-minute walk of a center | 19% | 18% |
+| Residents in the 100-year floodplain (today 12,487) | 12,236 | 12,148 |
+| Residents within a 5-minute walk of a center | 18% | 18% |
 | New residents placed | 25,000 | 25,000 (no shortfall) |
 
 The effect is real but small on Boulder: the default protections are already strong (floodplain weight 90%), and the
 default plan already puts no new floor area in the creek and lake setbacks. Raising the floodplain protection leaves
-about 65 fewer residents in the floodplain, with the same +25,000 placed on other land. Most of the people in Boulder's floodplain live there
+about 90 fewer residents in the floodplain, with the same +25,000 placed on other land. Most of the people in Boulder's floodplain live there
 today; moving them is retreat, covered in [Hazards](advanced-hazards.md).
 
 Click **Show on map** in Step 2 to color the map by the combined development penalty, so you see what the weights

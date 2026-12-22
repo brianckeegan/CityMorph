@@ -54,16 +54,8 @@ FLOOR_HEIGHT = 3.3
 # Nuisance distances are capped here: buffers wider than this are not offered.
 NUISANCE_REACH = 3000.0
 ATTACHED = {"apartments", "terrace", "townhouse", "semidetached_house", "duplex"}
-# A city whose building-based estimate differs from the 2020 Census count by more than this share,
-# short or over, opens in the app with Census calibration on (manifest ``calibrateByDefault``).
-CALIBRATE_THRESHOLD = 0.20
 # Bundle format: 1 = walkgraph.bin only; 2 adds the vehicle layer (roadgraph.bin, manifest.roadGraph).
 FORMAT_VERSION = 2
-
-
-def census_shortfall(population: float, census: float | None) -> float | None:
-    """Share by which ``population`` falls short of the Census count (negative when above), or None."""
-    return round(1 - population / census, 3) if census and census > 0 else None
 
 
 def _levels(b: pd.DataFrame) -> np.ndarray:
@@ -458,7 +450,6 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
 
     # ---- manifest ---------------------------------------------------------------------------
     population = round(float(fields["pop0"][fields["city"] > 0.5].sum()))
-    shortfall = census_shortfall(population, (meta or {}).get("census2020"))
     manifest = {
         "formatVersion": FORMAT_VERSION,
         "name": place.split(",")[0], "place": place, "slug": slug, "crs": area.crs,
@@ -502,8 +493,6 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
                     "names": sorted({str(x) for x in schools["name"].dropna()})[:30]},
         **(meta or {}),
         **({"buildingFill": fill} if fill else {}),
-        **({"censusShortfall": shortfall, "calibrateByDefault": abs(shortfall) > CALIBRATE_THRESHOLD}
-           if shortfall is not None else {}),
         "assumptions": {"m2PerResident": M2_PER_RESIDENT, "m2PerJob": M2_PER_JOB_BY_TYPE, "floorHeight": FLOOR_HEIGHT,
                         "baselineNote": "Population and jobs are estimated from OSM building footprints "
                                         + ("(gaps filled from Overture Maps) " if fill else "")

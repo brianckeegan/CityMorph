@@ -302,18 +302,18 @@ to the population, which every city still fits) and at **build-out**, which fill
 
 | City | Civic cells | Residents kept on civic land | Default plan: new floor area | Build-out: homes | Build-out: jobs | Build-out: green space |
 |---|---|---|---|---|---|---|
-| Boulder | 512 | 9,636 | -0.7% | 159,614 to 153,252 (-4.0%) | -0.9% | -0.4% |
-| Ann Arbor | 1,344 | 17,223 | -0.3% | 264,328 to 243,215 (-8.0%) | -3.2% | -1.1% |
-| Cambridge | 827 | 26,807 | -2.9% | 86,899 to 82,412 (-5.2%) | -1.3% | -1.2% |
-| Berkeley | 809 | 9,024 | -2.0% | 108,450 to 103,133 (-4.9%) | -2.6% | -1.4% |
-| Madison | 1,551 | 16,927 | -0.2% | 505,852 to 494,552 (-2.2%) | -0.7% | -0.2% |
-| Chapel Hill | 572 | 7,418 | -1.1% | 197,164 to 184,765 (-6.3%) | -5.3% | -0.9% |
-| Pasadena | 554 | 4,019 | -0.3% | 196,061 to 192,723 (-1.7%) | -0.9% | -0.3% |
-| Fort Collins | 912 | 5,493 | -1.0% | 328,001 to 312,695 (-4.7%) | -2.7% | -0.3% |
-| Tempe | 1,190 | 9,649 | -0.0% | 225,877 to 218,648 (-3.2%) | -0.6% | -0.8% |
-| Eugene | 612 | 8,234 | -1.0% | 326,839 to 322,462 (-1.3%) | -0.9% | -0.1% |
-| New Haven | 802 | 4,346 | -0.6% | 156,359 to 150,068 (-4.0%) | -1.9% | -0.5% |
-| Baton Rouge | 2,255 | 12,050 | -0.0% | 364,853 to 359,053 (-1.6%) | -0.2% | -0.4% |
+| Boulder | 512 | 10,448 | -0.7% | 166,213 to 159,851 (-3.8%) | -0.9% | -0.4% |
+| Ann Arbor | 1,344 | 17,559 | -0.3% | 267,917 to 246,803 (-7.9%) | -3.2% | -1.1% |
+| Cambridge | 827 | 21,437 | -2.9% | 87,680 to 83,192 (-5.1%) | -1.3% | -1.2% |
+| Berkeley | 809 | 10,310 | -2.0% | 108,462 to 103,145 (-4.9%) | -2.6% | -1.4% |
+| Madison | 1,551 | 15,208 | -0.2% | 514,879 to 503,579 (-2.2%) | -0.7% | -0.2% |
+| Chapel Hill | 572 | 8,551 | -1.1% | 196,547 to 184,147 (-6.3%) | -5.3% | -0.9% |
+| Pasadena | 554 | 1,825 | -0.3% | 196,711 to 193,373 (-1.7%) | -0.9% | -0.3% |
+| Fort Collins | 912 | 7,217 | -1.0% | 331,859 to 316,553 (-4.6%) | -2.7% | -0.3% |
+| Tempe | 1,190 | 9,233 | -0.0% | 217,671 to 210,441 (-3.3%) | -0.6% | -0.8% |
+| Eugene | 612 | 6,153 | -1.0% | 323,888 to 319,511 (-1.4%) | -0.9% | -0.1% |
+| New Haven | 802 | 8,606 | -0.6% | 156,231 to 149,941 (-4.0%) | -1.9% | -0.5% |
+| Baton Rouge | 2,255 | 14,737 | -0.0% | 361,767 to 355,967 (-1.6%) | -0.2% | -0.4% |
 
 Homes, jobs and green space are the plan's totals, before (the campus domain, as before this layer) and after. Build-out
 loses the most in college towns (Ann Arbor, Chapel Hill, Cambridge) where universities and hospitals fill whole cells.

@@ -1913,8 +1913,6 @@
  "msa": "Ann Arbor, MI MSA",
  "backdropName": null,
  "census2020": 123851,
- "censusShortfall": 0.068,
- "calibrateByDefault": false,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,
@@ -1935,10 +1933,10 @@
    "public": 80.0
   },
   "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+  "baselineNote": "Residents are 2020 Census block counts, placed within each block by residential floor area. Jobs are estimated from OSM building footprints."
  },
  "baseline": {
-  "population": 115482,
+  "population": 123676,
   "jobs": 96464,
   "buildings": 45918
  },
@@ -1948,7 +1946,8 @@
   "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
+  "city2graph network_cost_matrix",
+  "U.S. Census Bureau 2020 Census redistricting data (P.L. 94-171) and TIGER/Line 2020 blocks"
  ],
  "built": "2026-12-20",
  "acs": {
@@ -1965,10 +1964,10 @@
   "households": 71967,
   "renterShare": 0.5073,
   "burdenedRenterShare": 0.5346,
-  "medianIncome": 95776,
+  "medianIncome": 86806,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 165852,
-  "residentsPerHousehold": 2.3
+  "residents": 174010,
+  "residentsPerHousehold": 2.42
  },
  "transit": {
   "source": "gtfs",
@@ -2005,5 +2004,11 @@
   },
   "attribution": "Schedule data: Ann Arbor Area Transportation Authority (TheRide)",
   "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
+ },
+ "residents": {
+  "source": "census2020",
+  "blocks": 2214,
+  "fromBuildings": 115482,
+  "unplacedByFloor": 881
  }
 }

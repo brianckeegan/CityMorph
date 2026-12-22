@@ -96,7 +96,6 @@ export const SETTINGS: Record<string, Spec> = {
   plan: en('repair', 'clean', 'growth'),
   growthMode: en('target', 'buildout'),
   targetResidents: num(0, 0), // the range is the city's (ShareContext.targetMin and targetMax)
-  calibrateCensus: bool,
   consolidation: num(CONSOLIDATION_MIN, CONSOLIDATION_MAX),
   hazardInto: num(0, 1),
   concentration: num(0, 1),

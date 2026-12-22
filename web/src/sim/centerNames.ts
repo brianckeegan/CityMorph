@@ -6,7 +6,7 @@
 
 import type { CellData, ChosenCenter } from '../types';
 
-/** Share of a cell inside the city boundary above which it counts as city (see calibrate.ts). */
+/** Share of a cell inside the city boundary above which it counts as city (see today.ts). */
 export const CITY_SHARE = 0.5;
 /** Activity clusters closer than this (m) are one center. */
 export const MERGE_DIST = 400;

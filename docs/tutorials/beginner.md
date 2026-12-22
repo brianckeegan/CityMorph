@@ -60,21 +60,21 @@ network drawn over it as named routes.
 ## 3. Choose how many new neighbors to welcome
 
 The slider **New residents to welcome** runs from *None* to +200% of today's residents, and starts at
-**+25,000 (+27%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
+**+25,000 (+23%)**. New residents are placed on the most suitable land first. Drag it up and watch new buildings
 appear in the centers first, and spread outward as the centers fill.
 
 Directly under it, **Move outlying residents to centers** moves people who already live there. It runs from
 *None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
 outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
-become open space, and the city keeps the same number of people. At 20% in Boulder about 5,500 residents move and
-green and open space grows from 1,561 ha to about 1,755 ha. The map already shows red where
+become open space, and the city keeps the same number of people. At 20% in Boulder about 5,900 residents move and
+green and open space grows from 1,562 ha to about 1,753 ha. The map already shows red where
 people leave and green where they arrive.
 
 The third slider, **Move people out of hazard zones**, moves residents out of flood, wildfire and nuisance zones
 (land in the mapped floodway or wildfire zone, and next to airports, landfills, wastewater and power plants or
 under loud aircraft) into the same centers. Its help says what counts as a zone. In Boulder it starts at *Custom,
-up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 400). Drag it to 50%
-and all three hazards move about 990 residents; the red stripes on the map mark where they leave,
+up to 25%*, the Courtyard city's own setting, which moves flood-zone residents only (about 540). Drag it to 50%
+and all three hazards move about 1,430 residents; the red stripes on the map mark where they leave,
 and the count appears beside the slider. The two moves are reported apart in the Step 5 note at Intermediate and
 above. Moving this slider sets all three hazards together; Intermediate and Advanced keep a switch and a share for
 each one.
@@ -85,16 +85,17 @@ The right panel compares the plan with today. With the defaults (Courtyard city,
 
 | Result | Repaired | Change from today |
 |---|---|---|
-| **Population** | 117,818 | +25,000 from 92,818 |
-| **Homes** | 52.3K | +11,921 |
-| **Jobs (est.)** | 132K | +7,534 |
-| **Green and open space** | 1,561 ha | +33 ha |
-| **Near a bus stop** | 75% of residents | today 68% |
+| **Population** | 133,142 | +25,000 from 108,142 |
+| **Homes** | 58.9K | +11,927 |
+| **Jobs (est.)** | 132K | +7,549 |
+| **Green and open space** | 1,562 ha | +34 ha |
+| **Near a bus stop** | 76% of residents | today 70% |
 | **Near green space** | 86% of residents | today 86% |
-| **Reach all six** (everyday needs within 15 minutes) | 65% of residents | today 55% |
+| **Reach all six** (everyday needs within 15 minutes) | 66% of residents | today 59% |
 
-- **Population** is the headline. Today's number is an *estimate* from OpenStreetMap building footprints and
-  levels, not a Census count (the footnote says so, and gives the Census figure: 108,250 for Boulder).
+- **Population** is the headline. Today's number is the 2020 Census count, placed on the map block by block. The
+  footnote says so: the Census counted 108,250 people in Boulder, and 108,142 fall on the map's city cells. Jobs are
+  estimated from buildings.
 - **Reach all six** is the share of residents who can reach every kind of everyday need (living, working,
   commerce, health care, education, recreation) within a 15-minute walk.
 - The two **access bars** show the share of residents who live near a bus stop or near a park, with a tick for
@@ -110,8 +111,8 @@ Now compare scenarios. Click **Safe ground**:
 ```
 
 Safe ground holds the same +25,000 residents, but near green space rises to 89% (from 86% today), because it keeps
-creeks and open land green and moves homes out of floods and fire: about 1,800 residents relocate. Near a bus stop
-stays at 75%. **Transit corridors** also leaves near a bus stop at 75% but puts more people within a 5-minute walk
+creeks and open land green and moves homes out of floods and fire: about 2,500 residents relocate. Near a bus stop
+stays at 76%. **Transit corridors** also leaves near a bus stop at 76% but puts more people within a 5-minute walk
 of a center (an Intermediate measure; see the [next tutorial](intermediate.md)). Differences between scenarios are real but modest on Boulder, which is
 already compact and walkable in places and tightly bounded by open space.
 
@@ -132,7 +133,7 @@ never changes when you change the level, and a note appears if the plan on the m
 | City | Boulder (the default) |
 | Level | Beginner |
 | Scenario | Courtyard city, then Safe ground |
-| New residents to welcome | +25,000 (+27%), the default |
+| New residents to welcome | +25,000 (+23%), the default |
 
 ## Where next
 

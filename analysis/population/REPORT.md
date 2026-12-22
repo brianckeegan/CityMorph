@@ -1,5 +1,11 @@
 # Why modeled population differs from the 2020 Census (#157, step 1)
 
+> **Superseded for the prebuilt cities (#175).** This report shows that no occupancy rule fits every city. The app no longer
+> depends on one: `citymorph_pipeline.census` replaces the estimate with 2020 Census block counts, placed inside each block by
+> residential floor area. All 12 cities now land within 2% of their Census count (New Haven 133,744 of 134,023; it was
+> 52,950). What follows still describes the building estimate, which cities built in the browser use. The scripts here compare
+> against the bundles' old `pop0`, so rerun them from commit `4bcc3b7`; the estimate is kept as `residents.fromBuildings` in each manifest.
+
 Diagnosis only: no default, model code, pipeline behavior or bundle was changed. Every number below comes from
 the scripts in this folder (`analyze.py` writes `results/<slug>.json` and `summary.csv`; `tables.py` writes
 `results/tables.md`; `lib.py` holds the bundle and Census loaders).

@@ -121,7 +121,7 @@ describe('unknown and corrupt input', () => {
 
   it('drops values of the wrong type or an unknown choice', () => {
     const s = decodeState(`#${enc({ p: {
-      plan: 'moon', maxStories: 'tall', calibrateCensus: 1, 'network.generator': 'teleport', 'growth.model': 'gravity',
+      plan: 'moon', maxStories: 'tall', calibrateCensus: true /* removed when residents came from the Census: old links still open */, 'network.generator': 'teleport', 'growth.model': 'gravity',
       'penalties.flood.weight': null, 'clean.bearing': 'north', excludedCenters: 'a1', targetResidents: NaN,
     } })}`, ctx)!;
     expect(s.params).toEqual({ 'growth.model': 'gravity' });

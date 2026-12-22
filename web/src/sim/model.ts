@@ -30,7 +30,7 @@ import { FREQUENT_REACH } from './frequent';
 import { MIN_HOMES, ratio } from './ratio';
 import { SPACING, pickSites, sitingScore } from './siting';
 import { frequentSiting, scaffoldUse, sitingFactor } from './scaffold';
-import { calibratedCells, isCityCell } from './calibrate';
+import { isCityCell } from './today';
 import { CI_THRESHOLD, civicExempt, civicShare, isCivic } from './civic';
 import { mitigatedCells, mitigationMetrics, withoutMitigation } from './mitigate';
 import { distinctNames, eligibleClusters } from './centerNames';
@@ -332,7 +332,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
 }
 
 function runPlan(d: CellData, p: Params): SimResult {
-  d = mitigatedCells(calibratedCells(d, p), p);
+  d = mitigatedCells(d, p);
   if (p.plan === 'clean') return withAccess(streetOnPlan(withWater(d, p, runCleanSlate(d, p)), d, p), d, p);
   if (p.plan === 'growth') return withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);
   const t0 = performance.now();

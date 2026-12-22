@@ -34,7 +34,7 @@ import { cleanExclusions, civicMetrics, counted, exposureMaps, reservedShare } f
 import { Heap } from './network';
 import { terrainScore } from './siting';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
-import { isCityCell, sumTodayJobs, sumTodayPop } from './calibrate';
+import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
 import { type CivicKept, civicKept, isCivic } from './civic';
 import { FREQUENT_REACH } from './frequent';
 import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';

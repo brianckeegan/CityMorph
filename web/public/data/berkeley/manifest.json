@@ -1150,8 +1150,6 @@
  "msa": "San Francisco\u2013Oakland\u2013Berkeley, CA MSA",
  "backdropName": "Berkeley Hills",
  "census2020": 124321,
- "censusShortfall": 0.289,
- "calibrateByDefault": true,
  "assumptions": {
   "m2PerResident": {
    "detached": 110.0,
@@ -1172,10 +1170,10 @@
    "public": 80.0
   },
   "floorHeight": 3.3,
-  "baselineNote": "Population and jobs are estimated from OSM building footprints and levels, not Census counts."
+  "baselineNote": "Residents are 2020 Census block counts, placed within each block by residential floor area. Jobs are estimated from OSM building footprints."
  },
  "baseline": {
-  "population": 88405,
+  "population": 124349,
   "jobs": 72138,
   "buildings": 90141
  },
@@ -1185,7 +1183,8 @@
   "FEMA National Flood Hazard Layer (terrain-derived estimate, HAND, where unmapped)",
   "USDA Forest Service Wildfire Risk to Communities (2024)",
   "U.S. DOT National Transportation Noise Map (2020 aviation)",
-  "city2graph network_cost_matrix"
+  "city2graph network_cost_matrix",
+  "U.S. Census Bureau 2020 Census redistricting data (P.L. 94-171) and TIGER/Line 2020 blocks"
  ],
  "built": "2026-12-20",
  "acs": {
@@ -1202,10 +1201,10 @@
   "households": 119641,
   "renterShare": 0.5248,
   "burdenedRenterShare": 0.4735,
-  "medianIncome": 137275,
+  "medianIncome": 129904,
   "method": "Block-group estimates from the American Community Survey 5-year summary files (2019-2023), spread to 100 m cells by residential floor area. Each estimate has a margin of error; use sums over many cells, never one cell. Median income is the median of the block group holding most of the cell's residential floor area.",
-  "residents": 210219,
-  "residentsPerHousehold": 1.76
+  "residents": 288564,
+  "residentsPerHousehold": 2.41
  },
  "transit": {
   "source": "gtfs",
@@ -1255,5 +1254,11 @@
   },
   "attribution": "Schedule data: AC Transit; Schedule data: Bay Area Rapid Transit (BART)",
   "note": "Routes with a median midday (10:00-15:00) headway of 20 minutes or less on a representative weekday, from agency GTFS schedules; a frequent stop is one such a route serves at that headway. Headways are scheduled, not observed."
+ },
+ "residents": {
+  "source": "census2020",
+  "blocks": 3785,
+  "fromBuildings": 88405,
+  "unplacedByFloor": 2088
  }
 }

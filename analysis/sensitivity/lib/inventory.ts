@@ -115,7 +115,6 @@ export const SETTINGS: Setting[] = [
     set: (p, v) => { p.hazardInto = (v as number) < 0 ? -(v as number) : 0; setHazardMove(p.retreat, Math.max(0, v as number)); },
   },
   cat('growthMode', 'Growth mode', 'Plan', ['target', 'buildout'], 'Growth', { plans: ['repair', 'clean'] }),
-  bool('calibrateCensus', 'Calibrate to Census', 'Plan', 'Calibrate to Census'),
 
   // --- 2 preservation ---------------------------------------------------------------------------------------
   num('penalties.flood.weight', 'Floodplains: weight', '2', 0, 1, 0.05, 'pair:flood.w'),

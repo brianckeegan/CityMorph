@@ -9,6 +9,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Changed
+- **Today's residents come from the 2020 Census** (#174, #175). In the 12 prebuilt cities, residents are now Census block counts
+  placed within each block by residential floor area, instead of an estimate from building footprints and levels. Every city is
+  within 2% of its Census count: Boulder is 108,142 (was 92,818) and New Haven 133,744 (was 52,950). Missing buildings and tags no
+  longer change the total. Plans start from these counts, so their totals and per-resident figures change; jobs, land and
+  buildings are as before. New pipeline step `python -m citymorph_pipeline.census`; preset builds run it. The estimate is kept in each
+  manifest as `residents.fromBuildings`. A city you build in the browser still uses the estimate.
+  The docs, tutorials and screenshots use the new counts.
+- **The *Calibrate to Census* switch is gone,** because there is nothing left to calibrate. Older shared links that carry it still open.
 - **Tutorials, screenshots and docs brought up to date** (#168). Figures, tables, control names and claims now match the
   app and today's city data, every screenshot is regenerated (the README picture too, now by `docs/shots/shots.cjs`), and
   the new `docs/shots/numbers.cjs` gathers the figures the pages quote. No change to the model or data.

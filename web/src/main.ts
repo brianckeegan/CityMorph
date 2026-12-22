@@ -15,7 +15,6 @@ import { FrequentLayer } from './scene/frequent';
 import { routesNear } from './sim/frequent';
 import { World } from './scene/world';
 import { SimClient } from './sim/client';
-import { calibratesByDefault, calibrationScale } from './sim/calibrate';
 import { defaultParams, targetFloor, targetRange } from './sim/presets';
 import { buildCsv, buildExport, exportName } from './export';
 import {
@@ -117,9 +116,7 @@ class App {
     this.world.scene.add(this.centerLabels);
     this.streetLabels = new StreetLabelLayer(this.world, this.terrain, this.city, stage);
 
-    const calibrate = calibratesByDefault(manifest);
-    this.params = defaultParams(manifest.blueLine, calibrate ? (manifest.census2020 as number) : manifest.baseline.population);
-    this.params.calibrateCensus = calibrate;
+    this.params = defaultParams(manifest.blueLine, manifest.baseline.population);
     this.defaults = structuredClone(this.params);
     // A shared link (#92) is applied here, in memory only: nothing it carries is written to this browser's settings.
     this.shared = decodeState(location.hash, this.shareContext());
@@ -279,17 +276,13 @@ class App {
     return true;
   }
 
-  /** The footnote under the metrics: where today's population comes from, and which one is in use. */
+  /** The footnote under the metrics: where today's population comes from. */
   private baselineNote(): string {
     const m = this.city.manifest;
-    const base = m.live ? `${m.assumptions.baselineNote} ${liveNote(m)}` : m.assumptions.baselineNote;
-    if (!m.census2020) return base;
-    const fmtN = (v: number) => v.toLocaleString('en-US');
-    const note = this.params.calibrateCensus
-      ? `${base} Calibrated to the 2020 Census: today\u2019s ${fmtN(m.census2020)} residents (the estimate from buildings is ${fmtN(m.baseline.population)}).`
-      : `${base} Today\u2019s estimate is ${fmtN(m.baseline.population)} residents; the 2020 Census counted ${fmtN(m.census2020)}.`;
-    // One line saying why a city opens calibrated.
-    return calibratesByDefault(m) ? `${note} Calibration starts on because buildings account for ${Math.round(100 * m.baseline.population / m.census2020)}% of the Census count.` : note;
+    if (m.live) return `${m.assumptions.baselineNote} ${liveNote(m)}`;
+    if (!m.census2020 || !m.residents) return m.assumptions.baselineNote;
+    const n = (v: number) => v.toLocaleString('en-US');
+    return `${m.assumptions.baselineNote} The Census counted ${n(m.census2020)} people in the city; ${n(m.baseline.population)} fall on this map\u2019s city cells.`;
   }
 
   private run(): void {
@@ -737,7 +730,7 @@ class App {
         const col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
         cell = col >= 0 && row >= 0 && col < nx && row < ny ? row * nx + col : -1;
       }
-      this.inspector.show(cell, this.result, ev.clientX, ev.clientY, this.params, calibrationScale(this.city.cells, this.params));
+      this.inspector.show(cell, this.result, ev.clientX, ev.clientY, this.params);
     };
     canvas.addEventListener('pointermove', (ev) => {
       const now = performance.now();

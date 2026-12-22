@@ -9,6 +9,7 @@ import { SPACING } from '../src/sim/siting';
 import { GENERATORS, type Generator, cityBand, planNetwork, regionGrid, settingsKey, snapshot } from '../src/sim/transport';
 import type { CellData, Params, PlanMode, ScaffoldParams, SimResult } from '../src/types';
 import { params as townParams, town } from './fixtures';
+import { BOULDER } from './golden/boulder';
 import { realCity } from './realCity';
 
 const PLANS: PlanMode[] = ['repair', 'clean', 'growth'];
@@ -56,16 +57,16 @@ describe('with every option off, results are as before', () => {
   it('Boulder defaults match main: repair and clean slate', () => {
     const d = realCity('boulder');
     const repair = runSimulation(d, real(d, 'repair')).proposed;
-    expect(repair.population).toBeCloseTo(117817.7, 0);
-    expect(repair.homes).toBeCloseTo(52276.7, 0);
-    expect(repair.developedHa).toBeCloseTo(4338.7, 0);
-    expect(repair.greenHa).toBeCloseTo(1561.2, 0);
-    expect(repair.jobs).toBeCloseTo(131915.6, 0);
+    expect(repair.population).toBeCloseTo(BOULDER.repair.pop, 0);
+    expect(repair.homes).toBeCloseTo(BOULDER.repair.homes, 0);
+    expect(repair.developedHa).toBeCloseTo(BOULDER.repair.devHa, 0);
+    expect(repair.greenHa).toBeCloseTo(BOULDER.repair.greenHa, 0);
+    expect(repair.jobs).toBeCloseTo(BOULDER.repair.jobs, 0);
     const clean = runSimulation(d, real(d, 'clean')).proposed;
-    expect(clean.homes).toBeCloseTo(56103.7, 0);
-    expect(clean.developedHa).toBeCloseTo(2432.2, 0);
-    expect(clean.greenHa).toBeCloseTo(4520.3, 0);
-    expect(clean.jobs).toBeCloseTo(124381.6, 0);
+    expect(clean.homes).toBeCloseTo(BOULDER.clean.homes, 0);
+    expect(clean.developedHa).toBeCloseTo(BOULDER.clean.devHa, 0);
+    expect(clean.greenHa).toBeCloseTo(BOULDER.clean.greenHa, 0);
+    expect(clean.jobs).toBeCloseTo(BOULDER.clean.jobs, 0);
   });
 
   it('the settings are clamped, and shared like any other', () => {

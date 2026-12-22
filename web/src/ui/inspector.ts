@@ -46,13 +46,13 @@ export class Inspector {
   /** What the zoomed-in view draws as new buildings in cell i (its use and forms), once block scale has loaded. */
   newBuildings?: (i: number) => CellBuild | undefined;
 
-  private last?: { i: number; r: SimResult; sx: number; sy: number; params: Params; popScale: number };
+  private last?: { i: number; r: SimResult; sx: number; sy: number; params: Params };
 
   constructor(private city: CityBundle) {
     this.hide();
     onUnits(() => {
       const l = this.last;
-      if (l && this.root.style.display !== 'none') this.show(l.i, l.r, l.sx, l.sy, l.params, l.popScale);
+      if (l && this.root.style.display !== 'none') this.show(l.i, l.r, l.sx, l.sy, l.params);
     });
   }
 
@@ -73,8 +73,8 @@ export class Inspector {
     this.root.style.transform = `translate(${x}px, ${Math.max(8, sy - 20)}px)`;
   }
 
-  show(i: number, r: SimResult, sx: number, sy: number, params: Params, popScale = 1): void {
-    this.last = { i, r, sx, sy, params, popScale };
+  show(i: number, r: SimResult, sx: number, sy: number, params: Params): void {
+    this.last = { i, r, sx, sy, params };
     const f = this.city.cells.fields;
     if (i < 0 || f.city[i] < 0.5) return this.hide();
     const rows: [string, string][] = [];
@@ -88,7 +88,7 @@ export class Inspector {
     const why = declined >= 0.5 ? (r.rightsize?.mode === 'decline' ? 'right-sizing' : 'population decline') : dispersed >= 0.5 ? 'dispersal to the edge'
       : hazardous && consolidated >= 0.5 ? `${retreatKinds(r.flags[i])} retreat and consolidation`
       : consolidated >= 0.5 ? 'consolidation' : `${retreatKinds(r.flags[i])} retreat`;
-    rows.push(['Residents', `${fmt.int(f.pop0[i] * popScale)} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${why})` : ''}`]);
+    rows.push(['Residents', `${fmt.int(f.pop0[i])} \u2192 ${fmt.int(r.residents[i])}${moved >= 0.5 ? ` (\u2212${fmt.int(moved)} moved by ${why})` : ''}`]);
     if (moved >= 0.5) {
       const share = lossShare(f, r, i);
       rows.push([declined >= 0.5 ? 'Decline removes' : dispersed >= 0.5 ? 'Dispersal removes' : consolidated >= 0.5 && !hazardous ? 'Consolidation removes' : 'Retreat removes', `${fmt.floor(r.lostFloor[i])} of homes${share > 0 ? ` (${fmt.pct(share)} of the cell\u2019s residential floor area)` : ''}${share >= 0.9 ? ', buildings cleared' : ''}`]);

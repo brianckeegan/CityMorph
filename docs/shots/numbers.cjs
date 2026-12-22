@@ -80,7 +80,7 @@ async function read(page) {
     const g = r.growth && { ...r.growth, ensemble: r.growth.ensemble && { ...r.growth.ensemble, probability: undefined } };
     return {
       metricsPanel: text('#panel-metrics'),
-      moveNotes: [...document.querySelectorAll('.move-note, .calibrate-note')].map((e) => e.textContent).filter(Boolean),
+      moveNotes: [...document.querySelectorAll('.move-note')].map((e) => e.textContent).filter(Boolean),
       sliders: [...document.querySelectorAll('.scenario .slider')].map((e) => e.innerText.replace(/\s+/g, ' ')),
       baseline: r.baseline, proposed: r.proposed, growth: g, cluster: r.cluster, cleanFit: r.cleanFit,
       placed: r.placedResidents, shortfall: r.shortfall, retreated: r.retreatedResidents, retreat: r.retreat,
@@ -96,15 +96,12 @@ async function model(page, jobs) {
     const { loadCity } = await import('/src/data/load.ts');
     const { runSimulation } = await import('/src/sim/model.ts');
     const presets = await import('/src/sim/presets.ts');
-    const { calibratesByDefault } = await import('/src/sim/calibrate.ts');
     window.__cities ??= {};
     const out = [];
     for (const job of list) {
       const bundle = (window.__cities[job.city] ??= await loadCity(job.city, () => {}));
       const m = bundle.manifest;
-      const cal = calibratesByDefault(m);
-      const p = presets.defaultParams(m.blueLine, cal ? m.census2020 : m.baseline.population);
-      p.calibrateCensus = cal;
+      const p = presets.defaultParams(m.blueLine, m.baseline.population);
       if (job.edit) new Function('p', job.edit)(p);
       const cells = job.noCivic ? { ...bundle.cells, fields: { ...bundle.cells.fields, civic: undefined, civic_kind: undefined } } : bundle.cells;
       const r = runSimulation(cells, p);
@@ -181,9 +178,6 @@ const SECTIONS = {
       await set(page, src);
       out[name] = await read(page);
     }
-    await set(page, "p.plan = 'repair'");
-    await click(page, 'label.toggle', 'Calibrate to Census');
-    out.calibrated = await read(page);
     await context.close();
     return out;
   },
