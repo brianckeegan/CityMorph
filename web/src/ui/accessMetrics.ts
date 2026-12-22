@@ -9,14 +9,15 @@ import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
 import { HELP, type Help } from './help';
 import { lv } from './levels';
 
-function meter(label: string, help: Help, after: number, before: number, extra?: string): HTMLElement {
+/** `after` is null for a function the plan has no source for: the meter says so rather than showing 0%. */
+function meter(label: string, help: Help, after: number | null, before: number, extra?: string): HTMLElement {
   const bar = el('div', { class: 'meter-track' },
-    el('div', { class: 'meter-fill', style: `width:${(after * 100).toFixed(1)}%` }),
+    el('div', { class: 'meter-fill', style: `width:${((after ?? 0) * 100).toFixed(1)}%` }),
     el('div', { class: 'meter-tick', style: `left:${(before * 100).toFixed(1)}%` }));
   const info = infoButton(help, label);
   const m = el('div', { class: 'meter' },
     el('div', { class: 'meter-head' }, el('span', { class: 'label-with-info' }, label, info),
-      el('span', { class: 'meter-val' }, fmt.pct(after), el('span', { class: 'muted' }, ` (today ${fmt.pct(before)})`))),
+      el('span', { class: 'meter-val' }, after === null ? 'not modeled' : fmt.pct(after), el('span', { class: 'muted' }, ` (today ${fmt.pct(before)})`))),
     bar, extra ? el('div', { class: 'muted gap-note' }, extra) : '', explainBlock(help));
   attachTip(m, help, info);
   return m;
@@ -28,13 +29,15 @@ export function accessBlock(r: SimResult): HTMLElement[] {
   if (!a) return [];
   const all = a.categories.length === ACCESS_CATEGORIES.length ? 'all six' : `all ${a.categories.length} chosen`;
   const head = lv('metrics.fifteen', el('div', { class: 'section-label' }, `Everyday needs within ${a.minutes} minutes${a.mode === 'bike' ? ' by bicycle' : ''}`));
-  const headline = lv('metrics.fifteen', meter(`Reach ${all}`, HELP.accessAll, a.proposed.all, a.today.all));
+  const headline = lv('metrics.fifteen', meter(`Reach ${all}`, HELP.accessAll, a.unplaced?.length ? null : a.proposed.all, a.today.all));
   const rows = a.categories.map((c: AccessCategory) => {
     const gap = a.proposed.missingHa[c];
+    if (a.unplaced?.includes(c)) return meter(ACCESS_LABELS[c], HELP.accessCategory, null, a.today.byCategory[c], 'this plan does not place any');
     return meter(ACCESS_LABELS[c], HELP.accessCategory, a.proposed.byCategory[c], a.today.byCategory[c],
       gap >= 0.5 ? `${fmt.area(gap)} of homes\u2019 land without` : 'no gap');
   });
   const detail = lv('metrics.fifteenMore', el('div', { class: 'fifteen-more' }, ...rows,
-    a.hubs.length ? el('p', { class: 'muted' }, `${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added by the overlay.`) : ''));
+    a.hubs.length ? el('p', { class: 'muted' }, `${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added by the overlay.`) : '',
+    r.plan === 'repair' ? '' : el('p', { class: 'muted' }, 'Counts what this plan lays out: its homes and open land, the schools and hospitals it keeps, and a full mix of uses at every center.')));
   return [head, headline, detail];
 }

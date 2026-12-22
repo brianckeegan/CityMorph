@@ -32,6 +32,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   evaluation in `analysis/transit-schematic/`; no new dependency.
 
 ### Fixed
+- **Clean slate and growth plans no longer show 0% for everyday needs** (#178). They now count what the plan lays out: its homes
+  and open land, the schools and hospitals it keeps, and a full mix of uses at every center. In Boulder, 60% of residents reach
+  all six in the clean slate (it read 0%). A function that a plan does not place reads "not modeled". By bicycle, these plans now
+  measure distance over their own ground instead of today's streets. Sprawl repair is unchanged.
+- **An averaged growth plan reports everyday needs and keeps the street space overlay** (#178). Averaging several runs, the default,
+  dropped both. The everyday-needs figures are now the mean of the runs.
 - **Inspector labels:** a park no longer appears in a row called "School", and the distance to a hospital or station follows the unit
   switch (it was always in meters).
 - **Right-sizing no longer says "No one has to move" when no one can** (#167). Where the stabilize tier has no room, as in Boulder's

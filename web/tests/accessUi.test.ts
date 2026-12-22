@@ -119,6 +119,21 @@ describe('the access figures in the metrics panel', () => {
     expect(detail.querySelectorAll('.meter')).toHaveLength(6);
   });
 
+  it('say "not modeled" for a function a new city does not place, never 0%', () => {
+    const panel = new MetricsPanel('');
+    const r = runSimulation(town(), params((q) => { q.plan = 'clean'; q.targetResidents = 2000; }));
+    panel.update(r);
+    const block = panel.root.querySelector('.fifteen')!;
+    expect(block.textContent).toMatch(/Counts what this plan lays out/);
+    expect(block.textContent).not.toMatch(/not modeled/);
+    r.access!.unplaced = ['health'];
+    panel.update(r);
+    const meters = [...block.querySelectorAll('.meter')].map((m) => m.textContent!);
+    expect(meters.filter((t) => /not modeled/.test(t))).toHaveLength(2);
+    expect(meters[0]).toMatch(/Reach all six.*not modeled/);
+    expect(meters.find((t) => t.startsWith('Health care'))).toMatch(/not modeled.*does not place any/);
+  });
+
   it('count only the chosen functions, and name the bicycle', () => {
     const panel = new MetricsPanel('');
     const r = runSimulation(town(), params((q) => {

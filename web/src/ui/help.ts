@@ -229,7 +229,7 @@ export const HELP = {
     text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); bundles with the pipeline\u2019s amenity counts add shops, pharmacies, clinics and libraries. Civic cells of schools, universities, hospitals and clinics count as education and health care.',
   },
   accessAll: {
-    text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick.',
+    text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick. In a clean slate or growth plan it counts what the plan lays out, and assumes every center gets its full mix of uses.',
     beginner: 'The share of people who can get to shops, work, health care, a school and a park without a long trip. Higher means fewer errands need a car.',
     source: 'Moreno et al., Smart Cities (2021)',
   },

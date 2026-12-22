@@ -70,8 +70,32 @@ centers (a center's distance row is the walking network distance the model alrea
 - with the overlay **on**, each center supplies its tier's full mix of uses. A neighborhood center adds living,
   education and recreation; a town or regional center supplies all six, health care included.
 
-On the clean slate and the growth plan there is no existing city, so the centers are the only supply, and there are no
-hubs.
+### Clean slate and growth plans
+
+These plans erase today's shops, offices, clinics and libraries, so today's sources do not count. The sources are what the
+plan itself lays out, inside the city limits:
+
+| Function | What counts |
+|---|---|
+| Living | Cells where the plan houses at least two residents |
+| Working | Every center, and civic land the plan keeps with at least 10 of today's jobs |
+| Commerce | Every center |
+| Health care | Town centers and civic cores, and the hospitals and clinics on land the plan keeps |
+| Education | Every center, and the schools and universities the plan keeps |
+| Recreation | Every center, view parks, and dry land the plan leaves unbuilt that is not farmland |
+
+Every center supplies its tier's full mix, whether the overlay is on or off, because a new city's centers are planned with
+those uses. So the switch changes nothing in these plans, and there are no hubs. **This is an assumption, not a result:** it
+says how far people would be from a school or clinic if each center got one. In sprawl repair with the overlay off, a center
+counts for shops and jobs only, so the plans' figures are not a like-for-like comparison.
+
+Distances cross the plan's own walkable ground, as its centers' distances do, not today's streets.
+
+A function that nothing in the plan supplies reads **not modeled**, and so does *Reach all six*. No prebuilt city shows this at
+the default settings.
+
+At the defaults (+25,000 residents) in Boulder, 60% of residents reach all six on the clean slate and about 42% in the growth
+plan (59% today). Health care is the function that holds both back, with commerce in the growth plan, which has few centers.
 
 ## Access hubs (overlay on, sprawl repair)
 
