@@ -127,6 +127,32 @@ const helpers = (page) => ({
   hideLegend: hideLegend(page),
 });
 
+/** Hide every panel, so a slide shot is the map alone (the panels' small type would not survive a projector). */
+const mapOnly = async (page) => {
+  await page.addStyleTag({ content: '.panel { display: none !important; }' });
+};
+
+/** One place, South Broadway, seen from the same spot before and after: terrain colors only, so only buildings and lines differ. */
+const southBroadway = (epoch) => async (page, h) => {
+  await h.mapColors('Terrain only');
+  await mapOnly(page);
+  await page.evaluate((e) => {
+    const app = window.citymorph;
+    document.querySelector(`[data-epoch=${e}]`).click();
+    const c = app.result.centers.find((x) => x.name === 'South Broadway');
+    if (!c) throw new Error('no South Broadway center');
+    app.lookAt(c.x, c.y, 800, 200, 38);
+  }, epoch);
+  await page.waitForTimeout(3500);
+};
+
+/** The whole city under one plan, map only. */
+const cityPlan = (plan) => async (page, h) => {
+  if (plan) await h.act(() => h.click(plan, '.plan-switch'));
+  await mapOnly(page);
+  await page.waitForTimeout(1500);
+};
+
 /** Every documented state. */
 const SHOTS = [
   // ---- the README picture ----------------------------------------------------------------
@@ -375,6 +401,37 @@ const SHOTS = [
       await page.waitForSelector('.live-overlay');
       await page.waitForTimeout(500);
     },
+  },
+  // ---- slide decks (docs/slides) ---------------------------------------------------------
+  {
+    name: 'slides-before',
+    alt: 'South Broadway in Boulder today: parking lots, strip buildings and detached homes beside a creek',
+    city: 'boulder', units: 'imperial', viewport: { width: 1200, height: 750 }, quality: 70,
+    prepare: southBroadway('today'),
+  },
+  {
+    name: 'slides-after',
+    alt: 'The same view repaired: new green buildings line the main streets, and a few homes in the floodway are tinted red',
+    city: 'boulder', units: 'imperial', viewport: { width: 1200, height: 750 }, quality: 70,
+    prepare: southBroadway('proposed'),
+  },
+  {
+    name: 'slides-repair',
+    alt: 'Map of Boulder repaired, colored by building intensity, with a new transit network',
+    city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    prepare: cityPlan(),
+  },
+  {
+    name: 'slides-clean',
+    alt: 'Map of Boulder as a clean slate: compact neighborhoods laid out anew, with open land around them',
+    city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    prepare: cityPlan('Clean slate'),
+  },
+  {
+    name: 'slides-growth',
+    alt: 'Map of Boulder grown by a simple rule: one dense, branching city on the flat ground',
+    city: 'boulder', viewport: { width: 1100, height: 800 }, quality: 70,
+    prepare: cityPlan('Growth'),
   },
 ];
 
