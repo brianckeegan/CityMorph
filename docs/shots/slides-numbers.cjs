@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Writes docs/slides/numbers.json, every figure the slide decks quote, by driving the app (the helpers are
- * numbers.cjs's) and by reading the saved validation results. Nothing in the file is typed by hand.
+ * Writes docs/slides/numbers.json, every figure the slide decks quote, by driving the app and by reading the
+ * saved validation results. Nothing in the file is typed by hand.
  *
  *   cd web && NUMBERS_PORT=5300 node ../docs/shots/slides-numbers.cjs     # Boulder, the decks' example
  *
@@ -11,12 +11,95 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const { open, set, click, read, startServer } = require('./numbers.cjs');
+const { spawn } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'docs', 'slides', 'numbers.json');
 const CITY = process.env.SLIDES_CITY || 'boulder';
+const PORT = Number(process.env.NUMBERS_PORT) || 5197;
+const WEB = path.join(ROOT, 'web');
+const URL_BASE = `http://localhost:${PORT}/`;
 const json = (f) => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+
+// App helpers, the same as numbers.cjs's (kept here so that the two scripts change independently).
+
+async function open(browser, { level = 'advanced', city = 'boulder' } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-US' });
+  await context.addInitScript((l) => {
+    localStorage.setItem('citymorph.level', l);
+    localStorage.setItem('citymorph.units', 'metric');
+    for (const x of ['beginner', 'intermediate', 'advanced']) localStorage.setItem(`citymorph.tour.${x}`, '1');
+  }, level);
+  const page = await context.newPage();
+  page.on('pageerror', (e) => console.error('page error:', e.message));
+  await page.goto(`${URL_BASE}?city=${city}`);
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 120_000 });
+  await settle(page);
+  return { context, page };
+}
+
+/** Wait until the model, the averaged growth runs and the three transit networks are up to date. */
+async function settle(page) {
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => {
+    const a = window.citymorph;
+    const r = a.result;
+    if (!r || a.sim.busy || a.sim.pending || r.plan !== a.params.plan) return false;
+    if (r.plan === 'growth' && a.params.growth.runs > 1 && !r.growth.ensemble?.done) return false;
+    if (r.growth?.ensemble && r.growth.ensemble.done < r.growth.ensemble.runs) return false;
+    return a.stale.size === 0;
+  }, null, { timeout: 180_000 });
+  await page.waitForTimeout(800);
+}
+
+/** Change `app.params` with a snippet (`p`), rerun and wait. */
+async function set(page, src) {
+  await page.evaluate((s) => {
+    const app = window.citymorph;
+    new Function('p', s)(app.params);
+    app.controls.sync();
+    app.run();
+  }, src);
+  await settle(page);
+}
+
+async function click(page, selector, text) {
+  await page.locator(selector).filter(text ? { hasText: text } : {}).first().click();
+  await settle(page);
+}
+
+/** What the page says now, and the model's figures behind it. */
+async function read(page) {
+  return page.evaluate(() => {
+    const app = window.citymorph;
+    const r = app.result;
+    const text = (s) => document.querySelector(s)?.innerText.replace(/\n{2,}/g, '\n') ?? '';
+    const nets = {};
+    for (const [g, n] of Object.entries(app.networks)) nets[g] = { ...n.metrics, fallbacks: n.fallbacks, scaffold: n.scaffold };
+    const g = r.growth && { ...r.growth, ensemble: r.growth.ensemble && { ...r.growth.ensemble, probability: undefined } };
+    return {
+      metricsPanel: text('#panel-metrics'),
+      moveNotes: [...document.querySelectorAll('.move-note, .calibrate-note')].map((e) => e.textContent).filter(Boolean),
+      sliders: [...document.querySelectorAll('.scenario .slider')].map((e) => e.innerText.replace(/\s+/g, ' ')),
+      baseline: r.baseline, proposed: r.proposed, growth: g, cluster: r.cluster, cleanFit: r.cleanFit,
+      placed: r.placedResidents, shortfall: r.shortfall, retreated: r.retreatedResidents, retreat: r.retreat,
+      consolidated: r.consolidatedResidents, consolidatedOpenHa: r.consolidatedOpenHa,
+      centers: r.centers.length, networks: nets, budgetKm: app.params.network.budgetKm, target: app.params.targetResidents,
+    };
+  });
+}
+
+function startServer() {
+  const proc = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--port', String(PORT), '--strictPort'], { cwd: WEB, stdio: ['ignore', 'pipe', 'pipe'] });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Vite did not start within 60 s')), 60_000);
+    proc.stdout.on('data', (b) => { if (String(b).includes(String(PORT))) { clearTimeout(timer); resolve(proc); } });
+    proc.stderr.on('data', (b) => process.stderr.write(b));
+    proc.on('exit', (code) => reject(new Error(`Vite exited early (${code})`)));
+  });
+}
+
+// The figures ------------------------------------------------------------------------------
 
 const values = {};
 const put = (key, v, format) => {

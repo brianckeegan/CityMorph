@@ -294,12 +294,7 @@ async function main() {
   console.log(`Saved ${OUT}`);
 }
 
-// Also used as a library by slides-numbers.cjs.
-module.exports = { open, set, click, read, model, startServer };
-
-if (require.main === module) {
-  main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-  });
-}
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -127,32 +127,6 @@ const helpers = (page) => ({
   hideLegend: hideLegend(page),
 });
 
-/** Hide every panel, so a slide shot is the map alone (the panels' small type would not survive a projector). */
-const mapOnly = async (page) => {
-  await page.addStyleTag({ content: '.panel { display: none !important; }' });
-};
-
-/** One place, South Broadway, seen from the same spot before and after: terrain colors only, so only buildings and lines differ. */
-const southBroadway = (epoch) => async (page, h) => {
-  await h.mapColors('Terrain only');
-  await mapOnly(page);
-  await page.evaluate((e) => {
-    const app = window.citymorph;
-    document.querySelector(`[data-epoch=${e}]`).click();
-    const c = app.result.centers.find((x) => x.name === 'South Broadway');
-    if (!c) throw new Error('no South Broadway center');
-    app.lookAt(c.x, c.y, 800, 200, 38);
-  }, epoch);
-  await page.waitForTimeout(3500);
-};
-
-/** The whole city under one plan, map only. */
-const cityPlan = (plan) => async (page, h) => {
-  if (plan) await h.act(() => h.click(plan, '.plan-switch'));
-  await mapOnly(page);
-  await page.waitForTimeout(1500);
-};
-
 /** Every documented state. */
 const SHOTS = [
   // ---- the README picture ----------------------------------------------------------------
@@ -434,6 +408,38 @@ const SHOTS = [
     prepare: cityPlan('Growth'),
   },
 ];
+
+// Helpers for the slide-deck shots above (function declarations, so the entries can use them).
+
+/** Hide every panel, so a slide shot is the map alone (the panels' small type would not survive a projector). */
+async function mapOnly(page) {
+  await page.addStyleTag({ content: '.panel { display: none !important; }' });
+}
+
+/** One place, South Broadway, seen from the same spot before and after: terrain colors only, so only buildings and lines differ. */
+function southBroadway(epoch) {
+  return async (page, h) => {
+    await h.mapColors('Terrain only');
+    await mapOnly(page);
+    await page.evaluate((e) => {
+      const app = window.citymorph;
+      document.querySelector(`[data-epoch=${e}]`).click();
+      const c = app.result.centers.find((x) => x.name === 'South Broadway');
+      if (!c) throw new Error('no South Broadway center');
+      app.lookAt(c.x, c.y, 800, 200, 38);
+    }, epoch);
+    await page.waitForTimeout(3500);
+  };
+}
+
+/** The whole city under one plan, map only. */
+function cityPlan(plan) {
+  return async (page, h) => {
+    if (plan) await h.act(() => h.click(plan, '.plan-switch'));
+    await mapOnly(page);
+    await page.waitForTimeout(1500);
+  };
+}
 
 // ------------------------------------------------------------------------------------ driver
 
