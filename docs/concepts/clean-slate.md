@@ -66,7 +66,7 @@ is thinned; above it, the extra jobs go into spare floor area and then whole emp
 
 ## Example
 
-For Boulder at +30,000 residents, the clean slate houses about 144,000 people and today's roughly 125,000 jobs
-on about 2,300 ha of developed land, against about 4,350 ha today. 99% of residents are within 400 m of green
-space, 73% are within a 5-minute walk of a center, and 34 of 38 centers reach the manual's 15 homes per acre
-transit threshold. (Figures from the README at the time of writing; the app's current numbers are the source.)
+For Boulder at +25,000 residents, the clean slate houses 117,818 people and today's roughly 124,000 jobs
+on 2,432 ha of developed land, against 4,339 ha today. 98% of residents are within 400 m of green
+space, 71% are within a 5-minute walk of a center, and 30 of 35 centers reach the manual's 15 homes per acre
+transit threshold. (These are the app's figures at its defaults; they move when the data or model changes.)

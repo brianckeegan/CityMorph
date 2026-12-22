@@ -44,7 +44,7 @@ that branch, publishes `data-<date>`, and stops if that release already exists. 
 
 ### Pinning the data and `npm run fetch-data`
 
-`web/data-version` holds the data release the app uses, for example `data-2026-12-19`, so changing the data is a
+`web/data-version`, when it exists, holds the data release the app uses, for example `data-2026-12-19`, so changing the data is a
 one-line change that can be reviewed and reverted.
 
 ```bash

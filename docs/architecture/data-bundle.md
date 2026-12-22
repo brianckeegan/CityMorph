@@ -1,8 +1,8 @@
 # The data bundle format
 
-A city is a folder `web/public/data/<slug>/` of nine files, written by the
+A city is a folder `web/public/data/<slug>/` of eleven files, written by the
 [pipeline](pipeline.md) (or by a [live build](live-builds.md)) and read by `web/src/data/load.ts`. An index,
-`web/public/data/cities.json`, feeds the city picker. Prebuilt bundles are 12 to 57 MB each, about a third of that
+`web/public/data/cities.json`, feeds the city picker. Prebuilt bundles are 14 to 65 MB each, about a third of that
 gzipped. Local coordinates are meters east and north of the extent's south-west corner, and every grid array has
 row 0 at the south.
 
@@ -87,7 +87,7 @@ and a use code. It loads lazily, after the city is on screen.
 
 ## Compatibility
 
-Fields absent in older bundles (`flood_est`, `fema_cov`, `hand`, `fire_*`, `noise_av`, quasi-nuisance fields, `roadNames`,
+Fields absent in older bundles (`flood_est`, `fema_cov`, `hand`, `fire_*`, `noise_av`, `am_*`, `acs_*`, `d_freq`, `freq_stops`, quasi-nuisance fields, `roadNames`,
 `gateways`, street classes, the vehicle layer) are treated as "no data", so old bundles still run. A bundle without
 `manifest.roadGraph` (format 1) has no `roadgraph.bin`, and transit routes on the walk graph's road arcs as before. When you add a field, make the model
 tolerate its absence.

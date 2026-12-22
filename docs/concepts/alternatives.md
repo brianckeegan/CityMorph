@@ -3,8 +3,8 @@
 City Morph's repair plan follows one design framework: the seven steps of Galina Tachieva's *Sprawl Repair
 Manual* ([The seven regional steps](seven-steps.md)). The ten profiles are settings inside it. This page
 summarizes a research study of other progressive retrofit and urban-design frameworks that could be offered as
-alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Most of it is
-not built yet and describes a proposal; what has been built is listed at the end. The full briefs, scores, citations and draft issues are in the
+alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Several have
+since been built, as listed at the end; the rest describes a proposal. The full briefs, scores, citations and draft issues are in the
 [research report](https://github.com/brianckeegan/CityMorph/blob/main/analysis/frameworks/REPORT.md).
 
 ## What was compared

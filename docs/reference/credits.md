@@ -3,7 +3,9 @@
 ## Data
 
 OpenStreetMap contributors (ODbL), USGS 3D Elevation Program, FEMA National Flood Hazard Layer, USDA Forest Service
-Wildfire Risk to Communities (Scott, Dillon, Jaffe et al.), U.S. DOT National Transportation Noise Map. Optional
+Wildfire Risk to Communities (Scott, Dillon, Jaffe et al.), U.S. DOT National Transportation Noise Map, the transit agencies' published GTFS schedules (each bundle's manifest
+carries the attribution its license asks for) and the U.S. Census Bureau (2020 counts and the American Community
+Survey). Optional
 building fill from Overture Maps (Esri Community Maps and Microsoft ML Buildings). See
 [the data pipeline](../architecture/pipeline.md#sources). How the wildfire, flood and aviation-noise layers compare
 with independent data is in [Validation](validation.md).

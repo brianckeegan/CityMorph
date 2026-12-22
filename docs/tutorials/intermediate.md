@@ -43,27 +43,27 @@ Then pick **Transit corridors** (two regional cores, taller buildings along freq
 :class: screenshot
 ```
 
-Both house the same +30,000 residents. Read the metrics panel for each (Intermediate adds green space per
+Both house the same +25,000 residents. Read the metrics panel for each (Intermediate adds green space per
 resident, homes per acre, impervious cover, developed land, jobs per home and the 5-minute-walk bar):
 
 | Measure | Today | Green weave | Transit corridors |
 |---|---|---|---|
-| Residents within a 5-minute walk of a center | 5% | 15% | 20% |
-| Green and open space | 1,529 ha | 1,600 ha | 1,562 ha |
-| Residents in the 100-year floodplain | 12,689 | 12,113 | 12,465 |
-| Residents who relocate by retreat | n/a | 1,098 | 548 |
+| Residents within a 5-minute walk of a center | 5% | 16% | 21% |
+| Green and open space | 1,529 ha | 1,594 ha | 1,559 ha |
+| Residents in the 100-year floodplain | 10,251 | 9,852 | 10,121 |
+| Residents who relocate by retreat | n/a | 791 | 395 |
 
 Each scenario improves what it aims at: Transit corridors puts the most people near a center, Green weave keeps the
 most green space and moves the most people out of the floodway. Neither costs the other much, which is a finding in
-itself: on Boulder the scenarios differ at the margins, because the land and the +30,000 target decide most of the
-plan.
+itself: on Boulder the scenarios differ at the margins, because the land and the +25,000 target decide most of the
+plan. (Today’s walk figure depends on the centers a scenario chooses, so it can differ by a point between them.)
 
 ## 2. Protect floodplains and creeks
 
 Open **Preservation and reservation** (Step 2). Each landscape feature has a **weight** (how strongly it repels
 development: 0 ignores it, 100% prohibits building on it) and an **offset** or threshold (how far the protection
-reaches). Intermediate shows the weight and offset of floodplains; the creek, lake and slope settings and the Blue
-Line switch appear at Advanced.
+reaches). Intermediate shows the weight and offset of floodplains, among others; the creek, lake and slope
+distances appear at Advanced.
 
 Return to **Courtyard city**, then set:
 
@@ -71,7 +71,6 @@ Return to **Courtyard city**, then set:
 |---|---|---|
 | Floodplains (FEMA): Weight | 90% | 100% (prohibit) |
 | Offset from 100-yr floodplain | 30 m | 100 m |
-| Creeks and rivers: Riparian setback (Advanced level) | 30 m | 60 m |
 
 ```{image} ../_static/shots/intermediate-floodplain.jpg
 :alt: Boulder with the floodplain weight at its maximum, showing where growth goes with the FEMA flood zones drawn
@@ -83,18 +82,17 @@ effect, read from the metrics panel:
 
 | Measure | Defaults | Protected |
 |---|---|---|
-| Residents in the 100-year floodplain (today 12,689) | 12,455 | 12,365 |
-| New floor area in creek & lake setbacks | 708 m2 | 0 |
-| Residents within a 5-minute walk of a center | 18.7% | 18.4% |
-| New residents placed | 30,000 | 30,000 (no shortfall) |
+| Residents in the 100-year floodplain (today 10,251) | 10,086 | 10,021 |
+| Residents within a 5-minute walk of a center | 19% | 18% |
+| New residents placed | 25,000 | 25,000 (no shortfall) |
 
-The effect is real but small on Boulder: the default protections are already strong (floodplain weight 90%), so
-raising them takes the last 708 m2 of new floor area out of the creek and lake setbacks and moves about 90 residents out of the
-floodplain, with the same +30,000 placed on other land. Most of the people in Boulder's floodplain live there
+The effect is real but small on Boulder: the default protections are already strong (floodplain weight 90%), and the
+default plan already puts no new floor area in the creek and lake setbacks. Raising the floodplain protection leaves
+about 65 fewer residents in the floodplain, with the same +25,000 placed on other land. Most of the people in Boulder's floodplain live there
 today; moving them is retreat, covered in [Hazards](advanced-hazards.md).
 
 Click **Show on map** in Step 2 to color the map by the combined development penalty, so you see what the weights
-protect. A cell that is mostly protected takes little or no new floor area, so the +30,000 settle somewhere
+protect. A cell that is mostly protected takes little or no new floor area, so the +25,000 settle somewhere
 else. If the protections leave too little room, the app reports a shortfall and says which limit held back the most.
 
 ## 3. Look at one spot: the inspector
@@ -107,20 +105,24 @@ hazards and why the plan did what it did.
 :class: screenshot
 ```
 
-Use it on a cell near a creek before and after you raise the setback, to see the penalty change.
+Use it on a cell near the floodplain before and after you raise the offset, to see the penalty change.
 
 ## 4. Layers and colors
 
 Above the map, **Map colors** chooses what the map paints (transect zones, sector map, where growth goes, repair
 domains, development penalty, repair suitability, center siting score, hazards and nuisances, or terrain only), and
 the **Layers** menu turns overlays on or off: FEMA flood zones, setback buffers, parks and open space, streets,
-street names, 5-minute walk sheds, view corridors and the transit network. The **legend** explains whatever colors
+street names, 5-minute walk sheds, view corridors, the transit network and today’s frequent transit. The **legend** explains whatever colors
 are showing.
 
 ```{image} ../_static/shots/intermediate-layers.jpg
 :alt: The map toolbar with the Layers menu open
 :class: screenshot
 ```
+
+Intermediate also adds a few things worth a look: **Edit centers on map** (Step 3) to add, move or remove
+centers; **Keep today’s frequent network** (Step 4) to plan transit on top of the frequent lines that run now; and
+under **Overlays**, **Clustering**, a note on how many places the new development goes to.
 
 The **View** panel rotates the map, returns to north, looks straight down (Plan view) or resets the camera.
 
@@ -130,9 +132,8 @@ The **View** panel rotates the map, returns to north, looks straight down (Plan 
 |---|---|
 | City, level | Boulder, Intermediate |
 | Profile | Courtyard city (then Green weave and Transit corridors for step 1) |
-| New residents to welcome | +30,000 |
+| New residents to welcome | +25,000 |
 | Floodplains weight, offset | 100% (prohibit), 100 m |
-| Creeks and rivers setback | 60 m |
 | Map colors, layers | Where growth goes; FEMA flood zones on |
 
 ## Where next

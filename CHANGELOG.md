@@ -9,6 +9,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Changed
+- **Tutorials, screenshots and docs brought up to date** (#168). Figures, tables, control names and claims now match the
+  app and today's city data, every screenshot is regenerated (the README picture too, now by `docs/shots/shots.cjs`), and
+  the new `docs/shots/numbers.cjs` gathers the figures the pages quote. No change to the app, model or data.
 - **One visual language for the transit overlay** (#158). The designed network is read into routes and drawn like a
   transit map, the same for all three generators in every plan: routes numbered R1 upward by load times length, the six
   busiest each in a color of their own from one color-blind-checked palette with a label on the line (the rest of a busy

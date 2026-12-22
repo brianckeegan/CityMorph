@@ -22,7 +22,7 @@ The **Plan** switch at the top of the left panel chooses how the same people are
 | **Clean slate** | Ignores every building, street and land use, and lays out a new city for today's residents and jobs plus the growth target |
 | **Growth** | Ignores them too, and lets a city grow by a simple physical rule, with no plan |
 
-Start from Courtyard city and +30,000 residents. Click **Clean slate**:
+Start from Courtyard city and +25,000 residents. Click **Clean slate**:
 
 ```{image} ../_static/shots/advanced-clean-slate.jpg
 :alt: Boulder as a clean slate: a new city for the same people on the same land
@@ -36,25 +36,26 @@ Then **Growth** (directed aggregation at its defaults):
 :class: screenshot
 ```
 
-The same 143,684 residents, three very different cities:
+The same 117,818 residents, three very different cities:
 
 | Plan | Developed land | Homes per acre | 5-minute walk to a center | Near a bus stop |
 |---|---|---|---|---|
-| Today | 4,339 ha | 3.8 | 5% | 68% |
-| Sprawl repair | 4,340 ha | 4.9 | 19% | 75% |
-| Clean slate | 2,450 ha | 11.3 | 81% | 91% |
-| Growth (directed aggregation) | 1,490 ha | 18.6 | 9% | 22% |
+| Today | 4,339 ha | 3.1 | 5% | 68% |
+| Sprawl repair | 4,339 ha | 4.1 | 19% | 75% |
+| Clean slate | 2,432 ha | 9.3 | 71% | 89% |
+| Growth (directed aggregation, mean of 4 runs) | 1,612 ha | 14.1 | 10% | 20% |
 
 The clean slate shows what the manual's principles buy when nothing is in the way. Growth shows how compact a
-city gets from a physical rule alone, and how badly it serves people: the same people on a third of the land, but
-few of them near a center or a bus stop, since nothing planned centers or lines. Sprawl repair is the only one that
+city gets from a physical rule alone, and how badly it serves people: the same people on a little over a third of the
+land, but few of them near a center or a bus stop, since nothing planned centers or lines. Sprawl repair is the only one that
 has to keep today's buildings, which is why it uses about as much land as today. See
 [Clean slate](../concepts/clean-slate.md) and [Growth models](../concepts/growth.md).
 
 ## 2. Tune a growth model
 
-With **Growth** selected, the **Growth model** menu chooses the rule, and each has two settings. **Grow again**
-picks a new random seed, so you can see how much a particular city is chance.
+With **Growth** selected, the **Growth model** menu chooses the rule, and each has two settings. By default the app
+runs the model four times (**Runs to average**) and reports the mean and range; the map shows the median run.
+**Grow again** picks a new random seed, so you can see how much a particular city is chance.
 
 ```{image} ../_static/shots/advanced-growth-annealing.jpg
 :alt: Boulder grown by simulated annealing at the default settings
@@ -68,9 +69,9 @@ picks a new random seed, so you can see how much a particular city is chance.
 
 | Model | Settings (default) | Try |
 |---|---|---|
-| Directed aggregation | Directedness 0.35; sticking 0.80 | Directedness 0 for a compact blob (1,409 ha); directedness 1 with sticking 1 for long fingers (1,972 ha) |
-| Simulated annealing | Agglomeration $J$ 1.0; temperature $T$ 0.30 | $T=0.05$ gives 10 compact districts; $T=1.5$ scatters them into 22 pieces |
-| Gravity and springs | Gravity 0.60; spring stiffness 0.30 | Stiffness 1 gives 17 evenly spread pieces; gravity 1 gives a core with 2 pieces |
+| Directed aggregation | Directedness 0.35; sticking 0.80 | Directedness 0 for a compact, filled-in city (1,477 ha developed); directedness 1 with sticking 1 for more growth at the tips (1,567 ha) |
+| Simulated annealing | Agglomeration $J$ 1.0; temperature $T$ 0.30 | The default and $T=0.05$ both give 10 pieces; $T=1.5$ scatters the city into 30 |
+| Gravity and springs | Gravity 0.60; spring stiffness 0.30 | Stiffness 1 gives 32 evenly spread pieces (2 at the defaults); gravity 1 gives 3 pieces, the largest holding 95% of the city |
 
 Directed aggregation and gravity start from **Seeds** (1 to 8, default 3); annealing finds its own centers. For the seeded models you can
 turn on **Edit centers on map** (Step 3): click open land to add a seed, click a seed for its options (move, make it the
@@ -85,14 +86,14 @@ count of 108,250 (14% short). Turn on **Calibrate to Census** (below the growth 
 factor so the total matches the Census.
 
 ```{image} ../_static/shots/advanced-calibrate.jpg
-:alt: The Calibrate to Census switch on, with the header note giving the Census count
+:alt: The Calibrate to Census switch on, with the note under it giving the Census count
 :class: screenshot
 ```
 
 With it on, today's population is 108,250, so the default +25,000 gives 133,250 residents instead of 117,818, and every
 percentage on the growth slider and in the metrics is measured against the Census base. Residents in the
-100-year floodplain rise from 10,086 to 11,765 and the share within a 5-minute walk of a center moves from 19.0% to
-17.4%. Cities whose estimate is more than 20% above or below the Census (Berkeley and New Haven) open with calibration on. The switch is
+100-year floodplain rise from 10,086 to 11,765 and the share within a 5-minute walk of a center moves from 19% to
+17%. Cities whose estimate is more than 20% above or below the Census (Berkeley and New Haven) open with calibration on. The switch is
 absent for a city without a Census count (a live-built city). See
 [Population](../concepts/population.md#census-calibration).
 
@@ -102,8 +103,8 @@ absent for a city without a Census count (a live-built city). See
 |---|---|
 | City, level | Boulder, Advanced |
 | Plan | Sprawl repair, Clean slate, Growth |
-| Profile, new residents | Courtyard city, +30,000 |
-| Growth models | Directed aggregation (0.35, 0.80), simulated annealing (1.0, 0.30), gravity and springs (0.60, 0.30); 3 seeds; run 1 |
+| Profile, new residents | Courtyard city, +25,000 |
+| Growth models | Directed aggregation (0.35, 0.80), simulated annealing (1.0, 0.30), gravity and springs (0.60, 0.30); 3 seeds; 4 runs to average |
 | Calibrate to Census | On, in step 3 |
 
 ## Where next

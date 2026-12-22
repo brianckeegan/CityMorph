@@ -5,7 +5,7 @@ switch freely. A note above the scenarios says when the plan on the map uses set
 
 | Level | Shows |
 |---|---|
-| **Beginner** | Three scenario cards, one slider for new residents, and the results in plain words |
+| **Beginner** | Three scenario cards, three sliders (new residents, and two that move people who live there), center editing, the overlays' switches, and the results in plain words |
 | **Intermediate** | All ten scenarios as picture cards and the main settings of each step, with flood, wildfire and nuisance retreat as on and off choices, plus hazard extents, the wildfire and nuisance weights and buffer, and mitigation |
 | **Advanced** | Everything: the clean slate and growth plans, every weight and offset, transit design, mitigation, street patterns and the full tables |
 
@@ -29,7 +29,7 @@ element at a time and says what to try; some steps wait for you to try it, and N
 
 | Level | Tour steps |
 |---|---|
-| Beginner | The map; Today or repaired; pick a scenario; new residents; what it adds up to; help; more when you want it |
+| Beginner | The map; Today or repaired; pick a scenario; new residents; what it adds up to; a different plan (overlays); help; more when you want it |
 | Intermediate | All ten scenarios; the plan step by step; a setting you can try; layers and colors; the legend; look at one spot; turn the view |
 | Advanced | Three plans; growth models; transit design; compare the networks; hazards and retreat; flood mitigation; tilt and relief; another city |
 

@@ -15,6 +15,8 @@ flowchart LR
     FEMA[FEMA NFHL]
     WRC[USFS WRC]
     DOT[DOT noise map]
+    GTFS[Transit feeds]
+    ACS[Census ACS]
   end
   sources --> PIPE[Pipeline: citymorph-build]
   PIPE --> BUNDLE[(Data bundle per city)]

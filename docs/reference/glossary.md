@@ -68,7 +68,7 @@ Residual risk
   The flood risk that remains on mitigated land.
 
 Sector
-  A SmartCode sector assigned in Step 7: O-1, O-2, G-1 to G-5 or SD.
+  A SmartCode sector assigned in Step 7: O-1, O-2, G-1 to G-5, SD or CI (civic and institutional land).
 
 Sprawl repair
   Retrofitting an existing sprawling city into walkable centers, following Tachieva's *Sprawl Repair Manual*.

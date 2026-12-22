@@ -19,6 +19,8 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 |---|---|
 | 5-minute walk to a center | Share of residents within 400 m of walking from a center |
 | Near a bus stop | Share of residents within 400 m of walking from a bus stop |
+| Near frequent transit | Share of residents within 400 m of walking from a stop served every 20 minutes or better today (Intermediate and up; [Transit](transit.md#todays-frequent-transit)) |
+| Reach all six | Share of residents who reach all six everyday functions within 15 minutes ([15-minute city](fifteen-minute.md)) |
 | Near green space | Share of residents within 400 m (grid distance) of a cell that is more than a quarter green |
 | Green and open space; per resident | Open space plus half of park area, plus the green share of new floor area, view parks and land opened by retreat, in hectares and per resident |
 | Transit-supportive centers | Centers whose quarter-mile walk shed reaches the manual's 15 homes per acre |
