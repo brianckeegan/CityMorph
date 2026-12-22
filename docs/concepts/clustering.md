@@ -99,7 +99,7 @@ slider has a "today":
 In a clean slate or a grown city, all of the city is new, so these describe the whole plan, and its node count follows
 the plan's lattice more than the pull; the concentration index and the footprint (developed land) are the clearer
 signal there. On Boulder at the defaults, in sprawl repair, moving the pull from -1 to +1 takes the node count from
-about 43 to about 9, the largest node's share of new floor from 18% to 51%, and the concentration index from 0.82
+about 39 to about 10, the largest node's share of new floor from 18% to 51%, and the concentration index from 0.83
 to 0.97.
 
 ## What it does not model

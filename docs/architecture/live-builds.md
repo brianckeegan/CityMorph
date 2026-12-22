@@ -36,7 +36,8 @@ flowchart LR
   B --> I[(IndexedDB)]
 ```
 
-Residents and jobs come from footprint times levels over floor area per person, as in the pipeline. The walking
+Residents and jobs come from footprint times levels over floor area per person or job, as in the pipeline's `build` step.
+The pipeline's Census step is not run, so residents stay an estimate. The walking
 network, candidate centers, street names and blocks are derived from the OSM streets, with shortest paths run in
 the browser in place of city2graph. The vehicle layer comes from the same streets (motorways and `foot=no` ways included, which the walk network leaves out), joined to the walking network by shared OSM node or within 15 m. Each TypeScript module mirrors its Python counterpart (`live/hydro.ts` is a port
 of `pipeline/citymorph_pipeline/hydro.py`, and a test matches them on the same synthetic valley).
@@ -52,7 +53,7 @@ cached.
 
 Compared with a prebuilt city (the `am_*` amenity counts are not on this list: a live city has them): wildfire risk and aviation noise (no CORS-friendly source), mountain view corridors and
 the Blue Line (no backdrop is assumed), today's frequent transit (a browser cannot fetch the feeds), the American
-Community Survey figures, the Census calibration and metro area, and a 20 m raster (the pipeline uses
+Community Survey figures, Census resident counts and metro area, and a 20 m raster (the pipeline uses
 10 m) for derived fields. The manifest's `live.unavailable` lists what is missing. Where FEMA has not mapped, the build
 estimates the floodplain from the terrain exactly as the pipeline does. If FEMA cannot be reached the build still
 succeeds with no FEMA zones, and the app says so.

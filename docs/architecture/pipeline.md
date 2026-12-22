@@ -12,6 +12,7 @@
 | `hydro.py` | The terrain flood estimate (height above the nearest drainage) where FEMA is unmapped |
 | `network.py` | Street layers and names, intersection density and dead ends, candidate activity centers, the walk graph and the vehicle layer (arterials, collectors and motorways from the drive graph, joined to the walk graph) in CSR form, and walking costs from every center to every cell and from every cell to the nearest bus stop (city2graph) |
 | `amenities.py` | Everyday amenities by function (`am_grocery`, `am_pharmacy`, `am_clinic`, `am_library`, `am_food`, `am_culture`) for the 15-minute city overlay. `python -m citymorph_pipeline.amenities --all` adds them to existing bundles without a rebuild |
+| `census.py` | Today's residents from 2020 Census blocks: replaces `pop0` with block counts, placed within each block by residential floor area (then other floor area, streets, land), and updates the manifest. Preset builds run it. Also `python -m citymorph_pipeline.census --all` |
 | `acs.py` | American Community Survey block-group demographics (`acs_owner`, `acs_renter`, `acs_burden`, `acs_detached`, `acs_income`) from the keyless Census summary files and TIGER/Line boundaries, spread to cells by residential floor area, for the Who retreats table. `python -m citymorph_pipeline.acs --all` adds them to existing bundles without a rebuild |
 | `civic.py` | Civic and institutional land (schools, universities, hospitals, civic and municipal sites, military): the `civic` share and `civic_kind` fields. `python -m citymorph_pipeline.civic --all` adds them to existing bundles without a rebuild |
 | `transit.py` | Today's frequent transit from agency GTFS feeds (OpenStreetMap as a fallback): `frequent.json`, `d_freq` and `freq_stops`. A separate step: `python -m citymorph_pipeline.transit --all` |
@@ -19,7 +20,7 @@
 | `views.py` | Backdrop targets, per-cell view quality, designated viewpoints in public parks and the sightline height caps (view corridors) |
 | `gateways.py` | Nearby places, airports, universities and stations, projected to the extent edge and weighted by gravity |
 | `overture.py` | Optional fill of building footprints from Overture Maps where OSM has none |
-| `build.py` | Orchestrates all of the above and writes the bundle |
+| `build.py` | Fetches, rasterizes and writes the bundle, with residents and jobs estimated from buildings |
 | `cli.py` | The presets (twelve cities), argument parsing and the city index |
 | `release.py` | Packs bundles for a data release |
 
@@ -34,6 +35,7 @@
 | Wildfire | USFS Wildfire Risk to Communities: burn probability, risk to potential structures, and direct-exposure and wildfire-transmission zones (30 m) |
 | Aviation noise | U.S. DOT National Transportation Noise Map, 2020 aviation layer, decoded from its rendered tiles into 45 to 90 dB bands |
 | Frequent transit | Each agency's published GTFS schedule; OpenStreetMap route relations where there is no usable feed |
+| Residents (presets) | U.S. Census Bureau 2020 redistricting file (P.L. 94-171) and TIGER/Line 2020 blocks, both public domain and keyless |
 | Demographics | American Community Survey 5-year summary files and TIGER/Line block groups |
 | Walking costs | city2graph `network_cost_matrix` |
 | Blocks | momepy street-enclosed blocks, for block-scale massing |
@@ -53,6 +55,13 @@ pip install -e pipeline
 citymorph-build --city pasadena                         # rebuild a preset
 citymorph-build --place "Ithaca, New York, USA" --slug ithaca --view W
 ```
+
+The order is `build`, then `census`, then `acs` (which spreads its figures using the residential floor area and records
+the resident total). A preset build (`--city` or `--all`) runs `census` itself; run `acs` afterward. A `--place` build
+does not run `census`, so its residents stay an estimate from buildings.
+
+The census step downloads two files and caches them under `<cache>/census`: the state's redistricting file
+(`<st>2020.pl.zip`, the block counts) and one block file per county (`tl_2020_<county>_tabblock20.zip`, the shapes).
 
 Each build also rewrites `web/public/data/cities.json`, the city picker's index. Open the app with
 `?city=ithaca` to see it. If an Overpass server is busy or resets the connection, the pipeline moves to the

@@ -94,24 +94,7 @@ Hazard land runs the other way as well: [see Hazards](hazards.md#provocation-int
 population equal to today's plus the target. Shared links carry the negative values (`targetResidents`,
 `consolidation`, `hazardInto`).
 
-## Census calibration
-
-Turning on **Calibrate to Census** scales every cell's residents by one factor so the total matches the 2020
-Census count (`web/src/sim/calibrate.ts`). The header note, the metrics and the slider percentages then use it.
-The Census count is for reference only otherwise; the model's baseline is the OSM estimate.
-
-A city whose estimate differs from the Census count by more than 20%, short or over, carries `calibrateByDefault`
-in its manifest (the pipeline's `CALIBRATE_THRESHOLD`, applied to the absolute `censusShortfall`), and the app opens
-it with calibration on and a footnote saying so. Berkeley and New Haven are the two such cities today. New Haven's
-shortfall comes from untagged building heights, which no footprint source can supply; Berkeley's from many small
-multi-family buildings that carry no type or level tags.
-
-**Filling gaps from Overture.** OSM maps only about 20,000 buildings in Baton Rouge. Building that city and New
-Haven uses `--fill-buildings overture`, which adds [Overture Maps](https://overturemaps.org/) footprints (Esri
-Community Maps and Microsoft ML Buildings) only where OSM has no building. See the
-[CLI reference](../reference/cli.md).
-
-## Other assumptions and limits
+## Assumptions and limits
 
 - Exposure is a share of each 100 m cell, with homes spread evenly across it.
 - Civic and institutional land (schools, universities, hospitals, fire and police stations, civic buildings) stays

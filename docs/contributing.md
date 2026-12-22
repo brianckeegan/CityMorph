@@ -40,11 +40,12 @@ Continuous integration (`.github/workflows/ci.yml`) runs these on every pull req
    the 2020 Census count, the metro area, the `view` direction and `backdrop` name if a mountain backdrop is worth
    protecting, extent `margins` (west, south, east, north, m), and optionally `blue_line_m`, `backdrop_m` and
    `fill_buildings`.
-2. Run `citymorph-build --city <slug>`. It writes the bundle and refreshes `cities.json`. Then add the two layers the
-   build does not write: `python -m citymorph_pipeline.acs --city <slug>` and
+2. For a state no preset is in yet, add it to `STATES` in `pipeline/citymorph_pipeline/census.py`.
+   Then run `citymorph-build --city <slug>`. It writes the bundle, takes today's residents from the 2020 Census and
+   refreshes `cities.json`. Then add the two layers the build does not write: `python -m citymorph_pipeline.acs --city <slug>` and
    `python -m citymorph_pipeline.transit --city <slug>`.
-3. Open `?city=<slug>` and check it: the population estimate against the Census, the hazard layers, the centers.
-4. If the estimate is far short of the Census because OSM is thin, try `--fill-buildings overture`.
+3. Open `?city=<slug>` and check it: the resident total against the Census count, the hazard layers, the centers.
+4. If OSM is thin, try `--fill-buildings overture`, which affects jobs and where residents are placed.
 5. Add the city to the [cities table](reference/cities.md) if it becomes a preset, and cut a
    [data release](architecture/releases.md#data-releases).
 

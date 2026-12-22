@@ -17,18 +17,15 @@ OpenStreetMap, USGS terrain, FEMA flood zones, wildfire risk, aviation noise and
 
 ## The numbers
 
-**How good is today's population?**
-It is *estimated* from OpenStreetMap building footprints and levels: 110 m2 per resident in detached homes, 48 m2 in
-attached homes, 28 m2 in dorms, and job densities by building type. For Boulder that gives 92,818 residents
-against 108,250 in the 2020 Census. Eight of the twelve cities are within 10% of their Census count (Ann Arbor,
-Cambridge, Madison, Chapel Hill, Pasadena, Fort Collins, Eugene and Baton Rouge). Tempe is 10% high, Boulder 14% low,
-Berkeley 29% low and New Haven 60% low. See
-[Cities](cities.md#how-far-the-estimates-are-from-the-census).
+**Where do today's residents come from?**
+In the 12 prebuilt cities, they are 2020 Census block counts, placed within each block by residential floor area. Every
+city is within 2% of its Census count. The counts are for April 2020, and placement within a block is approximate. Jobs
+are estimated from building footprints and levels. See [Population](../concepts/population.md).
 
-**Can I use the Census count instead?**
-Yes: **Calibrate to Census** (Intermediate and up) scales today's residents so the total matches. See the
-[tutorial](../tutorials/advanced-plans.md#3-calibrate-to-the-census) and [Population](../concepts/population.md).
-A city whose estimate is more than 20% above or below the Census count opens with calibration on.
+**What about a city I build in the browser?**
+It has no Census step, so residents are estimated from building footprints and levels: 110 m2 per resident in detached
+homes, 48 m2 in attached homes and 28 m2 in dorms. That estimate can be far off where OpenStreetMap lacks buildings,
+tags or levels. A city built with `citymorph-build --place` uses the same estimate.
 
 **What size are new homes?**
 85 m2 gross with 2.1 people per household (existing homes are counted at 2.3).
@@ -124,7 +121,7 @@ Yes. **Copy link** in the header copies a link that restores the city, plan, set
 
 **Can I load my own city?**
 Yes, any US city up to about 20 km across: [Other cities](../tutorials/other-cities.md). A live build lacks wildfire,
-aviation noise, view corridors, today's frequent transit and the Census calibration.
+aviation noise, view corridors, today's frequent transit and the Census resident counts.
 
 **Does it work on a phone?**
 Yes: [Use touch gestures](../howto/touch.md).

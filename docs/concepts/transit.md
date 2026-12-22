@@ -36,13 +36,13 @@ and the densest spots of the grown city (at least 1.2 km from every center, as t
 attractors are) are added as neighborhood hubs, up to one hub per 10,000 residents (6 to 60 in all). Every
 generator and every growth model uses them, so the network settings change the growth-plan network
 ([#93](https://github.com/brianckeegan/CityMorph/issues/93)). On Boulder at defaults the optimal-transport network of
-the aggregation plan is 14 km long and reaches 41% of residents.
+the aggregation plan is 18 km long and reaches 45% of residents.
 
 ## The three generators
 
 | Method | How it works | Settings (range, default) |
 |---|---|---|
-| **Four-step model** | The conventional travel-demand approach. Trips between up to 150 zones follow a production-constrained gravity model, $T_{ij} \propto R_i J_j\, d_{ij}^{-\gamma}$ (residents $R$, jobs $J$), assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent. The budget is the length of the lines as drawn: in sprawl repair, where lines follow the streets, the selection is repeated (at most four routings) with the straight length scaled by the measured detour until the routed length is within about 3% of it, or the tries run out ([#94](https://github.com/brianckeegan/CityMorph/issues/94)). | Distance decay $\gamma$ (0.5 to 3, default 2); line budget (10 to 300 km; the default is about 1 km per 2,000 residents, in steps of 5 km, so 45 km for Boulder) |
+| **Four-step model** | The conventional travel-demand approach. Trips between up to 150 zones follow a production-constrained gravity model, $T_{ij} \propto R_i J_j\, d_{ij}^{-\gamma}$ (residents $R$, jobs $J$), assigned all-or-nothing to shortest paths. Lines grow from the busiest link onto the busiest adjoining link until the budget is spent. The budget is the length of the lines as drawn: in sprawl repair, where lines follow the streets, the selection is repeated (at most four routings) with the straight length scaled by the measured detour until the routed length is within about 3% of it, or the tries run out ([#94](https://github.com/brianckeegan/CityMorph/issues/94)). | Distance decay $\gamma$ (0.5 to 3, default 2); line budget (10 to 300 km; the default is about 1 km per 2,000 residents, in steps of 5 km, so 55 km for Boulder) |
 | **Slime mold** (after Kay et al. 2022) | Each attractor is joined to its $p$ nearest attractors by the shortest walk on the street mesh (today's roads for a repaired city, the planned grid for a clean slate or a grown city). A minimum spanning tree links any islands. Links many pairs share carry the most. | Neighbors joined $p$ is 2 (no control); attractors: the plan's centers (default) or population peaks at least 1.2 km apart |
 | **Optimal transport** (after Leite and De Bacco 2024) | Discrete dynamic Monge-Kantorovich dynamics on a grid whose links cost more on steep, wet or hazardous ground: $L(\mu)u=f$, $F_e=(\mu_e/\ell_e)(u_a-u_b)$, $\dot\mu_e=\lvert F_e\rvert^{\beta}-\mu_e$. The network is the links left with at least 1% of the peak conductivity and flow. At $\beta=1$ trips take direct lines; toward 2 they consolidate onto branching trunks. | Economy of scale $\beta$ (1 to 1.95, default 1.5); trips from the centers (default) or from every home |
 
@@ -99,7 +99,7 @@ teal, a brown, a sky blue and a gold) chosen to stay apart for normal vision and
 deficiencies (every pair, with the neutral, is at least 10 on the OKLab scale in a test), with no red (red means removal
 in this app), under a white halo so they read on the terrain. Six is as many as a categorical set can hold apart.
 The four-step model builds its lines from a budget of independent corridor links, so on a gridded city it gives many
-routes (15 in Boulder, 18 in Cambridge and 25 in Tempe at defaults; the slime mold and optimal transport give 4 to 8), more than any
+routes (18 in Boulder, 21 in Cambridge and 26 in Tempe at defaults; the slime mold and optimal transport give 4 to 8), more than any
 palette can separate. The rule, applied to every generator the same way: **the six busiest routes get a color and a
 label (R1 to R6) on the line, and every other route is drawn in one dark neutral**, with the same widths and symbols. A
 network with six routes or fewer is entirely colored.

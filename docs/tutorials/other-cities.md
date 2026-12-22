@@ -11,8 +11,7 @@ link such as `?city=chapel-hill`. Each city keeps its own landform: a mountain b
 Berkeley, Pasadena, Fort Collins and Eugene, a harbor and seaports in New Haven, an industrial port in Baton Rouge.
 The growth target scales with the city: the slider runs up to 200% of its residents, and starts at about a quarter.
 
-Today's population is an estimate from OpenStreetMap footprints, so it can differ from the Census; the header note
-says by how much. Berkeley and New Haven open with **Calibrate to Census** on because their estimates are more than 20% from the Census count.
+In these cities, today's residents are 2020 Census block counts; the note under the metrics gives the city's count.
 
 ## Load any US city live
 
@@ -34,7 +33,7 @@ state, e.g. Golden, Colorado").
    `?city=live-r<OSM relation id>`.
 
 A live city lacks some layers: wildfire risk and aviation noise, mountain view corridors and the Blue Line,
-today’s frequent transit lines, the American Community Survey figures, and Census calibration. Where FEMA has not mapped, the build estimates the floodplain from the terrain, as the pipeline
+today’s frequent transit lines, the American Community Survey figures, and Census resident counts (it estimates residents from buildings). Where FEMA has not mapped, the build estimates the floodplain from the terrain, as the pipeline
 does. The app says so in the footnote. Live builds depend on public servers that can be busy or slow, so a build can
 fail or take longer than usual; it retries other mirrors by itself. See [Live city builds](../architecture/live-builds.md).
 

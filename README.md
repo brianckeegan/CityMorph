@@ -51,11 +51,9 @@ Eugene, New Haven and Baton Rouge: eleven peers from the similar-to-Boulder coho
 [charting-boulder](https://github.com/brianckeegan/charting-boulder/blob/main/2025-06%20Population/similar-boulder.json),
 chosen to vary in landform and sprawl pattern. Pick one from the header, or open `?city=<slug>`.
 
-Today's population is estimated from OpenStreetMap building footprints, not Census counts. Eight of the twelve
-cities are within 10% of their 2020 Census count (Ann Arbor, Cambridge, Madison, Chapel Hill, Pasadena, Fort
-Collins, Eugene and Baton Rouge); Boulder's estimate is 14% low. The
-**Calibrate to Census** switch scales the estimate to the Census count. The full table, with sizes and Census
-comparisons, is in the
+Today's residents in these cities are 2020 Census block counts, placed within each block by residential floor area.
+Jobs are estimated from OpenStreetMap buildings. A city you load in the browser estimates residents from buildings
+too. The full table, with sizes and Census counts, is in the
 [cities reference](https://www.brianckeegan.com/CityMorph/docs/reference/cities.html).
 
 ## Documentation

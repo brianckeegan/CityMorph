@@ -361,18 +361,6 @@ const SHOTS = [
       await h.scrollTo('.compare-block');
     },
   },
-  {
-    name: 'advanced-calibrate',
-    alt: 'The Calibrate to Census switch on, with the note under it giving the Census count',
-    city: 'boulder', scale: PANEL_SCALE,
-    clip: { x: 0, y: 140, width: 345, height: 500 },
-    prepare: async (page, h) => {
-      await h.act(() => page.locator('label.toggle', { hasText: 'Calibrate to Census' }).click());
-      // Bring the switch and its note to the middle of the clip.
-      await page.locator('label.toggle', { hasText: 'Calibrate to Census' }).evaluate((e) => e.scrollIntoView({ block: 'center' }));
-      await page.waitForTimeout(400);
-    },
-  },
 
   // ---- Other cities ----------------------------------------------------------------------
   {
