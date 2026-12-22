@@ -51,6 +51,16 @@ jobs:
           pip install -r docs/requirements.txt
           sphinx-build -W --keep-going -b html docs web/dist/docs
           rm -rf web/dist/docs/.doctrees
+      # The slide decks are served beside the documentation, at /CityMorph/docs/slides/.
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: "3.1.3"
+      - name: Build the slide decks
+        working-directory: .
+        run: |
+          sudo apt-get update && sudo apt-get install -y fonts-inter
+          pip install -r docs/slides/requirements.txt
+          python docs/slides/build.py --out web/dist/docs/slides
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

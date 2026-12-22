@@ -64,6 +64,7 @@ Set up, test, add a city, a profile or a model, and write docs.
 getting-started
 tutorials/index
 howto/index
+slides
 ```
 
 ```{toctree}

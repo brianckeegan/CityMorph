@@ -31,8 +31,9 @@ extensions = [
 source_suffix = {".md": "markdown"}
 root_doc = "index"
 
-# Not pages: the validation scripts (docs/validation/*.py, *.json), the screenshot script, build output.
-exclude_patterns = ["_build", "validation", "shots", "requirements.txt", "Thumbs.db", ".DS_Store"]
+# Not pages: the validation scripts (docs/validation/*.py, *.json), the screenshot script, the slide sources
+# (built to PDF by docs/slides/build.py), build output.
+exclude_patterns = ["_build", "validation", "shots", "slides", "requirements.txt", "Thumbs.db", ".DS_Store"]
 
 # --- MyST ----------------------------------------------------------------------------------
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath", "amsmath", "attrs_inline", "tasklist"]

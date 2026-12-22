@@ -38,6 +38,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   growth plan at the default threshold, the note now says how many residents stay for want of room. Results are unchanged.
 
 ### Added
+- **Slide decks** (#177). Three PDF decks about City Morph, for residents, for policymakers and for planners and researchers, each with
+  speaker notes. The sources are Markdown in `docs/slides/`, built with pandoc and Typst by `docs/slides/build.py`. Every figure
+  comes from `numbers.json`, which a script reads from the app. The published docs serve the PDFs on a new Slides page.
 - **Two controls for today's frequent transit** (#160), shown only where a city has frequent lines and only in sprawl repair.
   *Keep today's frequent network* (Step 4, from Intermediate) adds the designed lines to today's instead of replacing them, and
   says how much of the network follows today's lines, how much is new, and how much of what was kept meets nothing else.
