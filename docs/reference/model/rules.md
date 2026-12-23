@@ -344,7 +344,7 @@ Joins segments into named routes and stops for the map.
 - **Plans:** All
 - **Needs:** transit lines
 - **Sets:** transit lines
-- **Fixed values:** `NEAR_JUNCTION`, `SAME_STOP`, `SNAP`, `STUB`
+- **Fixed values:** `SAME_STOP`, `SNAP`, `STUB`
 - **Code:** [`routesOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/routes.ts), [`buildRoutes`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/routes.ts), [`loadClasses`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/routes.ts)
 
 ## Step 5

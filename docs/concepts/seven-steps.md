@@ -111,8 +111,9 @@ Turn on **Edit centers on map** (Step 3, at every level, in all three plans) to 
   ground within 200 m, with a chooser (neighborhood, town or core) and **Add** or **Cancel**. In sprawl repair and the
   clean slate the added centers come on top of **Number of centers**, and a computed center within the spacing of one
   (2.4 km for a core, 1.6 km for a town, 800 m for a neighborhood; half a lattice step in a clean slate) gives way to it.
-- **Options.** Click a center for **Move**, **Change tier**, **Make core** and **Remove...**. Remove asks first
-  ("Its homes and jobs move to the next-nearest centers"), except for a center you placed. Dragging a center moves it.
+- **Options.** Click a center for **Move**, **Change tier**, **Make core** and **Remove...**. Remove asks
+  first, except for a center you placed. The other centers keep their place and tier, no new one is added, and they take in
+  the growth the removed center would have had. Dragging a center moves it.
 - **Undo.** Every edit shows a toast with **Undo** for about 8 seconds, and Ctrl or Cmd+Z undoes the last edit while
   the mode is on. **Esc** or **Done** leaves the mode.
 

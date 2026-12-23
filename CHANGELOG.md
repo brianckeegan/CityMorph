@@ -23,6 +23,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Controls and figures say what they do** (#188). Removing or moving a center leaves the others where they were, and a move no longer deletes the center
+  when 16 are already placed by hand. The map draws exactly the stops the model counts (Boulder's four-step network showed 73 for 59), travel time starts
+  from a stop and not from the nearest point of a line, and short branches fold into the route they leave. Notes now say which of a new city's two
+  sets of stops each figure uses, when storm storage has reached its limit, how much of the new floor is outside any node, how much land outlying moves open,
+  and how many view parks were placed. The clustering slider is off while a repair builds out the zoning, where it does nothing. Help for jobs, sectors, wildfire,
+  civic land and the levels matches the model.
 - **Cities built in the browser follow the same rules as the prebuilt ones** (#188). Outlines of multipolygons never arrived, so a browser-built
   Boulder lost 58% of its open land, which then took new homes, and 8% of its jobs. Untagged houses held 23% more residents than in the pipeline, untagged apartment
   buildings 50% more, and `building=residential` more than twice as many. Shallow flood zones and land behind levees counted as safe. Town halls, libraries,

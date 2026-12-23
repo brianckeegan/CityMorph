@@ -68,17 +68,20 @@ export function removeCenter(p: Params, c: ChosenCenter): void {
   else if (!p.excludedCenters.includes(c.id)) p.excludedCenters = [...p.excludedCenters, c.id];
 }
 
-/** Move a center. A computed center that is moved becomes a hand-placed one (its id is dropped, its tier kept). Returns the new id. */
-export function moveCenter(p: Params, c: ChosenCenter, x: number, y: number): string {
+/** Move a center. A computed center that is moved becomes a hand-placed one (its id is dropped, its tier kept). Returns the new id, or null,
+ *  changing nothing, when the plan holds as many hand-placed centers as it can. */
+export function moveCenter(p: Params, c: ChosenCenter, x: number, y: number): string | null {
   const k = addedIndex(c.id);
   if (k >= 0) {
     p.addedCenters = p.addedCenters.map((a, i) => (i === k ? { ...a, x, y } : a));
     return c.id;
   }
+  const id = addCenter(p, x, y, c.tier);
+  if (!id) return null;
   removeCenter(p, c);
   const { [c.id]: _gone, ...rest } = p.centerTiers;
   p.centerTiers = rest;
-  return addCenter(p, x, y, c.tier) ?? c.id;
+  return id;
 }
 
 /** Give a center a tier. A computed center's choice is kept by id. */

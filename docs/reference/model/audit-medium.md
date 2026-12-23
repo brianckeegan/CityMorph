@@ -8,8 +8,8 @@
 | F26: The cell a town or neighborhood center sits in becomes T6 urban core | Error | Yes | Fixed |
 | F27: Movers who find no home vanish, and build-out does not report them | Error | Yes | Fixed |
 | F28: Terrain siting stops at the first tier that does not fit | Error | Yes | Fixed |
-| F29: Removing a center brings in another one and promotes the rest | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F30: Moving a computed center deletes it when 16 centers are already placed by hand | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F29: Removing a center brings in another one and promotes the rest | Conflict | Yes | Fixed |
+| F30: Moving a computed center deletes it when 16 centers are already placed by hand | Error | Yes | Fixed |
 | F31: The retreat and mitigation table shows zero retreat while "into hazard zones" is on | Conflict | Yes | Fixed |
 | F32: Residents freed by relocating a facility include people outside the city | Error | Yes | Fixed |
 | F33: Relocating a facility also rewrites Today | Inconsistency | Yes | Fixed |
@@ -20,7 +20,7 @@
 | F38: Parks are taken off buildable land twice | Error | Yes | Fixed |
 | F39: Developed land never shrinks | Dead end | Yes | Fixed |
 | F40: Freed airport land stays open space and takes no homes in Madison | Dead end | Yes | Fixed |
-| F41: View parks and view protection do nothing in cities without a mountain view | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F41: View parks and view protection do nothing in cities without a mountain view | Dead end | No | Fixed |
 | F42: The clean slate builds more jobs than 'today's jobs' in six cities; growth does not | Inconsistency | Yes | Fixed |
 | F43: Build-out on a clean slate skips infill neighborhoods, so it leaves buildable pockets empty | Inconsistency | Yes | Fixed |
 | F44: The clean slate draws transit lines and stops to neighborhoods that were never built | Error | Yes | Fixed |
@@ -49,16 +49,16 @@
 | F67: Access hubs are placed in cells that right-sizing then empties | Conflict | Yes | Fixed |
 | F68: Right-sizing overstates the room in the stabilize tier when other moves are on | Error | Yes | Fixed |
 | F69: Right-sizing counts land under workplaces that stay as freed | Error | Yes | Fixed |
-| F70: Each plan has two transit systems, and the panel reports both | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F70: Each plan has two transit systems, and the panel reports both | Inconsistency | Yes | Fixed |
 | F71: Street widths in the overlay do not match the widths in the data | Inconsistency | Yes | Fixed |
 | F72: Without a core center, the slime mold and the metrics use different cores | Inconsistency | Yes | Fixed |
-| F73: The map draws stops where the rules allow none, and trips board between stops | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F73: The map draws stops where the rules allow none, and trips board between stops | Inconsistency | Yes | Fixed |
 | F74: With default siting, a center can sit inside the water network | Conflict | Yes | Fixed |
 | F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Fixed |
-| F76: The node count can read "1 node" for the most spread-out plan | Inconsistency | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F76: The node count can read "1 node" for the most spread-out plan | Inconsistency | No | Fixed |
 | F77: Border roads shared by two calm cells are counted twice | Error | Yes | Fixed |
 | F78: "Living" is met by definition, so "all six" is really five | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F79: The clustering slider does nothing in a build-out repair | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F79: The clustering slider does nothing in a build-out repair | Dead end | No | Fixed |
 | F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Fixed |
 | F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Fixed |
 | F82: In growth, the clustering slider often moves developed land the wrong way | Error | Yes | Fixed |
@@ -72,11 +72,11 @@
 | F90: Canals and ditches cover two to four times more of a cell in browser-built cities | Inconsistency | Yes | Fixed |
 | F91: The model has Census households in its data but estimates homes another way | Unstated assumption | Yes | Closed: work on today's population and home estimates has ended. The figure is an estimate and is labeled as one |
 | F92: Parks are counted one and a half times as green space | Error | Yes | Fixed |
-| F93: Sector G-2 is described as unbuilt, but in two plans it is all built | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F94: The growth and clean-slate cards say every building and land use is ignored; civic land is kept | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F93: Sector G-2 is described as unbuilt, but in two plans it is all built | Conflict | No | Fixed |
+| F94: The growth and clean-slate cards say every building and land use is ignored; civic land is kept | Conflict | No | Fixed |
 | F95: Pages disagree on whether new buildings replace existing ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F96: Buildings on partly civic land are said never to be replaced, but some are | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F97: Jobs help gives one rate, but today's jobs use another | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F97: Jobs help gives one rate, but today's jobs use another | Conflict | No | Fixed |
 | F161: A grown city that runs out of land counts every park it can cross as part of its shape | Error | Yes | Fixed |
 
 ## Details
@@ -119,7 +119,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F29: Removing a center brings in another one and promotes the rest
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** An excluded center is dropped before tiers are handed out, and the number of centers stays the same. Ran by removing the first center. Boulder: a2 goes from town to core, a6 from neighborhood to town, and a new cluster a15 joins. Madison: a1 becomes the core and a14 joins. Tempe: the same pattern. Cambridge has no spare cluster, so its count falls by one.
 - **Effect:** The prompt says "Its homes and jobs move to the next-nearest centers". What happens is that the core moves to another part of town and a new center appears elsewhere.
@@ -128,7 +128,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F30: Moving a computed center deletes it when 16 centers are already placed by hand
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** moveCenter first drops the computed center, then calls addCenter, which returns null at the cap of 16. It returns the old id. Ran: the result is excludedCenters [a0] and still 16 added centers. The map code does not test for this and shows "Moved ...". Adding a center at the cap is tested and does show a message.
 - **Effect:** The center disappears while the app says it moved. Undo brings it back.
@@ -227,7 +227,7 @@ Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F41: View parks and view protection do nothing in cities without a mountain view
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** A view park needs view_score of 0.5 or more. The highest value is 0.69 in Boulder and 0.00 in Tempe, Cambridge and Madison. Ran: 4 or 20 parks asked, none placed in these three. View protection at 0 or 1 gives the same plan there.
 - **Effect:** Park city (20 view parks) and Green weave (10) place none in such cities, and nothing says so.
@@ -488,7 +488,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F70: Each plan has two transit systems, and the panel reports both
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** On a clean slate and in growth, zoning, the "Near a bus stop" meter and the clustering note read simple corridors between centers. The transit layer designs another network and reports its own share of residents near a stop. Boulder growth: 18% near a stop by one and 38% to 72% by the other. Tempe growth: 12% against 48% to 60%. The first uses distance x 1.15, the second a straight line. The docs do say that the plan reads its own corridors.
 - **Effect:** Two figures with nearly the same name disagree by up to 65 points, and the drawn network does not serve as the base for density.
@@ -515,7 +515,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F73: The map draws stops where the rules allow none, and trips board between stops
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The map puts a stop at every end and junction of a route, with no check of the no-stop list. In sprawl repair 11 of 73 drawn stops in Boulder's four-step network are on nodes barred to stops (motorways), and 21 of 201 in Madison. The panel counts 59 stops in Boulder and the map shows 73. Travel time starts from the nearest point of a line, not a stop. For Boulder's optimal transport network the nearest point is 111 m from a center on average and the nearest stop 215 m, and 3 of 12 centers board at a barred node.
 - **Effect:** The map and the panel disagree on stops. Travel time is low by about 3 minutes of 24 in that case.
@@ -542,7 +542,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F76: The node count can read "1 node" for the most spread-out plan
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** A node needs new floor of 0.3 of the cell's area. Spread thin enough, almost no cell reaches it. Tempe at pull -1 has 1 node, holding 0.2% of the new floor. At -0.5 it has 124, at 0 it has 81 and at +1 it has 59.
 - **Effect:** The note under the slider reads as fully clustered at the spread-out end. The docs describe the count as falling from spread out to clustered, which holds in Boulder but not in Tempe.
@@ -569,7 +569,7 @@ Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issu
 
 ### F79: The clustering slider does nothing in a build-out repair
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** Step 5c skips the clustering batches when the target is unlimited. New floor is identical at pull 0 and 1 in Boulder, Tempe and Madison. That is logical, since every site fills. On a clean slate the same slider changes build-out by 17% to 35%.
 - **Effect:** The slider stays live in the panel with no effect in one plan, and a large one in the other.
@@ -695,7 +695,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F93: Sector G-2 is described as unbuilt, but in two plans it is all built
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** Legend help: "Controlled growth: land zoned for more, but not built on in this plan." In a clean slate or grown city G-2 is built T3 land. Ran: Boulder clean slate 605 G-2 cells, all built (29% of its built cells); Tempe clean slate 1,328, all built. In repair 877 of 879 are unbuilt in Boulder, and 23 built in Tempe. G-3 is "new urban-center intensity", but in a clean slate it also holds T4.
 - **Effect:** In a clean slate the legend tells the user that built suburbs are empty.
@@ -704,7 +704,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F94: The growth and clean-slate cards say every building and land use is ignored; civic land is kept
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** Plan cards: "Ignore every building, street, and land use." Sector help and seven-steps.md: civic land stays "in every plan", with its buildings, residents and jobs. Ran: 10,449 residents of Boulder, 15,208 of Madison and 9,285 of Tempe stay on civic cells in a clean slate.
 - **Effect:** About 1 in 10 of today's Boulder residents stay put under a plan said to ignore every building.
@@ -731,7 +731,7 @@ Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Co
 
 ### F97: Jobs help gives one rate, but today's jobs use another
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** Help: jobs are estimated "at about 45 [m2] per job". Only new floor uses 45. Today's jobs use 28 to 250 m2 by building type and 70 for untyped buildings. Ran, average today: Boulder 52, Madison 65, Tempe 66.
 - **Effect:** New workplaces hold 16% to 47% more jobs per m2 than today's for no stated reason, and the panel compares the two.

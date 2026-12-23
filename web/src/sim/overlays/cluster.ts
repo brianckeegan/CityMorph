@@ -248,7 +248,7 @@ export interface ClusterStatsInput {
 }
 
 /**
- * Where the new floor went: the nodes (8-connected cells holding at least `NODE_FAR` of new floor), the largest node's share of
+ * Where the new floor went: the nodes (8-connected cells holding at least `NODE_FAR` of new floor), their share and the largest node's share of
  * it, the share of new homes within a 5-minute walk of the source's stops (`FREQUENT_REACH`), and the Gini index of the new floor
  * over the city's neighborhood blocks.
  */
@@ -268,7 +268,7 @@ export function clusterStats(a: ClusterStatsInput): ClusterStats {
     if (v >= NODE_FAR * cellArea * city[i]) node[i] = 1;
   }
   // Nodes: 8-connected components of the cells at or above the threshold.
-  let nodes = 0, largest = 0;
+  let nodes = 0, largest = 0, inNodes = 0;
   const seen = new Uint8Array(d.n);
   for (let s = 0; s < d.n; s++) {
     if (!node[s] || seen[s]) continue;
@@ -289,6 +289,7 @@ export function clusterStats(a: ClusterStatsInput): ClusterStats {
         }
     }
     largest = Math.max(largest, sum);
+    inNodes += sum;
   }
   // Gini over neighborhood blocks (about 500 m square, those more than half in the city): 0 for the same floor in every block,
   // toward 1 for all of it in one.
@@ -303,7 +304,7 @@ export function clusterStats(a: ClusterStatsInput): ClusterStats {
   const vals: number[] = [];
   for (let k = 0; k < blockFloor.length; k++) if (blockCity[k] * 2 >= B * B) vals.push(blockFloor[k]);
   return {
-    nodes, largestShare: floor > 0 ? largest / floor : 0, nearTransit: allHomes > 0 ? nearHomes / allHomes : 0,
+    nodes, nodeShare: floor > 0 ? inNodes / floor : 0, largestShare: floor > 0 ? largest / floor : 0, nearTransit: allHomes > 0 ? nearHomes / allHomes : 0,
     basis: src.basis, gini: gini(vals), floor,
   };
 }

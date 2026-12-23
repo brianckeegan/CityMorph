@@ -9,6 +9,7 @@ import { clampParams, defaultParams } from '../src/sim/presets';
 import { SPACING } from '../src/sim/siting';
 import type { ChosenCenter, Params, PlanMode, SimResult } from '../src/types';
 import { params, town } from './fixtures';
+import { loadBundle } from './bundle';
 import { realCity } from './realCity';
 
 const pen = (d: ReturnType<typeof town>) => new Float32Array(d.n);
@@ -214,4 +215,36 @@ describe('with no edits every plan gives the same results as before (#162)', () 
       expect(digest(runSimulation(d, q))).toEqual(want);
     });
   }
+});
+
+describe('dropping and moving a computed center leaves the others alone (#188)', () => {
+  const plain = (r: { centers: ChosenCenter[] }) => r.centers.filter((c) => !c.added).map((c) => [c.id, c.tier]);
+  it.each(['activity', 'terrain', 'blend'] as const)('in sprawl repair with %s siting', (siting) => {
+    const d = loadBundle('boulder');
+    const run = (over: (p: Params) => void = () => {}) => {
+      const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+      p.centerSiting = siting;
+      over(p);
+      return runSimulation(d, p);
+    };
+    const base = run();
+    for (const k of [0, 2]) {
+      const c = base.centers[k], rest = plain(base).filter(([id]) => id !== c.id);
+      expect(plain(run((p) => removeCenter(p, c)))).toEqual(rest);
+      const moved = run((p) => { moveCenter(p, c, c.x + 200, c.y); });
+      expect(moved.centers).toHaveLength(base.centers.length); // one may give way to the moved center, and the next in line joins
+      expect(moved.centers.filter((x) => x.added).map((x) => x.tier)).toEqual([c.tier]);
+    }
+    // Every center can go, and the plan still runs.
+    expect(run((p) => { for (const c of base.centers) removeCenter(p, c); }).centers).toHaveLength(0);
+  });
+
+  it('refuses a move when 16 centers are already placed by hand, and changes nothing', () => {
+    const p = defaultParams(null, 1000);
+    for (let k = 0; k < 16; k++) addCenter(p, k * 100, 0, 'neighborhood');
+    const before = snapshot(p);
+    expect(moveCenter(p, { id: 'a3', tier: 'town' } as ChosenCenter, 5, 5)).toBeNull();
+    expect(snapshot(p)).toEqual(before);
+    expect(moveCenter(p, { id: 'm3', tier: 'town' } as ChosenCenter, 5, 5)).toBe('m3'); // one placed by hand can still move
+  });
 });

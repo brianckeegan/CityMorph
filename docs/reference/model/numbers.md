@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 114 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 113 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -169,9 +169,8 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `STUB` | `1500` | m | A shorter route folds into the longer route it touches. | Assumption |
-| `SNAP` | `60` | m | How far a stop may move to a point on a route. | Assumption |
-| `SAME_STOP` | `100` | m | Stops this close are drawn as one. | Assumption |
-| `NEAR_JUNCTION` | `150` | m | A stop this close to a junction or end is not drawn. | Assumption |
+| `SNAP` | `60` | m | A stop this close to a node of the network is at it. | Assumption |
+| `SAME_STOP` | `100` | m | A stop serves the lines of every junction this close. | Assumption |
 
 ## `sim/scaffold.ts`
 

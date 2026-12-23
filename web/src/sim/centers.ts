@@ -9,8 +9,6 @@ import { waterNetwork, waterSite } from './overlays/water';
 import { WALK_DETOUR, WALK_LIMIT } from './standards';
 
 
- // m; matches the pipeline's city2graph threshold
-
 export interface CenterPlan {
   centers: ChosenCenter[];
   dist: Uint16Array;
@@ -69,22 +67,26 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
         const score = wn ? waterSite(wn, row * nx + col, base) : base;
         return { c, k, score: near ? score * near(row * nx + col) : score };
       })
-      .filter((r) => (!wn || r.score > 0) && eligible.has(r.k) && !excluded.has(`a${r.k}`))
+      .filter((r) => (!wn || r.score > 0) && eligible.has(r.k))
       .sort((a, b) => b.score - a.score);
-    // A cluster within the spacing of a hand-placed center gives way to it.
-    const ranked: typeof ranked0 = [];
+    // A cluster within the spacing of a hand-placed center gives way to it. One the user dropped still takes its place in the order,
+    // so the others keep their tiers and no new center joins (F29).
+    const ranked: ((typeof ranked0)[number] & { tier: CenterTier })[] = [];
+    let slot = 0;
     for (const r of ranked0) {
-      if (ranked.length >= tiers.length) break;
-      const tier = tiers[ranked.length];
+      if (slot >= tiers.length) break;
+      const tier = tiers[slot];
+      if (excluded.has(`a${r.k}`)) { slot++; continue; }
       if (added.some((a) => Math.hypot(a.x - r.c.x, a.y - r.c.y) < SPACING[tier])) continue;
-      ranked.push(r);
+      ranked.push({ ...r, tier });
+      slot++;
     }
     const dist = new Uint16Array((added.length + ranked.length) * n);
     addedDist(dist);
     ranked.forEach((r, slot) => dist.set(d.centerDist.subarray(r.k * n, (r.k + 1) * n), (added.length + slot) * n));
     return {
       centers: distinctNames([...addedChosen(), ...ranked.map((r, slot) => ({
-        id: `a${r.k}`, index: added.length + slot, name: r.c.name, tier: over[`a${r.k}`] ?? tiers[slot], x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
+        id: `a${r.k}`, index: added.length + slot, name: r.c.name, tier: over[`a${r.k}`] ?? r.tier, x: r.c.x, y: r.c.y, duPerAcre: 0, duPerAcreBefore: 0,
       }))], d),
       dist,
       siting: new Float32Array(n),

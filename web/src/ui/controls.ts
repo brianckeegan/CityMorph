@@ -1,7 +1,7 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern, type PenaltySetting } from '../types';
+import { FLAG_VIEW_PARK, NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern, type PenaltySetting } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, relocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
@@ -61,6 +61,7 @@ export class ControlPanel {
   private paintMoves: () => void = () => {};
   /** Under the switch that keeps today's frequent lines: the new and the kept length, and any kept line that meets nothing. */
   private keepNote = el('p', { class: 'move-note muted', role: 'status' });
+  private networkNote = el('p', { class: 'hint' });
   private parkingNote = el('p', { class: 'move-note muted', 'data-move': 'parking' });
   private paintMix: () => void = () => {};
   private paintAccess: () => void = () => {};
@@ -143,11 +144,17 @@ export class ControlPanel {
     return this.profileSelect.value;
   }
 
+  /** A profile in words. View parks need a mountain backdrop, so in a city without one it says that they are left out. */
+  private describeProfile(key: string): string {
+    const { blurb, goal, tweak } = PROFILES[key];
+    return `${blurb} ${goal}${tweak.viewParks && this.manifest.viewTargets === 0 ? ' This city has no mountain backdrop in its data, so the plan places no view parks.' : ''}`;
+  }
+
   /** Show a profile as chosen without applying it: a shared link carries the settings the profile implies. */
   showProfile(key: string): void {
     if (!PROFILES[key]) return;
     this.profileSelect.value = key;
-    this.profileBlurb.textContent = `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
+    this.profileBlurb.textContent = this.describeProfile(key);
     this.profileSelect.title = tpl(PROFILE_HELP[key].text);
     this.paintLevelNote();
   }
@@ -219,11 +226,10 @@ export class ControlPanel {
       this.profileSelect.append(og);
     }
     this.profileSelect.setAttribute('aria-label', 'Profile');
-    const describe = (key: string) => `${PROFILES[key].blurb} ${PROFILES[key].goal}`;
-    this.profileBlurb = el('p', { class: 'intro' }, describe('optimistic_courtyard_city'));
+    this.profileBlurb = el('p', { class: 'intro' }, this.describeProfile('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
       assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
-      this.profileBlurb.textContent = describe(this.profileSelect.value);
+      this.profileBlurb.textContent = this.describeProfile(this.profileSelect.value);
       this.profileSelect.title = tpl(PROFILE_HELP[this.profileSelect.value].text);
       this.paintProfileCards();
       this.sync();
@@ -342,8 +348,8 @@ export class ControlPanel {
     const planHint = el('p', { class: 'intro' });
     const plans: [PlanMode, string, string][] = [
       ['repair', 'Sprawl repair', 'Retrofit today\u2019s city as mapped in OpenStreetMap: keep what works, intensify centers, protect the landscape.'],
-      ['clean', 'Clean slate', 'Ignore every building, street, and land use. Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
-      ['growth', 'Growth', 'Ignore every building, street, and land use, and let a city for the same people grow on the same land with no plan, by a simple growth model from physics.'],
+      ['clean', 'Clean slate', 'Ignore every building, street, and land use except civic land (schools, campuses, hospitals, civic buildings). Lay out a new city for the same people on the same land, following the manual\u2019s principles.'],
+      ['growth', 'Growth', 'Ignore every building, street, and land use except civic land (schools, campuses, hospitals, civic buildings), and let a city for the same people grow on the same land with no plan, by a simple growth model from physics.'],
     ];
     const planButtons = plans.map(([value, label, text]) => {
       const b = el('button', { type: 'button', role: 'radio' }, label);
@@ -366,6 +372,7 @@ export class ControlPanel {
       applyPlan(this.root, plan);
       this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
       this.paintMode();
+      this.cluster?.paint();
       this.sliders.target?.setHelp(targetHelp(plan, this.baselinePop ?? this.manifest.baseline.population));
     };
     planSeg.append(...planButtons.map((x) => x.b));
@@ -713,6 +720,7 @@ export class ControlPanel {
       show.hidden = !w.on;
       const r = this.lastResult?.water;
       if (r) note.textContent = `${fmt.dist(r.stats.lineKm)} of drainage line \u00b7 ${fmt.area(r.stats.corridorHa)} kept open \u00b7 storage holds ${fmt.pct(r.stats.capture)} of a design storm`
+        + (r.stats.full ? `, the most that fits (asked for ${fmt.pct(w.capture)})` : '')
         + (r.stats.reachOutlet ? '' : ' \u00b7 some lines do not reach an outlet');
     };
     this.paintOverlays();
@@ -763,10 +771,14 @@ export class ControlPanel {
       hubs.root.classList.toggle('muted', !a.on);
     };
     this.paintAccess();
+    // A new city's centers always hold their full mix of uses, and hubs are for a repair, so the switch has no effect there: say so beside it (F157).
+    const same = onlyIn(el('p', { class: 'hint' }, 'A new city\u2019s centers always hold their full mix of uses, so the switch changes nothing in this plan.'), 'clean', 'growth');
     const card = overlayCard('access', on.root,
       el('div', { class: 'feature' }, minutes.root, el('div', {}, fieldHead('Travel by', HELP['access.mode']), seg), hubs.root,
         fieldHead('Functions that count', HELP['access.categories']), el('div', { class: 'access-cats' }, ...cats.map((x) => x.t.root))),
       note, show);
+    on.root.after(same);
+    lv('access.on', same);
     lv('access.on', on.root);
     lv('access.more', card.more);
     host.append(card.root);
@@ -782,7 +794,7 @@ export class ControlPanel {
       : `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes`;
     this.accessNote.textContent = `${now} (${fmt.pct(a.today.all)} today).${
       a.hubs.length ? ` ${hubNote(a.hubs)}` : ''}${
-      r.plan === 'repair' ? '' : ' A new city\u2019s centers always hold their full mix of uses, so the switch changes nothing in this plan.'}`;
+      ''}`;
   }
 
   /** Street space (issue #126): its card (ui/streetOverlay.ts), a switch at Beginner and its controls from Intermediate. */
@@ -1228,10 +1240,11 @@ export class ControlPanel {
     };
     this.paintNetwork();
     this.summaries.network = el('div', { class: 'step-summary' });
+    this.networkNote.hidden = true;
     // Shared by all three generators (issue #29).
     const topology = num('topology', 'Topology', 0, 1, 0.05,
       (v) => (v < 0.025 ? 'Via the core' : v > 0.975 ? 'Hub to hub' : `Blend, ${Math.round(v * 100)}% hub to hub`));
-    body.append(lv('network', tour('transit-network', el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network))));
+    body.append(lv('network', tour('transit-network', el('div', { class: 'feature' }, gen.root, blurb, ...Object.values(groups), topology, this.summaries.network, this.networkNote))));
   }
 
   /** The active network's headline numbers, under the generator. */
@@ -1239,9 +1252,17 @@ export class ControlPanel {
     this.lastNet = net;
     const m = net?.metrics;
     this.summaries.network.textContent = m
-      ? `${fmt.dist(m.km)} of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within ${fmt.len(400)}`
+      ? `${fmt.dist(m.km)} of line \u00b7 ${fmt.int(m.stops)} stops \u00b7 ${fmt.pct(m.coverage)} of residents within ${fmt.len(400)} of a stop on this network`
       : 'Designing the network\u2026';
+    this.paintNetworkNote();
     this.paintKeep();
+  }
+
+  /** A new city has two sets of stops: say which one the plan itself reads. */
+  private paintNetworkNote(): void {
+    const r = this.lastResult;
+    this.networkNote.hidden = !r || r.plan === 'repair';
+    if (!this.networkNote.hidden) this.networkNote.textContent = `The plan\u2019s density follows its own simpler corridors between centers, not this network. \u201cNear a bus stop\u201d counts those corridors\u2019 stops: ${fmt.pct(r!.proposed.transitShare)} of residents.`;
   }
 
   /** Push params into widgets (after a profile switch). */
@@ -1304,6 +1325,7 @@ export class ControlPanel {
   /** Reflect the latest model result in step summaries and the center list. */
   showResult(r: SimResult): void {
     this.lastResult = r;
+    this.paintNetworkNote();
     this.paintOverlays();
     this.shownShares = {
       consolidation: this.params.consolidation, target: this.params.targetResidents,
@@ -1323,7 +1345,8 @@ export class ControlPanel {
       if (r.zone[i] === 1) protectedHa++;
       if (r.zone[i] === 2) reserved++;
     }
-    this.summaries['2'].textContent = `${fmt.area(protectedHa)} preserved \u00b7 ${fmt.area(reserved)} reserved`;
+    const parks = r.flags.reduce((a, v) => a + (v & FLAG_VIEW_PARK ? 1 : 0), 0);
+    this.summaries['2'].textContent = `${fmt.area(protectedHa)} preserved \u00b7 ${fmt.area(reserved)} reserved${parks ? ` \u00b7 ${parks} public view park${parks === 1 ? '' : 's'}` : ''}`;
     const placed = r.placedResidents;
     this.summaries['5'].textContent = [planFitNote(r)
       ?? (placed > 0 ? `All ${fmt.int(placed)} new residents placed.` : (r.declinedResidents ?? 0) >= 0.5 ? null : 'No new residents: today\u2019s city, repaired.'),
@@ -1383,7 +1406,7 @@ export class ControlPanel {
         const no = el('button', { type: 'button', class: 'link', 'aria-label': `Keep ${c.name}` }, 'Keep');
         yes.addEventListener('click', () => { this.asking = null; this.editor?.remove(c.id); });
         no.addEventListener('click', () => { this.asking = null; this.paintCenterList(); });
-        li.append(el('span', { class: 'ask-text' }, plan === 'growth' ? `Remove ${c.name}? Growth starts from the remaining seeds.` : `Remove ${c.name}? Its homes and jobs move to the next-nearest centers.`), yes, no);
+        li.append(el('span', { class: 'ask-text' }, plan === 'growth' ? `Remove ${c.name}? Growth starts from the remaining seeds.` : `Remove ${c.name}? The other centers stay as they are and take in its growth.`), yes, no);
         return li;
       }
       const pick = el('button', { type: 'button', class: 'crow', 'aria-label': `Select ${c.name}` },

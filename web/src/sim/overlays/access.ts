@@ -420,7 +420,7 @@ export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penal
   const weight = f.pop0;
   const eligible = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    if (!isCityCell(f.city[i]) || penalty[i] >= 0.5 || skip.has(i) || closing(i)) continue;
+    if (!isCityCell(f.city[i]) || penalty[i] >= 0.5 || closing(i)) continue;
     if (d.walk && d.walk.cellNode[i] < 0) continue;
     if (f.bldg_cov[i] + f.road[i] + f.parking[i] <= 0.12 || f.open[i] >= 0.5) continue;
     if ((f.facility?.[i] ?? 0) > 0.2) continue;
@@ -488,7 +488,7 @@ export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penal
     hubs.push({ id: `h${cell}`, tier, cell, row });
     budget -= HUB_COST[tier];
   }
-  return hubs;
+  return hubs.filter((h) => !skip.has(h.cell)); // a hub the user dropped goes, and the others stay where they were (F29)
 }
 
 /** A hub must gain at least this many resident-functions to be worth its land. */

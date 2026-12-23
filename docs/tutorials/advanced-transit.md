@@ -63,9 +63,9 @@ On Boulder, Courtyard city, +25,000 at the default settings:
 | Line length | 55 km | 32 km | 32 km |
 | Stops | 80 | 43 | 58 |
 | Residents within a 400 m walk of a stop | 38% | 23% | 30% |
-| Center to center (door to door) | 22.0 min | 18.7 min | 24.1 min |
-| Crosstown (hub to hub) | 26.5 min | 22.3 min | 28.8 min |
-| Slowdown if a link fails | +23% | +28% | +55% |
+| Center to center (door to door) | 24.5 min | 21.7 min | 25.3 min |
+| Crosstown (hub to hub) | 29.8 min | 25.2 min | 30.6 min |
+| Slowdown if a link fails | +19% | +23% | +49% |
 | Share of branch points | 7% | 5% | 4% |
 
 The four-step model spends its budget on the busiest corridors, so it reaches the most people and is the sturdiest,

@@ -371,6 +371,8 @@ export interface ClusterParams {
 export interface ClusterStats {
   /** Distinct nodes: 8-connected groups of cells whose new floor reaches the node threshold. */
   nodes: number;
+  /** Share (0-1) of all new floor in the nodes; the rest is spread more thinly. */
+  nodeShare: number;
   /** The largest node's share of all new floor (0-1). */
   largestShare: number;
   /** Share (0-1) of new homes within a 5-minute walk of frequent transit (planned stops in the clean slate and growth plans). */
@@ -423,12 +425,12 @@ export interface StreetSpaceStats {
   displacedShare: number;
   /** Cost: vehicle trips a day (an indicator, from the cells' residents) that move to the perimeter roads, the
    *  extra vehicle-kilometers a day they drive, the perimeter road length around the calm cells (km) and the extra
-   *  trips a day per kilometer of it. */
+   *  trips a day per kilometer of it. The vehicle-kilometers and the road length are for tests and analysis; the panel does not show them. */
   displacedTrips: number;
   addedVehicleKm: number;
   perimeterKm: number;
   perimeterTripsPerKm: number;
-  /** Gate pairs no route connected within the search reach (left out of the detour). */
+  /** Gate pairs no route connected within the search reach (left out of the detour). Not shown in the app. */
   unrouted: number;
   /** Clean slate and growth on the superblock pattern: how much longer a car trip is than on a plain grid, as measured on the pattern. */
   carDetour?: number;
@@ -589,7 +591,7 @@ export interface ScaffoldNetwork {
   /** km of the network within 60 m of a frequent line, and km that is not. */
   reusedKm: number;
   newKm: number;
-  /** km of today's frequent lines inside the city's band (the most `reusedKm` could be). */
+  /** km of today's frequent lines inside the city's band (the most `reusedKm` could be). Not shown in the app. */
   frequentKm: number;
   /** km of the kept lines that meet neither the generated lines nor, through other kept lines, anything joined to them (`keep` only). */
   looseKm: number;
@@ -998,10 +1000,12 @@ export interface WaterResult {
   flow: Float32Array;
   /** Length of the lines in the city (km), the land the corridors and storage zones take (ha), the storage the network holds
    *  in storage zones, Step 6 basins and swales (m3), how many separate networks there are and how many outlets they reach,
-   *  whether every one reaches an outlet, the land depaved (ha), and the share of the plan's design-storm runoff that storage holds. */
+   *  whether every one reaches an outlet, the land depaved (ha), the share of the plan's design-storm runoff that storage holds,
+   *  and whether storage ran out of open low ground (or of its limit) before it held what the capture setting asks for.
+   *  The storage area and the counts of networks and outlets are for tests and analysis; the app does not show them. */
   stats: {
     lineKm: number; corridorHa: number; storageHa: number; storageM3: number; components: number; outlets: number;
-    reachOutlet: boolean; depavedHa: number; capture: number;
+    reachOutlet: boolean; depavedHa: number; capture: number; full: boolean;
   };
 }
 

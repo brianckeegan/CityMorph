@@ -49,7 +49,7 @@ describe('residents left on exposed land', () => {
     expect(r.movedToCenters!).toBeLessThan(0.6 * (r.consolidatedResidents! + r.retreatedResidents));
     expect(movesNote(r)).toMatch(/The centers have room for [\d,]+ of them; the rest go wherever homes fit\./);
     const b = run(realCity('boulder'), 'repair', (p) => { p.targetResidents = 0; p.consolidation = 0.5; });
-    expect(movesNote(b)).toMatch(/, into the centers\.$/);
+    expect(movesNote(b)).toMatch(/, into the centers\. .+ of the outlying land they leave become open space\.$/);
   }, 60_000);
 });
 

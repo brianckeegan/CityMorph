@@ -122,19 +122,21 @@ export interface SiteChoice {
   score: number;
 }
 
-/** Greedy spaced selection over per-cell scores; `excluded` cells are skipped. `fixed` sites (issue #162: centers placed by
- *  hand) are kept apart from like the others, take no tier from the list and are not returned. */
+/** Greedy spaced selection over per-cell scores. An `excluded` cell (one the user dropped) is picked at its turn and then left out, so the
+ *  other sites stay as they were. `fixed` sites (issue #162: centers placed by hand) are kept apart from like the others, take no tier from
+ *  the list and are not returned; an excluded cell may sit beside one, since a center that is moved leaves its old cell excluded. */
 export function pickSites(
   d: CellData, score: Float32Array, tiers: CenterTier[], excluded: Set<number>, fixed: SiteChoice[] = [],
 ): SiteChoice[] {
   const { nx, cellSize } = d.manifest;
   const order: number[] = [];
-  for (let i = 0; i < score.length; i++) if (score[i] > 0.05 && !excluded.has(i)) order.push(i);
+  for (let i = 0; i < score.length; i++) if (score[i] > 0.05) order.push(i);
   order.sort((a, b) => score[b] - score[a]);
   const chosen: SiteChoice[] = [...fixed];
   for (const tier of tiers) {
     const min = SPACING[tier];
-    const pick = order.find((i) => chosen.every((c) => {
+    const pick = order.find((i) => chosen.every((c, k) => {
+      if (k < fixed.length && excluded.has(i)) return true;
       const dx = ((i % nx) - (c.cell % nx)) * cellSize;
       const dy = (Math.floor(i / nx) - Math.floor(c.cell / nx)) * cellSize;
       return dx * dx + dy * dy >= min * min;
@@ -142,7 +144,7 @@ export function pickSites(
     if (pick === undefined) continue; // no room at this tier's spacing; a smaller center may still fit
     chosen.push({ cell: pick, tier, score: score[pick] });
   }
-  return chosen.slice(fixed.length);
+  return chosen.slice(fixed.length).filter((c) => !excluded.has(c.cell));
 }
 
 export function sitingScore(d: CellData, p: Params, mode: CenterSiting): Float32Array {

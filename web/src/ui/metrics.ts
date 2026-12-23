@@ -233,7 +233,7 @@ export class MetricsPanel {
 
     const n = r.centers.length;
     this.transit.replaceChildren(n
-      ? `${p.transitSupportiveCenters} of ${n} centers reach 15 homes/acre, enough for frequent bus (${b.transitSupportiveCenters} today).`
+      ? `${fmt.int(p.transitSupportiveCenters)} of ${n} centers reach 15 homes/acre, enough for frequent bus (${b.transitSupportiveCenters} today).`
       : 'No centers chosen.', ' ', infoButton(HELP.transitSupportive, 'transit-supportive centers'));
 
     this.risks.replaceChildren(
@@ -389,6 +389,7 @@ export class MetricsPanel {
       group('Benefits'),
       row('ss.calmShare', 'Residents in a calm cell', fmt.pct(st.calmShare)),
       row('ss.cells', 'Calm cells', fmt.int(st.cells)),
+      row('ss.cells', 'With a cut-through route closed', fmt.int(st.filteredCells)),
       row('ss.cells', 'Modal filters', fmt.int(st.filters)),
       row('ss.reclaimed', 'Street given back', fmt.area(st.reclaimedHa)),
       row('ss.reclaimed', 'Interior street area', fmt.area(st.interiorHa)),
