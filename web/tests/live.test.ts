@@ -1,18 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FLOOR_HEIGHT, classifyBuildings, classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, siteKind, siteRadius } from '../src/live/classify';
+import {
+  ATTACHED, DEFAULT_LEVELS, FLOOR_HEIGHT, M2_PER_JOB, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NON_FLOOR, RESIDENTIAL, civicCategory, classifyBuildings, classifyCivic,
+  classifyNuisances, classifyQuasi, classifySchools, detectCenters, gaussianBlur, outerRings, siteKind, siteRadius,
+} from '../src/live/classify';
 import { deriveCity } from '../src/live/derive';
 import { fromUtm, lonLatBox, makeFrame, pointInRing, ringArea, ringCentroid, simplifyLine, toUtm, utmZone } from '../src/live/geo';
 import { floodEstimate } from '../src/live/hydro';
 import { buildNetwork, busDistances, centerDistances, driveNodes, nearestStreets, snapCells } from '../src/live/graph';
 import {
-  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, AMENITY_KINDS, AMENITY_TAGS, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
+  type Feature, type MirrorState, OVERPASS_ENDPOINTS, type OverpassElement, AMENITY_KINDS, AMENITY_TAGS, CIVIC_AMENITY, CIVIC_BUILDING, CIVIC_MILITARY, TILE_LAYERS, TileFormatError, type TileLayer, fetchOsm, overpass,
   amenityKind, parseElements, queries, retryAfterMs, splitTile, stitchRings, tileBox,
 } from '../src/live/osm';
-import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from '../src/live/raster';
+import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition, touchLines } from '../src/live/raster';
 import {
-  boundaryOf, chooseZoom, demOnGrid, fetchFlood, fetchMosaic, floodClass, floodFromFeatures, parsePlaces, sampleMosaic,
+  COVERAGE_WHERE, HAZARD_WHERE, boundaryOf, chooseZoom, demOnGrid, fetchFlood, fetchMosaic, floodClass, floodFromFeatures, parsePlaces, sampleMosaic,
   terrariumElevation, tileCoords,
 } from '../src/live/sources';
 import { maskBlocks, maskPolygons, traceLoops } from '../src/live/trace';
@@ -381,9 +384,11 @@ describe('merged tile query', () => {
     const q = queries.tile(box);
     for (const l of TILE_LAYERS) {
       const own = queries[l](box);
-      const body = own.slice(own.indexOf('(') + 1, own.lastIndexOf(');'));
-      expect(q).toContain(`(${body})->.${l};`);
-      expect(q).toContain(`.${l} ${own.slice(own.lastIndexOf(');') + 2)}.${l} out count;`);
+      const at = own.indexOf(`)->.${l};`) + `)->.${l};`.length;
+      expect(q).toContain(own.slice(own.indexOf('('), at));
+      expect(q).toContain(`${own.slice(at)}.${l} out count;`);
+      // "out tags geom" prints no members, so a multipolygon would arrive without an outline.
+      if (own.includes('relation[') || own.includes('nwr[') && own.includes('geom')) expect(own).toContain(`relation.${l};out geom;`);
     }
   });
 
@@ -436,7 +441,7 @@ describe('merged tile query', () => {
     const calls: string[] = [];
     const f = ((_url: string, init: { body: string }) => {
       const q = decodeURIComponent(init.body.slice(5));
-      if (q.includes('->.buildings')) {
+      if (q.includes('->.buildings;(')) {
         calls.push('tile');
         // A mirror that ignored the named sets and `out count`: elements, but no section markers.
         return ok({ elements: TILE_LAYERS.flatMap((l) => els[l]) });
@@ -484,7 +489,7 @@ describe('merged tile query', () => {
     let tileCalls = 0;
     const f = ((_url: string, init: { body: string }) => {
       const q = decodeURIComponent(init.body.slice(5));
-      if (q.includes('->.buildings')) {
+      if (q.includes('->.buildings;(')) {
         calls.push('tile');
         // First answer is cut short; the second is whole.
         return ok({ elements: ++tileCalls === 1 ? merged().slice(0, -3) : merged() });
@@ -577,6 +582,8 @@ describe('sources', () => {
     expect(floodClass({ ZONE_SUBTY: null, SFHA_TF: 'T' })).toBe(2);
     expect(floodClass({ ZONE_SUBTY: '0.2 PCT ANNUAL CHANCE FLOOD HAZARD', SFHA_TF: 'F' })).toBe(1);
     expect(floodClass({ ZONE_SUBTY: null, SFHA_TF: 'F' })).toBe(0);
+    expect(floodClass({ ZONE_SUBTY: '1 PCT DEPTH LESS THAN 1 FOOT', SFHA_TF: 'F' })).toBe(2);
+    expect(floodClass({ ZONE_SUBTY: 'AREA WITH REDUCED FLOOD RISK DUE TO LEVEE', SFHA_TF: 'F' })).toBe(1);
     const frame = makeFrame([[[[-105.3, 40.0], [-105.28, 40.0], [-105.28, 40.01], [-105.3, 40.01], [-105.3, 40.0]]]], 100, 0);
     const f = floodFromFeatures(frame, [{
       properties: { SFHA_TF: 'T', ZONE_SUBTY: null },
@@ -656,9 +663,75 @@ describe('hospitals, stations and schools', () => {
   });
 });
 
+describe('the same rules as the pipeline (#188)', () => {
+  const py = (f: string) => readFileSync(fileURLToPath(new URL(`../../pipeline/citymorph_pipeline/${f}.py`, import.meta.url)), 'utf8');
+  const words = (t: string) => [...t.matchAll(/"([^"]+)"/g)].map((m) => m[1]).sort();
+  const block = (src: string, name: string, close: string) => new RegExp(`^${name}[^=\\n]*= [{(]([\\s\\S]*?)\\${close}\\n`, 'm').exec(src)![1];
+  const table = (t: string) => Object.fromEntries([...t.matchAll(/"(\w+)": ([\d.]+)/g)].map((m) => [m[1], +m[2]]));
+
+  it('classifies buildings with the tables of build.py', () => {
+    const b = py('build');
+    expect([...RESIDENTIAL].sort()).toEqual(words(block(b, 'RESIDENTIAL', '}')));
+    expect([...NON_FLOOR].sort()).toEqual(words(block(b, 'NON_FLOOR', '}')));
+    expect([...ATTACHED].sort()).toEqual(words(block(b, 'ATTACHED', '}')));
+    expect(DEFAULT_LEVELS).toEqual(table(block(b, 'DEFAULT_LEVELS', '}')));
+    expect(M2_PER_RESIDENT).toEqual(table(block(b, 'M2_PER_RESIDENT', '}')));
+    expect(M2_PER_JOB_BY_TYPE).toEqual(table(block(b, 'M2_PER_JOB_BY_TYPE', '}')));
+    expect(M2_PER_JOB).toBe(+/^M2_PER_JOB = ([\d.]+)/m.exec(b)![1]);
+  });
+
+  it('asks FEMA for the same zones as fetch.py', () => {
+    const f = py('fetch'), hazard = /NFHL_HAZARD_WHERE = \(([\s\S]*?)\)\n/.exec(f)![1];
+    expect(HAZARD_WHERE).toBe([...hazard.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join(''));
+    expect(COVERAGE_WHERE).toBe(/NFHL_COVERAGE_WHERE = "([^"]*)"/.exec(f)![1]);
+  });
+
+  it('counts the same tags as civic land as civic.py, and asks for each', () => {
+    const c = py('civic'), amenity = block(c, 'AMENITY', '}');
+    for (const k of ['education', 'health', 'civic'] as const) expect([...CIVIC_AMENITY[k]].sort(), k).toEqual(words(new RegExp(`"${k}": \\(([^)]*)\\)`).exec(amenity)![1]));
+    expect([...CIVIC_MILITARY].sort()).toEqual(words(block(c, 'MILITARY', ')')));
+    expect([...CIVIC_BUILDING].sort()).toEqual(words(block(c, 'BUILDING', ')')));
+    const q = queries.services([-105.3, 40, -105.2, 40.05]);
+    for (const v of [...Object.values(CIVIC_AMENITY).flat(), ...CIVIC_MILITARY, ...CIVIC_BUILDING, 'institutional', 'government']) expect(q).toContain(v);
+  });
+
+  it('sorts civic sites into categories, the first match winning, and gives points a typical site', () => {
+    expect(civicCategory({ amenity: 'university', landuse: 'military' })).toBe('education');
+    expect(civicCategory({ amenity: 'clinic' })).toBe('health');
+    expect(civicCategory({ military: 'base', office: 'government' })).toBe('military');
+    expect(civicCategory({ building: 'public' })).toBe('civic');
+    expect(civicCategory({ amenity: 'place_of_worship' })).toBeNull();
+    const sites = classifyCivic([
+      feat({ id: 'hall', tags: { amenity: 'townhall', name: 'City Hall' }, rings: [square(0, 0, 80)] }),
+      feat({ id: 'inside', tags: { amenity: 'library' }, point: [40, 40] }), // the same site as the hall around it
+      feat({ id: 'lib', tags: { amenity: 'library' }, point: [500, 500] }),
+      feat({ id: 'lib', tags: { amenity: 'library' }, point: [500, 500] }),
+    ]);
+    expect(sites.map((s) => s.category)).toEqual(['civic', 'civic']);
+    expect(Math.abs(ringArea(sites[1].rings[0]))).toBeGreaterThan(1800);
+  });
+
+  it('leaves courtyards out of a building mapped as a multipolygon, and keeps each of its parts', () => {
+    const yard = square(20, 20, 20), outer = square(0, 0, 60), wing = square(100, 0, 30);
+    expect(outerRings([yard, wing, outer])).toEqual([outer, wing]);
+    const [b] = classifyBuildings([feat({ id: 'r1', tags: { building: 'apartments', 'building:levels': '3' }, rings: [yard, wing, outer] })], () => false, () => false);
+    expect(b.footprint).toBeCloseTo(3600 + 900 - 400);
+    expect(b.residents).toBeCloseTo((4100 * 3) / 48);
+  });
+
+  it('measures ditches as the pipeline does: the 10 m squares a line touches', () => {
+    const g = new Grid([0, 0, 300, 300], 10, 100);
+    const share = agg(g, touchLines(g, [[100, 153, 200, 153]]));
+    expect(share[4]).toBeCloseTo(0.1);
+    expect(agg(g, touchLines(g, [[105, 105, 135, 105]]))[4]).toBeCloseTo(0.04); // squares 10 to 13
+    const steep = touchLines(g, [[101, 101, 199, 122]]); // a slanting line touches a square for every grid line it crosses
+    expect(steep.reduce((t, v) => t + v, 0)).toBe(1 + 9 + 2);
+  });
+});
+
 describe('buildings, nuisances and centers', () => {
   it('estimates residents and jobs from footprint x levels / floor area per person', () => {
-    const house = feat({ id: 'w1', tags: { building: 'house' }, rings: [square(0, 0, 10)] }); // 100 m2, 1.6 levels
+    const house = feat({ id: 'w1', tags: { building: 'house' }, rings: [square(0, 0, 10)] }); // 100 m2, 1.3 levels
     const flats = feat({ id: 'w2', tags: { building: 'apartments', 'building:levels': '4' }, rings: [square(50, 0, 20)] }); // 400 m2 x 4
     const shop = feat({ id: 'w3', tags: { building: 'retail', height: '6.6' }, rings: [square(100, 0, 20)] }); // 400 m2 x 2
     const shed = feat({ id: 'w4', tags: { building: 'shed' }, rings: [square(150, 0, 20)] });
@@ -666,7 +739,7 @@ describe('buildings, nuisances and centers', () => {
     const hut = feat({ id: 'w6', tags: { building: 'yes' }, rings: [square(250, 0, 15)] }); // untyped and house-sized: a home
     const b = classifyBuildings([house, flats, shop, shed, tiny, hut], () => false, () => false);
     expect(b).toHaveLength(4);
-    expect(b[0].residents).toBeCloseTo((100 * 1.6) / 110);
+    expect(b[0].residents).toBeCloseTo((100 * 1.3) / 110);
     expect(b[1].residents).toBeCloseTo((400 * 4) / 48);
     expect(b[2].kind).toBe('nonres');
     expect(b[2].jobs).toBeCloseTo((400 * 2) / 55);
@@ -861,6 +934,7 @@ describe('a whole city from synthetic sources', () => {
     feat({ id: 'fs', tags: { amenity: 'fire_station', name: 'Station 1' }, point: [2800, 1700] }),
     feat({ id: 'cl', tags: { amenity: 'clinic', healthcare: 'hospital' }, point: [3000, 3000] }),
     feat({ id: 'sc', tags: { amenity: 'school', name: 'Lincoln High School' }, point: [2300, 2900] }),
+    feat({ id: 'mil', tags: { landuse: 'military', name: 'Fort Test' }, rings: [square(3000, 1500, 200)] }),
   ];
   const amenities = [
     feat({ id: 'a1', tags: { shop: 'bakery' }, point: [1610, 1610] }),
@@ -907,7 +981,7 @@ describe('a whole city from synthetic sources', () => {
     const f = built.fields;
     const homes = 12 * 10, shops = 12 * 2;
     expect(built.manifest.baseline.buildings).toBe(homes + shops);
-    expect(built.manifest.baseline.population).toBeCloseTo((homes * 144 * 1.6) / 110, 0);
+    expect(built.manifest.baseline.population).toBeCloseTo((homes * 144 * 1.3) / 110, 0);
     expect(built.manifest.baseline.jobs).toBeCloseTo((shops * 144 * 1.2) / 55, 0);
     const sum = (a: Float32Array) => a.reduce((s, v) => s + v, 0);
     expect(sum(f.park)).toBeCloseTo((400 * 400) / (100 * 100), 0);
@@ -950,6 +1024,10 @@ describe('a whole city from synthetic sources', () => {
     expect(m.hazards!.quasiNuisances!.helipad.count).toBe(1);
     expect(m.hazards!.quasiNuisances!.fire_station.count).toBe(1);
     expect(m.schools).toEqual({ count: 1, names: ['Lincoln High School'] });
+    expect(m.civic!.categories.military).toEqual({ label: 'Military', count: 1, names: ['Fort Test'] });
+    const base = Math.floor(1550 / 100) * m.nx + Math.floor(3050 / 100);
+    expect(built.fields.civic[base]).toBe(1);
+    expect(built.fields.civic_kind[base]).toBe(4);
     expect(built.buildings.starts).toHaveLength(built.buildings.heights.length);
     expect(built.layers.roads.collector.length).toBeGreaterThan(0);
     expect(built.layers.flood['2'].length).toBeGreaterThan(0);

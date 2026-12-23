@@ -87,6 +87,24 @@ export function strokeLines(g: Grid, lines: Ring[], radius: number, mask: Uint8A
   return mask;
 }
 
+/** Mark every square a line passes through (the pipeline's `all_touched`), however thin the line. */
+export function touchLines(g: Grid, lines: Ring[], mask: Uint8Array = new Uint8Array(g.size)): Uint8Array {
+  const mark = (c: number, r: number) => { if (c >= 0 && r >= 0 && c < g.w && r < g.h) mask[r * g.w + c] = 1; };
+  for (const p of lines)
+    for (let s = 0; s + 3 < p.length; s += 2) {
+      const ax = p[s] / g.res, ay = p[s + 1] / g.res, dx = p[s + 2] / g.res - ax, dy = p[s + 3] / g.res - ay;
+      // Where the segment crosses a grid line, in order; each stretch between two crossings lies in one square.
+      const at = [0, 1];
+      for (const [a, d] of [[ax, dx], [ay, dy]]) {
+        if (d === 0) continue;
+        for (let k = Math.ceil(Math.min(a, a + d)); k <= Math.max(a, a + d); k++) { const t = (k - a) / d; if (t > 0 && t < 1) at.push(t); }
+      }
+      at.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < at.length; k++) { const t = (at[k] + at[k + 1]) / 2; mark(Math.floor(ax + dx * t), Math.floor(ay + dy * t)); }
+    }
+  return mask;
+}
+
 export function orMasks(a: Uint8Array, b: Uint8Array): Uint8Array {
   const out = new Uint8Array(a.length);
   for (let i = 0; i < a.length; i++) out[i] = a[i] | b[i];

@@ -23,6 +23,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Cities built in the browser follow the same rules as the prebuilt ones** (#188). Outlines of multipolygons never arrived, so a browser-built
+  Boulder lost 58% of its open land, which then took new homes, and 8% of its jobs. Untagged houses held 23% more residents than in the pipeline, untagged apartment
+  buildings 50% more, and `building=residential` more than twice as many. Shallow flood zones and land behind levees counted as safe. Town halls, libraries,
+  government offices and military land were not kept. All of this now matches the pipeline, and tests compare the two sets of rules. Boulder built both ways
+  agrees within 6% in every total compared but residents, which need the Census. **A city already saved in your browser keeps its old data: remove it and build it again.**
+- **Ditches count in the water-led overlay** (#188). A mapped canal or ditch had to cover a quarter of a cell, which almost none does. Now one that crosses
+  about half of a cell counts, as the page always said. With the overlay on, drainage lines grow in 8 of the 12 cities (Boulder 54 to 61 km, Baton Rouge 93 to 119 km).
+- **A full pipeline build counts dentists, food halls and arts centers** (#188), as the add-on step and the browser do.
 - **The buildings you see when you zoom in follow the plan** (#188). In sprawl repair, homes on commercial land were drawn as offices and
   shops (91% of new homes in Tempe). In new cities, buildings had the wrong use for half to nine tenths of the floor area, and the amount
   drawn ran from 72% to 194% of the plan's. Towers and some other buildings stood above the height limit or in view corridors.

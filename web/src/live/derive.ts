@@ -5,16 +5,17 @@
  * filled with neutral values and listed in `manifest.live.unavailable`.
  */
 import type { Buildings, Layers } from '../data/load';
+import { CI_THRESHOLD } from '../sim/civic';
 import { STREET_WIDTH } from '../sim/standards';
 import { type FieldName, type Manifest, NUISANCES } from '../types';
 import {
-  FLOOR_HEIGHT, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NUISANCE_LABELS, QUASI_KINDS, QUASI_LABELS, classifyBuildings, classifyNuisances,
-  classifyQuasi, classifySchools, detectCenters,
+  CIVIC_CATEGORIES, CIVIC_LABELS, FLOOR_HEIGHT, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NUISANCE_LABELS, QUASI_KINDS, QUASI_LABELS, classifyBuildings, classifyNuisances,
+  classifyCivic, classifyQuasi, classifySchools, detectCenters, outerRings,
 } from './classify';
 import { type Frame, type Ring, epsgOf, simplifyLine } from './geo';
 import { buildNetwork, buildRoadNetwork, busDistances, centerDistances, driveNodes, nearestStreets, roadClass, snapCells } from './graph';
 import { type Feature, type OsmData, AMENITY_KINDS, amenityKind } from './osm';
-import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition } from './raster';
+import { Grid, agg, boxMean, distance, fillPolygons, hillshade, slopeDegrees, strokeLines, topographicPosition, touchLines } from './raster';
 import { floodEstimate } from './hydro';
 import type { FloodPolys } from './sources';
 import { maskBlocks, maskPolygons } from './trace';
@@ -123,7 +124,8 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
     fields[`d_${name}_min`] = agg(g, d, 'min');
     fields[`d_${name}_max`] = agg(g, d, 'max');
   }
-  fields.ditch = agg(g, strokeLines(g, lines(ditch), FINE * 0.75));
+  const g10 = new Grid(frame.extent, 10, frame.cell); // the pipeline's grid: the share depends on the size of its squares
+  fields.ditch = agg(g10, touchLines(g10, lines(ditch)));
   fields.water = agg(g, lakeMask);
 
   const fl = new Uint8Array(g.size);
@@ -213,16 +215,18 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   fields.facility = agg(g, fillPolygons(g, [...qz.hospital, ...qz.fire_station, ...qz.police].map((s) => s.rings)));
   const sch = classifySchools(osm.services, land);
   fields.school = agg(g, fillPolygons(g, sch.grounds));
-  // Civic and institutional land (#135). A browser build does not fetch the full civic layer of the pipeline (town halls,
-  // libraries, post offices, government offices, military land); it keeps what it already reads: campuses, school grounds,
-  // hospitals and emergency stations. The category is unknown (0).
-  fields.civic = fields.campus.map((v, i) => Math.max(v, fields.school[i], fields.facility[i]));
-  fields.civic_kind = new Float32Array(n);
+  // Civic and institutional land (#135), as civic.py: every civic site, and never less than campuses, school grounds, hospitals and
+  // emergency stations already mark. The kind is the category with the most land in the cell, 0 where there is none.
+  const civicSites = classifyCivic(osm.services);
+  const civicAll = agg(g, fillPolygons(g, civicSites.map((s) => s.rings)));
+  const byCategory = CIVIC_CATEGORIES.map((c) => agg(g, fillPolygons(g, civicSites.filter((s) => s.category === c).map((s) => s.rings))));
+  fields.civic = civicAll.map((v, i) => Math.max(v, fields.campus[i], fields.school[i], fields.facility[i]));
+  fields.civic_kind = civicAll.map((v, i) => (v > 0 ? byCategory.reduce((top, a, k) => (a[i] > byCategory[top][i] ? k : top), 0) + 1 : 0));
 
   // ---- buildings ------------------------------------------------------------------------------------
   step('Buildings, residents and jobs', 0.4);
   const bld = classifyBuildings(osm.buildings, at(resMask), at(workMask));
-  fields.bldg_cov = agg(g, fillPolygons(g, bld.map((b) => [b.ring])));
+  fields.bldg_cov = agg(g, fillPolygons(g, bld.map((b) => b.rings)));
   const sum = (v: (b: (typeof bld)[number]) => number) => {
     const a = new Float32Array(n);
     for (const b of bld) { const i = g.cellOf(b.x, b.y); if (i >= 0) a[i] += v(b); }
@@ -333,12 +337,14 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   const coords: number[] = [], starts: number[] = [], heights: number[] = [], kind: number[] = [];
   for (const b of bld) {
     if (g.cellOf(b.x, b.y) < 0) continue;
-    const s = simplifyLine(b.ring.concat(b.ring.slice(0, 2)), 0.75).slice(0, -2);
-    if (s.length < 6) continue;
-    starts.push(coords.length / 2);
-    for (const v of s) coords.push(num(v));
-    heights.push(num(b.levels * FLOOR_HEIGHT));
-    kind.push(b.kind === 'res' ? 0 : 1);
+    for (const ring of outerRings(b.rings)) {
+      const s = simplifyLine(ring.concat(ring.slice(0, 2)), 0.75).slice(0, -2);
+      if (s.length < 6) continue;
+      starts.push(coords.length / 2);
+      for (const v of s) coords.push(num(v));
+      heights.push(num(b.levels * FLOOR_HEIGHT));
+      kind.push(b.kind === 'res' ? 0 : 1);
+    }
   }
 
   // Blocks: land between streets, within the city limits plus 50 m, from a 10 m raster.
@@ -391,6 +397,13 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
     },
     amenities: Object.fromEntries(Object.keys(AMENITY_KINDS).map((k) => [k.slice(3), fields[k as FieldName]!.reduce((a, v) => a + v, 0)])),
     schools: { count: sch.schools.length, names: [...new Set(sch.schools.map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 30) },
+    civic: {
+      threshold: CI_THRESHOLD,
+      categories: Object.fromEntries(CIVIC_CATEGORIES.map((c) => {
+        const of = civicSites.filter((s) => s.category === c);
+        return [c, { label: CIVIC_LABELS[c], count: of.length, names: [...new Set(of.map((s) => s.name).filter((v): v is string => !!v))].sort().slice(0, 20) }];
+      })) as NonNullable<Manifest['civic']>['categories'],
+    },
     live: {
       unavailable,
       note: 'Built in your browser from OpenStreetMap, AWS terrain tiles' + (inp.flood ? ' and FEMA flood zones.' : '.'),

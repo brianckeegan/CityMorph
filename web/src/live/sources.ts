@@ -182,11 +182,12 @@ interface NfhlFeature {
   geometry?: { type: string; coordinates: unknown } | null;
 }
 
+/** The pipeline's `classify_flood` (fetch.py): shallow 1% flooding in Zone X counts as 100-year, land behind a levee as 500-year. */
 export function floodClass(p: NonNullable<NfhlFeature['properties']>): 0 | 1 | 2 | 3 {
   const sub = (p.ZONE_SUBTY ?? '').toUpperCase();
   if (sub.includes('FLOODWAY')) return 3;
-  if (p.SFHA_TF === 'T') return 2;
-  if (sub.includes('0.2 PCT')) return 1;
+  if (p.SFHA_TF === 'T' || sub.startsWith('1 PCT')) return 2;
+  if (sub.includes('0.2 PCT') || sub.includes('REDUCED FLOOD RISK')) return 1;
   return 0;
 }
 
@@ -207,10 +208,11 @@ export function floodFromFeatures(frame: Frame, hazard: NfhlFeature[], coverage:
   return out;
 }
 
-// Mirrors fetch.NFHL_COVERAGE_WHERE in the pipeline: everything FEMA mapped except Zone D
+// Mirror fetch.NFHL_COVERAGE_WHERE and NFHL_HAZARD_WHERE in the pipeline (a test compares them): everything FEMA mapped except Zone D
 // ("undetermined") and areas not included, which count as unmapped.
-const COVERAGE_WHERE = "FLD_ZONE <> 'D' AND FLD_ZONE <> 'AREA NOT INCLUDED'";
-const HAZARD_WHERE = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%'";
+export const COVERAGE_WHERE = "FLD_ZONE <> 'D' AND FLD_ZONE <> 'AREA NOT INCLUDED'";
+export const HAZARD_WHERE = "SFHA_TF = 'T' OR ZONE_SUBTY LIKE '%0.2 PCT%' OR ZONE_SUBTY LIKE '%FLOODWAY%' "
+  + "OR ZONE_SUBTY LIKE '%REDUCED FLOOD RISK%' OR ZONE_SUBTY LIKE '1 PCT%'";
 
 /**
  * Hazard zones and, in a second pass at a coarser simplification (about 30 m, as the pipeline), the

@@ -6,16 +6,17 @@
 import { NUISANCES, type Nuisance } from '../types';
 import { ringArea, ringBounds, ringCentroid, pointInRing, lineLength, type Ring } from './geo';
 import { shortStreet } from './graph';
-import type { Feature } from './osm';
+import { CIVIC_AMENITY, CIVIC_BUILDING, CIVIC_MILITARY, type Feature } from './osm';
 import { type Grid, distance } from './raster';
 
 export const FLOOR_HEIGHT = 3.3;
-const RESIDENTIAL = new Set(['house', 'detached', 'residential', 'apartments', 'semidetached_house', 'terrace', 'dormitory',
+export const RESIDENTIAL = new Set(['house', 'detached', 'residential', 'apartments', 'semidetached_house', 'terrace', 'dormitory',
   'bungalow', 'duplex', 'cabin', 'townhouse', 'static_caravan']);
-const NON_FLOOR = new Set(['garage', 'garages', 'shed', 'roof', 'carport', 'hut', 'greenhouse', 'ruins', 'construction', 'parking',
+export const NON_FLOOR = new Set(['garage', 'garages', 'shed', 'roof', 'carport', 'hut', 'greenhouse', 'ruins', 'construction', 'parking',
   'transformer_tower', 'storage_tank', 'silo', 'kiosk', 'bridge', 'toilets', 'service']);
-const DEFAULT_LEVELS: Record<string, number> = {
-  house: 1.6, detached: 1.6, residential: 2, apartments: 3, dormitory: 4, terrace: 2, townhouse: 2, commercial: 2, retail: 1.2,
+/** Levels where a building has neither a levels nor a height tag. A test checks every table here against build.py. */
+export const DEFAULT_LEVELS: Record<string, number> = {
+  house: 1.3, detached: 1.3, residential: 2, apartments: 2, dormitory: 4, terrace: 2, townhouse: 2, commercial: 2, retail: 1.2,
   office: 3, industrial: 1.3, warehouse: 1.2, university: 3, school: 2, hospital: 4, church: 1.5,
 };
 export const M2_PER_RESIDENT = { detached: 110, attached: 48, dormitory: 28 };
@@ -23,8 +24,9 @@ export const M2_PER_JOB_BY_TYPE: Record<string, number> = {
   office: 28, commercial: 45, retail: 55, industrial: 110, warehouse: 140, university: 70, school: 90, hospital: 60, hotel: 110,
   church: 250, public: 80,
 };
-const M2_PER_JOB = 70;
-const ATTACHED = new Set(['apartments', 'terrace', 'townhouse', 'residential', 'semidetached_house', 'duplex']);
+export const M2_PER_JOB = 70;
+/** `building=residential` is untyped housing, often house-sized: attached only when it has 3+ levels. */
+export const ATTACHED = new Set(['apartments', 'terrace', 'townhouse', 'semidetached_house', 'duplex']);
 
 const num = (s: string | undefined): number | null => {
   const m = s?.match(/([\d.]+)/);
@@ -33,7 +35,8 @@ const num = (s: string | undefined): number | null => {
 };
 
 export interface Building {
-  ring: Ring;
+  /** Outlines and courtyards together (even-odd fill). */
+  rings: Ring[];
   levels: number;
   footprint: number;
   kind: 'res' | 'nonres';
@@ -42,6 +45,13 @@ export interface Building {
   jobs: number;
   x: number;
   y: number;
+}
+
+/** The rings that bound a polygon from outside (those inside an even number of others), the largest first; the rest are holes. */
+export function outerRings(rings: Ring[]): Ring[] {
+  if (rings.length < 2) return rings;
+  return rings.filter((r) => rings.filter((q) => q !== r && pointInRing(r[0], r[1], q)).length % 2 === 0)
+    .sort((a, b) => Math.abs(ringArea(b)) - Math.abs(ringArea(a)));
 }
 
 /**
@@ -55,8 +65,8 @@ export function classifyBuildings(
   for (const f of features) {
     const type = f.tags.building;
     if (!type || NON_FLOOR.has(type) || !f.rings.length) continue;
-    const ring = f.rings[0];
-    const footprint = Math.abs(ringArea(ring));
+    const outlines = outerRings(f.rings), ring = outlines[0];
+    const footprint = f.rings.reduce((t, r) => t + (outlines.includes(r) ? 1 : -1) * Math.abs(ringArea(r)), 0);
     if (footprint <= 12) continue;
     const lv = num(f.tags['building:levels']);
     const hh = num(f.tags.height);
@@ -69,7 +79,7 @@ export function classifyBuildings(
     const attached = ATTACHED.has(type) || levels >= 3;
     const per = type === 'dormitory' ? M2_PER_RESIDENT.dormitory : attached ? M2_PER_RESIDENT.attached : M2_PER_RESIDENT.detached;
     out.push({
-      ring, levels, footprint, kind, floor, x, y,
+      rings: f.rings, levels, footprint, kind, floor, x, y,
       residents: kind === 'res' ? floor / per : 0,
       jobs: kind === 'nonres' ? floor / (M2_PER_JOB_BY_TYPE[type] ?? M2_PER_JOB) : 0,
     });
@@ -363,4 +373,48 @@ export function classifySchools(svc: Feature[], land: Feature[]): { grounds: Rin
     if (holds) grounds.push(e.rings);
   }
   return { grounds, schools };
+}
+
+// ---- civic and institutional land (civic.py) ---------------------------------------------------
+
+/** Categories of civic land, in the order of their `civic_kind` codes (1 to 4). */
+export const CIVIC_CATEGORIES = ['education', 'health', 'civic', 'military'] as const;
+export type CivicCategory = (typeof CIVIC_CATEGORIES)[number];
+export const CIVIC_LABELS: Record<CivicCategory, string> = {
+  education: 'Education', health: 'Health care', civic: 'Civic and municipal', military: 'Military',
+};
+const CLINIC_SITE_M = 20;
+const CIVIC_SITE_M = 25;
+
+/** The civic category of a feature, or null. The first match wins, in the pipeline's order: education, health, military, civic. */
+export function civicCategory(tags: Record<string, string>): CivicCategory | null {
+  const t = (k: string) => (tags[k] ?? '').toLowerCase(), amenity = t('amenity'), landuse = t('landuse');
+  if (CIVIC_AMENITY.education.includes(amenity) || landuse === 'education') return 'education';
+  if (CIVIC_AMENITY.health.includes(amenity) || t('healthcare') === 'hospital') return 'health';
+  if (landuse === 'military' || CIVIC_MILITARY.includes(t('military'))) return 'military';
+  if (CIVIC_AMENITY.civic.includes(amenity) || t('office') === 'government' || CIVIC_BUILDING.includes(t('building')) || landuse === 'institutional') return 'civic';
+  return null;
+}
+
+/** Every civic site with its category: polygons as mapped, and a typical site for a point unless a mapped site already covers it. */
+export function classifyCivic(features: Feature[]): (NuisanceSite & { category: CivicCategory })[] {
+  const seen = new Set<string>();
+  const found = features.flatMap((f) => {
+    const category = seen.has(f.id) ? null : civicCategory(f.tags);
+    if (!category) return [];
+    seen.add(f.id);
+    return [{ f, category }];
+  });
+  const out = found.filter(({ f }) => f.rings.length).map(({ f, category }) => ({ rings: f.rings, name: f.tags.name, category }));
+  const mapped = out.slice();
+  for (const { f, category } of found) {
+    if (f.rings.length || f.line || !f.point) continue;
+    const [x, y] = f.point;
+    if (within(x, y, mapped)) continue;
+    const { amenity, name } = f.tags;
+    const r = category === 'education' ? siteRadius(siteKind(amenity, name, f.tags['isced:level']))
+      : category === 'health' ? (amenity === 'clinic' && f.tags.healthcare !== 'hospital' ? CLINIC_SITE_M : POINT_BUFFER_M) : CIVIC_SITE_M;
+    out.push({ rings: [disk(x, y, r)], name, category });
+  }
+  return out;
 }

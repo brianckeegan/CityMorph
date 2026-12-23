@@ -298,7 +298,7 @@ def build(place: str, slug: str, out_dir: Path, cache_root: Path, cell: float = 
     np.add.at(poi, pr[pok] * g.nx + pc[pok], 1)
     fields["poi"] = poi
     # Everyday amenities by function (grocery, pharmacy, clinic, library, food, culture) for the 15-minute city overlay.
-    fields.update(amenities.cell_counts(osm["pois"], (xmin, ymin), cell, g.nx, g.ny))
+    fields.update(amenities.cell_counts(fetch.fetch_amenities(area, cache), (xmin, ymin), cell, g.nx, g.ny))
     print("[build] amenities: " + ", ".join(f"{k[3:]} {int(fields[k].sum())}" for k in amenities.KINDS))
 
     # Walking network for in-browser routing from arbitrary sites (terrain-sited centers).
