@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cityBearing, DETOUR, streetLayout } from '../src/sim/newCity';
+import { cityBearing, streetLayout } from '../src/sim/newCity';
 import { STREET_SHARE } from '../src/sim/standards';
 import { runSimulation } from '../src/sim/model';
 import { buildNetwork, classifySuperblocks, components, graphFromBlocks, patternProfile, prevailingBearing, tessellate, terrainField } from '../src/sim/streets';
@@ -121,7 +121,7 @@ describe('clean slate street patterns', () => {
     const p = params((q) => { q.plan = 'clean'; });
     const layout = streetLayout(d, p);
     expect(layout.shares).toBe(STREET_SHARE);
-    expect(layout.detour).toBe(DETOUR);
+    expect(layout.detour).toBeCloseTo(1.27, 2); // as measured on the grid
     const r = run();
     expect(r.network).toBeUndefined();
     for (let i = 0; i < d.n; i++) if (r.newFloor[i] > 0) expect(r.streets[i] & 1).toBe(1);

@@ -42,6 +42,7 @@ import { openWelcome } from './ui/welcome';
 import { ViewCluster } from './ui/viewcluster';
 import { downloadText, shareBar } from './ui/shareBar';
 import { offerLiveBuild } from './ui/sharedLive';
+import { isCityCell } from './sim/today';
 
 /** Camera distance (m) below which block-scale buildings replace regional prisms. */
 const BLOCK_SCALE_DISTANCE = 4200;
@@ -767,7 +768,7 @@ function liveNote(m: Manifest): string {
 function cityFootprintSpan(city: Float32Array, nx: number, ny: number, cellSize: number): number {
   let c0 = nx, c1 = -1, r0 = ny, r1 = -1;
   for (let i = 0; i < nx * ny; i++) {
-    if (city[i] < 0.5) continue;
+    if (!isCityCell(city[i])) continue;
     const c = i % nx, r = (i / nx) | 0;
     c0 = Math.min(c0, c); c1 = Math.max(c1, c); r0 = Math.min(r0, r); r1 = Math.max(r1, r);
   }

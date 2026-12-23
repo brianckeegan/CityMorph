@@ -30,6 +30,8 @@
 import type { CellData, ClusterParams, ClusterStats, Params } from '../../types';
 import { FREQUENT_REACH } from '../frequent';
 import { type TransitSource, routeKernel, routeNet, stopDistance, todaySource, transitAnchor } from '../transitAnchor';
+import { isCityCell } from '../today';
+import { gini } from '../math';
 
 /** Batches the repair allocation runs in when there is a pull. */
 export const ROUNDS = 12;
@@ -246,7 +248,7 @@ export function clusterStats(a: ClusterStatsInput): ClusterStats {
   let floor = 0, nearHomes = 0, allHomes = 0;
   const node = new Uint8Array(d.n);
   for (let i = 0; i < d.n; i++) {
-    if (!(city[i] >= 0.5)) continue;
+    if (!isCityCell(city[i])) continue;
     const v = newFloor[i] > 0 ? newFloor[i] : 0;
     floor += v;
     if (homes[i] > 0) { allHomes += homes[i]; if (dS[i] <= FREQUENT_REACH) nearHomes += homes[i]; }
@@ -280,20 +282,15 @@ export function clusterStats(a: ClusterStatsInput): ClusterStats {
   const B = Math.max(1, Math.round(BLOCK_M / cellSize)), bx = Math.ceil(nx / B), by = Math.ceil(ny / B);
   const blockFloor = new Float64Array(bx * by), blockCity = new Uint16Array(bx * by);
   for (let i = 0; i < d.n; i++) {
-    if (!(city[i] >= 0.5)) continue;
+    if (!isCityCell(city[i])) continue;
     const k = (((i / nx) | 0) / B | 0) * bx + (((i % nx) / B) | 0);
     blockCity[k]++;
     if (newFloor[i] > 0) blockFloor[k] += newFloor[i];
   }
   const vals: number[] = [];
   for (let k = 0; k < blockFloor.length; k++) if (blockCity[k] * 2 >= B * B) vals.push(blockFloor[k]);
-  const sorted = Float64Array.from(vals).sort();
-  const m = sorted.length;
-  let weighted = 0;
-  for (let k = 0; k < m; k++) weighted += (k + 1) * sorted[k];
-  const gini = floor > 0 && m > 1 ? (2 * weighted) / (m * floor) - (m + 1) / m : 0;
   return {
     nodes, largestShare: floor > 0 ? largest / floor : 0, nearTransit: allHomes > 0 ? nearHomes / allHomes : 0,
-    basis: src.basis, gini: Math.max(0, gini), floor,
+    basis: src.basis, gini: gini(vals), floor,
   };
 }

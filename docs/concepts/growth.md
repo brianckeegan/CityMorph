@@ -33,7 +33,7 @@ the next-best flat, clear ground at least 2.4 km apart. Seeds can also be [place
 Each built cell is then zoned by its distance from its seed: T6 within 400 m of the core, T5 within 1 km, T4
 within 2.4 km (for a town seed: T5 within 600 m, T4 within 1.6 km) and T3 beyond. It is built mixed use at the
 clean slate's planned intensity, in the order the city grew. Remaining jobs go into offices at centers and along
-corridors. Growth stops when residents and today's jobs both fit. If the land runs out first, intensity rises
+corridors. Offices fill each block only to its planned intensity, as on the clean slate. Growth stops when residents and today's jobs both fit. If the land runs out first, intensity rises
 in steps, as on the clean slate.
 
 The metrics panel reports the city's box-counting **fractal dimension** (measured on the lattice over boxes up to

@@ -43,19 +43,25 @@ function checkFloor(d: CellData, r: SimResult): void {
 
 function checkLand(d: CellData, r: SimResult): void {
   const f = d.fields, a = d.manifest.cellSize ** 2 / 10_000, c = r.landCover;
-  let green = 0, paved = 0, land = 0, today = 0;
+  let green = 0, paved = 0, developed = 0, land = 0, today = 0;
   for (let i = 0; i < d.n; i++) {
-    if (r.plan === 'repair' ? r.domain[i] === Domain.Outside : f.city[i] < 0.5) continue;
+    if (r.domain[i] === Domain.Outside) continue;
     const ha = a * f.city[i];
     land += ha;
     green += c.green[i] * ha;
     paved += c.paved[i] * ha;
+    developed += c.developed[i] * ha;
+    // Dry land is developed or open: what is not developed is green, but for the pavement on it. Land people left keeps its streets, and
+    // counts half where right-sizing makes it productive, so it is checked by the totals only.
+    const wet = Math.min(1, f.water[i]), missing = 1 - wet - c.developed[i] - c.green[i] - (c.developed[i] > 0 ? 0 : c.paved[i]);
+    if ((missing > 1e-5 && !(r.lostResidents[i] > 0)) || c.developed[i] > 1 - wet + 1e-6) throw new Error(`cell ${i}: ${c.developed[i]} developed, ${c.green[i]} green, ${wet} water`);
     // Today's layers overlap in places (a paved path in a park). A plan never adds to that.
     const overlap = r.plan === 'repair' ? Math.max(0, Math.min(1, Math.max(f.open[i], f.park[i])) + Math.min(1, f.bldg_cov[i] + f.road[i] + f.parking[i]) - 1) : 0;
     today += overlap * ha;
     if (c.green[i] < 0 || c.paved[i] < 0 || c.green[i] + c.paved[i] > 1 + overlap + 1e-6) throw new Error(`land cover of cell ${i}: ${c.green[i]} green and ${c.paved[i]} paved, ${overlap} of it twice today`);
   }
   near(r.proposed.greenHa, green, 'green space');
+  near(r.proposed.developedHa, developed, 'developed land');
   near(r.proposed.imperviousShare, paved / land, 'impervious share');
   expect(green + paved).toBeLessThanOrEqual(land + today + 1e-6);
 }

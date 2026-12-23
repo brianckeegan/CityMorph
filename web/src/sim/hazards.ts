@@ -7,6 +7,7 @@
 import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params, QUASI, type Quasi } from '../types';
 import { CI_THRESHOLD, civicShare } from './civic';
 import { clamp01, nearestDistance } from './math';
+import { isCityCell } from './today';
 
 type Fields = CellData['fields'];
 
@@ -172,7 +173,7 @@ export function civicMetrics(d: CellData, p: Params, homes: (i: number) => numbe
   const f = d.fields, n = d.n;
   const q = quasiExposure(d, p);
   let quasiNewHomes = 0;
-  for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && q[i] >= RETREAT_MIN_EXPOSURE) quasiNewHomes += newHomes(i) * q[i];
+  for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && q[i] >= RETREAT_MIN_EXPOSURE) quasiNewHomes += newHomes(i) * q[i];
   let schoolHomes = 0;
   if (f.school) {
     const src = new Uint8Array(n);
@@ -180,7 +181,7 @@ export function civicMetrics(d: CellData, p: Params, homes: (i: number) => numbe
     for (let i = 0; i < n; i++) if (f.school[i] >= 0.2) { src[i] = 1; any = true; }
     if (any) {
       const dist = nearestDistance(src, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
-      for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && dist[i] <= 800) schoolHomes += homes(i);
+      for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && dist[i] <= 800) schoolHomes += homes(i);
     }
   }
   return { quasiNewHomes, schoolHomes };
@@ -245,7 +246,7 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
   const R = p.retreat;
   const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
-    if (f.city[i] < 0.5) continue;
+    if (!isCityCell(f.city[i])) continue;
     if (R.flood > 0 && floodExposure(f, i, p) >= RETREAT_MIN_EXPOSURE) { out.noBuild[i] = 1; out.why[i] |= 16; }
     if (R.fire > 0 && ex.fire[i] >= RETREAT_MIN_EXPOSURE) { out.noBuild[i] = 1; out.why[i] |= 32; }
   }
@@ -258,7 +259,7 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
     const retreating = R.nuisance > 0 && buffer > 0 && (keepInfrastructure || !(KEPT_INFRASTRUCTURE as readonly string[]).includes(k));
     if (!retreating && !kept) continue;
     for (let i = 0; i < n; i++) {
-      if (f.city[i] < 0.5) continue;
+      if (!isCityCell(f.city[i])) continue;
       if (kept && dmin[i] <= 0) { out.noBuild[i] = out.infrastructure[i] = 1; out.why[i] |= 64; continue; }
       if (buffer > 0 && withinShare(buffer, dmin[i], dmax[i]) >= RETREAT_MIN_EXPOSURE) { out.noHomes[i] = 1; out.why[i] |= 64; }
     }
@@ -266,7 +267,7 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
   // Aviation noise belongs to the airport: it counts only while airports are kept and nuisance retreat is on.
   const noise = f.noise_av, db = p.exposure.noise;
   if (noise && db > 0 && R.nuisance > 0 && keepInfrastructure)
-    for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && noise[i] >= db) { out.noHomes[i] = 1; out.why[i] |= 64; }
+    for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && noise[i] >= db) { out.noHomes[i] = 1; out.why[i] |= 64; }
   for (let i = 0; i < n; i++) if (out.noBuild[i]) out.noHomes[i] = 0;
   return out;
 }

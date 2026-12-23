@@ -10,6 +10,7 @@ import {
   ZONE_COLORS, TIER_COLORS, GREENWAY_RGB, PARKING_RGB, TIER_RGB, STREET_CALM_RGB, STREET_FILTER, STREET_PERIMETER, STREET_RECLAIM_RGB, lossColor, ramp,
 } from './palette';
 import { CELL_PX, type Terrain } from './terrain';
+import { isCityCell } from '../sim/today';
 
 export type MapMode = 'none' | 'zones' | 'sectors' | 'domains' | 'penalty' | 'suitability' | 'change' | 'siting' | 'hazards' | 'footprint' | 'access' | 'water' | 'street';
 
@@ -172,7 +173,7 @@ export class OverlayPainter {
     const mc = mitigatedCells(this.city.cells, params);
     const shedRgb: Record<number, [number, number, number]> = { 1: hex(TIER_COLORS.neighborhood), 2: hex(TIER_COLORS.town), 3: hex(TIER_COLORS.core) };
     for (let i = 0; i < n; i++) {
-      if (f.city[i] < 0.5 || !r) continue;
+      if (!isCityCell(f.city[i]) || !r) continue;
       let rgb: [number, number, number] | null = null;
       let alpha = 0.55;
       let hatch = false;

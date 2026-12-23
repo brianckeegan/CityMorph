@@ -18,6 +18,7 @@ import { GROWTH_DEFAULTS } from '../types';
 import { mitigatedCells } from './mitigate';
 import { growthRun, runSimulation } from './model';
 import { relocationSummary, withRelocation } from './relocate';
+import { todayMetrics } from './metrics';
 
 /** Most runs that can be averaged. */
 export const MAX_RUNS = 8;
@@ -155,7 +156,7 @@ export async function runGrowthEnsemble(d: CellData, userParams: Params, hooks: 
     if (k > 0 && hooks.proceed && !(await hooks.proceed())) return null;
     const r = growthRun(cells, runParams(p, k));
     const relocated = relocationSummary(d, userParams, r.centers);
-    if (relocated) r.relocated = relocated;
+    if (relocated) { r.relocated = relocated; r.baseline = { ...r.baseline, ...todayMetrics(d, userParams) }; } // today still has them
     results.push(r);
     acc.add(r);
     if (k === 0) hooks.first?.(r);

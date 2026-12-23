@@ -5,7 +5,7 @@ import { chooseCenters } from './centers';
 import { type CivicKept } from './civic';
 import { classifyDomains } from './domains';
 import { FREQUENT_REACH } from './frequent';
-import { civicMetrics, counted, exposureMaps, withinShare } from './hazards';
+import { civicMetrics, counted, exposureMaps, withinShare, KEPT_INFRASTRUCTURE } from './hazards';
 import { clamp01, nearestDistance } from './math';
 import { mitigationMetrics, withoutMitigation } from './mitigate';
 import { type ExposedCount } from './moves';
@@ -13,8 +13,8 @@ import { PRODUCTIVE_GREEN } from './overlays/rightsize';
 import { RECLAIM_FRONTAGE } from './overlays/street';
 import { MIN_HOMES, ratio } from './ratio';
 import {
-  ACRE, CIVIC_GREEN, GREEN_SHARE, HOUSING, PER_RESIDENT, REPLACED_PARKING, SHORT_WALK, TRANSIT_DENSITY, typicalStories,
-  ZONE_STANDARDS,
+  ACRE, CIVIC_GREEN, DEVELOPED_COVER, GREEN_SHARE, HOUSING, PER_RESIDENT, REPLACED_PARKING, SHORT_WALK, TRANSIT_DENSITY,
+  typicalStories, ZONE_STANDARDS,
 } from './standards';
 import { isCityCell } from './today';
 
@@ -65,19 +65,46 @@ export function densityNear(dist: Uint16Array, slot: number, n: number, inCity: 
 }
 
 /** The same for today's city (`prop` null) or a repair plan, over all land but open space and water. */
-export function shedDensity(d: CellData, c: ChosenCenter, prop: Proposal | null): number {
+export function shedDensity(d: CellData, p: Params, c: ChosenCenter, prop: Proposal | null): number {
   const f = d.fields, cellArea = d.manifest.cellSize ** 2;
-  return densityNear(d.centerDist, c.index, d.n, (i) => isCityCell(f.city[i]), (i) => homesAt(d, i, prop),
-    (i) => cellArea * f.city[i] * (1 - f.open[i] - f.water[i]));
+  return densityNear(d.centerDist, c.index, d.n, (i) => isCityCell(f.city[i]), (i) => homesAt(d, i, prop), (i) => cellArea * f.city[i] * developedShare(f, i, p, prop));
 }
 
-/** A hectare counts as developed today when buildings and pavement cover a real share of it. */
-export function isDeveloped(f: CellData['fields'], i: number): boolean {
-  return f.bldg_cov[i] + f.road[i] + f.parking[i] > 0.12 && f.open[i] < 0.5;
+/** An airport or seaport covers cell `i`, and is not one of the facilities `p` moves away. */
+const onInfrastructure = (f: CellData['fields'], i: number, p: Params): boolean =>
+  KEPT_INFRASTRUCTURE.some((k) => (f[`d_${k}_min`]?.[i] ?? 1) <= 0 && !(p.relocate as Record<string, boolean> | undefined)?.[k]);
+
+/** Buildings and pavement, or an airfield or port, make it urban land, unless most of it is mapped as open space. */
+export function isDeveloped(f: CellData['fields'], i: number, p: Params): boolean {
+  return (f.bldg_cov[i] + f.road[i] + f.parking[i] > DEVELOPED_COVER && f.open[i] < 0.5) || onInfrastructure(f, i, p);
 }
+
+/** Share of cell `i` mapped as park or open space. Parks are in the open-space layer too, so the larger of the two counts. */
+const mappedOpen = (f: CellData['fields'], i: number): number => clamp01(Math.max(f.open[i], f.park[i]));
+
+/*
+ * Every cell is developed or open, by one rule for today and all three plans. Developed land is the whole of an urban cell less the water and
+ * the mapped open space in it; homes per acre are counted over it, for a city and for a center. All other dry land is open, whether or not
+ * the map names it a park.
+ */
+
+/** Developed share of a cell today (`prop` null) or after a repair plan. */
+export const developedShare = (f: CellData['fields'], i: number, p: Params, prop: Pick<Proposal, 'newFloor' | 'retreatLand'> | null): number =>
+  (isDeveloped(f, i, p) || (prop?.newFloor[i] ?? 0) > 0 ? Math.max(0, 1 - mappedOpen(f, i) - clamp01(f.water[i])) * (1 - (prop?.retreatLand?.[i] ?? 0)) : 0);
+
+/** Open share of a cell before anything is freed, planted or built over. */
+const openShare = (f: CellData['fields'], i: number, developed: boolean): number =>
+  (developed ? mappedOpen(f, i) : Math.max(mappedOpen(f, i), 1 - clamp01(f.water[i]) - clamp01(f.bldg_cov[i] + f.road[i] + f.parking[i])));
+
+/** Developed share of a cell in a new city: a built block, or what stays standing as it is today. */
+export const developedShareNew = (f: CellData['fields'], i: number, p: Params, c: Pick<NewCityPlan, 'newFloor' | 'kept' | 'infrastructure'>): number =>
+  (c.newFloor[i] > 0 ? 1 - clamp01(f.water[i]) : stays(c, i) * developedShare(f, i, p, null));
+
+/** Share of cell `i` that a new city leaves standing: civic land, and airports and seaports. */
+const stays = (c: Pick<NewCityPlan, 'kept' | 'infrastructure'>, i: number): number => (c.infrastructure?.[i] ? 1 : c.kept?.share[i] ?? 0);
 
 /** What a plan leaves on the ground in one cell, added up over the city (m2, except jobs). */
-interface Ground { jobs: number; developed: number; /** Land that homes per acre is divided by. */ homeLand: number }
+interface Ground { jobs: number }
 
 /** How one plan (or today) answers the questions the figures ask of each cell. */
 interface Measured {
@@ -94,7 +121,7 @@ interface Measured {
   /** New floor area and building height, where the plan builds. */
   newFloor?: Float32Array;
   height?: Float32Array;
-  /** Adds the jobs and developed land of cell `i` (`a` m2 in the city) to the totals and fills in its land cover (shares). */
+  /** Adds the jobs of cell `i` (`a` m2 in the city) to the total and fills in its land cover (shares). */
   ground: (i: number, a: number, t: Ground, c: LandCover) => void;
 }
 
@@ -109,9 +136,9 @@ function measure(d: CellData, p: Params, m: Measured): Measure {
   const cellArea = d.manifest.cellSize ** 2;
   const ex = exposureMaps(d, p);
   const exposed: ExposedCount = m.exposed ?? ((i, share) => m.residents(i) * share);
-  const cover: LandCover = { green: new Float64Array(n), paved: new Float64Array(n), streets: new Float64Array(n), parks: new Uint8Array(n) };
-  const t: Ground = { jobs: 0, developed: 0, homeLand: 0 };
-  let greenM2 = 0, pavedM2 = 0;
+  const cover: LandCover = { green: new Float64Array(n), paved: new Float64Array(n), streets: new Float64Array(n), developed: new Float64Array(n), parks: new Uint8Array(n) };
+  const t: Ground = { jobs: 0 };
+  let greenM2 = 0, pavedM2 = 0, developedM2 = 0;
   let pop = 0, homes = 0, land = 0, inShed = 0, nearTransit = 0, nearFreq = 0;
   let flood = 0, fireRes = 0, fireBufRes = 0, nuisanceRes = 0, noiseRes = 0, hilltop = 0, bufferFloor = 0, viewConflicts = 0;
   for (let i = 0; i < n; i++) {
@@ -121,6 +148,7 @@ function measure(d: CellData, p: Params, m: Measured): Measure {
     m.ground(i, a, t, cover);
     greenM2 += cover.green[i] * a;
     pavedM2 += cover.paved[i] * a;
+    developedM2 += cover.developed[i] * a;
     const newF = m.newFloor ? m.newFloor[i] : 0;
     if (newF > 0) {
       const nearWater = withinShare(p.penalties.stream.buffer, f.d_stream_min[i], f.d_stream_max[i]) +
@@ -177,9 +205,9 @@ function measure(d: CellData, p: Params, m: Measured): Measure {
     viewConflicts,
     hilltopHomes: hilltop,
     imperviousShare: land > 0 ? pavedM2 / land : 0,
-    developedHa: t.developed / 10_000,
+    developedHa: developedM2 / 10_000,
     jobsPerHome: ratio(t.jobs, homes, MIN_HOMES),
-    densityDuAc: t.homeLand > 0 ? homes / (t.homeLand / ACRE) : 0,
+    densityDuAc: developedM2 > 0 ? homes / (developedM2 / ACRE) : 0,
     transitSupportiveCenters: 0,
   };
   return { metrics, cover };
@@ -214,10 +242,10 @@ export function metrics(d: CellData, p: Params, centers: ChosenCenter[], domain:
     newHomes: (i) => (prop && prop.newFloor[i] > 0 ? homesIn(prop.newFloor[i], prop.zone[i]) : 0),
     ground: (i, a, t, c) => {
       const newF = prop ? prop.newFloor[i] : 0;
-      // Parks are in the open-space layer too, so the larger of the two counts.
-      let g = clamp01(Math.max(f.open[i], f.park[i]));
       let roofs = f.bldg_cov[i], road = f.road[i], parking = f.parking[i];
       const paved = () => clamp01(roofs + road + parking);
+      // Land that is not developed is open, whether or not the map names it a park.
+      let g = openShare(f, i, isDeveloped(f, i, p) || newF > 0);
       if (prop) {
         // What comes out, then what is planted on the land that leaves, then new buildings on the rest: the plan sets its green space aside first.
         const plant: number[] = [];
@@ -250,10 +278,9 @@ export function metrics(d: CellData, p: Params, centers: ChosenCenter[], domain:
       c.green[i] = g;
       c.paved[i] = paved();
       c.streets[i] = clamp01(road + parking);
+      c.developed[i] = developedShare(f, i, p, prop);
       c.parks[i] = g > GREEN_TO_WALK_TO ? 1 : 0;
       t.jobs += f.jobs0[i] + (newF > 0 && prop ? (newF * (1 - ZONE_STANDARDS[prop.zone[i]].resShare)) / HOUSING.m2PerJob : 0);
-      if (domain[i] !== Domain.Preserve) t.homeLand += a * (1 - f.open[i] - f.water[i]);
-      if (isDeveloped(f, i) || newF > 0) t.developed += a;
     },
   });
 }
@@ -278,6 +305,10 @@ export interface NewCityPlan {
   kept: CivicKept | null;
 }
 
+/** Homes in cell `i` of a new city: its new homes, and those on civic land that people live in today. */
+export const newCityHomes = (residents: Float32Array, kept: CivicKept | null) => (i: number): number =>
+  residents[i] / HOUSING.householdSize + (kept?.pop[i] ?? 0) / HOUSING.baselineHouseholdSize;
+
 /** A plan laid out on bare land: nothing of today's ground counts, except kept civic land. */
 export function newCityMetrics(d: CellData, p: Params, c: NewCityPlan): Measure {
   const f = d.fields;
@@ -285,37 +316,29 @@ export function newCityMetrics(d: CellData, p: Params, c: NewCityPlan): Measure 
   const residents = (i: number) => c.residents[i] + (c.kept?.pop[i] ?? 0);
   return measure(d, p, {
     centers: c.centers, dist: c.dist, stopWalk: c.dStop, newFloor: c.newFloor, height: c.height,
-    inCity: (i) => f.city[i] >= 0.5,
+    inCity: (i) => isCityCell(f.city[i]),
     residents,
-    homes: (i) => residents(i) / HOUSING.householdSize,
+    homes: newCityHomes(c.residents, c.kept),
     newHomes: (i) => c.residents[i] / HOUSING.householdSize,
     ground: (i, a, t, g) => {
       t.jobs += c.kept?.jobs[i] ?? 0;
+      const dry = 1 - clamp01(f.water[i]);
+      g.developed[i] = developedShareNew(f, i, p, c);
       if (!(c.newFloor[i] > 0)) {
-        // Natural land, greenways, greenbelt and view parks; open water is not green space. Civic land and the airports and seaports
-        // that stay are as they are: developed.
-        const dry = 1 - Math.min(1, f.water[i]);
-        const stays = c.infrastructure?.[i] === 1;
-        const kept = stays ? dry : c.kept?.share[i] ?? 0;
-        g.green[i] = stays ? 0 : dry * (1 - kept);
-        if (kept > 0) {
-          t.developed += a * kept;
-          t.homeLand += a * kept;
-          g.paved[i] = Math.min(kept, f.bldg_cov[i] + f.road[i] + f.parking[i]);
-          g.green[i] = Math.min(g.green[i], 1 - g.paved[i]);
-        }
-        g.parks[i] = f.water[i] < 0.5 && kept < 0.5 ? 1 : 0;
-        return;
+        // Greenbelt, greenways and view parks, and what stays standing as it is.
+        const kept = stays(c, i);
+        g.paved[i] = kept * clamp01(f.bldg_cov[i] + f.road[i] + f.parking[i]);
+        g.green[i] = Math.min(1 - g.paved[i], dry * (1 - kept) + kept * openShare(f, i, isDeveloped(f, i, p)));
+      } else {
+        // A block counts whole, with the part Step 2 keeps buildings off: it is a yard or a buffer, not a park.
+        const civicGreen = c.civic.has(i) ? CIVIC_GREEN / a : 0;
+        g.streets[i] = c.shares[c.zone[i]] * dry;
+        g.paved[i] = Math.min(dry, g.streets[i] + c.newFloor[i] / Math.max(c.stories[i], 1) / a);
+        g.green[i] = Math.min(dry - g.paved[i], greenShare * dry + civicGreen);
+        if (civicGreen > 0) g.parks[i] = 1;
+        t.jobs += Math.max(0, c.newFloor[i] - c.residents[i] * PER_RESIDENT) / HOUSING.m2PerJob;
       }
-      const civicGreen = c.civic.has(i) ? CIVIC_GREEN : 0;
-      const streets = c.shares[c.zone[i]];
-      g.paved[i] = Math.min(1, streets + c.newFloor[i] / Math.max(c.stories[i], 1) / a);
-      g.green[i] = Math.min(1 - g.paved[i], greenShare + civicGreen / a);
-      g.streets[i] = streets;
-      g.parks[i] = civicGreen > 0 ? 1 : 0;
-      t.developed += a;
-      t.homeLand += a;
-      t.jobs += Math.max(0, c.newFloor[i] - c.residents[i] * PER_RESIDENT) / HOUSING.m2PerJob;
+      if (g.green[i] > GREEN_TO_WALK_TO) g.parks[i] = 1;
     },
   });
 }
@@ -326,11 +349,12 @@ export function newCityMetrics(d: CellData, p: Params, c: NewCityPlan): Measure 
  */
 export function todayMetrics(d: CellData, p: Params): Metrics {
   const asIs = withoutMitigation(d);
+  p = { ...p, relocate: undefined as unknown as Params['relocate'] }; // nothing has moved yet
   const { centers, dist } = chooseCenters(asIs, {
     ...p, centerSiting: 'activity', excludedCenters: [], addedCenters: [], centerTiers: {}, scaffold: { ...p.scaffold, siting: 0 },
   }, new Float32Array(d.n));
   const today = { ...asIs, centerDist: dist };
   const out = metrics(today, p, centers, classifyDomains(asIs, p), null).metrics;
-  out.transitSupportiveCenters = centers.filter((c) => supportsTransit(shedDensity(today, c, null))).length;
+  out.transitSupportiveCenters = centers.filter((c) => supportsTransit(shedDensity(today, p, c, null))).length;
   return out;
 }

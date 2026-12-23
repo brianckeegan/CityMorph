@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { runSimulation } from '../src/sim/model';
 import {
-  type EdgeGraph, type Generator, type RegionGrid, GENERATORS, densityAttractors, dmk, fourStep, gini, largestComponent, optimalTransport,
-  BAND, cityJobs, networkCenters, cityResidents, planNetwork, planTransport, regionGrid, settingsKey, slimeMold, snapshot,
+  BAND, cityJobs, cityResidents, densityAttractors, dmk, type EdgeGraph, fourStep, type Generator, GENERATORS, largestComponent,
+  networkCenters, optimalTransport, planNetwork, planTransport, regionGrid, type RegionGrid, settingsKey, slimeMold, snapshot,
 } from '../src/sim/transport';
 import { isCityCell } from '../src/sim/today';
 import { assignInPlace } from '../src/sim/presets';
 import type { ChosenCenter, Params } from '../src/types';
 import { params, town } from './fixtures';
+import { gini } from '../src/sim/math';
 
 /** A straight line of `n` nodes 1 km apart. */
 function line(n: number): EdgeGraph {

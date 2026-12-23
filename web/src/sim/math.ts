@@ -40,3 +40,11 @@ export function nearestDistance(source: Uint8Array, nx: number, ny: number, size
     }
   return dist;
 }
+
+/** Gini coefficient: 0 when every value is the same, toward 1 when one holds everything. Zeros count: a place with nothing is part of the spread. */
+export function gini(values: ArrayLike<number>): number {
+  const v = Float64Array.from(values).sort(), n = v.length;
+  let ranked = 0, sum = 0;
+  for (let i = 0; i < n; i++) { ranked += (i + 1) * v[i]; sum += v[i]; }
+  return n > 1 && sum > 0 ? Math.max(0, (2 * ranked) / (n * sum) - (n + 1) / n) : 0;
+}

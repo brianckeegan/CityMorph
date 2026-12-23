@@ -12,7 +12,7 @@
 | F30: Moving a computed center deletes it when 16 centers are already placed by hand | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F31: The retreat and mitigation table shows zero retreat while "into hazard zones" is on | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F32: Residents freed by relocating a facility include people outside the city | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F33: Relocating a facility also rewrites Today | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F33: Relocating a facility also rewrites Today | Inconsistency | Yes | Fixed |
 | F34: Retreated land is counted as new open space even where it is street, water or already open | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F35: Flood and fire retreat clears buildings but keeps their jobs and offices | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F36: A cell turns to "reserved open" as soon as any retreat starts, though most residents stay | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -34,11 +34,11 @@
 | F52: The figure for 'today' depends on the plan once center settings change | Inconsistency | Yes | Fixed |
 | F53: On a clean slate that cannot hold today's residents, the plan reports negative new residents and a shortfall above the target | Inconsistency | Yes | Fixed |
 | F54: The clean slate can put centers, even the civic core, on land that cannot be built | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F55: New cities walk at a detour of 1.15, but the app measures its own square grid at 1.27 | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F56: Each plan has its own rule for the sector map | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F57: New cities count today's residents in smaller households, so homes rise 9.5% with no growth | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F58: The retreat versus mitigation table mixes single growth runs with an average | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F59: Every built hectare is counted as fully developed, though part of it is set aside as unbuildable | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F55: New cities walk at a detour of 1.15, but the app measures its own square grid at 1.27 | Conflict | Yes | Fixed |
+| F56: Each plan has its own rule for the sector map | Conflict | Yes | Fixed |
+| F57: New cities count today's residents in smaller households, so homes rise 9.5% with no growth | Unstated assumption | Yes | Fixed |
+| F58: The retreat versus mitigation table mixes single growth runs with an average | Inconsistency | Yes | Fixed |
+| F59: Every built hectare is counted as fully developed, though part of it is set aside as unbuildable | Unstated assumption | Yes | Closed: Whole blocks are counted as developed in every plan, and the docs now say so. The part a penalty keeps buildings off is a yard or a buffer beside a hazard or a noisy use; in Tempe most of it lies under aircraft noise, so calling it green space would overstate parks by some 2,000 ha |
 | F60: Buildings and jobs on kept civic land are missing from the new-city results' floor area | Inconsistency | Yes | Fixed |
 | F61: Optimal transport "path length per trip" is about half its true value at the default topology | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F62: Networks for a clean slate and growth leave out jobs on kept civic land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -154,7 +154,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F33: Relocating a facility also rewrites Today
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The baseline metrics use the settings with the buffers already lifted. Ran with all four kinds on: residents near nuisances today goes from 2,236 to 0 in Boulder and from 14,550 to 0 in Madison (buffers and noise added). Flood mitigation does the opposite: it measures today on the map before the measures. The docs say the buffer stops counting in the metrics, but do not say that this includes Today.
 - **Effect:** The before and after rows for nuisance and noise show no change, although the change is the point of the switch. Only the separate relocation block shows it.
@@ -352,7 +352,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F55: New cities walk at a detour of 1.15, but the app measures its own square grid at 1.27
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The plan assumes walks are 1.15 times the straight line. No source is given. The app's own sample of the square grid measures 1.27, and shows it as 'Route directness (pattern)'. Walks to centers go cell to cell and work out to 1.21 in effect; walks to stops use exactly 1.15. For the triangular pattern the factor becomes 0.993, so a walk to a stop is shorter than a straight line.
 - **Effect:** Walk sheds and 'Near a bus stop' are somewhat too large, and centers and stops are measured by two rules. The triangular pattern gains from it: its walk-to-a-center share is 77% against 71% for the square in Boulder.
@@ -361,7 +361,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F56: Each plan has its own rule for the sector map
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** G-4 means near a core or town center in repair and clean slate, but 'T5 or T6' in growth. G-3 is T5 and up in repair, T4 and up in the other two. G-2 is T4 and below in repair, T3 only in the others. In repair, reused commercial and sprawl land is G-5 first. In clean slate Boulder 73 T4 cells are G-4; in growth none can be. The 'jobs only' special district exists in repair and clean slate but not in growth. The order of checks also differs.
 - **Effect:** The same color means different things when a user switches plans. No reason is given for the G-3 and G-4 differences, so they look accidental. G-5 is only for repair, which is reasonable.
@@ -370,7 +370,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F57: New cities count today's residents in smaller households, so homes rise 9.5% with no growth
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Today and repair count existing residents at 2.3 per home; clean slate and growth count everyone at 2.1. The Boulder clean slate with zero growth shows 51,496 homes against 47,018 today for the same people, and jobs per home fall from 2.65 to 2.42. Residents kept on civic land live in existing buildings but are also counted at 2.1. The documentation says 2.1 is for new homes. It does not say what this does to plan comparisons.
 - **Effect:** Homes, homes per acre and jobs per home differ by up to 9.5% between plans because of the household size alone.
@@ -379,7 +379,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F58: The retreat versus mitigation table mixes single growth runs with an average
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** In a growth plan the 'retreat' and 'measure' columns are single runs, while 'both' reuses the main result, which is a mean of 4 runs. Growth never reads the retreat shares, so 'measure' and 'both' should be equal. Boulder with channel work at 50% shows 2,045 and 2,138 residents protected, and 546 and 521 still exposed.
 - **Effect:** A user reads random run-to-run noise as an effect of retreat, in a plan where retreat does nothing.
@@ -388,7 +388,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F59: Every built hectare is counted as fully developed, though part of it is set aside as unbuildable
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Closed: Whole blocks are counted as developed in every plan, and the docs now say so. The part a penalty keeps buildings off is a yard or a buffer beside a hazard or a noisy use; in Tempe most of it lies under aircraft noise, so calling it green space would overstate parks by some 2,000 ha. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The Step 2 penalty shrinks a cell's buildable share. The rest is not built, but it is not counted as green either: the whole cell is developed, and streets are charged on the whole cell. In Boulder 300 of 2,053 built hectares (14.6%) are such leftovers, in Berkeley 14.4%, in Madison 8.5%. Repair also counts whole cells as developed, but adds their mapped open space to green.
 - **Effect:** Developed land is overstated and green space understated by the same amount for the new-city plans. No reason is given.

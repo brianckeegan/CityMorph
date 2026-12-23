@@ -42,7 +42,7 @@ import { waterCapRoom, waterNetwork, withWater } from './overlays/water';
 import { penalties } from './penalty';
 import { relocationSummary, withRelocation } from './relocate';
 import { sectors } from './sectors';
-import { FLOOR_H, GREEN_SHARE, MAX_INTENSITY, PER_RESIDENT, ZONE_STANDARDS } from './standards';
+import { FLOOR_H, GREEN_SHARE, MAX_INTENSITY, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS } from './standards';
 import { todaySource } from './transitAnchor';
 import { assignZones, isNaturalByDefault, placeViewParks } from './zones';
 
@@ -69,7 +69,7 @@ export function runSimulation(d: CellData, p: Params): SimResult {
   // Provocation (#154): relocated facilities are read as gone, so the model sees no buffer around them.
   const r = runPlan(d, withRelocation(p));
   const relocated = relocationSummary(d, p, r.centers);
-  if (relocated) r.relocated = relocated;
+  if (relocated) { r.relocated = relocated; r.baseline = { ...r.baseline, ...todayMetrics(d, p) }; } // today still has them
   return r;
 }
 
@@ -108,7 +108,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   const flags = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, pe)) flags[i] |= FLAG_NATURAL;
   // Buildable land, or a natural-by-default prominence: T1 zoning keeps it unbuilt, a view park also opens it to the public.
-  placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (zone[i] === Zone.T1 && (flags[i] & FLAG_NATURAL) !== 0)) && f.bldg_cov[i] <= 0.12, zone, flags);
+  placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (zone[i] === Zone.T1 && (flags[i] & FLAG_NATURAL) !== 0)) && f.bldg_cov[i] <= UNBUILT.viewPark, zone, flags);
 
   // Step 6: managed retreat. A share of the residents on exposed land relocates to the
   // centers through transfer of development rights. Flood and fire land becomes open space;
@@ -291,7 +291,8 @@ function runPlan(d: CellData, p: Params): SimResult {
     height[i] = totalFloor[i] > 30 ? stories[i] * FLOOR_H : 0;
   }
 
-  const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d, p);
+  const main = centers.filter((c) => c.tier !== 'neighborhood');
+  const sector = sectors(d, p, { domain, zone, newFloor, repair: { penalty, flags }, nearMain: (i) => main.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t5) });
   // Right-sizing: the result record, and the use of each freed lot for the metrics.
   const rightsize = rsz ? summarizeRightsize(d, p, rsz, domain, p.growthMode !== 'buildout' && (p.targetResidents ?? 0) < 0 ? 'decline' : 'consolidate', [dec, ...(rsMove ? [rsMove] : [])], {
     removed: dec.moved, moved: rsMoved, stuck: Math.max(0, rsWant - rsMoved), placedInStabilize: rsPlaced,
@@ -303,8 +304,8 @@ function runPlan(d: CellData, p: Params): SimResult {
   const residents = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) residents[i] = residentsAt(d, i, prop);
   for (const c of centers) {
-    c.duPerAcreBefore = shedDensity(d, c, null);
-    c.duPerAcre = shedDensity(d, c, prop);
+    c.duPerAcreBefore = shedDensity(d, p, c, null);
+    c.duPerAcre = shedDensity(d, p, c, prop);
   }
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
   // Access to the six everyday functions (#129): reported with the overlay off too, since it only reads the plan.

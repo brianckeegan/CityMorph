@@ -55,13 +55,14 @@ function figures(r: SimResult, mitigating: boolean, retreating: boolean): Compar
  * (50% of residents when Step 6 has flood retreat off). The main run is reused for the combined
  * column when only flooding is set to retreat; otherwise three extra runs, which the worker does
  * after posting the main result, yielding between them (`proceed`) so a newer request can take over.
- * Null while mitigation is off or when it gave way.
+ * Null while mitigation is off, in a growth plan, or when it gave way.
  */
 export async function floodComparison(
   d: CellData, p: Params, main: SimResult, proceed: () => Promise<boolean> = async () => true,
 ): Promise<FloodComparison | null> {
   const reduction = p.mitigation.reduction;
-  if (!(reduction > 0)) return null;
+  // Growth lays out a new city and never reads the retreat shares: there is nothing to compare.
+  if (!(reduction > 0) || p.plan === 'growth') return null;
   const assumed = !(p.retreat.flood > 0);
   const share = assumed ? COMPARE_RETREAT_SHARE : p.retreat.flood;
   const sameAsMain = !assumed && p.retreat.fire === 0 && p.retreat.nuisance === 0;

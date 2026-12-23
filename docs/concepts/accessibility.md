@@ -7,7 +7,7 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 
 | Metric | Meaning |
 |---|---|
-| Population, homes, jobs | Residents, dwelling units and estimated jobs after the plan. Homes use 2.3 people per household today and 2.1 for new homes |
+| Population, homes, jobs | Residents, dwelling units and estimated jobs after the plan. Homes use 2.3 people per household today and 2.1 for new homes. A new city rehouses everyone outside civic land in new homes, so it has up to 9.5% more homes for the same people |
 | Homes per acre | Dwelling units per acre of land that is not open space, water or a Preserve domain |
 | Developed land | Land in urban use (buildings, streets, yards), in hectares. A hectare counts as developed when buildings, streets and parking cover more than 12% of it and it is under 50% open space |
 | Impervious cover | Share of land covered by buildings, streets and parking, net of paved parking that new floor area replaces |
@@ -22,9 +22,15 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 | Near frequent transit | Share of residents within 400 m of walking from a stop served every 20 minutes or better today (Intermediate and up; [Transit](transit.md#todays-frequent-transit)) |
 | Reach all six | Share of residents who reach all six everyday functions within 15 minutes ([15-minute city](fifteen-minute.md)) |
 | Near green space | Share of residents within 400 m (grid distance) of a cell that is more than a quarter green |
-| Green and open space; per resident | Mapped open space or parks (the larger in each cell), plus the green share of new floor area, view parks, land opened by retreat, parking and streets turned green, and water corridors, in hectares and per resident |
-| Transit-supportive centers | Centers whose quarter-mile walk shed reaches the manual's 15 homes per acre |
+| Green and open space; per resident | Land that is not developed, mapped open space or parks (the larger in each cell), plus the green share of new floor area, view parks, land opened by retreat, parking and streets turned green, and water corridors, in hectares and per resident |
+| Transit-supportive centers | Centers whose quarter-mile walk shed reaches the manual's 15 homes per acre of developed land |
 | Homes within 800 m of a school | Where the city has school grounds in OSM |
+
+**Developed or open.** One rule sorts every cell, today and in all three plans. A cell is developed when buildings and pavement cover more
+than 12% of it (unless half of it is mapped open space), when an airport or seaport covers it, or when the plan builds there. Developed land is the whole of
+such a cell less its water and mapped open space, including the parts a Step 2 penalty keeps buildings off. All other dry land is open, whether or
+not the map names it a park: farmland and vacant land count until something is built on them. Homes per acre are counted over developed
+land, for a city and for a center's walk shed.
 
 **Land is counted once.** For every cell the model keeps one record of what is green and what is paved. Land that one setting frees
 is not freed again by another, and new green space only takes land that is neither green nor paved.

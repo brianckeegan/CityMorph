@@ -28,6 +28,7 @@
 
 import type { CellData, Params, SimResult, StreetMode, StreetOverlay, StreetSpaceStats, WalkGraph } from '../../types';
 import { Heap } from '../network';
+import { isCityCell } from '../today';
 
 /** Arc kinds in `StreetPlan.arcKind`. */
 export const ARC_OTHER = 0; // a path, or a street outside every calm cell
@@ -269,7 +270,7 @@ export function streetCells(d: CellData, s: StreetOverlay): StreetPlan | null {
   const maxExtent = MAX_EXTENT[mode] * cellSize;
   const inCity = (x: number, y: number) => {
     const gx = Math.floor(x / m), gy = Math.floor(y / m);
-    return gx >= 0 && gy >= 0 && gx < nx && gy < ny && d.fields.city[gy * nx + gx] >= 0.5;
+    return gx >= 0 && gy >= 0 && gx < nx && gy < ny && isCityCell(d.fields.city[gy * nx + gx]);
   };
   for (const list of byRoot.values()) {
     if (list.length < MIN_NODES) continue;

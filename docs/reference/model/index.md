@@ -17,12 +17,12 @@ audit
 
 | Page | Answers |
 |---|---|
-| [Rules](rules.md) | What are the 68 rules, in order? What does each read, set, cap or override? |
+| [Rules](rules.md) | What are the 67 rules, in order? What does each read, set, cap or override? |
 | [Decision trees](decisions.md) | How does the model choose a zone, a center, or who moves? |
 | [What each setting changes](settings-effects.md) | Which results move when a setting moves? |
-| [Numbers](numbers.md) | What are the 172 fixed values, and where do they come from? |
+| [Numbers](numbers.md) | What are the 173 fixed values, and where do they come from? |
 | [Data and figures](data-and-figures.md) | What are the 84 data fields and 110 outputs? |
-| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 119 findings are open. |
+| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 103 findings are open. |
 
 ## Look something up
 
@@ -186,6 +186,7 @@ flowchart TD
   height_cap --> new_floor
   height_cap --> residents
   reserved --> buildable
+  protected_flags --> sector
   protected_flags --> metrics
   buildable --> seeds
   water_network --> metrics

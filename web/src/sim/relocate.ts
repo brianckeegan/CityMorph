@@ -20,6 +20,7 @@
 
 import { type CellData, type ChosenCenter, type Params, RELOCATABLE, type Relocatable, type RelocationResult } from '../types';
 import { RETREAT_MIN_EXPOSURE, counted, exposureMaps, withinShare } from './hazards';
+import { isCityCell } from './today';
 
 /** The kinds switched on, in order. */
 export function relocatedKinds(p: Pick<Params, 'relocate'>): Relocatable[] {
@@ -46,7 +47,7 @@ export function footprintCells(d: CellData, p: Pick<Params, 'relocate'>): Uint8A
   for (const k of relocatedKinds(p)) {
     const dmin = f[`d_${k}_min`];
     if (!dmin) continue;
-    for (let i = 0; i < d.n; i++) if (f.city[i] >= 0.5 && dmin[i] <= 0) out[i] = 1;
+    for (let i = 0; i < d.n; i++) if (isCityCell(f.city[i]) && dmin[i] <= 0) out[i] = 1;
   }
   return out;
 }
@@ -72,7 +73,7 @@ export function relocationSummary(d: CellData, p: Params, centers: ChosenCenter[
     const row = { footprintHa: 0, bufferHa: 0, jobs: 0 };
     if (dmin && dmax) {
       for (let i = 0; i < n; i++) {
-        if (f.city[i] < 0.5) continue;
+        if (!isCityCell(f.city[i])) continue;
         const a = ha * f.city[i];
         if (dmin[i] <= 0) {
           row.footprintHa += a; row.jobs += f.jobs0[i]; freed[i] = 1;
@@ -89,7 +90,7 @@ export function relocationSummary(d: CellData, p: Params, centers: ChosenCenter[
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`], buffer = p.exposure.nuisance[k];
     if (!dmin || !dmax || !(buffer > 0)) continue;
     for (let i = 0; i < n; i++) {
-      if (f.city[i] < 0.5 || seenFoot[i] || seenBuf[i] || dmin[i] <= 0) continue;
+      if (!isCityCell(f.city[i]) || seenFoot[i] || seenBuf[i] || dmin[i] <= 0) continue;
       if (withinShare(buffer, dmin[i], dmax[i]) >= RETREAT_MIN_EXPOSURE) { seenBuf[i] = 1; bufferHa += ha * f.city[i]; }
     }
   }

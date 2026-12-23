@@ -261,13 +261,16 @@ Cells become SmartCode sectors:
 |---|---|
 | O-1 | Preserved open |
 | O-2 | Reserved open (hazard land to become open, parks, detention basins, restored corridors) |
-| G-1 | Restricted growth |
-| G-2 | Controlled growth |
-| G-3 | Intended growth |
-| G-4 | Infill growth, near the core and town centers (not neighborhood centers) |
+| G-1 | Restricted growth: no new building, outside the T4 to T6 zones or on penalized land (sprawl repair) |
+| G-2 | Controlled growth: new building in T3 and T4 |
+| G-3 | Intended growth: new building in T5 and T6 |
+| G-4 | Infill growth, inside the T5 ring of a core or town center (not neighborhood centers) |
 | G-5 | Sprawl repair: commercial and cul-de-sac cells that take new floor area |
 | SD | Special district: nuisance buffers, where jobs stay and homes are not added |
 | CI | Civic and institutional land: schools, universities, hospitals and civic buildings, kept as they are |
+
+The rules are the same in all three plans, so a color means the same when you switch. G-1, G-5 and the school and hazard reserves of O-2 need
+today's city, so only sprawl repair has them; in a new city, unbuilt land is O-1 or O-2.
 
 ### Civic and institutional land (CI)
 

@@ -41,12 +41,12 @@
  */
 
 import type { CellData, ChosenCenter, Params, ScaffoldNetwork, ScaffoldParams, SimResult } from '../types';
-import { HOUSING, PER_RESIDENT, SHORT_WALK, WALK_DETOUR, ZONE_STANDARDS } from './standards';
+import { HOUSING, PER_RESIDENT, SHORT_WALK, WALK_DETOUR, WALKABLE, ZONE_STANDARDS } from './standards';
 import { isCityCell } from './today';
 import { Heap } from './network';
 import { type LineIndex, PRIOR_DISCOUNT, frequentIndex, keepFrequent, nodesAlong, priorGrid, scaffoldNetwork, scaffoldUse } from './scaffold';
 import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';
-import { nearestDistance } from './math';
+import { gini, nearestDistance } from './math';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
@@ -55,6 +55,7 @@ export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
 export const GRID_NODES = 1600;
 /** About the most gravity-model zones. Blocks are sized by area, so part blocks at the edge add some (164 to 182 in the prebuilt cities). */
 export const ZONES = 150;
+/** Target distance between stops on a designed line (m). Planned corridors (rail or rapid bus) use 600 and neighborhood buses 400: faster lines stop less often. */
 export const STOP_SPACING = 500;
 /** Band (m) of land around the city that the routing grid keeps, so lines can cut across the
  *  limits where that is shorter: about two stop spacings, wide enough to take a corner of the
@@ -541,7 +542,7 @@ function cellMesh(d: CellData): { csr: Csr; x: Float32Array; y: Float32Array } {
   const offsets = new Uint32Array(d.n + 1);
   const targets: number[] = [], lengths: number[] = [];
   const inBand = cityBand(d);
-  const ok = (i: number) => inBand[i] === 1 && f.water[i] < 0.6 && f.slope[i] < 20;
+  const ok = (i: number) => inBand[i] === 1 && f.water[i] < WALKABLE.water && f.slope[i] < WALKABLE.slope;
   for (let i = 0; i < d.n; i++) {
     const c = i % nx, r = (i / nx) | 0;
     if (ok(i))
@@ -981,16 +982,6 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
 }
 
 // ------------------------------------------------------------------- shared evaluation
-/** Gini coefficient of non-negative values. */
-export function gini(values: number[]): number {
-  const v = values.filter((x) => x > 0).sort((a, b) => a - b);
-  const n = v.length;
-  if (n < 2) return 0;
-  let cum = 0, sum = 0;
-  for (let i = 0; i < n; i++) { cum += (i + 1) * v[i]; sum += v[i]; }
-  return (2 * cum) / (n * sum) - (n + 1) / n;
-}
-
 /** The lines as a graph: nodes merged where segment ends meet; edge e is segment e. */
 function lineGraph(segs: number[]): { g: EdgeGraph; csr: Csr; degree: Uint16Array } {
   const key = new Map<string, number>();
@@ -1016,27 +1007,73 @@ function lineGraph(segs: number[]): { g: EdgeGraph; csr: Csr; degree: Uint16Arra
 
 const nodeKey = (x: number, y: number) => `${Math.round(x)},${Math.round(y)}`;
 
-/** Stops: every end and branch point, then the busiest line nodes at least STOP_SPACING apart. */
-function placeStops(g: EdgeGraph, degree: Uint16Array, nodeLoad: Float64Array, noStop: ReadonlySet<string> = new Set()): number[] {
-  const order = [...Array(g.n).keys()].filter((v) => degree[v] > 0 && !noStop.has(nodeKey(g.x[v], g.y[v]))).sort((a, b) =>
-    Number(degree[b] !== 2) - Number(degree[a] !== 2) || nodeLoad[b] - nodeLoad[a]);
-  const cell = STOP_SPACING;
+/**
+ * Stops: every end and branch point, then evenly along the line between them, about every STOP_SPACING. A stop next to another line's
+ * is dropped. `noStop`: the intersections where a line may not stop, for lines that follow streets; null for lines on the planning grid,
+ * which can stop anywhere. Busiest lines first.
+ */
+function placeStops(g: EdgeGraph, csr: Csr, degree: Uint16Array, nodeLoad: Float64Array, noStop: ReadonlySet<string> | null): number[] {
+  const cell = STOP_SPACING, edgeOf = csr.edge!;
   const buckets = new Map<string, number[]>();
   const out: number[] = [];
-  for (const v of order) {
-    const x = g.x[v], y = g.y[v];
+  const add = (x: number, y: number, gap: number) => {
     const cx = Math.floor(x / cell), cy = Math.floor(y / cell);
-    const gap = degree[v] !== 2 ? cell / 3 : cell * 0.9;
-    let near = false;
-    for (let dx = -1; dx <= 1 && !near; dx++)
-      for (let dy = -1; dy <= 1 && !near; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++)
         for (const s of buckets.get(`${cx + dx},${cy + dy}`) ?? [])
-          if (Math.hypot(out[2 * s] - x, out[2 * s + 1] - y) < gap) { near = true; break; }
-    if (near) continue;
+          if (Math.hypot(out[2 * s] - x, out[2 * s + 1] - y) < gap) return;
     const k = `${cx},${cy}`;
     if (!buckets.has(k)) buckets.set(k, []);
     buckets.get(k)!.push(out.length / 2);
     out.push(x, y);
+  };
+  const allowed = (v: number) => !noStop?.has(nodeKey(g.x[v], g.y[v]));
+  const byLoad = (a: number, b: number) => nodeLoad[b] - nodeLoad[a] || a - b;
+  const ends = [...Array(g.n).keys()].filter((v) => degree[v] > 0 && degree[v] !== 2).sort(byLoad);
+  for (const v of ends) if (allowed(v)) add(g.x[v], g.y[v], cell / 3);
+  // The runs of line between ends and branches (a ring with neither starts anywhere on it).
+  const used = new Uint8Array(g.ea.length);
+  const runs: { nodes: number[]; load: number }[] = [];
+  const follow = (from: number) => {
+    for (let k = csr.offsets[from]; k < csr.offsets[from + 1]; k++) {
+      if (used[edgeOf[k]]) continue;
+      used[edgeOf[k]] = 1;
+      const nodes = [from, csr.targets[k]];
+      let load = nodeLoad[from];
+      for (let v = csr.targets[k]; ;) {
+        load = Math.max(load, nodeLoad[v]);
+        if (degree[v] !== 2 || v === from) break;
+        let next = -1;
+        for (let q = csr.offsets[v]; q < csr.offsets[v + 1]; q++) if (!used[edgeOf[q]]) { next = q; break; }
+        if (next < 0) break;
+        used[edgeOf[next]] = 1;
+        v = csr.targets[next];
+        nodes.push(v);
+      }
+      runs.push({ nodes, load });
+    }
+  };
+  for (const v of ends) follow(v);
+  for (let v = 0; v < g.n; v++) if (degree[v] === 2) follow(v);
+  runs.sort((a, b) => b.load - a.load || a.nodes[0] - b.nodes[0]);
+  for (const { nodes } of runs) {
+    const at = [0];
+    for (let q = 1; q < nodes.length; q++) at.push(at[q - 1] + Math.hypot(g.x[nodes[q]] - g.x[nodes[q - 1]], g.y[nodes[q]] - g.y[nodes[q - 1]]));
+    const total = at[at.length - 1], parts = Math.max(1, Math.round(total / cell));
+    for (let t = nodes[0] === nodes[nodes.length - 1] ? 0 : 1, q = 1; t < parts; t++) {
+      const want = (total * t) / parts;
+      while (q < nodes.length - 1 && at[q] < want) q++;
+      if (noStop) {
+        // On streets a stop sits at an intersection people can reach on foot: the nearest one, if there is one close by.
+        let best = -1;
+        for (let k = 0; k < nodes.length; k++) if (allowed(nodes[k]) && Math.abs(at[k] - want) <= cell / 2 && (best < 0 || Math.abs(at[k] - want) < Math.abs(at[best] - want))) best = k;
+        if (best >= 0) add(g.x[nodes[best]], g.y[nodes[best]], cell * 0.6);
+        continue;
+      }
+      const a = nodes[q - 1], b = nodes[q];
+      const w = at[q] > at[q - 1] ? (want - at[q - 1]) / (at[q] - at[q - 1]) : 0;
+      add(g.x[a] + (g.x[b] - g.x[a]) * w, g.y[a] + (g.y[b] - g.y[a]) * w, cell * 0.6);
+    }
   }
   return out;
 }
@@ -1195,7 +1232,7 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   }
   const noStop = new Set<string>();
   for (let j = 0; j < (lines.noStop?.length ?? 0); j += 2) noStop.add(nodeKey(lines.noStop![j], lines.noStop![j + 1]));
-  const stops = placeStops(lg.g, lg.degree, nodeLoad, noStop);
+  const stops = placeStops(lg.g, lg.csr, lg.degree, nodeLoad, lines.noStop ? noStop : null);
   let km = 0;
   for (let e = 0; e < lg.g.len.length; e++) km += lg.g.len[e] / 1000;
   let branch = 0, nodes = 0;

@@ -23,6 +23,23 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **One definition for every plan** (#186, 16 findings). Today, sprawl repair, the clean slate and growth used different rules for the same figure, so comparisons
+  between them were partly comparisons of rules. Figures are at the defaults, before and after.
+  - *Developed or open land*: one rule for every cell. All undeveloped dry land is now green and open space in every plan, not only in new cities: 2,472 ha in Boulder today (was 1,460), 8,822 ha in Madison (was 4,466). (F13)
+  - *Homes per acre* are over developed land everywhere, for the city and for each center. Boulder today is 4.5 (was 3.7), repaired 5.6 (4.6), clean slate 9.3
+    (9.8). In Tempe's clean slate no center reaches 15 homes per acre once constrained land counts (was 75). (F10, F11, F59)
+  - *Growth* fills offices to the planned intensity, as the clean slate does, not to the largest building the zone allows. Boulder's grown city takes 2,595 ha (was 1,823), close to the clean slate's
+    2,735: most of its lead came from the office rule. The city also grows until its blocks
+    really hold everyone under the height limit, so 8 cities no longer need extra intensity; Madison, Tempe and Cambridge need more. (F12)
+  - *Walks in new cities* use the detour measured on the street pattern (1.27 for the square grid, was 1.15), so fewer people are close to a center: 66% within 5 minutes in Boulder's
+    clean slate, was 71%. The plan adds neighborhoods to cover the land. Cambridge's clean slate no longer fits all of its planned jobs; the note says so. (F55)
+  - *Sectors* follow one set of rules, so a color means the same in every plan. (F56)
+  - *Homes*: people on kept civic land live in today's homes in new cities too. (F57)
+  - *Relocating a facility* no longer rewrites the Today column. (F33)
+  - *Transit stops* sit evenly along each line, about every 500 m, and lines see hazards outside the city limits. In Boulder's repaired city that takes the four-step network from 59 to
+    82 stops, and 63% of residents live within 400 m of one (was 58%). (F132, F133)
+  - *Retreat vs. mitigation* is not shown for growth, which never retreats. (F58)
+  - Cells on the city's edge, thresholds for empty land, walkable ground, grid distances and the concentration index each have one definition. (F107, F108, F134, F135)
 - **Figures that were measured wrongly** (#186, 20 of the audit's findings). The plans themselves are the same at the defaults; what is reported about them is not.
   Boulder's figures below are at the defaults unless a setting is named.
   - *Residents left on hazard land after a retreat* no longer include people whose homes are off the hazard. With everyone moving out

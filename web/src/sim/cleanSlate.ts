@@ -28,7 +28,7 @@ import {
 import { civicKept } from './civic';
 import { cleanExclusions } from './hazards';
 import { clamp01 } from './math';
-import { densityNear, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
+import { densityNear, developedShareNew, newCityHomes, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
 import { UNREACHABLE } from './network';
 import {
   BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, populationFit, standing, stopDistances, streetLayout,
@@ -38,9 +38,9 @@ import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';
 import { terrainScore } from './siting';
 import { CIVIC_GREEN, GREEN_SHARE, HOUSING, PER_RESIDENT, PLANNED_FAR, RES_SHARE, RINGS, ZONE_STANDARDS } from './standards';
 import { plannedSource, transitAnchor } from './transitAnchor';
-import { sumTodayJobs, sumTodayPop } from './today';
+import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
 import { capZone, placeViewParks, reachOf, transitZoneReach, type Reach } from './zones';
-import { newCitySectors } from './sectors';
+import { sectors } from './sectors';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
 export const LATTICE = 800;
@@ -68,7 +68,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const excl = cleanExclusions(d, p, p.clean.keepInfrastructure);
   let withheldHa = 0, bufferHa = 0;
   for (let i = 0; i < n; i++) {
-    if (f.city[i] < 0.5) continue;
+    if (!isCityCell(f.city[i])) continue;
     if (excl.noBuild[i]) {
       if (domain[i] !== Domain.Preserve) withheldHa += (cellArea * f.city[i]) / 10_000;
       domain[i] = Domain.Preserve;
@@ -169,7 +169,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   const stopReach = transitZoneReach(p);
   // Today's jobs, or the target jobs per home on the planned homes (the homes each fit residents).
   // Build-out has no home target yet: it asks for today's jobs, then the ratio is applied to the homes built.
-  const jobsFor = (homesPop: number) => Math.max(0, (p.clean.jobsPerHome! * (homesPop + keptPop)) / HOUSING.householdSize - keptJobs);
+  const jobsFor = (homesPop: number) => Math.max(0, p.clean.jobsPerHome! * (homesPop / HOUSING.householdSize + keptPop / HOUSING.baselineHouseholdSize) - keptJobs);
   let jobsTarget = p.clean.jobsPerHome == null || buildout ? sumTodayJobs(d) - keptJobs : jobsFor(target);
 
   /** Steps 5-6 for the current sites at one intensity: zones, parks, capacity, homes. */
@@ -189,7 +189,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
     // Public view parks and the civic green at every center.
     const flags = new Uint8Array(n);
-    for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && naturalLand(i)) flags[i] |= FLAG_NATURAL;
+    for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && naturalLand(i)) flags[i] |= FLAG_NATURAL;
     const civic = new Set(sites.map((s) => s.cell));
     placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (flags[i] & FLAG_NATURAL) !== 0) && !civic.has(i), zone, flags);
 
@@ -393,11 +393,12 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   const { height, streets, network, streetStats } = massing(d, zone, land, newFloor, stories, sl);
 
+  const made = { newFloor, kept, infrastructure: excl.infrastructure };
   // Keep only centers whose shed actually got built.
   const centers: ChosenCenter[] = [];
   let townNo = 0, nbhdNo = 0;
   sites.forEach((s, slot) => {
-    const duPerAcre = densityNear(dist, slot, n, (i) => f.city[i] >= 0.5, (i) => residents[i] / HOUSING.householdSize, (i) => cellArea * land[i]);
+    const duPerAcre = densityNear(dist, slot, n, (i) => isCityCell(f.city[i]), newCityHomes(residents, kept), (i) => cellArea * f.city[i] * developedShareNew(f, i, cleared, made));
     if (duPerAcre <= 0 && s.tier !== 'core' && s.added === undefined) return;
     const [x, y] = xyOf(s.cell, nx, cellSize);
     const name = s.added !== undefined ? `Added center ${s.added + 1}`
@@ -410,7 +411,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   // ---- 7. Sector map --------------------------------------------------------------------
   const nearHub = (i: number) => sites.some((s, slot) => s.tier !== 'neighborhood' && dist[slot * n + i] <= RINGS[s.tier].t5);
-  const sector = newCitySectors(d, domain, zone, newFloor, nearHub, noHomes, excl.infrastructure);
+  const sector = sectors(d, p, { domain, zone, newFloor, nearMain: nearHub, noHomes, infrastructure: excl.infrastructure });
 
   // ---- metrics -------------------------------------------------------------------------
   // Neighborhood bus routes feed the trunk corridors; they count toward bus access but
@@ -419,7 +420,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     ? localRoutes(sites.map((s) => ({ ...s, xy: xyOf(s.cell, nx, cellSize) })), p.clean.localStopSpacing)
     : { routes: [] as number[], stops: [] as number[] };
   const dBus = local.stops.length ? stopDistances(d, local.stops, dStop, sl.detour) : dStop;
-  const { metrics: proposed, cover: landCover } = newCityMetrics(d, cleared, { residents, newFloor, zone, stories, height, civic, dist, centers, dStop: dBus, shares: sl.shares, kept, infrastructure: excl.infrastructure });
+  const { metrics: proposed, cover: landCover } = newCityMetrics(d, cleared, { residents, zone, stories, height, civic, dist, centers, dStop: dBus, shares: sl.shares, ...made });
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
   const fit = populationFit(placed, baselinePop, keptPop, p.targetResidents, buildout);
   const baseline = todayMetrics(d, p);

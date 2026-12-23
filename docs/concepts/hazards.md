@@ -140,7 +140,8 @@ With a kind on, the model reads the city as if that facility were gone:
 
 - Its buffer stops counting as nuisance exposure everywhere: the Step 2 penalty, Step 6 retreat and its flags, the
   hazard slider, the clean slate and the metrics. In the code the kind's buffer is 0 in the settings the model reads.
-  An airport takes its aviation noise contour with it. Other kinds keep their buffers.
+  An airport takes its aviation noise contour with it. Other kinds keep their buffers. The *Today* column still has the
+  facility, so the change shows.
 - The facility's own footprint becomes ordinary developable land. In sprawl repair, grounds the bundle calls open
   space become vacant land that can take new homes; on a clean slate, an airport is no longer fixed regional
   infrastructure (the default keeps airports and seaports as unbuilt footprints), and the footprint and buffer are

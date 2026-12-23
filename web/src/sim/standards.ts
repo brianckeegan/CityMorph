@@ -69,3 +69,14 @@ export const WALK_DETOUR = 1.3;
 
 /** Of a cell's parking, the most that new buildings stand on (the rest still serves them). */
 export const REPLACED_PARKING = 0.7;
+
+/**
+ * Share of a cell under buildings below which it counts as empty, by question. They differ on purpose: vacant land has next to nothing
+ * on it, a detention basin needs nearly the whole cell, hazard land with a few sheds is open space in practice, and a view park can keep
+ * the odd building.
+ */
+export const UNBUILT = { vacant: 0.03, basin: 0.05, reserve: 0.08, viewPark: 0.12 };
+/** Buildings and pavement over this share of a cell make it developed land. */
+export const DEVELOPED_COVER = 0.12;
+/** Ground people can walk over: the most open water (share of a cell) and slope (degrees). */
+export const WALKABLE = { water: 0.5, slope: 22 };

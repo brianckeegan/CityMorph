@@ -823,6 +823,8 @@ export interface LandCover {
   /** Roofs, streets and parking; `streets` is the part that is not roofs, which the water overlay may still depave. */
   paved: Float64Array;
   streets: Float64Array;
+  /** Urban land, less the water and open space in it: what homes per acre are counted over. */
+  developed: Float64Array;
   /** 1 where the cell is green space people can walk to. */
   parks: Uint8Array;
 }
