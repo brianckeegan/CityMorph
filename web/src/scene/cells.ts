@@ -4,8 +4,7 @@ import { exposureMaps, hazardCell } from '../sim/hazards';
 import { withRelocation } from '../sim/relocate';
 import { mitigatedCells } from '../sim/mitigate';
 import type { Params, SimResult } from '../types';
-import { lossShare } from '../sim/loss';
-import { FLAG_RETREAT } from '../types';
+import { losing, lossShare } from '../sim/loss';
 import { ACCESS_RAMP, NEW_GREEN, STREET_CALM_RGB, STREET_RECLAIM_RGB, DOMAIN_COLORS, SECTOR_COLORS, ZONE_COLORS, hazardColor, lossColor, ramp } from './palette';
 import type { MapMode } from './overlays';
 import type { Terrain } from './terrain';
@@ -123,12 +122,12 @@ export class CellPrisms {
     }
     if (!r || epoch === 'today') return c.set('#d8d2c4');
     const lost = lossShare(this.city.cells.fields, r, i);
-    if (lost > 0 && mode === 'change') {
+    if (lost > 0 && mode === 'change' && losing(r, i)) {
       const [R, G, B] = lossColor(lost);
       return c.setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace);
     }
     const base = this.baseColor(i, r, mode);
-    if (r.flags[i] & FLAG_RETREAT && mode !== 'none') {
+    if (losing(r, i) && mode !== 'none') {
       // Other plan maps tint retreat cells toward the loss hue.
       const [R, G, B] = lossColor(Math.max(lost, 0.35));
       return base.lerp(new THREE.Color().setRGB(R / 255, G / 255, B / 255, THREE.SRGBColorSpace), 0.4);

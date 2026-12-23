@@ -3,7 +3,7 @@
 import { type CellData, type ChosenCenter, type LandCover, Domain, FLAG_VIEW_PARK, type Metrics, type Params, RS_USE } from '../types';
 import { chooseCenters } from './centers';
 import { type CivicKept } from './civic';
-import { classifyDomains } from './domains';
+import { classifyDomains, lotShare } from './domains';
 import { FREQUENT_REACH } from './frequent';
 import { civicMetrics, counted, exposureMaps, withinShare, KEPT_INFRASTRUCTURE } from './hazards';
 import { clamp01, nearestDistance } from './math';
@@ -40,6 +40,10 @@ interface Proposal {
 export const residentsIn = (floor: number, z: number): number => (floor * ZONE_STANDARDS[z].resShare) / PER_RESIDENT;
 /** New homes in the same floor area. */
 const homesIn = (floor: number, z: number): number => (floor * ZONE_STANDARDS[z].resShare) / HOUSING.unitSize;
+
+/** Ground (m2) under `floor` m2 of new building in zone `z`. */
+export const newFootprint = (floor: number, z: number, viewStories: number, p: Params): number =>
+  floor / typicalStories(Math.min(ZONE_STANDARDS[z].stories, p.maxStories, viewStories));
 
 export function residentsAt(d: CellData, i: number, prop: Proposal | null): number {
   const base = d.fields.pop0[i];
@@ -90,7 +94,7 @@ const mappedOpen = (f: CellData['fields'], i: number): number => clamp01(Math.ma
 
 /** Developed share of a cell today (`prop` null) or after a repair plan. */
 export const developedShare = (f: CellData['fields'], i: number, p: Params, prop: Pick<Proposal, 'newFloor' | 'retreatLand'> | null): number =>
-  (isDeveloped(f, i, p) || (prop?.newFloor[i] ?? 0) > 0 ? Math.max(0, 1 - mappedOpen(f, i) - clamp01(f.water[i])) * (1 - (prop?.retreatLand?.[i] ?? 0)) : 0);
+  (isDeveloped(f, i, p) || (prop?.newFloor[i] ?? 0) > 0 ? Math.max(0, 1 - mappedOpen(f, i) - clamp01(f.water[i]) - (prop?.retreatLand?.[i] ?? 0)) : 0);
 
 /** Open share of a cell before anything is freed, planted or built over. */
 const openShare = (f: CellData['fields'], i: number, developed: boolean): number =>
@@ -252,12 +256,14 @@ export function metrics(d: CellData, p: Params, centers: ChosenCenter[], domain:
         if (prop.flags[i] & FLAG_VIEW_PARK) plant.push(1);
         const opened = prop.retreatLand?.[i] ?? 0;
         if (opened > 0) {
-          // Retreated flood and fire land becomes open space: its buildings come out, its streets stay. Right-sizing for stormwater
+          // The land people leave becomes open space: their homes come out, streets and workplaces stay. Right-sizing for stormwater
           // also lifts the parking, and productive landscape counts as half green space.
+          const gone = clamp01(opened / lotShare(f, i)); // of the cell's lots
           const use = prop.reuse?.[i] ?? 0;
-          roofs -= opened * roofs;
-          if (use === RS_USE.water) parking -= opened * parking;
-          plant.push(opened * (1 - g - paved()) * (use === RS_USE.productive ? PRODUCTIVE_GREEN : 1));
+          const lots = Math.max(0, 1 - g - paved()) + roofs + (use === RS_USE.water ? parking : 0);
+          roofs -= gone * roofs;
+          if (use === RS_USE.water) parking -= gone * parking;
+          plant.push(gone * lots * (use === RS_USE.productive ? PRODUCTIVE_GREEN : 1));
         }
         const lifted = Math.min(prop.parkGreen?.[i] ?? 0, parking);
         parking -= lifted;
@@ -268,7 +274,7 @@ export function metrics(d: CellData, p: Params, centers: ChosenCenter[], domain:
         let footprint = 0;
         if (newF > 0) {
           // New floor area adds footprint on top of what exists, in place of parking where there is some.
-          footprint = newF / typicalStories(Math.min(ZONE_STANDARDS[prop.zone[i]].stories, p.maxStories, prop.viewStories?.[i] ?? Infinity)) / a;
+          footprint = newFootprint(newF, prop.zone[i], prop.viewStories?.[i] ?? Infinity, p) / a;
           parking -= Math.min(footprint, REPLACED_PARKING * parking);
           plant.push(greenShare);
         }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gridDistances } from '../src/sim/newCity';
 import { runSimulation } from '../src/sim/model';
+import { lotShare } from '../src/sim/domains';
 import { dijkstra } from '../src/sim/network';
 import { SPACING } from '../src/sim/siting';
 import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceSource } from '../src/sim/hazards';
@@ -392,9 +393,11 @@ describe('managed retreat', () => {
     expect(e.flags[vacant] & (FLAG_NO_HOMES | FLAG_RETREAT)).toBe(FLAG_NO_HOMES);
     expect(e.newFloor[vacant]).toBe(0);
     expect(e.sector[vacant]).toBe(Sector.O2);
-    // Half of 53 ha opens; the streets and green space already on it are not new.
-    expect(r.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa + 18);
-    expect(r.retreat.openHa).toBeCloseTo(53 * 0.5, 1);
+    // Half of the lots on 53 ha open: their streets stay, and what is open already is not new.
+    let lots = 0;
+    for (let i = 0; i < d.n; i++) if (r.flags[i] & FLAG_FIRE) lots += lotShare(d.fields, i);
+    expect(r.retreat.openHa).toBeCloseTo(lots * 0.5, 1);
+    expect(r.proposed.greenHa).toBeCloseTo(off.proposed.greenHa + lots * 0.5, 0);
     for (let i = 0; i < d.n; i++) if (wild(i)) {
       expect(r.flags[i] & (FLAG_RETREAT | FLAG_FIRE)).toBe(FLAG_RETREAT | FLAG_FIRE);
       expect(r.sector[i]).toBe(Sector.O2);

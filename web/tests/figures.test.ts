@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { civicExempt } from '../src/sim/civic';
+import { mitigatedCells } from '../src/sim/mitigate';
 import { floodComparison } from '../src/sim/compare';
 import { cleanExclusions } from '../src/sim/hazards';
 import { runSimulation } from '../src/sim/model';
@@ -101,11 +102,17 @@ describe('a new city', () => {
   it('counts only homes it builds as new behind flood works (F159)', () => {
     const d = realCity('boulder');
     const r = run(d, 'clean', (p) => { p.mitigation.measure = 'fill'; p.mitigation.reduction = 0.5; });
-    let kept = 0;
-    for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5) kept += d.fields.pop0[i] * civicExempt(d.fields, i);
-    expect(kept).toBeGreaterThan(0);
-    expect(r.proposed.mitigatedNewHomes).toBeGreaterThan(0);
-    expect(r.proposed.mitigatedNewHomes).toBeLessThan(1000); // 1,435 with the homes that stay
+    const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+    p.plan = 'clean'; p.mitigation.measure = 'fill'; p.mitigation.reduction = 0.5;
+    const works = mitigatedCells(d, p).mitigation!;
+    let built = 0, all = 0;
+    for (let i = 0; i < d.n; i++) {
+      const kept = d.fields.city[i] > 0.5 ? d.fields.pop0[i] * civicExempt(d.fields, i) : 0;
+      built += ((r.residents[i] - kept) / 2.1) * works.residual[i];
+      all += (r.residents[i] / 2.1) * works.residual[i];
+    }
+    expect(all - built).toBeGreaterThan(100);
+    expect(r.proposed.mitigatedNewHomes).toBeCloseTo(built, -1);
   }, 60_000);
 });
 

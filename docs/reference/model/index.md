@@ -22,7 +22,7 @@ audit
 | [What each setting changes](settings-effects.md) | Which results move when a setting moves? |
 | [Numbers](numbers.md) | What are the 173 fixed values, and where do they come from? |
 | [Data and figures](data-and-figures.md) | What are the 84 data fields and 110 outputs? |
-| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 103 findings are open. |
+| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 80 findings are open. |
 
 ## Look something up
 

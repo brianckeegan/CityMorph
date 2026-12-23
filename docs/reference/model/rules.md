@@ -14,7 +14,8 @@ Treats a chosen airport, landfill, wastewater plant or power plant as gone: its 
 - **Sets:** hazard exposure
 - **Overrides:** exposed land
 - **Settings:** `exposure.noise`, `exposure.nuisance.airport`, `exposure.nuisance.industry`, `exposure.nuisance.landfill`, `exposure.nuisance.port`, `exposure.nuisance.power`, `exposure.nuisance.wastewater`, `relocate.airport`, `relocate.landfill`, `relocate.power`, `relocate.wastewater`
-- **Code:** [`withRelocation`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/relocate.ts), [`relocatedKinds`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/relocate.ts)
+- **Data:** `open`, `park`
+- **Code:** [`withRelocation`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/relocate.ts), [`relocatedKinds`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/relocate.ts), [`relocatedCells`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/relocate.ts)
 
 ### Build into hazards
 
@@ -46,7 +47,7 @@ Removes residents from the most exposed, least central land when the target is b
 - **Needs:** transect zone, domain, residents who move
 - **Sets:** residents who move
 - **Settings:** `growthMode`, `targetResidents`
-- **Data:** `open`, `pop0`, `road`, `water`
+- **Data:** `pop0`
 - **Fixed values:** `CI_THRESHOLD`
 - **Code:** [`decline`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
@@ -70,7 +71,7 @@ Sorts each cell by what stands on it today.
 
 - **Plans:** All
 - **Sets:** domain
-- **Settings:** `blueLine.elevation`, `blueLine.enabled`, `relocate.airport`, `relocate.landfill`, `relocate.power`, `relocate.wastewater`
+- **Settings:** `blueLine.elevation`, `blueLine.enabled`
 - **Data:** `bldg_cov`, `campus`, `city`, `civic`, `deadend`, `elev`, `floor_nonres`, `floor_res`, `int_density`, `lu_com`, `lu_ind`, `open`, `parking`, `water`
 - **Fixed values:** `CI_THRESHOLD`, `UNBUILT`
 - **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts)
@@ -240,7 +241,7 @@ Zones cells by walking distance to centers and transit, then lowers them for pen
 - **Settings:** `profile.transit`
 - **Data:** `d_bus`
 - **Fixed values:** `SCHOOL_RESERVED`, `PENALTY_LIMITS`, `RINGS`, `TRANSIT_ZONE_REACH`
-- **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`reachOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`transitZoneReach`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
+- **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`reachOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`transitZoneReach`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`ringZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ## Step 3 (overlay)
 
@@ -356,7 +357,7 @@ Moves a share of residents out of outlying low-density areas.
 - **Needs:** transect zone, centers, residents who move
 - **Sets:** residents who move
 - **Settings:** `consolidation`
-- **Data:** `city`, `open`, `pop0`, `road`, `water`
+- **Data:** `city`, `pop0`
 - **Fixed values:** `CI_THRESHOLD`, `RINGS`
 - **Code:** [`consolidate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
@@ -435,7 +436,7 @@ Zones each site by straight-line distance from its seed.
 - **Needs:** growth footprint, seeds, land penalty
 - **Sets:** transect zone
 - **Fixed values:** `GROWTH_RINGS`, `PENALTY_LIMITS`
-- **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
+- **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`ringZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ### House the grown city
 
@@ -501,10 +502,10 @@ Caps new floor area by zone density, height, coverage, penalty and reserved land
 - **Needs:** transect zone, land penalty, view height cap, reserved land, protected land marks, residents who move, blue-green network, calm street cells
 - **Sets:** capacity
 - **Caps:** new floor area
-- **Settings:** `maxStories`, `parkingReform`, `profile.green`, `profile.intensity`
-- **Data:** `bldg_h`, `city`, `floor_nonres`, `floor_res`, `open`, `parking`, `road`, `water`
-- **Fixed values:** `PARKING_BUILT_SHARE`, `PARKING_FAR_RELIEF`, `PARKING_RECOVERABLE`, `RECLAIM_FRONTAGE`, `MAX_INTENSITY`, `ZONE_STANDARDS`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Settings:** `maxStories`, `parkingReform`, `penalties.school.weight`, `profile.green`, `profile.intensity`
+- **Data:** `bldg_h`, `city`, `floor_nonres`, `floor_res`, `open`, `park`, `parking`, `road`, `water`
+- **Fixed values:** `PARKING_BUILT_SHARE`, `PARKING_FAR_RELIEF`, `PARKING_RECOVERABLE`, `RECLAIM_FRONTAGE`, `INTENSITY_RANGE`, `ZONE_STANDARDS`
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`reservedLots`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts)
 
 ### Rank the sites
 
@@ -529,7 +530,7 @@ Ranks cells by distress, then empties the transform tier into the stabilize tier
 - **Sets:** right-sizing tiers, residents who move
 - **Overrides:** shrinking city
 - **Settings:** `growthMode`, `rightsize.on`, `rightsize.threshold`, `targetResidents`
-- **Data:** `bldg_cov`, `city`, `floor_nonres`, `floor_res`, `open`, `parking`, `pop0`, `road`, `water`
+- **Data:** `bldg_cov`, `city`, `floor_nonres`, `floor_res`, `parking`, `pop0`, `road`
 - **Fixed values:** `CI_THRESHOLD`
 - **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`rightSize`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`fitMove`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts)
 
@@ -541,7 +542,7 @@ Thins the least dense cells of a grown city.
 - **Needs:** new floor area
 - **Sets:** right-sizing tiers, new floor area
 - **Settings:** `rightsize.on`, `rightsize.reuse`, `rightsize.threshold`, `water.on`
-- **Data:** `city`, `d_stream_min`, `flood_100`, `flood_500`, `flood_fw`, `open`, `pop0`, `road`, `water`
+- **Data:** `city`, `d_stream_min`, `flood_100`, `flood_500`, `flood_fw`, `floor_nonres`, `open`, `pop0`, `road`, `water`
 - **Fixed values:** `AVG_ROW_M`, `EMPTIED`
 - **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`rightSizeGrown`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts)
 
@@ -606,7 +607,7 @@ Shrinks the mapped floodplain by the chosen measure. The floodway never changes.
 - **Plans:** All
 - **Sets:** floodplain in effect
 - **Settings:** `mitigation.fillOrder`, `mitigation.leveeFails`, `mitigation.measure`, `mitigation.reduction`
-- **Data:** `bldg_cov`, `city`, `d_stream_min`, `elev`, `flood_100`, `flood_500`, `flood_fw`, `jobs0`, `open`, `pop0`, `water`
+- **Data:** `bldg_cov`, `city`, `d_flood_max`, `d_flood_min`, `d_stream_min`, `elev`, `flood_100`, `flood_500`, `flood_fw`, `jobs0`, `open`, `pop0`, `water`
 - **Fixed values:** `CI_THRESHOLD`, `BASIN_AREA_SHARE`, `BASIN_REACH`, `COST_POINTS`, `FILL_DEPTH`, `FILL_DISPLACEMENT`, `RESTORE_EFFECT`, `RIPARIAN_REACH`, `UNBUILT`
 - **Code:** [`mitigatedCells`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/mitigate.ts)
 
@@ -618,9 +619,9 @@ Moves the chosen share of residents off exposed land.
 - **Needs:** hazard exposure, domain
 - **Sets:** residents who move
 - **Settings:** `retreat.fire`, `retreat.flood`, `retreat.nuisance`
-- **Data:** `city`, `pop0`
+- **Data:** `city`, `floor_nonres`, `floor_res`, `open`, `pop0`, `road`, `water`
 - **Fixed values:** `CI_THRESHOLD`, `RETREAT_MIN_EXPOSURE`
-- **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
+- **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`freedLand`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts)
 
 ### Who retreats
 
@@ -679,7 +680,7 @@ Names how the plan treats each cell.
 - **Needs:** domain, transect zone, new floor area, land penalty, protected land marks, centers
 - **Sets:** sector
 - **Data:** `bldg_cov`
-- **Fixed values:** `CI_THRESHOLD`, `SCHOOL_RESERVED`, `PENALTY_LIMITS`, `RINGS`, `UNBUILT`
+- **Fixed values:** `CI_THRESHOLD`, `SCHOOL_RESERVED`, `PENALTY_LIMITS`, `RESERVED_WHEN_LEAVING`, `RINGS`, `UNBUILT`
 - **Code:** [`sectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/sectors.ts), [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
 
 ### Residents after repair

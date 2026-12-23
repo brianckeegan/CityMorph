@@ -1,11 +1,11 @@
 /** Step 7: the sector map. */
 
 import {
-  type CellData, Domain, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, FLAG_RETREAT, FLAG_VIEW_PARK, type Params, Sector, Zone,
+  type CellData, Domain, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, FLAG_VIEW_PARK, type Params, Sector, Zone,
 } from '../types';
 import { isCivic } from './civic';
 import { isSchoolGround } from './hazards';
-import { PENALTY_LIMITS, UNBUILT } from './standards';
+import { PENALTY_LIMITS, RESERVED_WHEN_LEAVING, UNBUILT } from './standards';
 
 /** What differs between a plan that works on today's city and one laid out on bare land. */
 export interface SectorPlan {
@@ -13,7 +13,7 @@ export interface SectorPlan {
   /** Close to a core or town center: inside its T5 ring. */
   nearMain: (i: number) => boolean;
   /** Repair only: today's fabric decides what is reused and what waits. */
-  repair?: { penalty: Float32Array; flags: Uint8Array };
+  repair?: { penalty: Float32Array; flags: Uint8Array; /** Share of a cell's residents who leave. */ leaving: (i: number) => number };
   /** Blocks that take jobs but no homes, and airports and seaports that stay (clean slate). */
   noHomes?: Uint8Array;
   infrastructure?: Uint8Array;
@@ -33,8 +33,8 @@ export function sectors(d: CellData, p: Params, s: SectorPlan): Uint8Array {
     else if (zone[i] === Zone.T1 || flags & FLAG_VIEW_PARK || (repair && domain[i] === Domain.Preserve)) out[i] = Sector.O1;
     // School grounds are reserved open land, buildings and all.
     else if (repair && isSchoolGround(f, i, p, true)) out[i] = Sector.O2;
-    // Flood and fire land under retreat becomes open space once its residents leave, or if unbuilt.
-    else if (flags & (FLAG_FLOOD | FLAG_FIRE) && (flags & FLAG_RETREAT || empty)) out[i] = Sector.O2;
+    // Flood and fire land under retreat becomes open space once most of its residents leave, or if unbuilt.
+    else if (flags & (FLAG_FLOOD | FLAG_FIRE) && (empty || repair!.leaving(i) >= RESERVED_WHEN_LEAVING)) out[i] = Sector.O2;
     // Nuisance buffers: a special district where jobs stay and homes are not added.
     else if (repair ? flags & FLAG_NUISANCE : newFloor[i] > 0 && s.noHomes?.[i]) out[i] = Sector.SD;
     // Reservation areas are hazard land that should become open space: mostly unbuilt.

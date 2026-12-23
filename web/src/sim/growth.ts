@@ -67,7 +67,7 @@ import { clusterOn, clusterStats, densityTilt, flatten } from './overlays/cluste
 import { plannedSource, transitAnchor } from './transitAnchor';
 import { clamp01 } from './math';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
-import { capZone } from './zones';
+import { capZone, ringZone } from './zones';
 import { sectors } from './sectors';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
@@ -221,7 +221,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const rand = prng(p.growth.seed * 7919 + 17);
 
   // ---- land and seeds -----------------------------------------------------------------
-  const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, p);
+  const { penalty, zoned, viewStories, domain, land, passable, naturalLand } = landform(d, p);
   const terrain = terrainScore(d, p, true);
   let seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
   // Seeds placed by hand replace the automatic ones in the seeded models; the seedless models
@@ -329,7 +329,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     for (const i of members(b)) {
       if (!open(i)) continue; // part of the city's form (a crossing), but nothing is built
       const dist = Math.hypot((i % nx) - (s0 % nx), ((i / nx) | 0) - ((s0 / nx) | 0)) * cellSize;
-      const z = capZone(dist <= ring.t6 ? Zone.T6 : dist <= ring.t5 ? Zone.T5 : dist <= ring.t4 ? Zone.T4 : Zone.T3, penalty[i]);
+      const z = capZone(ringZone(ring, dist), penalty[i], zoned[i]);
       zone[i] = z;
       const std = ZONE_STANDARDS[z];
       let st = Math.min(std.stories, p.maxStories);

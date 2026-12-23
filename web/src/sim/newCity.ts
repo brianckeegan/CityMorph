@@ -101,7 +101,8 @@ export function landform(d: CellData, p: Params) {
   const n = d.n;
   const penalty = new Float32Array(n);
   const viewStories = new Float32Array(n);
-  penalties(d, p, penalty, viewStories);
+  const zoned = new Float32Array(n);
+  penalties(d, p, penalty, viewStories, zoned);
   const domain = new Uint8Array(n);
   const naturalLand = (i: number) => (p.natural.floodway && f.flood_fw[i] > NEW_CITY_FLOODWAY_SHARE) ||
     (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
@@ -118,7 +119,7 @@ export function landform(d: CellData, p: Params) {
     }
     passable[i] = isPassable(f, i) ? 1 : 0;
   }
-  return { penalty, viewStories, domain, land, passable, naturalLand };
+  return { penalty, zoned, viewStories, domain, land, passable, naturalLand };
 }
 
 /** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */

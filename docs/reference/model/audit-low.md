@@ -4,13 +4,13 @@
 
 | Finding | Kind | Changes results | Status |
 |---|---|---|---|
-| F98: Rehousing creates jobs and homes with no growth | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F98: Rehousing creates jobs and homes with no growth | Unstated assumption | Yes | Fixed |
 | F99: Two counts of people left in the floodplain differ in one panel | Inconsistency | Yes | Fixed |
-| F100: Today never has view conflicts | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F101: Decline treats reserved and park cells as remote | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F102: An emptied cell keeps part of its buildings as paved cover | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F103: Parking counted as built on exceeds what the new floor can cover | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F104: Build-out skips land that scores 0.05 or less | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F100: Today never has view conflicts | Inconsistency | Yes | Fixed |
+| F101: Decline treats reserved and park cells as remote | Error | Yes | Fixed |
+| F102: An emptied cell keeps part of its buildings as paved cover | Inconsistency | Yes | Fixed |
+| F103: Parking counted as built on exceeds what the new floor can cover | Unstated assumption | Yes | Fixed |
+| F104: Build-out skips land that scores 0.05 or less | Unstated assumption | Yes | Fixed |
 | F105: Nuisance land under retreat: a comment says jobs may grow, the code stops all floor | Inconsistency | No | Fixed |
 | F106: Neighborhood centers do not count as centers in the sector map | Inconsistency | No | Fixed |
 | F107: One half is tested as "above" in some places and "at least" in others | Inconsistency | Yes | Fixed |
@@ -49,7 +49,7 @@
 | F140: Comments that no longer match the code | Inconsistency | No | Fixed |
 | F141: A tower can stand on a street or on protected land | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F143: The campus rules for repair no longer do anything | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F143: The campus rules for repair no longer do anything | Dead end | Yes | Fixed |
 | F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F145: The "half or more is commercial" rule never fires | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F146: Floor area formula in the docs is a volume | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
@@ -72,7 +72,7 @@
 
 ### F98: Rehousing creates jobs and homes with no growth
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Movers leave homes of 2.3 people and enter homes of 2.1. Their new mixed-use floor also brings jobs at one per 45 m2, while no jobs leave. Ran with 50% consolidation and no new residents: Tempe homes 78,384 to 80,342 and jobs 199,595 to 204,121; Boulder jobs 124,382 to 129,497; Madison jobs 222,617 to 233,085.
 - **Effect:** A plan that only moves people reports up to 5% more jobs. The help does not say where they come from.
@@ -90,7 +90,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F100: Today never has view conflicts
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** viewConflicts is counted only when there is a plan and new floor. Ran in Boulder: 53 city cells have a mean building height above the cap today, and the Today column says 0. At protection 1 new heights are held to the cap, so the plan count is 0 by construction; at 0.5 and 0 it is 1.
 - **Effect:** The metric reads as if no building blocks a view today, and it is nearly always 0.
@@ -99,7 +99,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F101: Decline treats reserved and park cells as remote
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** assignZones leaves access at 0 for T1 and T2 cells, because it moves on before the center loop. decline() reads 0 as the least central place. Ran with a 25% loss: 587 residents leave such cells inside a center's reach in Boulder and 822 (all of them) in Cambridge; 204 and 53 of these are close in (true access above 0.4).
 - **Effect:** A few central blocks are emptied early, against the stated rule (least central first).
@@ -108,7 +108,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F102: An emptied cell keeps part of its buildings as paved cover
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The lot share (1 minus streets, open and water) is also used as the share of buildings removed. When all residents leave a cell that is 25% street, only 75% of its building footprint goes. Ran with a 25% decline: 23.6 of 131.8 ha of building cover in emptied cells is still counted in Boulder, 57.7 of 396.1 ha in Tempe.
 - **Effect:** Paved cover falls about 15% to 27% less than it should in emptied cells. It partly stands in for offices that stay, but no comment says so.
@@ -117,7 +117,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F103: Parking counted as built on exceeds what the new floor can cover
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Any new floor in a cell, even a little, puts 70% of its released parking under "built on". Ran at full reform: Tempe reports 58.2 ha built on; the new floor in those cells could cover at most 31.1 ha at its stories. Madison 43.8 and 38.2; Cambridge 9.2 and 8.3; Boulder 8.3 and 7.4.
 - **Effect:** The built part is overstated and the green part understated, most in cities with much parking.
@@ -126,7 +126,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F104: Build-out skips land that scores 0.05 or less
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Build-out is described as filling every cell to its planned intensity. The queue leaves out cells with suitability of 0.05 or less. Ran: 1,556 zoned cells in Boulder, 2,164 in Tempe and 6,773 in Madison score that low (some have no room anyway). They count in the limits message as room.
 - **Effect:** Build-out is lower than the zoning total, and weak penalties decide in or out rather than how much.
@@ -477,7 +477,7 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F143: The campus rules for repair no longer do anything
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Every bundle now has a civic layer, and a Campus cell is exactly a civic cell, which takes no new floor. Ran: 468 Campus cells in Boulder, 560 in Tempe and 869 in Madison; none is less than half civic. seven-steps.md still gives campus a repair potential of 0.45, and says "more than half" where the code uses at least half. Correction (#186): the potential still sets the suitability shown on the map for campus cells, so removing it changes that map, though no floor area.
 - **Effect:** None in results. Readers think campuses are intensified.

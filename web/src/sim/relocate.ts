@@ -52,6 +52,21 @@ export function footprintCells(d: CellData, p: Pick<Params, 'relocate'>): Uint8A
   return out;
 }
 
+const cache = new WeakMap<CellData['fields'], { key: string; city: CellData; out: CellData }>();
+
+/** The city with the grounds of relocated facilities as bare land: an airfield is mapped as open space, and once the airport has gone it is not a park. */
+export function relocatedCells(d: CellData, p: Pick<Params, 'relocate'>): CellData {
+  const kinds = relocatedKinds(p);
+  if (!kinds.length) return d;
+  const key = kinds.join(), hit = cache.get(d.fields);
+  if (hit && hit.key === key && hit.city === d) return hit.out;
+  const gone = footprintCells(d, p), f = d.fields, open = new Float32Array(f.open);
+  for (let i = 0; i < d.n; i++) if (gone[i]) open[i] = Math.min(open[i], f.park[i]);
+  const out = { ...d, fields: { ...f, open } };
+  cache.set(f, { key, city: d, out });
+  return out;
+}
+
 /**
  * What relocation frees, computed from `p` as the user set it (the buffers before they were lifted). `centers` are the
  * ones the model chose; `cells` says how many land on freed land.
@@ -97,7 +112,7 @@ export function relocationSummary(d: CellData, p: Params, centers: ChosenCenter[
   // Residents no longer exposed: exposure as the retreat counts it, with the facilities and without.
   const before = exposureMaps(d, p).nuisance, after = exposureMaps(d, withRelocation(p)).nuisance;
   let residentsFreed = 0;
-  for (let i = 0; i < n; i++) residentsFreed += f.pop0[i] * Math.max(0, counted(before[i]) - counted(after[i]));
+  for (let i = 0; i < n; i++) if (isCityCell(f.city[i])) residentsFreed += f.pop0[i] * Math.max(0, counted(before[i]) - counted(after[i]));
   let centersOnFreed = 0;
   for (const c of centers) {
     const cell = Math.floor(c.y / cellSize) * nx + Math.floor(c.x / cellSize);

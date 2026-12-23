@@ -63,7 +63,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // Without kept infrastructure, airports, seaports and aviation noise are ordinary land: they carry no Step 2 penalty.
   const cleared = p.clean.keepInfrastructure ? p
     : { ...p, exposure: { ...p.exposure, noise: 0, nuisance: { ...p.exposure.nuisance, airport: 0, port: 0 } } };
-  const { penalty, viewStories, domain, land, passable, naturalLand } = landform(d, cleared);
+  const { penalty, zoned, viewStories, domain, land, passable, naturalLand } = landform(d, cleared);
   // Exposed land (same extents as Step 6 retreat) and kept infrastructure.
   const excl = cleanExclusions(d, p, p.clean.keepInfrastructure);
   let withheldHa = 0, bufferHa = 0;
@@ -183,7 +183,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       if (domain[i] === Domain.Preserve) { zone[i] = Zone.T1; continue; }
       reachOf(sites, dist, n, i, at);
       if (dStop[i] <= stopReach) at.zone = Math.max(at.zone, Zone.T4);
-      zone[i] = capZone(at.zone, penalty[i]);
+      zone[i] = capZone(at.zone, penalty[i], zoned[i]);
       access[i] = at.access;
     }
 

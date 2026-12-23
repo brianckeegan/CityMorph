@@ -79,7 +79,7 @@ export const HELP = {
     text: 'How strongly this feature repels development. At 0 it is ignored; higher values cut how much can be built on and near it, and \u201cprohibit\u201d bars building outright.',
   },
   flood: {
-    text: 'How far beyond the mapped 100-year floodplain the penalty reaches. Floodway and 100-year zones count fully; 500-year zones count about half.',
+    text: 'How far beyond the mapped 100-year floodplain the penalty reaches. Floodway and 100-year zones count fully; 500-year zones count about half, and do not lower a center\u2019s zone.',
     source: 'FEMA National Flood Hazard Layer',
   },
   stream: {
@@ -170,7 +170,7 @@ export const HELP = {
 
   // ---- step 5: targets & form --------------------------------------------------------------
   intensity: {
-    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it. It acts below about 1: at low values the plan cannot fit its target, so the slider reaches down to 0.3. Above about 1.25 a typical target already fits, so it stops at 1.3. It works together with New residents to welcome (a big target needs more intensity) and with the nuisance buffer (a wide buffer leaves less land).',
+    text: 'Scales the floor area each transect zone allows. Higher packs more homes onto the same land, so the plan needs less of it. It acts below about 1: at low values the plan cannot fit its target, so the slider reaches down to 0.3. It stops at 1.3. It works together with New residents to welcome (a big target needs more intensity) and with the nuisance buffer (a wide buffer leaves less land).',
   },
   maxStories: {
     text: 'The tallest buildings allowed anywhere. A lower limit keeps a human scale but holds less floor area, so growth spreads over more land.',
@@ -494,11 +494,11 @@ export const HELP = {
     beginner: 'How many people live in the city after the plan, and how that compares with today.',
   },
   homes: {
-    text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home, against 2.3 in today\u2019s. A new city rehouses everyone, so it needs more homes for the same people.',
+    text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home, against 2.3 in today\u2019s. A new city rehouses everyone, so it needs more homes for the same people. People who move within the city also go from larger households to smaller ones, so homes can rise with no growth.',
     beginner: 'How many homes the city has after the plan, compared with today.',
   },
   jobs: {
-    text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job.',
+    text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job. New centers mix homes with shops and offices, so jobs rise even when people only move within the city; today\u2019s workplaces stay.',
     beginner: 'How many jobs the city has after the plan, estimated from the size of its shops and offices.',
   },
   greenHa: {
@@ -608,7 +608,7 @@ export const HELP = {
     source: 'U.S. Census Bureau, American Community Survey 5-year estimates, 2019\u20132023',
   },
   bufferFloorArea: { text: 'New floor area the plan places inside creek and lake setbacks.' },
-  viewConflicts: { text: 'Hectares where buildings rise into a protected view corridor.' },
+  viewConflicts: { text: 'Hectares where new building rises into a protected view corridor. Today\u2019s buildings are not counted.' },
   quasiNewHomes: { text: 'New homes within the Step 2 buffers of hospitals, fire stations and police stations, weighted by how much of each cell is inside. Housing next to them is discouraged, not barred.' },
   schoolHomes: { text: 'Homes within {len:800} of school grounds, measured from the cell centers.', source: 'OpenStreetMap' },
   hilltopHomes: { text: 'Homes on prominences above the Step 2 threshold.' },

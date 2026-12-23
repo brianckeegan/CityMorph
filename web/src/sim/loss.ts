@@ -1,4 +1,4 @@
-import type { SimResult } from '../types';
+import { FLAG_RETREAT, type SimResult } from '../types';
 
 /**
  * Share (0-1) of a cell's today-residents who relocate by retreat, derived from the floor area
@@ -10,3 +10,7 @@ export function lossShare(f: Record<'floor_res', Float32Array>, r: Pick<SimResul
   const fl = f.floor_res[i];
   return fl > 0 ? Math.min(1, r.lostFloor[i] / fl) : 0.5;
 }
+
+/** A cell to mark as losing buildings: people leave it and no more new floor comes than goes. Dispersal takes people from centers that still grow. */
+export const losing = (r: Pick<SimResult, 'flags' | 'newFloor' | 'lostFloor'>, i: number): boolean =>
+  (r.flags[i] & FLAG_RETREAT) !== 0 && !(r.newFloor[i] > r.lostFloor[i]);

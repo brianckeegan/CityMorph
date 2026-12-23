@@ -28,8 +28,7 @@ export const USE_SHADE: Record<Use, number> = { residential: 1, mixed: 1.38, com
 /**
  * The use of new building in a cell. Industrial: special-district (nuisance buffer) land, or an
  * industrial domain. Commercial strips, malls, office parks and parking are commercial or office,
- * except in the urban center and core, where the fabric is mixed; campuses are commercial or
- * office. Everywhere else the zone's non-residential share decides: half or more is commercial, a
+ * except in the urban center and core, where the fabric is mixed. Everywhere else the zone's non-residential share decides: half or more is commercial, a
  * fifth or more is mixed use. `domain` is today's repair domain (Domain.Outside outside sprawl
  * repair, where no domain applies).
  */
@@ -37,7 +36,6 @@ export function classifyUse(domain: number, zone: number, sector: number, flags:
   if (sector === Sector.SD || (flags & FLAG_NUISANCE && flags & FLAG_NO_HOMES)) return 'industrial';
   if (domain === Domain.Industrial) return 'industrial';
   if (domain === Domain.Commercial) return zone >= 5 ? 'mixed' : 'commercial';
-  if (domain === Domain.Campus) return 'commercial';
   const nonRes = 1 - resShare;
   if (nonRes >= 0.5) return 'commercial';
   if (nonRes >= 0.2) return 'mixed';

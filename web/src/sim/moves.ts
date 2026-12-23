@@ -8,7 +8,7 @@ import { civicExempt, isCivic } from './civic';
 import { counted, exposureMaps, floodExposure, RETREAT_MIN_EXPOSURE } from './hazards';
 import { clamp01 } from './math';
 import { PER_RESIDENT, RINGS, ZONE_STANDARDS } from './standards';
-import { lotShare } from './domains';
+import { freedLand } from './domains';
 
 export interface RetreatPlan {
   /** Residents relocated from each cell, and the share of each cell's land that becomes open space. */
@@ -30,7 +30,7 @@ export interface RetreatPlan {
  * its exposed land; a cell exposed to several loses 1 - prod(1 - share * exposure) of its
  * residents, split among the hazards in proportion. Exposed land takes no new homes
  * (FLAG_NO_HOMES plus a reason flag), whether or not anyone lives there today; cells whose
- * residents move also get FLAG_RETREAT.
+ * residents move also get FLAG_RETREAT. Flood and fire land becomes open space where the homes were: workplaces stay, with their jobs.
  */
 export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags: Uint8Array): RetreatPlan {
   const f = d.fields;
@@ -70,7 +70,7 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     out.byHazard.flood[i] = (r * sFl) / sum;
     out.byHazard.fire[i] = (r * sFi) / sum;
     out.byHazard.nuisance[i] = (r * sNu) / sum;
-    out.retreatLand[i] = (1 - (1 - sFl) * (1 - sFi)) * movable;
+    out.retreatLand[i] = freedLand(f, i, (1 - (1 - sFl) * (1 - sFi)) * movable);
     out.openHa += (out.retreatLand[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT;
   }
@@ -132,7 +132,7 @@ export function consolidate(
     const r = share * left;
     out.pop[i] = r;
     out.moved += r;
-    out.land[i] = (r / f.pop0[i]) * lotShare(f, i);
+    out.land[i] = freedLand(f, i, r / f.pop0[i]);
     out.openHa += (out.land[i] * cellArea * f.city[i]) / 10_000;
     flags[i] |= FLAG_RETREAT; // the change map's red arm and the removed-building flags read it
   }
@@ -202,10 +202,11 @@ interface Move { pop: Float32Array; land: Float32Array; moved: number }
 /**
  * Dispersal (negative "Move outlying residents to centers"): a share of the residents in the T4 walk sheds of
  * every center leave for the periphery. Their buildings lose that share of floor (the land stays built), and a
- * resident retreat or consolidation already moved does not move twice.
+ * resident retreat or consolidation already moved does not move twice. The centers still take new homes, less the share that leaves;
+ * the caller sets FLAG_RETREAT on the cells once it has worked out their room.
  */
 export function disperse(
-  d: CellData, p: Params, domain: Uint8Array, centers: ChosenCenter[], taken: Float32Array, flags: Uint8Array,
+  d: CellData, p: Params, domain: Uint8Array, centers: ChosenCenter[], taken: Float32Array,
 ): Move {
   const n = d.n, f = d.fields;
   const out: Move = { pop: new Float32Array(n), land: new Float32Array(n), moved: 0 };
@@ -218,7 +219,6 @@ export function disperse(
     if (!(left > 0)) continue;
     out.pop[i] = share * left;
     out.moved += share * left;
-    flags[i] |= FLAG_RETREAT;
   }
   return out;
 }
@@ -281,7 +281,7 @@ export function decline(
     out.pop[i] = r;
     out.moved += r;
     need -= r;
-    out.land[i] = (r / f.pop0[i]) * lotShare(f, i);
+    out.land[i] = freedLand(f, i, r / f.pop0[i]);
     flags[i] |= FLAG_RETREAT;
   }
   return out;

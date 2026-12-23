@@ -139,7 +139,7 @@ export function pickSites(
       const dy = (Math.floor(i / nx) - Math.floor(c.cell / nx)) * cellSize;
       return dx * dx + dy * dy >= min * min;
     }));
-    if (pick === undefined) break;
+    if (pick === undefined) continue; // no room at this tier's spacing; a smaller center may still fit
     chosen.push({ cell: pick, tier, score: score[pick] });
   }
   return chosen.slice(fixed.length);

@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 109 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 110 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -30,18 +30,11 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `LATTICE` | `800` | m | Distance between neighborhood centers on the clean slate, and the walk that ties a block to a center. | Assumption: Half a mile, so quarter-mile (5-minute) walk sheds touch (code comment). |
 | `MIN_INFILL_LAND` | `6` | ha | Least leftover buildable land around a point that earns an extra neighborhood. | Assumption |
 
-## `sim/newCity.ts`
-
-| Name | Value | Unit | Meaning | Basis |
-|---|---|---|---|---|
-| `STOP_SPACING` | `600` | m | Target distance between stops on trunk corridors in new cities. | Assumption |
-| `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
-| `NEW_CITY_FLOODWAY_SHARE` | `0.1` | share of cell | Floodway share above which a new city leaves a cell natural. | Assumption |
-
 ## `sim/standards.ts`
 
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
+| `RESERVED_WHEN_LEAVING` | `0.5` | share of residents | Hazard land reads as reserved open land once this share of its residents leaves. | Assumption |
 | `STREET_SHARE` | `{ [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 }` | share of land | Share of land taken by streets in T3 to T6. | Assumption: Grid of 100 m or 200 m blocks (code comment); no street widths or source given. |
 | `PLANNED_FAR` | `{ [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 }` | floor area per land area | Normal floor area planned in new blocks, T3 to T6, before the intensity setting. | Assumption: 'Typical, not maximum' intensity (code comment). |
 | `RES_SHARE` | `{ [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 }` | share of floor area | Share of new floor area that is homes in clean slate and growth, T3 to T6. | Assumption: 'Complete, mixed-use centers (jobs near homes)' (code comment). |
@@ -51,7 +44,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `RINGS` | `{ core: { t6: 300, t5: 650, t4: 1100, reach: 1600, weight: 1.0 }, town: { t6: 0, t5: 400, t4: 800, reach: 1200, weight: 0.85 }, neighborhood: { t6: 0, t5: 12...` | m on foot; weight 0-1 | Walking distances that set zones around each kind of center, and the weight of its access. | Assumption: Comment: pedestrian-shed reach; no source for the values |
 | `HOUSING` | `{ unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 }` | m2 per home; people per home; m2 per job | Size of a new home, people in new and in existing homes, and floor per new job. | Assumption: faq.md states the values; no source given |
 | `FLOOR_H` | `3.3` | m | Height of one story. | Assumption: Same value as the pipeline (manifest floorHeight) |
-| `MAX_INTENSITY` | `1.6` | multiple of FAR | Intensity used to price the intensity limit. It should be the slider top but is not (1.3). | Assumption: Comment: the intensity slider's top (out of date) |
 | `WALK_DETOUR` | `1.3` | ratio | Walking distance over straight-line distance on today's streets, where there is no walk graph. | Assumption |
 | `REPLACED_PARKING` | `0.7` | share | Of a cell's parking, the most that new buildings stand on. | Assumption |
 | `UNBUILT` | `{ vacant: 0.03, basin: 0.05, reserve: 0.08, viewPark: 0.12 }` | share of cell | Share of a cell under buildings below which it counts as empty: for vacant land, a detention basin, hazard land that is open already, and a view park. | Assumption |
@@ -60,6 +52,14 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `TRANSIT_ZONE_REACH` | `220` | m | Walk to a stop within which land is at least T4, times the transit setting. | Assumption |
 | `TRANSIT_DENSITY` | `15` | homes per acre | Homes per acre around a center that support frequent transit. | Assumption |
 | `SHORT_WALK` | `400` | m | A 5-minute walk: what counts as near a center, a stop or green space. | Assumption |
+
+## `sim/newCity.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
+| `STOP_SPACING` | `600` | m | Target distance between stops on trunk corridors in new cities. | Assumption |
+| `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
+| `NEW_CITY_FLOODWAY_SHARE` | `0.1` | share of cell | Floodway share above which a new city leaves a cell natural. | Assumption |
 
 ## `sim/compare.ts`
 
@@ -121,7 +121,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `PARKING_RECOVERABLE` | `0.8` | share of parking | Most of a cell's parking that reform may redevelop. | Assumption: Comment cites Shoup 2005 and Gabbe et al. 2020 for the idea; the value is not said to come from them |
 | `PARKING_BUILT_SHARE` | `0.7` | share of released parking | Part of released parking that is built on where the cell gets new floor. | Assumption: Comment: a fixed split, not a setting |
 | `PARKING_FAR_RELIEF` | `0.15` | share of FAR | Most the floor-area ratio rises when parking minimums go. | Assumption: Comment cites Shoup 2005 and Gabbe et al. 2020 for the idea; the value is not said to come from them |
-| `REPAIR_POTENTIAL` | `{ [Domain.Commercial]: 1.0, [Domain.Industrial]: 0.75, [Domain.SprawlResidential]: 0.7, [Domain.Campus]: 0.45, [Domain.Walkable]: 0.35, [Domain.Vacant]: 0.3, }` | score 0-1 | How ready each kind of land is for repair. | Assumption |
+| `REPAIR_POTENTIAL` | `{ [Domain.Commercial]: 1.0, [Domain.Industrial]: 0.75, [Domain.SprawlResidential]: 0.7, [Domain.Walkable]: 0.35, [Domain.Vacant]: 0.3, }` | score 0-1 | How ready each kind of land is for repair. | Assumption |
 
 ## `sim/zones.ts`
 

@@ -18,7 +18,7 @@
 import { civicExempt, civicShare, isCivic } from '../civic';
 import { Domain, RS_TIER, RS_USE, type CellData, type Params, type RightsizeResult } from '../../types';
 import { clamp01 } from '../math';
-import { lotShare } from '../domains';
+import { freedLand, lotShare } from '../domains';
 import { isCityCell } from '../today';
 
 /** Typical street right-of-way (m), between the 22, 15 and 11 m streets of the data. Street length = paved area / this. */
@@ -129,7 +129,7 @@ export function rightSize(
   const leave = (m: RsMove, i: number, r: number) => {
     m.pop[i] = r;
     m.moved += r;
-    m.land[i] = (r / f.pop0[i]) * lotShare(f, i);
+    m.land[i] = freedLand(f, i, r / f.pop0[i]);
     flags[i] |= flag;
   };
   if (want > 0) {
@@ -175,7 +175,7 @@ export function summarize(
   let emptiedCells = 0, streetKm = 0, serviceHa = 0;
   for (let i = 0; i < n; i++) {
     let gone = 0, land = 0;
-    for (const m of moves) { gone += m.pop[i]; land = 1 - (1 - land) * (1 - m.land[i]); }
+    for (const m of moves) { gone += m.pop[i]; land += m.land[i]; }
     if (!(land > 0)) continue;
     const use = useOf(d, p, domain, i);
     reuse[i] = use;
@@ -183,7 +183,7 @@ export function summarize(
     freedHa.total += ha;
     freedHa[use === RS_USE.water ? 'water' : use === RS_USE.productive ? 'productive' : 'green'] += ha;
     const base = mode === 'grown' ? gone : f.pop0[i];
-    if (base > 0 && gone >= EMPTIED * base) {
+    if (base > 0 && gone >= EMPTIED * base && (mode === 'grown' || f.floor_nonres[i] < 1)) { // workplaces that stay need their street
       emptiedCells++;
       streetKm += (f.road[i] * cellArea * f.city[i]) / AVG_ROW_M / 1000;
       serviceHa += (cellArea * f.city[i]) / 10_000;
