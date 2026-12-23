@@ -282,6 +282,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // ---- aggregation ----------------------------------------------------------------------
   const occupied = new Uint8Array(nb);
   const owner = new Int16Array(nb).fill(-1);
+  const cameFrom = new Int32Array(nb).fill(-1); // the site each one joined from; -1 for a seed, or a site laid out on its own
   const zone = new Uint8Array(n);
   const base = new Float32Array(n); // floor area at the zone's planned intensity
   const form = new Float32Array(n); // most floor area the zone's built form allows
@@ -332,6 +333,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     occupied[b] = 1;
     sites++;
     owner[b] = ownerOf >= 0 ? ownerOf : from < 0 ? seedBlocks.indexOf(b) : owner[from];
+    cameFrom[b] = from;
     // The transect steps down with straight-line distance from the seed the site grew from.
     const s0 = seeds[owner[b]];
     const ring = GROWTH_RINGS[owner[b] === 0 ? 0 : 1];
@@ -359,7 +361,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const start = () => { if (!seedless) for (const b of new Set(seedBlocks)) settle(b, -1); };
   /** Back to bare land, to lay the city out again. */
   const restart = () => {
-    occupied.fill(0); owner.fill(-1); zone.fill(0); base.fill(0); form.fill(0); stories.fill(0);
+    occupied.fill(0); owner.fill(-1); cameFrom.fill(-1); zone.fill(0); base.fill(0); form.fill(0); stories.fill(0);
     for (let i = 0; i < n; i++) flags[i] &= ~FLAG_VIEW_CAPPED;
     order.length = sites = 0; resRoom = floorRoom = 0;
     seeds = autoSeeds; seedBlocks = autoBlocks;
@@ -704,31 +706,6 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const anchored = anchorOf();
   if (anchored) reshapePlanned(cl, base, form, order, anchored, nearSeedShare, (i) => RES_SHARE[zone[i]]);
 
-  // ---- pieces of the city (8-connected sites) ------------------------------------------------
-  let clusters = 0, largest = 0;
-  {
-    const seen = new Uint8Array(nb);
-    for (let b0 = 0; b0 < nb; b0++) {
-      if (!occupied[b0] || seen[b0]) continue;
-      clusters++;
-      const stack = [b0];
-      seen[b0] = 1;
-      let size = 0;
-      while (stack.length) {
-        const b = stack.pop()!;
-        size++;
-        const c = b % bx, r = (b / bx) | 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const cc = c + dx, rr = r + dy;
-          if (cc < 0 || rr < 0 || cc >= bx || rr >= by) continue;
-          const j = rr * bx + cc;
-          if (occupied[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
-        }
-      }
-      largest = Math.max(largest, size);
-    }
-  }
-
   // ---- homes and workplaces, in the order the city grew --------------------------------
   // Homes go in the order the city grew, each cell mixed use at its zone's planned intensity.
   // Then the rest of today's jobs, up to the same planned intensity as on the clean slate: offices close to a seed (T4-T6), busiest
@@ -773,6 +750,39 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     ? rightSizeGrown(d, p, domain, { residents, newFloor, form, zone, perResident: PER_RESIDENT, resShare: (z) => RES_SHARE[z], streetShare: layout.shares })
     : undefined;
 
+  // ---- the city's form: the sites it builds on, and the open ones that link them to their seed --------
+  // A city that runs short of land joins every park and creek it can cross on the way; those that lead nowhere are not part of it.
+  const formed = new Uint8Array(nb);
+  let formSites = 0;
+  for (let i = 0; i < n; i++) {
+    if (newFloor[i] <= 0) continue;
+    for (let b = blockOf(i); b >= 0 && !formed[b]; b = cameFrom[b]) { formed[b] = 1; formSites++; }
+  }
+  // Its separate pieces (8-connected sites).
+  let clusters = 0, largest = 0;
+  {
+    const seen = new Uint8Array(nb);
+    for (let b0 = 0; b0 < nb; b0++) {
+      if (!formed[b0] || seen[b0]) continue;
+      clusters++;
+      const stack = [b0];
+      seen[b0] = 1;
+      let size = 0;
+      while (stack.length) {
+        const b = stack.pop()!;
+        size++;
+        const c = b % bx, r = (b / bx) | 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const cc = c + dx, rr = r + dy;
+          if (cc < 0 || rr < 0 || cc >= bx || rr >= by) continue;
+          const j = rr * bx + cc;
+          if (formed[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
+        }
+      }
+      largest = Math.max(largest, size);
+    }
+  }
+
   // ---- zoning, massing, centers -----------------------------------------------------------
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside || newFloor[i] > 0) continue;
@@ -816,10 +826,10 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p), proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     growth: {
-      model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK, builtHa,
+      model, fractalDim: fractalDimension(formed, bx), cells: formSites * BLOCK * BLOCK, builtHa, reached: sites * BLOCK * BLOCK,
       intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
       displaced: fit.displaced, todayResidents: fit.todayResidents,
-      clusters, largestShare: sites ? largest / sites : 0,
+      clusters, largestShare: formSites ? largest / formSites : 0,
     },
     ...(rightsize ? { rightsize } : {}),
     ms: performance.now() - t0,

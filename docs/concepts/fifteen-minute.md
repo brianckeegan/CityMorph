@@ -94,7 +94,7 @@ Distances cross the plan's own walkable ground, as its centers' distances do, no
 A function that nothing in the plan supplies reads **not modeled**, and so does *Reach all six*. No prebuilt city shows this at
 the default settings.
 
-At the defaults (+25,000 residents) in Boulder, 60% of residents reach all six on the clean slate and about 42% in the growth
+At the defaults (+25,000 residents) in Boulder, 55% of residents reach all six on the clean slate and about 42% in the growth
 plan (59% today). Health care is the function that holds both back, with commerce in the growth plan, which has few centers.
 
 ## Access hubs (overlay on, sprawl repair)

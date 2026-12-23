@@ -36,7 +36,7 @@ Set the map colors to **Hazards and nuisances**:
 ```
 
 Flood classes are blues, land under retreat is drawn solid and exposed land that stays is faint. With the 100-year
-extent and everyone moving, 10,473 residents relocate and 5,635 remain in the 100-year floodplain, against 12,236
+extent and everyone moving, 10,473 residents relocate and 2,061 remain in the 100-year floodplain, against 12,022
 with the defaults. (Exposure is a share of each 100 m cell and a cell joins the retreat once 15% of it is flood land, so some exposure remains.) Wildfire and nuisance retreat have their own blocks,
 start off, and work the same way.
 
@@ -59,7 +59,7 @@ Turn retreat back to the defaults (25%, floodway) and open the **Flood mitigatio
 The measures are channel improvements, levees (100-year only), detention basins, fill and stream restoration. The
 measure takes the share of the floodplain nearest the creek first, and the shrunken extents feed the Step 2
 penalties, retreat, the metrics alike. With retreat at its default and a 60% channel reduction, residents in the
-100-year floodplain fall from 12,299 (before mitigation) to 5,666, and 16,317 residents live on 915 ha of
+100-year floodplain fall from 12,206 (before mitigation) to 5,293, and 17,488 residents live on 953 ha of
 *mitigated* land: no longer mapped as floodplain, but still a residual risk that the hazards map draws striped, the
 inspector labels, and the Residual-risk penalty keeps new homes off. Levees can be made to **fail**, which restores
 the mapped floodplain and counts who is exposed again; fill raises land, and can push neighbors into the 100-year zone.
@@ -74,8 +74,8 @@ With both on (retreat 100% on the 100-year extent, and a 60% channel):
 ```
 
 The **Retreat vs. mitigation** table in the metrics panel puts retreat alone, mitigation alone and both side by side:
-residents in the floodplain, the land each gives up, the cost index and more. Together they leave 3,263 residents
-in the floodplain (of 9,554 before mitigation) and relocate 5,054; retreat alone leaves 5,635 after moving 10,473.
+residents in the floodplain, the land each gives up, the cost index and more. Together they leave 791 residents
+in the floodplain (of 7,705 before mitigation) and relocate 5,002; retreat alone leaves 2,061 after moving 10,473.
 Mitigation protects people without moving them but leaves residual risk, retreat removes the exposure and the people
 with it. The cost index is relative, in points, not dollars, and the distance-to-creek screen is not an engineering
 design (no flood depth).

@@ -23,10 +23,26 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The model is cleaned up: what changed overall** (#186). The entries below give each cause, measured when it was fixed. This is the total
+  in Boulder at the defaults, before → after (growth is one run). Totals of residents and homes do not move in any plan, except 0.7% fewer homes in new cities.
+
+  | | Today | Sprawl repair | Clean slate | Growth |
+  |---|---|---|---|---|
+  | Developed land (ha) | 4,339 → 4,259 | 4,339 → 4,247 | 2,559 → 2,697 | 1,823 → 2,424 |
+  | Homes per acre | 3.7 → 4.5 | 4.6 → 5.6 | 10.0 → 9.4 | 14.1 → 10.5 |
+  | Green and open space (ha) | 1,529 → 2,472 | 1,562 → 2,491 | 4,403 → 4,240 | 5,078 → 4,479 |
+  | Near green space | 86% → 93% | 86% → 94% | 98% → 99% | 100% → 99% |
+  | 5-minute walk to a center | 6% → 5% | 18% | 71% → 66% | 10% → 7% |
+  | Jobs | 124,382 | 131,930 → 131,598 | 124,382 | 124,382 |
+  | In the 100-year floodplain | 12,487 | 12,236 → 12,022 | 2,513 → 2,440 | 2,557 → 2,393 |
+
+- **A grown city's shape is measured on the city** (#186). In a city short of land, growth joins every park and creek it can cross, and all of it counted as the city.
+  Boulder's grown city now spans 743 ha of greenways, not 5,489, and its fractal dimension responds to the settings. The plan itself does not change. (F161)
+- **Guides, slides and screenshots show the new figures** (#186). `docs/shots/numbers.cjs` now really sets *Sticking* to 1 for its example of growth at the tips.
 - **Transit figures and clustering do what they say** (#186, 7 findings). The lines themselves change in the four-step network of a new city, and in the slime
   mold where a plan has no core center or follows population peaks.
   - *Residents near a stop* now counts the walk along streets, as the app does for today's stops. The designed networks used to look much better than they are. In Boulder the
-    four-step network reaches 37% of residents, not 66%, and optimal transport 26%, not 46%. (F15)
+    four-step network reaches 38% of residents (was 58%), optimal transport 30% (was 45%) and slime mold 23% (was 48%). (F15)
   - *Optimal transport* reports the real length of a trip: 4.4 km in Boulder, not 2.2. (F61)
   - Networks for a clean slate or a grown city serve the jobs at universities, hospitals and other civic land the plan keeps, about a fifth of all jobs in Boulder. (F62)
   - Without a core center, every design and figure uses the same hub. (F72)
@@ -78,10 +94,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 - **One definition for every plan** (#186, 16 findings). Today, sprawl repair, the clean slate and growth used different rules for the same figure, so comparisons
   between them were partly comparisons of rules. Figures are at the defaults, before and after.
   - *Developed or open land*: one rule for every cell. All undeveloped dry land is now green and open space in every plan, not only in new cities: 2,472 ha in Boulder today (was 1,460), 8,822 ha in Madison (was 4,466). (F13)
-  - *Homes per acre* are over developed land everywhere, for the city and for each center. Boulder today is 4.5 (was 3.7), repaired 5.6 (4.6), clean slate 9.3
-    (9.8). In Tempe's clean slate no center reaches 15 homes per acre once constrained land counts (was 75). (F10, F11, F59)
-  - *Growth* fills offices to the planned intensity, as the clean slate does, not to the largest building the zone allows. Boulder's grown city takes 2,595 ha (was 1,823), close to the clean slate's
-    2,735: most of its lead came from the office rule. The city also grows until its blocks
+  - *Homes per acre* are over developed land everywhere, for the city and for each center. Boulder today is 4.5 (was 3.7), repaired 5.6 (4.6), clean slate 9.4
+    (10.0). In Tempe's clean slate 8 centers reach 15 homes per acre once constrained land counts (was 75). (F10, F11, F59)
+  - *Growth* fills offices to the planned intensity, as the clean slate does, not to the largest building the zone allows. Boulder's grown city takes 2,424 ha (was 1,823), near the clean slate's
+    2,697: most of its lead came from the office rule. The city also grows until its blocks
     really hold everyone under the height limit, so 8 cities no longer need extra intensity; Madison, Tempe and Cambridge need more. (F12)
   - *Walks in new cities* use the detour measured on the street pattern (1.27 for the square grid, was 1.15), so fewer people are close to a center: 66% within 5 minutes in Boulder's
     clean slate, was 71%. The plan adds neighborhoods to cover the land. Cambridge's clean slate no longer fits all of its planned jobs; the note says so. (F55)
@@ -89,7 +105,7 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   - *Homes*: people on kept civic land live in today's homes in new cities too. (F57)
   - *Relocating a facility* no longer rewrites the Today column. (F33)
   - *Transit stops* sit evenly along each line, about every 500 m, and lines see hazards outside the city limits. In Boulder's repaired city that takes the four-step network from 59 to
-    82 stops, and 63% of residents live within 400 m of one (was 58%). (F132, F133)
+    80 stops. (F132, F133)
   - *Retreat vs. mitigation* is not shown for growth, which never retreats. (F58)
   - Cells on the city's edge, thresholds for empty land, walkable ground, grid distances and the concentration index each have one definition. (F107, F108, F134, F135)
 - **Figures that were measured wrongly** (#186, 20 of the audit's findings). The plans themselves are the same at the defaults; what is reported about them is not.

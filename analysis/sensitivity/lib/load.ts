@@ -1,11 +1,12 @@
 /**
  * Node loader for the real city bundles in web/public/data/<slug>/. Mirrors `assemble` in
  * web/src/data/load.ts (which needs a browser), reading the same files:
- * manifest.json, cells.bin, center_dist.bin and walkgraph.bin.
+ * manifest.json, cells.bin, center_dist.bin, walkgraph.bin and roadgraph.bin.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseRoad } from '../../../web/src/data/load';
 import type { CellData, FieldName, Manifest, WalkGraph } from '../../../web/src/types';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -51,5 +52,7 @@ export function loadCity(slug: string): CellData {
     fields.flood_100 = merged;
   }
   const walk = manifest.walkGraph ? parseWalk(bytes(join(base, 'walkgraph.bin')), manifest, n) : undefined;
-  return { manifest, n, fields, centerDist: new Uint16Array(bytes(join(base, 'center_dist.bin'))), walk };
+  // Transit lines run on the vehicle layer, as in the app.
+  const road = manifest.roadGraph ? parseRoad(bytes(join(base, 'roadgraph.bin')), manifest.roadGraph) : undefined;
+  return { manifest, n, fields, centerDist: new Uint16Array(bytes(join(base, 'center_dist.bin'))), walk, road };
 }

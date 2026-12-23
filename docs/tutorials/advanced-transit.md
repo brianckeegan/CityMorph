@@ -60,19 +60,19 @@ On Boulder, Courtyard city, +25,000 at the default settings:
 
 | Measure | Four-step | Slime mold | Optimal transport |
 |---|---|---|---|
-| Line length | 53 km | 32 km | 32 km |
-| Stops | 59 | 38 | 42 |
-| Residents within 400 m of a stop | 58% | 48% | 45% |
-| Center to center (door to door) | 23.3 min | 18.7 min | 24.1 min |
-| Crosstown (hub to hub) | 28.2 min | 22.3 min | 28.8 min |
-| Slowdown if a link fails | +22% | +28% | +55% |
-| Share of branch points | 6% | 5% | 4% |
+| Line length | 55 km | 32 km | 32 km |
+| Stops | 80 | 43 | 58 |
+| Residents within a 400 m walk of a stop | 38% | 23% | 30% |
+| Center to center (door to door) | 22.0 min | 18.7 min | 24.1 min |
+| Crosstown (hub to hub) | 26.5 min | 22.3 min | 28.8 min |
+| Slowdown if a link fails | +23% | +28% | +55% |
+| Share of branch points | 7% | 5% | 4% |
 
 The four-step model spends its budget on the busiest corridors, so it reaches the most people and is the sturdiest,
-at about two thirds more line than the others. The budget is the length of the lines as drawn on the
-streets; here the 55 km slider gives 53 km of line. The slime mold is lean: the fastest between centers, at about
-three-fifths of the four-step length. Optimal transport consolidates trips onto trunks; here it has the
-lowest coverage, the longest trips between centers and the biggest slowdown if a link fails. Each network also records how many of its links had to fall back to a straight segment because no road route existed; at these
+with about 70% more line than the others. The budget is the length of the lines as drawn on the
+streets, 55 km here. The slime mold is lean: the fastest between centers, at about
+three-fifths of the four-step length, but the fewest people can walk to it. Optimal transport consolidates trips onto trunks; here it has
+the longest trips between centers and the biggest slowdown if a link fails. Each network also records how many of its links had to fall back to a straight segment because no road route existed; at these
 settings none does.
 
 ## 3. Tune a design
@@ -88,8 +88,8 @@ settings none does.
 
 - **Keep today’s frequent network** (Step 4, sprawl repair; off by default) keeps the frequent lines that run now
   and adds the designed ones to them. The design itself does not change: a designed line that already follows a frequent one is
-  not drawn twice. On Boulder the optimal transport network becomes 62 km with 71 stops, and
-  residents within 400 m of a stop rise from 45% to 59%; four-step reaches 63% (78 km) and slime mold 60% (59 km). The rise is by
+  not drawn twice. On Boulder the optimal transport network becomes 62 km with 88 stops, and
+  residents within a 400 m walk of a stop rise from 30% to 37%; four-step reaches 43% (79 km) and slime mold 27% (59 km). The rise is by
   construction, because today’s stops now count.
 - **Favor frequent transit** (Step 3, sprawl repair; off by default) makes the model prefer centers near today’s
   frequent stops. It acts fully with *Terrain only* or *Blend* siting; with *Existing activity* it only reorders today’s clusters.

@@ -166,8 +166,8 @@ const SECTIONS = {
     out.aggregation = await read(page);
     const variants = {
       directed0: "p.growth.model = 'aggregation'; p.growth.directedness = 0",
-      directed1: "p.growth.directedness = 1; p.growth.sticking = 1",
-      annealing: "p.growth.directedness = 0.35; p.growth.sticking = 0.8; p.growth.model = 'annealing'",
+      directed1: "p.growth.directedness = 1; p.growth.stick = 1",
+      annealing: "p.growth.directedness = 0.35; p.growth.stick = 0.8; p.growth.model = 'annealing'",
       cold: 'p.growth.temperature = 0.05',
       hot: 'p.growth.temperature = 1.5',
       gravity: "p.growth.temperature = 0.3; p.growth.model = 'gravity'",

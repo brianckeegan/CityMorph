@@ -33,7 +33,7 @@ In a clean slate or a grown city there is no domain, so the zone and sector deci
 | Commercial or office | One large building, or a few in a row, two to four stories, covering at most about a third of the block, with parking set behind |
 | Industrial | Low, wide sheds one or two tall stories high, covering up to half the block, with yard space |
 
-The storeys of a block building follow the floor area its block should hold, within the use's range. Where
+The stories of a block building follow the floor area its block should hold, within the use's range. Where
 the floor area asks for more than the range allows, the drawing stops at the range: it is illustrative, and
 the model's number stands.
 
@@ -92,7 +92,7 @@ the size asked. To get there:
 2. A block larger than 1.6 ha is cut as if new local streets ran through it. The streets themselves are not drawn. Where no
    block is mapped, which includes blocks over 40 ha, the cell itself is the block.
 3. Behind the street fronts, a second row of buildings stands around a courtyard at least 10 m deep.
-4. What a block cannot hold goes to other blocks in its neighborhood (three by three cells), then into more storeys, up to
+4. What a block cannot hold goes to other blocks in its neighborhood (three by three cells), then into more stories, up to
    what the zone, the scenario and the view corridors allow, then to the neighborhoods next to it.
 5. Large commercial buildings that fall short are lined with smaller ones along the street.
 
@@ -114,7 +114,7 @@ No new building stands on a street, dead ends included.
   floor-area ratio.
 
 The best-ranked of the kept blocks, in proportion to the setting, are redeveloped with one large building, or a few in a
-row. It takes the place on the block that replaces the least, by the rules above. Liner blocks that keep their liners take extra storeys for the floor area they inherit, up
+row. It takes the place on the block that replaces the least, by the rules above. Liner blocks that keep their liners take extra stories for the floor area they inherit, up
 to 1.6 times their own.
 
 ## Where this is limited

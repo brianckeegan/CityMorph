@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 47 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+161 findings from reading the whole model against this specification, and running it where a number was in doubt. 47 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -13,13 +13,13 @@ audit-low
 
 | Kind | High | Medium | Low |
 |---|---|---|---|
-| Error | 14 | 27 | 8 |
+| Error | 14 | 28 | 8 |
 | Conflict | 9 | 18 | 7 |
 | Inconsistency | 0 | 19 | 23 |
 | Duplication | 0 | 0 | 4 |
 | Dead end | 0 | 5 | 12 |
 | Unstated assumption | 1 | 4 | 9 |
-| All | 24 | 73 | 63 |
+| All | 24 | 74 | 63 |
 
 - **High:** a figure or picture is wrong in a way that could mislead.
 - **Medium:** wrong or inconsistent in some settings or cities. [Details](audit-medium.md)

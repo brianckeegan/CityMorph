@@ -393,7 +393,7 @@
 {"id":"quantity:leaving","title":"Residents who move","means":"Residents who leave a cell by retreat, consolidation, dispersal, right-sizing or decline, and the land that opens."},
 {"id":"quantity:capacity","title":"Capacity","means":"The most new floor area a cell can take."},
 {"id":"quantity:suitability","title":"Suitability","means":"The order in which cells are filled."},
-{"id":"quantity:growth-form","title":"Growth footprint","means":"The cells that joined a grown city, in order."},
+{"id":"quantity:growth-form","title":"Growth footprint","means":"The sites that joined a grown city, in order. The shape it reports is measured on the ones it builds on and the parks and creeks that link them to their seed."},
 {"id":"quantity:new-floor","title":"New floor area","means":"Floor area the plan adds."},
 {"id":"quantity:height","title":"Height","means":"Stories and mean height of a cell."},
 {"id":"quantity:residents","title":"Residents after the plan","means":"Who lives where once the plan is built."},

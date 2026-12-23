@@ -31,7 +31,7 @@ Homes today is the model's count of dwellings, derived from residents. Jobs come
 - Homes: {{today_homes}} to {{repair_homes}}
 - Homes per acre: {{today_density}} to {{repair_density}}
 - Within a 5-minute walk of a center: {{today_walk}} to {{repair_walk}}
-- Developed land: {{repair_developed}} acres, as today
+- Developed land: {{repair_developed}} acres, about the same as today
 :::
 :::::
 
