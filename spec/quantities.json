@@ -16,7 +16,7 @@
 {"id": "leaving", "title": "Residents who move", "unit": "people per cell", "means": "Residents who leave a cell by retreat, consolidation, dispersal, right-sizing or decline, and the land that opens.", "outputs": ["lostResidents", "lostFloor", "retreat", "retreatedResidents", "consolidatedResidents", "consolidatedPop", "consolidatedOpenHa", "declinedResidents", "declinedPop", "dispersedResidents", "dispersedPop", "dispersedPlaced"]},
 {"id": "capacity", "title": "Capacity", "unit": "m2 per cell", "means": "The most new floor area a cell can take.", "outputs": ["limits"]},
 {"id": "suitability", "title": "Suitability", "unit": "score", "means": "The order in which cells are filled.", "outputs": ["suitability"]},
-{"id": "growth-form", "title": "Growth footprint", "unit": "cells", "means": "The cells that joined a grown city, in order.", "outputs": ["growth"]},
+{"id": "growth-form", "title": "Growth footprint", "unit": "cells", "means": "The sites that joined a grown city, in order. The shape it reports is measured on the ones it builds on and the parks and creeks that link them to their seed.", "outputs": ["growth"]},
 {"id": "new-floor", "title": "New floor area", "unit": "m2 per cell", "means": "Floor area the plan adds.", "outputs": ["newFloor", "totalFloor", "placedResidents", "shortfall", "cleanFit", "intoHazard", "parkingReform", "parkingRecovered", "parkingRecoveredHa", "parkingToBuildHa", "parkingToGreenHa"]},
 {"id": "height", "title": "Height", "unit": "stories, m", "means": "Stories and mean height of a cell.", "outputs": ["stories", "height"]},
 {"id": "residents", "title": "Residents after the plan", "unit": "people per cell", "means": "Who lives where once the plan is built.", "outputs": ["residents"]},

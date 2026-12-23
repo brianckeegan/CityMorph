@@ -38,7 +38,7 @@ export const ensembleSeeds = (p: Params): number[] => Array.from({ length: growt
 export const runParams = (p: Params, k: number): Params => ({ ...p, growth: { ...p.growth, seed: p.growth.seed + k * SEED_STRIDE } });
 
 /** Figures of the growth record that are averaged like the metrics. */
-const GROWTH_FIGURES = ['cells', 'builtHa', 'fractalDim', 'clusters', 'largestShare', 'jobsShortfall', 'displaced'] as const;
+const GROWTH_FIGURES = ['cells', 'builtHa', 'reached', 'fractalDim', 'clusters', 'largestShare', 'jobsShortfall', 'displaced'] as const;
 
 /** The numbers of a run that are averaged, by name. */
 function figures(r: SimResult): Record<string, number> {

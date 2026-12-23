@@ -174,7 +174,7 @@ async function gather(browser) {
 
   // Constants of the model, read from the code so the equations slide cannot drift from it.
   const c = await a.page.evaluate(async () => {
-    const m = await import('/src/sim/model.ts');
+    const m = await import('/src/sim/standards.ts');
     return { zones: m.ZONE_STANDARDS, housing: m.HOUSING, rings: m.RINGS };
   });
   const manifest = json(`web/public/data/${CITY}/manifest.json`);

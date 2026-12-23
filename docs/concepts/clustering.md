@@ -102,7 +102,7 @@ In a clean slate or a grown city, all of the city is new, so these describe the 
 the plan's lattice more than the pull. The concentration index is the clearer signal there. On a clean slate developed land
 falls as the pull rises (Tempe: 6,560 ha at -1, 6,140 at 0, 5,540 at +1). In a grown city it is not a reliable signal: spreading out uses more land in most
 cities, but clustering along corridors can stretch the city out and use as much land as no pull at all (Madison). On Boulder at the defaults, in sprawl repair, moving the pull from -1 to +1 takes the node count from
-about 39 to about 10, the largest node's share of new floor from 18% to 51%, and the concentration index from 0.83
+about 37 to about 7, the largest node's share of new floor from 18% to 51%, and the concentration index from 0.89
 to 0.97.
 
 ## What it does not model

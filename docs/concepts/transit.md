@@ -36,7 +36,7 @@ and the densest spots of the grown city (at least 1.2 km from every center, as t
 attractors are) are added as neighborhood hubs, up to one hub per 10,000 residents (6 to 60 in all). Every
 generator and every growth model uses them, so the network settings change the growth-plan network
 ([#93](https://github.com/brianckeegan/CityMorph/issues/93)). On Boulder at defaults the optimal-transport network of
-the aggregation plan is 18 km long and reaches 45% of residents.
+the aggregation plan is 18 km long and reaches 38% of residents.
 
 ## The three generators
 
@@ -99,7 +99,7 @@ teal, a brown, a sky blue and a gold) chosen to stay apart for normal vision and
 deficiencies (every pair, with the neutral, is at least 10 on the OKLab scale in a test), with no red (red means removal
 in this app), under a white halo so they read on the terrain. Six is as many as a categorical set can hold apart.
 The four-step model builds its lines from a budget of independent corridor links, so on a gridded city it gives many
-routes (18 in Boulder, 21 in Cambridge and 26 in Tempe at defaults; the slime mold and optimal transport give 4 to 8), more than any
+routes (18 in Boulder, 20 in Cambridge and 27 in Tempe at defaults; the slime mold and optimal transport give 4 to 8), more than any
 palette can separate. The rule, applied to every generator the same way: **the six busiest routes get a color and a
 label (R1 to R6) on the line, and every other route is drawn in one dark neutral**, with the same widths and symbols. A
 network with six routes or fewer is entirely colored.

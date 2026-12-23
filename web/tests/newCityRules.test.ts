@@ -105,7 +105,7 @@ describe('growth', () => {
     for (const slug of ['boulder', 'ann-arbor', 'fort-collins', 'new-haven', 'cambridge']) {
       const d = city(slug), p = settings(d, 'growth'), r = runSimulation(d, p);
       const buildable = landform(d, p).land.reduce((a, v) => a + (v > 0.02 ? 1 : 0), 0);
-      if (r.growth!.intensity.hi > 1) expect(r.growth!.cells).toBeGreaterThan(0.98 * buildable);
+      if (r.growth!.intensity.hi > 1) expect(r.growth!.reached).toBeGreaterThan(0.98 * buildable);
       else expect(r.growth!.jobsShortfall).toBeLessThan(1);
     }
   }, T);
@@ -117,6 +117,18 @@ describe('growth', () => {
     expect(g.builtHa).toBeCloseTo(ha, 0);
     expect(g.builtHa).toBeLessThan(g.cells);
     expect(growthFitNote(r)).toMatch(/spanning .* of greenways and gaps/);
+  }, T);
+
+  it('measures its form on the land it builds on and the greenways that link it (F161)', () => {
+    const d = city('boulder');
+    const at = (directedness: number) => run(d, 'growth', (p) => { p.growth.directedness = directedness; }).growth!;
+    const blob = at(0), tips = at(1);
+    for (const g of [blob, tips]) {
+      expect(g.reached).toBeGreaterThan(7000); // Boulder runs out of land, so growth joins everything it can cross to
+      expect(g.cells).toBeLessThan(0.75 * g.reached);
+      expect(g.cells).toBeGreaterThan(g.builtHa);
+    }
+    expect(blob.fractalDim).not.toBeCloseTo(tips.fractalDim, 3);
   }, T);
 
   it('lays out as many sites as the city needs, so the pattern on the map is the one it worked out (F47)', () => {

@@ -77,6 +77,7 @@
 | F95: Pages disagree on whether new buildings replace existing ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F96: Buildings on partly civic land are said never to be replaced, but some are | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F97: Jobs help gives one rate, but today's jobs use another | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F161: A grown city that runs out of land counts every park it can cross as part of its shape | Error | Yes | Fixed |
 
 ## Details
 
@@ -736,3 +737,12 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 - **Effect:** New workplaces hold 16% to 47% more jobs per m2 than today's for no stated reason, and the panel compares the two.
 - **Fix:** State both rates in the help text.
 - **Where:** [`web/src/ui/help.ts:501`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/ui/help.ts#L501), [`web/src/sim/model.ts:62`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/sim/model.ts#L62), [`pipeline/citymorph_pipeline/build.py:48`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/pipeline/citymorph_pipeline/build.py#L48), [`docs/concepts/population.md:48`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/docs/concepts/population.md#L48)
+
+### F161: A grown city that runs out of land counts every park it can cross as part of its shape
+
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
+
+- **What happens:** Directed aggregation joins protected land to reach the far side of it. When the buildable land runs out it goes on until nothing is left to join, and the shape was measured on all of it. Boulder at the defaults: 7,564 ha joined, 2,075 built on, and the same fractal dimension (1.678) at directedness 0 and 0.35.
+- **Effect:** The span, pieces and fractal dimension in the growth note describe the valley, not the city, and do not respond to the settings.
+- **Fix:** Measure the shape on the sites the city builds on and the open ones that link them to their seed.
+- **Where:** [`web/src/sim/growth.ts:707`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/sim/growth.ts#L707)

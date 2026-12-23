@@ -76,7 +76,7 @@ This is a plain version of the manual's seven regional steps. The manual is by G
 
 ```stats
 target_residents | more residents in this example, on top of {{today_population}} today
-repair_developed | acres of developed land after repair, the same as today
+repair_developed | acres of developed land after repair, about the same as today
 repair_moved | people would move out of the floodway, and be housed elsewhere
 ```
 
@@ -85,7 +85,7 @@ City Morph at its default settings. Today's residents: 2020 Census.
 :::
 
 ::: notes
-{{target_residents}} is the default in the model, not a forecast. Developed land stays the same because new buildings go on land that is already developed.
+{{target_residents}} is the default in the model, not a forecast. Developed land stays about the same because new buildings go on land that is already developed.
 :::
 
 ## More people could walk to a center, but most still could not

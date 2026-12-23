@@ -930,12 +930,12 @@ export interface SimResult {
     jobsTarget: number; jobsPerHomeTarget: number | null; withheldHa: number; bufferHa: number; keptInfrastructure: boolean;
   };
   /** Growth only: the city's box-counting fractal dimension (about 1.7 for classic DLA, 2 for
-   *  compact growth); the cells that joined the city; and the intensity multipliers needed (as
-   *  on the clean slate). */
+   *  compact growth); its land; and the intensity multipliers needed (as on the clean slate). */
   growth?: {
     model: GrowthModel;
-    /** Land the city reaches (ha), with the parks and creeks it spans, and the part it builds on. */
-    fractalDim: number; cells: number; builtHa: number;
+    /** Land in the city's form (ha), with the parks and creeks that link it; the part it builds on; and all the land growth
+     *  joined before it stopped, built on or not. */
+    fractalDim: number; cells: number; builtHa: number; reached: number;
     /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
     clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;

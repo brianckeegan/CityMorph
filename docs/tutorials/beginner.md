@@ -67,7 +67,7 @@ Directly under it, **Move outlying residents to centers** moves people who alrea
 *None* to 50%: that share of the residents of spread-out, car-dependent neighborhoods (cul-de-sac subdivisions
 outside every center's walk shed) move into the walkable centers, where they are housed first. Their old lots
 become open space, and the city keeps the same number of people. At 20% in Boulder about 5,900 residents move and
-green and open space grows from 1,562 ha to about 1,753 ha. The map already shows red where
+green and open space grows from 2,491 ha to about 2,662 ha. The map already shows red where
 people leave and green where they arrive.
 
 The third slider, **Move people out of hazard zones**, moves residents out of flood, wildfire and nuisance zones
@@ -87,10 +87,10 @@ The right panel compares the plan with today. With the defaults (Courtyard city,
 |---|---|---|
 | **Population** | 133,142 | +25,000 from 108,142 |
 | **Homes** | 58.9K | +11,927 |
-| **Jobs (est.)** | 132K | +7,549 |
-| **Green and open space** | 1,562 ha | +34 ha |
+| **Jobs (est.)** | 132K | +7,216 |
+| **Green and open space** | 2,491 ha | +19 ha |
 | **Near a bus stop** | 76% of residents | today 70% |
-| **Near green space** | 86% of residents | today 86% |
+| **Near green space** | 94% of residents | today 93% |
 | **Reach all six** (everyday needs within 15 minutes) | 66% of residents | today 59% |
 
 - **Population** is the headline. Today's number is the 2020 Census count, placed on the map block by block. The
@@ -110,9 +110,8 @@ Now compare scenarios. Click **Safe ground**:
 :class: screenshot
 ```
 
-Safe ground holds the same +25,000 residents, but near green space rises to 89% (from 86% today), because it keeps
-creeks and open land green and moves homes out of floods and fire: about 2,500 residents relocate. Near a bus stop
-stays at 76%. **Transit corridors** also leaves near a bus stop at 76% but puts more people within a 5-minute walk
+Safe ground holds the same +25,000 residents, but moves more homes out of floods and fire: about 2,500 residents relocate,
+against about 540. Green and open space gains 56 ha instead of 19. Near green space (93%) and near a bus stop (76%) hardly differ. **Transit corridors** also leaves near a bus stop at 76% but puts more people within a 5-minute walk
 of a center (an Intermediate measure; see the [next tutorial](intermediate.md)). Differences between scenarios are real but modest on Boulder, which is
 already compact and walkable in places and tightly bounded by open space.
 

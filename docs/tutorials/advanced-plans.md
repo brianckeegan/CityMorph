@@ -39,13 +39,13 @@ The same 133,142 residents (108,142 from the 2020 Census and 25,000 new), three 
 
 | Plan | Developed land | Homes per acre | 5-minute walk to a center | Near a bus stop |
 |---|---|---|---|---|
-| Today | 4,339 ha | 3.7 | 6% | 70% |
-| Sprawl repair | 4,339 ha | 4.6 | 18% | 76% |
-| Clean slate | 2,559 ha | 10.0 | 71% | 88% |
-| Growth (directed aggregation, mean of 4 runs) | 1,822 ha | 14.1 | 9% | 19% |
+| Today | 4,259 ha | 4.5 | 5% | 70% |
+| Sprawl repair | 4,247 ha | 5.6 | 18% | 76% |
+| Clean slate | 2,697 ha | 9.4 | 66% | 83% |
+| Growth (directed aggregation, mean of 4 runs) | 2,413 ha | 10.6 | 8% | 18% |
 
 The clean slate shows what the manual's principles buy when nothing is in the way. Growth shows how compact a
-city gets from a physical rule alone, and how badly it serves people: the same people on about two fifths of the
+city gets from a physical rule alone, and how badly it serves people: the same people on under three fifths of the
 land, but few of them near a center or a bus stop, since nothing planned centers or lines. Sprawl repair is the only one that
 has to keep today's buildings, which is why it uses about as much land as today. See
 [Clean slate](../concepts/clean-slate.md) and [Growth models](../concepts/growth.md).
@@ -68,9 +68,9 @@ runs the model four times (**Runs to average**) and reports the mean and range; 
 
 | Model | Settings (default) | Try |
 |---|---|---|
-| Directed aggregation | Directedness 0.35; sticking 0.80 | Directedness 0 for a compact, filled-in city (1,647 ha developed); directedness 1 with sticking 1 for more growth at the tips (1,763 ha) |
-| Simulated annealing | Agglomeration $J$ 1.0; temperature $T$ 0.30 | The default gives 12 pieces and $T=0.05$ gives 8; $T=1.5$ scatters the city into 31 |
-| Gravity and springs | Gravity 0.60; spring stiffness 0.30 | Stiffness 1 gives 30 evenly spread pieces (4 at the defaults); gravity 1 gives 5 pieces, the largest holding 92% of the city |
+| Directed aggregation | Directedness 0.35; sticking 0.80 | Directedness 0 for a compact, filled-in city (2,239 ha developed); directedness 1 with sticking 1 for long fingers and more growth at the tips (2,843 ha) |
+| Simulated annealing | Agglomeration $J$ 1.0; temperature $T$ 0.30 | The default gives a city of about 12 pieces on 2,545 ha; $T=1.5$ scatters it into about 15 on 2,935 ha |
+| Gravity and springs | Gravity 0.60; spring stiffness 0.30 | Stiffness 1 spreads the city out, from 2,808 ha to 2,960 ha; gravity 1 draws it in, to 2,746 ha, with half of it in the largest piece |
 
 Directed aggregation and gravity start from **Seeds** (1 to 8, default 3); annealing finds its own centers. For the seeded models you can
 turn on **Edit centers on map** (Step 3): click open land to add a seed, click a seed for its options (move, make it the

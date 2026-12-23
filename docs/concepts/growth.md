@@ -38,7 +38,8 @@ corridors. Offices fill each block only to its planned intensity, as on the clea
 in steps, as on the clean slate.
 
 The metrics panel reports the city's box-counting **fractal dimension** (measured on the lattice over boxes up to
-3.2 km), the number of separate **pieces**, and the largest piece's share. The note gives the land built on, and apart from it the greenways and gaps the city spans. The form is measured on both.
+3.2 km), the number of separate **pieces**, and the largest piece's share. The note gives the land built on, and apart from it the greenways and gaps the city spans. The form is measured on both:
+the sites the city builds on, and the parks and creeks that link them to their seed. A park the city reached but built nothing beyond is left out.
 
 ## Directed aggregation
 
@@ -145,26 +146,27 @@ Boulder at the defaults (+25,000 residents, 3 seeds, mean of 4 runs), against th
 
 | Plan or model | Developed land | Homes per acre | Fractal dimension | Pieces |
 |---|---|---|---|---|
-| Sprawl repair (Courtyard city) | 4,339 ha | 4.6 | | |
-| Clean slate | 2,559 ha | 10.0 | | |
-| Directed aggregation (directedness 0.35, sticking 0.8) | 1,822 ha | 14.1 | 1.53 | 1 |
-| Simulated annealing ($J=1$, $T=0.3$) | 1,521 ha | 16.9 | 1.33 | 12 |
-| Gravity and springs (gravity 0.6, stiffness 0.3) | 1,504 ha | 17.1 | 1.56 | 4 |
+| Sprawl repair (Courtyard city) | 4,247 ha | 5.6 | | |
+| Clean slate | 2,697 ha | 9.4 | | |
+| Directed aggregation (directedness 0.35, sticking 0.8) | 2,413 ha | 10.6 | 1.59 | 1 |
+| Simulated annealing ($J=1$, $T=0.3$) | 2,545 ha | 10.3 | 1.47 | 12 |
+| Gravity and springs (gravity 0.6, stiffness 0.3) | 2,808 ha | 9.1 | 1.51 | 12 |
 
-The settings move each model along its own axis (Boulder, +25,000, 3 seeds, mean of 4 runs):
+What the settings do (Boulder, +25,000, 3 seeds, mean of 4 runs):
 
 | Change | Developed land | Fractal dimension | Pieces |
 |---|---|---|---|
-| Aggregation, directedness 0 (a blob) | 1,647 ha | 1.58 | 1 |
-| Aggregation, directedness 1, sticking 1 (growth at the tips) | 1,763 ha | 1.53 | 1 |
-| Annealing, $T=0.05$ (cold) | 1,520 ha | 1.32 | 8 |
-| Annealing, $T=1.5$ (hot) | 1,737 ha | 1.43 | 31 |
-| Gravity 0.6, stiffness 1 (stiff springs) | 1,527 ha | 1.46 | 30 |
-| Gravity 1.0, stiffness 0.3 (strong gravity) | 1,511 ha | 1.58 | 5 |
+| Aggregation, directedness 0 (a blob) | 2,239 ha | 1.63 | 1 |
+| Aggregation, directedness 1, sticking 1 (growth at the tips) | 2,843 ha | 1.49 | 1 |
+| Annealing, $T=0.05$ (cold) | 2,638 ha | 1.50 | 11 |
+| Annealing, $T=1.5$ (hot) | 2,935 ha | 1.51 | 15 |
+| Gravity 0.6, stiffness 1 (stiff springs) | 2,960 ha | 1.51 | 14 |
+| Gravity 1.0, stiffness 0.3 (strong gravity) | 2,746 ha | 1.50 | 14 |
 
 Developed land is the "Developed land" tile of the metrics panel. Growth houses everyone at general-urban and
-higher intensity, so it uses far less land than today's city (4,339 ha); what changes between models is where it
-goes. Numbers shift when the data or the model is updated.
+higher intensity, so it uses far less land than today's city (4,259 ha); what changes between models is where it
+goes. Boulder is a tight fit: aggregation, and annealing in some runs, use up the land and build the centers a little denser than planned. So the settings
+of annealing and gravity move the shape less here than in a city with room, such as Fort Collins. Numbers shift when the data or the model is updated.
 
 ## Limits
 
