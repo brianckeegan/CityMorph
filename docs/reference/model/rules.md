@@ -202,7 +202,7 @@ Picks spaced centers, core first, with the user's own added, dropped or retiered
 - **Plans:** Sprawl repair
 - **Needs:** site score, land penalty
 - **Sets:** centers
-- **Settings:** `addedCenters`, `centerSiting`, `centerTiers`, `excludedCenters`, `neighborhoodCenters`, `regionalCores`, `townCenters`
+- **Settings:** `addedCenters`, `centerSiting`, `centerTiers`, `excludedCenters`, `neighborhoodCenters`, `regionalCores`, `townCenters`, `water.on`
 - **Data:** `city`, `snap`, `street`
 - **Fixed values:** `MERGE_DIST`, `FREQUENT_REACH`, `SITING_REACH`, `SPACING`, `WALK_DETOUR`
 - **Code:** [`chooseCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/centers.ts), [`frequentSiting`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts), [`sitingFactor`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts)
@@ -247,10 +247,10 @@ Zones cells by walking distance to centers and transit, then lowers them for pen
 
 ### Access hubs
 
-Adds small mixed-use centers where the most residents lack everyday needs.
+Adds small mixed-use centers where the most residents lack everyday needs, off the land right-sizing empties.
 
 - **Plans:** Sprawl repair
-- **Needs:** centers, land penalty
+- **Needs:** centers, land penalty, domain
 - **Sets:** access hubs, centers
 - **Settings:** `access.categories.commerce`, `access.categories.education`, `access.categories.health`, `access.categories.living`, `access.categories.recreation`, `access.categories.working`, `access.hubs`, `access.minutes`, `access.mode`, `access.on`, `excludedCenters`
 - **Data:** `am_clinic`, `am_culture`, `am_food`, `am_grocery`, `am_library`, `am_pharmacy`, `bldg_cov`, `city`, `civic_kind`, `d_hospital_min`, `facility`, `farm`, `floor_res`, `jobs0`, `lu_com`, `open`, `park`, `parking`, `poi`, `pop0`, `road`, `school`, `snap`, `street`
@@ -523,7 +523,7 @@ Scores cells by access, transit, repair potential, street connections and penalt
 
 ### Right-sizing
 
-Ranks cells by distress, then empties the transform tier into the stabilize tier.
+Ranks the cells people live in by distress, then empties the transform tier into the stabilize tier. The transform tier takes no new homes.
 
 - **Plans:** Sprawl repair
 - **Needs:** domain, residents who move, capacity
@@ -532,17 +532,17 @@ Ranks cells by distress, then empties the transform tier into the stabilize tier
 - **Settings:** `growthMode`, `rightsize.on`, `rightsize.threshold`, `targetResidents`
 - **Data:** `bldg_cov`, `city`, `floor_nonres`, `floor_res`, `parking`, `pop0`, `road`
 - **Fixed values:** `CI_THRESHOLD`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`rightSize`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`fitMove`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts)
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`rightSize`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`fitMove`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`designate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts)
 
 ### Right-sizing a grown city
 
-Thins the least dense cells of a grown city.
+Moves the homes and workplaces of the thinnest cells of a grown city into its denser ones. Emptied cells become open land.
 
 - **Plans:** Growth
 - **Needs:** new floor area
 - **Sets:** right-sizing tiers, new floor area
 - **Settings:** `rightsize.on`, `rightsize.reuse`, `rightsize.threshold`, `water.on`
-- **Data:** `city`, `d_stream_min`, `flood_100`, `flood_500`, `flood_fw`, `floor_nonres`, `open`, `pop0`, `road`, `water`
+- **Data:** `city`, `d_stream_min`, `flood_100`, `flood_500`, `flood_fw`, `floor_nonres`, `pop0`, `water`
 - **Fixed values:** `AVG_ROW_M`, `EMPTIED`
 - **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`rightSizeGrown`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts)
 
@@ -655,7 +655,7 @@ Finds blocks of local streets that can be closed to through traffic, and the str
 - **Sets:** calm street cells
 - **Settings:** `street.cellSize`, `street.mode`, `street.reclaim`
 - **Data:** `city`, `road`
-- **Fixed values:** `MAX_EXTENT`, `MIN_NODES`, `MIN_SIZE`, `RECLAIM_REACH`, `WIDTH_WEIGHT`
+- **Fixed values:** `ARC_WIDTH`, `MAX_EXTENT`, `MIN_NODES`, `MIN_SIZE`, `RECLAIM_REACH`
 - **Code:** [`streetCells`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts)
 
 ### Transit anchor
@@ -744,7 +744,7 @@ Counts residents who reach each everyday need on foot or by bike.
 
 ### Water figures
 
-Works out storm runoff and storage for the finished plan.
+Works out storm runoff and storage for the finished plan, with the lots right-sizing gives to stormwater.
 
 - **Plans:** All
 - **Needs:** blue-green network, new floor area, residents after the plan
@@ -756,13 +756,14 @@ Works out storm runoff and storage for the finished plan.
 
 ### Street space figures
 
-Counts who lives on calm streets.
+Counts who lives on calm streets. In a new city, adds the street given back to green space.
 
 - **Plans:** All
 - **Needs:** calm street cells, residents after the plan, street pattern
-- **Sets:** calm street cells
+- **Sets:** calm street cells, plan figures
 - **Settings:** `street.mode`, `street.on`, `street.reclaim`
-- **Fixed values:** `LOCAL_ROW`, `RECLAIM_REACH`, `THROUGH_SHARE`, `TRIPS_PER_RESIDENT`
+- **Data:** `city`
+- **Fixed values:** `GREEN_TO_WALK_TO`, `LOCAL_ROW`, `RECLAIM_REACH`, `THROUGH_SHARE`, `TRIPS_PER_RESIDENT`
 - **Code:** [`streetStats`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts), [`streetOnPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts)
 
 ### Where new floor area went

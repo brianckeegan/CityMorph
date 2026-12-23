@@ -402,9 +402,10 @@ function boxSum(s: Float64Array, nx: number, ny: number, col: number, row: numbe
  * Where to put access hubs: greedily, the cell (and tier) whose catchment holds the most residents who lack the functions
  * it would supply, per unit of land budget; a resident who would reach all the functions counts extra. After each pick the
  * distances update exactly (one run on the walk graph from the hub), so the next pick sees the gap that is left.
- * Hubs keep to developed land clear of the Step 2 penalties, apart from every other center. Deterministic.
+ * Hubs keep to developed land clear of the Step 2 penalties, apart from every other center, and off the land right-sizing
+ * empties (`closing`). Deterministic.
  */
-export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penalty: Float32Array): Hub[] {
+export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penalty: Float32Array, closing: (i: number) => boolean = () => false): Hub[] {
   const a = accessOf(p);
   if (!a.on || !(a.hubs > 0)) return [];
   const { nx, ny, cellSize } = d.manifest;
@@ -419,7 +420,7 @@ export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penal
   const weight = f.pop0;
   const eligible = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    if (!isCityCell(f.city[i]) || penalty[i] >= 0.5 || skip.has(i)) continue;
+    if (!isCityCell(f.city[i]) || penalty[i] >= 0.5 || skip.has(i) || closing(i)) continue;
     if (d.walk && d.walk.cellNode[i] < 0) continue;
     if (f.bldg_cov[i] + f.road[i] + f.parking[i] <= 0.12 || f.open[i] >= 0.5) continue;
     if ((f.facility?.[i] ?? 0) > 0.2) continue;
@@ -514,6 +515,15 @@ function gridRow(d: CellData, cell: number, row: Uint16Array): Uint16Array {
   return row;
 }
 
+/** Whether the plan builds in a cell or right beside it. */
+export function builtNear(d: CellData, newFloor: Float32Array, cell: number): boolean {
+  const { nx, ny } = d.manifest;
+  const c = cell % nx, r = Math.floor(cell / nx);
+  for (let rr = Math.max(0, r - 1); rr <= Math.min(ny - 1, r + 1); rr++)
+    for (let cc = Math.max(0, c - 1); cc <= Math.min(nx - 1, c + 1); cc++) if (newFloor[rr * nx + cc] > 0) return true;
+  return false;
+}
+
 /** Name hubs after the street they sit on, numbered when two would read alike. */
 export function hubName(d: CellData, cell: number, taken: Set<string>, k: number): string {
   const sid = d.fields.street ? d.fields.street[cell] : -1;
@@ -529,9 +539,9 @@ export function hubName(d: CellData, cell: number, taken: Set<string>, k: number
  * or nowhere a hub would help, the plan comes back unchanged (the same object).
  */
 export function withHubs<T extends { centers: ChosenCenter[]; dist: Uint16Array }>(
-  d: CellData, p: Params, plan: T, penalty: Float32Array,
+  d: CellData, p: Params, plan: T, penalty: Float32Array, closing?: (i: number) => boolean,
 ): T & { hubs: Hub[] } {
-  const hubs = placeHubs(d, p, plan.centers, penalty);
+  const hubs = placeHubs(d, p, plan.centers, penalty, closing);
   if (!hubs.length) return Object.assign(plan, { hubs });
   const n = d.n;
   const { cellSize, nx } = d.manifest;

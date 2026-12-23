@@ -871,7 +871,7 @@ Repeated until the budget is spent. The best cell and hub type by gain for each 
 ```{mermaid}
 flowchart TD
   n0{{"Is the overlay on, with a hub budget above 0?"}}
-  n1{{"Is the cell in the city, with a penalty under 0.5, and not a hub the user dropped?"}}
+  n1{{"Is the cell in the city, with a penalty under 0.5, not in the right-sizing transform tier, and not a hub the user dropped?"}}
   n2{{"Is it on the street network, more than 12% built or paved, less than half open, and at most 20% hospital or station ground?"}}
   n3{{"Does the hub type fit the budget left (1 for a neighborhood hub, 2 for a town hub)?"}}
   n4{{"Is the gain at least 150 resident-needs, and the best yet for its cost?"}}
@@ -901,11 +901,11 @@ flowchart TD
 
 **Plans:** Sprawl repair, Growth. **Code:** [`designate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`rightSizeGrown`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`tierCounts`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts).
 
-Clean slate: the overlay is off. In growth, built means a cell with residents and no civic land, and the score leaves out vacancy.
+Clean slate: the overlay is off. Land no one lives on has no tier, and can be built on. In growth, a cell with any civic land has no tier either, and the score leaves out vacancy.
 
 ```{mermaid}
 flowchart TD
-  n0{{"Is the cell in the city, not preserved, not civic, and built?"}}
+  n0{{"Is the cell in the city, not preserved, not civic, and does anyone live there?"}}
   n1{{"Is it in the most distressed share set by the threshold?"}}
   n2(["Transform."])
   n1 -- yes --> n2
@@ -937,13 +937,13 @@ flowchart TD
   n0 -- yes --> n1
   n4{{"Is the cell in the transform tier?"}}
   n5{{"Does it have movable residents?"}}
-  n6{{"Is there room for all movers in the stabilize tier?"}}
+  n6{{"Is there room for all movers in the stabilize tier, once retreat, consolidation and dispersal are housed?"}}
   n7(["All of them move to the stabilize tier. The cell takes no new homes, and its lots become the chosen use."])
   n6 -- yes --> n7
   n8(["Every transform cell sends the same share, so the total fits the room. The rest stay. These cells take no new homes."])
   n6 -- no --> n8
   n5 -- yes --> n6
-  n9(["Nothing moves, and the cell can still take new homes."])
+  n9(["Nothing moves. The cell takes no new homes."])
   n5 -- no --> n9
   n4 -- yes --> n5
   n10(["The residents stay. The cell can take new homes, and stabilize cells take the movers."])
@@ -960,18 +960,14 @@ Most distressed first. Whole cells only.
 ```{mermaid}
 flowchart TD
   n0{{"Is the cell in the transform tier?"}}
-  n1{{"Does everyone in it fit in the room left in the stabilize tier?"}}
-  n2{{"Is less than 1 m2 of workplace floor left?"}}
-  n3(["Residents move, and the cell reverts to open land."])
-  n2 -- yes --> n3
-  n4(["Residents move, but the cell stays built for its workplaces. It is still reported as emptied."])
-  n2 -- no --> n4
+  n1{{"Do its homes and workplaces all fit in the room left in the stabilize tier?"}}
+  n2(["They move, and the cell reverts to open land."])
   n1 -- yes --> n2
-  n5(["The cell is left as it is, and its residents are reported as stuck."])
-  n1 -- no --> n5
+  n3(["The cell is left as it is, and its residents are reported as stuck."])
+  n1 -- no --> n3
   n0 -- yes --> n1
-  n6(["Unchanged, or takes movers up to its built form if it is a stabilize cell."])
-  n0 -- no --> n6
+  n4(["Unchanged, or takes movers up to its built form if it is a stabilize cell."])
+  n0 -- no --> n4
 ```
 
 ## Right-sizing: what freed land becomes
@@ -1065,7 +1061,7 @@ flowchart TD
 
 **Plans:** Clean slate, Growth. **Code:** [`streetOnPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts).
 
-It adds figures to the report. The plan does not change.
+The layout does not change. The street given back becomes green space.
 
 ```{mermaid}
 flowchart TD
@@ -1074,7 +1070,7 @@ flowchart TD
   n2(["Border road."])
   n1 -- yes --> n2
   n3{{"Is it closed to through traffic?"}}
-  n4(["Counted as calm interior street."])
+  n4(["Calm interior street. The share set to be reclaimed leaves the pavement."])
   n3 -- yes --> n4
   n5(["Not counted."])
   n3 -- no --> n5
@@ -1122,12 +1118,13 @@ flowchart TD
   n0{{"Is it picked as storage: in the city, on a line or a low spot 0.15 m deep, unbuilt, dry, at most 3 residents, and not a basin?"}}
   n1(["Taken whole. It holds 1 m of water."])
   n0 -- yes --> n1
-  n2{{"Does the corridor cover at least half of the cell?"}}
-  n3(["Taken whole. Only the strip counts as new green space."])
-  n2 -- yes --> n3
-  n4{{"Does the corridor cover part of the cell?"}}
+  n2{{"Does the corridor cover part of the cell?"}}
+  n3{{"Does it cover at least half?"}}
+  n4(["That share is taken, and no center or seed goes here. A new city builds nothing from a share of 60%."])
+  n3 -- yes --> n4
   n5(["That share is taken. The rest can be built on, under the pavement cap."])
-  n4 -- yes --> n5
+  n3 -- no --> n5
+  n2 -- yes --> n3
   n6{{"Is it next to a drainage line?"}}
   n7{{"Is the plan sprawl repair?"}}
   n8(["Can be built on until 70% is hard surface. Some parking and street becomes swale."])
@@ -1141,8 +1138,7 @@ flowchart TD
   n12(["Unaffected."])
   n10 -- no --> n12
   n6 -- no --> n10
-  n4 -- no --> n6
-  n2 -- no --> n4
+  n2 -- no --> n6
   n0 -- no --> n2
 ```
 

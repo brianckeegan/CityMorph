@@ -44,23 +44,23 @@
 | F62: Networks for a clean slate and growth leave out jobs on kept civic land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F63: "Follow transit" at full, when spreading out, puts more homes far from transit | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F64: Clustering adds building capacity on a clean slate | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F65: Corridor widths from 50 to 100 m give the same plan, but report more green space | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F65: Corridor widths from 50 to 100 m give the same plan, but report more green space | Inconsistency | Yes | Fixed |
 | F66: Overlays that give back land add their green space without checking for overlap | Conflict | Yes | Fixed |
-| F67: Access hubs are placed in cells that right-sizing then empties | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F68: Right-sizing overstates the room in the stabilize tier when other moves are on | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F69: Right-sizing counts land under workplaces that stay as freed | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F67: Access hubs are placed in cells that right-sizing then empties | Conflict | Yes | Fixed |
+| F68: Right-sizing overstates the room in the stabilize tier when other moves are on | Error | Yes | Fixed |
+| F69: Right-sizing counts land under workplaces that stay as freed | Error | Yes | Fixed |
 | F70: Each plan has two transit systems, and the panel reports both | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F71: Street widths in the overlay do not match the widths in the data | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F71: Street widths in the overlay do not match the widths in the data | Inconsistency | Yes | Fixed |
 | F72: Without a core center, the slime mold and the metrics use different cores | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F73: The map draws stops where the rules allow none, and trips board between stops | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F74: With default siting, a center can sit inside the water network | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F74: With default siting, a center can sit inside the water network | Conflict | Yes | Fixed |
 | F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Fixed |
 | F76: The node count can read "1 node" for the most spread-out plan | Inconsistency | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F77: Border roads shared by two calm cells are counted twice | Error | Yes | Fixed |
 | F78: "Living" is met by definition, so "all six" is really five | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F79: The clustering slider does nothing in a build-out repair | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Fixed |
+| F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Fixed |
 | F82: In growth, the clustering slider often moves developed land the wrong way | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F83: The drawing of a clean slate or grown city does not follow the planned floor area | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F84: Gathering new buildings on fewer blocks changes how much is drawn | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
@@ -442,7 +442,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F65: Corridor widths from 50 to 100 m give the same plan, but report more green space
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Cells are 100 m. A strip of 50 m or more reserves the whole line cell, and a strip up to 100 m touches no other cell. New floor is identical, to the square meter, at 50, 60, 80 and 100 m in Boulder, Tempe and Madison. Reserved cells jump from 37 at 40 m to 557 at 50 m in Boulder. Green space still rises with the slider: Boulder 1,810 ha at 50 m and 1,955 ha at 100 m.
 - **Effect:** Half of the slider does nothing to the plan while the green figure climbs by 145 ha. The code notes that a reserved cell is kept whole and only the strip counts as green, which is a reason for the lower figure but not for the dead range.
@@ -460,7 +460,7 @@ Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F67: Access hubs are placed in cells that right-sizing then empties
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Hubs go where residents lack services, chosen before right-sizing and without reading it. Those are often the thin cells it marks to transform. With 12 hub units and 30% transformed, 19 of the 85 hubs in twelve cities are in the transform tier, and 15 of those cells lose their residents: 3 of 8 hubs in Madison, 2 of 7 in Ann Arbor, 2 of 6 in Eugene.
 - **Effect:** The plan opens a hub and closes the area around it. The hub still counts as a source of services.
@@ -469,7 +469,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F68: Right-sizing overstates the room in the stabilize tier when other moves are on
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Room is measured before retreat, consolidation and dispersal use it. The comment says no one is lost. With consolidation at 50% and 60% transformed, Cambridge moves 10,962 residents and houses 9,726 in the stabilize tier. With all retreat on as well, Boulder at half intensity moves 9,853 and houses 2,240 there. In Cambridge at half intensity with a growth target of 0, the city ends 1,098 residents short. Without the overlay it ends whole.
 - **Effect:** Residents land in other tiers, against the rule. In a tight city some have no home. The shortfall figure does report them.
@@ -478,7 +478,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F69: Right-sizing counts land under workplaces that stay as freed
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** When a cell's residents leave, its whole lot becomes open space and all its building cover is taken off, but only the residential floor is removed. At the defaults, 58 of the 327 emptied cells in Boulder keep more than 500 m2 of workplace floor (70,914 m2 and 1,345 jobs). Tempe keeps 118,370 m2 in 81 cells. Weighted by floor, about 34 of Boulder's 275 freed hectares and 68 of Tempe's 376 are under buildings that remain. Freed lots also keep their parking in impervious cover while counting in full as green (12 ha in Boulder).
 - **Effect:** Land freed, green space and the service area to drop are overstated by roughly 8% to 18%, and cells with jobs are listed as closed.
@@ -496,7 +496,7 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F71: Street widths in the overlay do not match the widths in the data
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The pipeline builds the road share from widths of 22, 15 and 11 m (ratios 2, 1.36 and 1) and gives paths no width. The overlay splits that share with weights of 2.4, 1.6 and 1, and 0.3 for paths. A local street is 14 m wide on a clean slate, and right-sizing uses 15 m for every street. With the data's own widths, interior street area in filters mode is 47 ha in Boulder (shown: 36), 62 in Tempe (39) and 112 in Madison (78).
 - **Effect:** Interior street area, and so street given back, is understated by 11% to 40% depending on the city.
@@ -523,7 +523,7 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F74: With default siting, a center can sit inside the water network
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The rule that sets a site's score to 0 in reserved cells is applied in terrain and blend siting only. The default, existing activity, scales by 1 - 0.8 x penalty, so a reserved cell keeps a fifth of its score. With the overlay on, a neighborhood center falls in a reserved cell in Chapel Hill (East Franklin St and Eastgate Crossing) and New Haven (Whitney Ave). None do with terrain siting in any of the twelve cities.
 - **Effect:** The docs say centers stay out of the network. In two cities one does not.
@@ -577,7 +577,7 @@ Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F80: Superblock plans report street given back that no other figure includes
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** On a clean slate and in growth the overlay adds a report only. Boulder's clean slate shows 247 ha of street given back (superblocks, 50%) while green space stays at 4,403 ha. In sprawl repair the same land raises green space. "Through-route length removed" is every closed street, not shortcuts. The calm cell size changes nothing, and on any street pattern but superblock the whole overlay does nothing. The docs state that the report adds no change to the plan.
 - **Effect:** The same row means land gained in one plan and a paper figure in the others.
@@ -586,7 +586,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F81: Stormwater lots from right-sizing hold no water
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With both overlays on, freed land set to stormwater adds nothing to storm storage. Boulder holds 464,838 m3 whether the 275 freed hectares are stormwater or green space. Tempe, Madison and Cambridge also show no change. Runoff moves by less than 0.2 points, through impervious cover alone.
 - **Effect:** A user who picks stormwater to help the water overlay sees no storage from it.

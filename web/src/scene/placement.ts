@@ -5,6 +5,7 @@
  * that must stay excepted. `Massings` turns the resulting rectangles into instances.
  */
 
+import { STREET_WIDTH } from '../sim/standards';
 import { BLOCK_FORM, formHeight, linerHeight, nativeForm, type Form, type Use } from './landUse';
 
 export const DEPTH: Record<number, number> = { 3: 10, 4: 12, 5: 14, 6: 16 };
@@ -24,8 +25,8 @@ const TOWER_CLEARANCE = 3;
 const TOWER_SIZE = 22;
 const MIN_WIDTH = 8;
 
-/** Half the right-of-way, by road class (build.py draws 22 / 15 / 11 m streets). */
-export const HALF_ROW = { arterial: 11, collector: 7.5, local: 5.5 } as const;
+/** Half the right-of-way, by road class. */
+export const HALF_ROW = { arterial: STREET_WIDTH.arterial / 2, collector: STREET_WIDTH.collector / 2, local: STREET_WIDTH.local / 2 } as const;
 
 export interface BlockInput {
   /** Closed ring [x0, y0, x1, y1, ..., x0, y0] in city meters. */

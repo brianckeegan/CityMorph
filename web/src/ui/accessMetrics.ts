@@ -3,7 +3,7 @@
  * within the travel time (a headline meter, from Beginner), then each function and the land that lacks it (Intermediate).
  * Shown with the overlay off too: it only reads the plan.
  */
-import type { AccessCategory, SimResult } from '../types';
+import type { AccessCategory, AccessResult, SimResult } from '../types';
 import { ACCESS_CATEGORIES, ACCESS_LABELS } from '../sim/overlays/access';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
 import { HELP, type Help } from './help';
@@ -23,6 +23,14 @@ function meter(label: string, help: Help, after: number | null, before: number, 
   return m;
 }
 
+/** How many hubs the overlay added, and how many of them get no new floor area: their services are assumed to open in what stands there. */
+export function hubNote(hubs: AccessResult['hubs']): string {
+  const bare = hubs.filter((h) => h.unbuilt).length;
+  const added = `${hubs.length} access hub${hubs.length === 1 ? '' : 's'} added, assumed to open.`;
+  if (!bare) return added;
+  return `${added} ${bare} of them get${bare === 1 ? 's' : ''} no new floor area nearby.`;
+}
+
 /** The nodes for the panel, or none when the result has no access figures. */
 export function accessBlock(r: SimResult): HTMLElement[] {
   const a = r.access;
@@ -37,7 +45,7 @@ export function accessBlock(r: SimResult): HTMLElement[] {
       gap >= 0.5 ? `${fmt.area(gap)} of homes\u2019 land without` : 'no gap');
   });
   const detail = lv('metrics.fifteenMore', el('div', { class: 'fifteen-more' }, ...rows,
-    a.hubs.length ? el('p', { class: 'muted' }, `${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added by the overlay.`) : '',
+    a.hubs.length ? el('p', { class: 'muted' }, hubNote(a.hubs)) : '',
     r.plan === 'repair' ? '' : el('p', { class: 'muted' }, 'Counts what this plan lays out: its homes and open land, the schools and hospitals it keeps, and a full mix of uses at every center.')));
   return [head, headline, detail];
 }

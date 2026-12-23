@@ -104,7 +104,7 @@ neighborhood hub costs 1 and a town hub, which also holds a clinic, costs 2 (def
 the centers' mix). The choice is greedy and deterministic:
 
 1. For each candidate cell on developed land, with a Step 2 penalty under 0.5, off hospital and station grounds, at
-   least 500 m from every other center, count the residents within reach (a box about two-thirds of the threshold wide each
+   least 500 m from every other center, and off the land [Right-sizing](right-sizing.md) empties, count the residents within reach (a box about two-thirds of the threshold wide each
    way) who lack each function the hub would supply. A resident whose every missing function the hub supplies counts for
    two more, which favors completing a neighborhood.
 2. Take the candidate and tier with the highest gain per unit of budget, if it clears a small minimum.
@@ -114,11 +114,14 @@ Each hub is added to the chosen centers (id `h<cell>`; it can be removed from th
 the zoning, density, suitability and transit steps that follow treat it as a center. The access functions then
 read the same plan: nothing in the overlay writes results directly.
 
+**A hub is assumed to open.** It supplies its functions whether or not the plan adds floor area there: some hubs open in buildings that stand today. The
+results say how many hubs get no new floor area in their cell or the eight around it. With no new residents, that is all of them.
+
 ## Stacking with other overlays
 
 The overlay reads only what the earlier steps produce, so it combines with any of the others. The shared order is water (Step
 2b), street space (before Step 3), **access (center siting, Step 3)**, right-sizing (Step 5b). Access runs after the water-led
-and street-space overlays have shaped the land and the streets, and before right-sizing decides what empties. The
+and street-space overlays have shaped the land and the streets. Right-sizing ranks the land before hubs are placed, so no hub goes where it empties. The
 metric uses whatever walk graph and residents the plan has by then.
 
 ## Settings

@@ -20,9 +20,9 @@ audit
 | [Rules](rules.md) | What are the 67 rules, in order? What does each read, set, cap or override? |
 | [Decision trees](decisions.md) | How does the model choose a zone, a center, or who moves? |
 | [What each setting changes](settings-effects.md) | Which results move when a setting moves? |
-| [Numbers](numbers.md) | What are the 174 fixed values, and where do they come from? |
+| [Numbers](numbers.md) | What are the 175 fixed values, and where do they come from? |
 | [Data and figures](data-and-figures.md) | What are the 84 data fields and 110 outputs? |
-| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 65 findings are open. |
+| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 54 findings are open. |
 
 ## Look something up
 
@@ -67,8 +67,7 @@ flowchart TD
   access["Everyday access"]
   lines["Transit lines"]
   penalty --> site_score
-  domain --> zone
-  domain --> suitability
+  domain --> centers
   height_cap --> capacity
   reserved --> capacity
   protected_flags --> capacity

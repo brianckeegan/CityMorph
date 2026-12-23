@@ -5,6 +5,7 @@
  * filled with neutral values and listed in `manifest.live.unavailable`.
  */
 import type { Buildings, Layers } from '../data/load';
+import { STREET_WIDTH } from '../sim/standards';
 import { type FieldName, type Manifest, NUISANCES } from '../types';
 import {
   FLOOR_HEIGHT, M2_PER_JOB_BY_TYPE, M2_PER_RESIDENT, NUISANCE_LABELS, QUASI_KINDS, QUASI_LABELS, classifyBuildings, classifyNuisances,
@@ -238,10 +239,9 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
   // ---- streets -----------------------------------------------------------------------------------------
   step('Street network', 0.55);
   const roads = osm.roads;
-  const widths = { arterial: 22, collector: 15, local: 11 } as const;
   const roadMask = new Uint8Array(g.size);
   for (const c of ['arterial', 'collector', 'local'] as const)
-    strokeLines(g, lines(roads.filter((f) => roadClass(f) === c)), widths[c] / 2, roadMask);
+    strokeLines(g, lines(roads.filter((f) => roadClass(f) === c)), STREET_WIDTH[c] / 2, roadMask);
   fields.road = agg(g, roadMask);
   const { inter, dead } = driveNodes(roads, g);
   const half = 4; // (2 * 400 m / 100 m cell) | 1 = 9 cells wide

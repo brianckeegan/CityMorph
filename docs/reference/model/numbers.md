@@ -36,6 +36,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 |---|---|---|---|---|
 | `RESERVED_WHEN_LEAVING` | `0.5` | share of residents | Hazard land reads as reserved open land once this share of its residents leaves. | Assumption |
 | `STREET_SHARE` | `{ [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 }` | share of land | Share of land taken by streets in T3 to T6. | Assumption: Grid of 100 m or 200 m blocks (code comment); no street widths or source given. |
+| `STREET_WIDTH` | `{ arterial: 22, collector: 15, local: 11 } as const` | m by street class | Width of today's streets by class, as the city data draws them. | Assumption: pipeline/citymorph_pipeline/build.py |
 | `PLANNED_FAR` | `{ [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 }` | floor area per land area | Normal floor area planned in new blocks, T3 to T6, before the intensity setting. | Assumption: 'Typical, not maximum' intensity (code comment). |
 | `RES_SHARE` | `{ [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 }` | share of floor area | Share of new floor area that is homes in clean slate and growth, T3 to T6. | Assumption: 'Complete, mixed-use centers (jobs near homes)' (code comment). |
 | `CIVIC_GREEN` | `3000` | m2 | Size of the public green at each new center. | Assumption |
@@ -259,7 +260,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
-| `AVG_ROW_M` | `15` | m | Typical street width used to turn paved area into street length. | Assumption: Between the 22, 15 and 11 m streets of the data |
+| `AVG_ROW_M` | `15` | m | Today's street area per meter of street, used to turn street area into length. | Assumption: Measured: 15 to 17 in Boulder, Tempe and Madison |
 | `EMPTIED` | `0.95` | share | A cell is emptied when this share of its residents has left. | Assumption |
 | `PRODUCTIVE_GREEN` | `0.5` | share | How much of productive land counts as green space. | Assumption: Cultivated rather than open |
 
@@ -273,7 +274,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `RECLAIM_REACH` | `{ filters: 0.2, superblocks: 1 }` | share | Most of the interior street that can be given back, by mode. | Assumption: Pocket plazas at the filters, or the whole interior street |
 | `RECLAIM_FRONTAGE` | `0.25` | share | Part of the reclaimed street that can be built on. | Assumption |
 | `QUIET_BONUS` | `0.04` | score | Score gained by a cell on a quiet street. | Assumption: Access to a quiet street |
-| `WIDTH_WEIGHT` | `[0.3, 1, 1.6, 2.4]` | ratio by street class | Relative width of a path, local street, collector and arterial. | Assumption |
+| `ARC_WIDTH` | `[0, STREET_WIDTH.local, STREET_WIDTH.collector, STREET_WIDTH.arterial]` | m by street class | Width of a path, local street, collector and arterial, to split a cell's street area. | Assumption |
 | `TRIPS_PER_RESIDENT` | `3` | vehicle trips per day | Vehicle trips by each resident of a calm cell. | Assumption: Marked as an assumption in the code and docs |
 | `THROUGH_SHARE` | `0.15` | share | Share of trips that cut through. | Assumption: Marked as an assumption in the code and docs |
 | `LOCAL_ROW` | `14` | m | Width of a local street on a clean slate and in growth. | Assumption: These plans have no road share per cell to measure |
@@ -293,7 +294,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `RUNOFF_OPEN` | `0.1` | share | Share of rain that runs off open ground. | Assumption |
 | `RUNOFF_PAVED` | `0.9` | share | Share of rain that runs off pavement. | Assumption |
 | `FLOW_WEIGHT` | `0.6` | share | Strength of the penalty on minor flow paths and ponding. | Assumption |
-| `RESERVE_SHARE` | `0.5` | share of cell | Corridor share at which a whole cell is reserved. | Assumption |
+| `RESERVE_SHARE` | `0.5` | share of cell | Share of a cell the water network takes from which no center or seed goes there. | Assumption |
 | `IMPERVIOUS_CAP` | `0.7` | share | Most hard surface in a cell beside the network after new building. | Assumption |
 | `STREET_SWALE_SHARE` | `0.25` | share | Part of the street area that can become a swale. | Assumption |
 
@@ -340,7 +341,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `TOWER_CLEARANCE` | `3` | m | Least space between a tower and the other new buildings on its block. | Assumption |
 | `TOWER_SIZE` | `22` | m | Side of a tower's square footprint. | Assumption |
 | `MIN_WIDTH` | `8` | m | A street-front building narrower than 8 m is not drawn. | Assumption |
-| `HALF_ROW` | `{ arterial: 11, collector: 7.5, local: 5.5 } as const` | m | Half the width of a street by class: arterial 11 m, collector 7.5, local 5.5. | Assumption: build.py draws 22 / 15 / 11 m streets (code comment). |
+| `HALF_ROW` | `{ arterial: STREET_WIDTH.arterial / 2, collector: STREET_WIDTH.collector / 2, local: STREET_WIDTH.local / 2 } as const` | m | Half the width of a street by class: arterial 11 m, collector 7.5, local 5.5. | Assumption: build.py draws 22 / 15 / 11 m streets (code comment). |
 | `NEIGHBOR_BONUS` | `0.1` | share of floor area | How much a place next to a chosen building on the same street front is preferred. | Assumption |
 | `COURT_PENALTY` | `0.15` | share of floor area | How much a street front is preferred to a courtyard building behind it. | Assumption |
 | `COURT` | `10` | m | Open space kept between a courtyard building and the ones around it. | Assumption |

@@ -73,7 +73,7 @@ function waterKey(): HTMLElement[] {
   };
   const [a, , c] = WATER_NET.line;
   return [
-    row(`background:${rgb(WATER_NET.corridor)}`, 'Open corridor', 'Land kept open along a drainage line, as wide as the corridor setting. New floor area stays out; a cell the corridor mostly covers is reserved whole.'),
+    row(`background:${rgb(WATER_NET.corridor)}`, 'Open corridor', 'Land kept open along a drainage line, as wide as the corridor setting. New floor area goes only on the part of a cell the corridor leaves.'),
     row(`background:linear-gradient(90deg,${rgb(a)},${rgb(c)})`, 'Drainage line (deeper = more water)', 'Where the terrain gathers rain: a flow path with a large contributing area, or a mapped stream or ditch, followed down to an outlet at the map\u2019s edge or open water.'),
     row(`background:repeating-linear-gradient(135deg,${rgb(WATER_NET.storage)} 0 3px,rgba(255,255,255,0.7) 3px 6px)`, 'Storage zone (striped)', 'A low point or sink on a drainage line held open for detention, as many as it takes for the network\u2019s storage to hold the share of a design storm you set.'),
     el('div', { class: 'lg-note' }, 'A screening view of the terrain, not a hydrologic model. Switch the water-led overlay on in Overlays.'),

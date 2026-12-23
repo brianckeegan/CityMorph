@@ -794,6 +794,8 @@ export interface RightsizeResult {
   tier: Uint8Array;
   score: Float32Array;
   reuse: Uint8Array;
+  /** Share of each cell that is freed land. */
+  freed: Float32Array;
   /** Cells in each tier. */
   cells: { stabilize: number; reinvent: number; transform: number };
   /** `decline`: the ranking chose who leaves a shrinking city; `consolidate`: the transform tier moved into the stabilize tier; `grown`: the same, on a grown city. */
@@ -973,7 +975,7 @@ export interface AccessResult {
   today: AccessSummary;
   proposed: AccessSummary;
   /** Hubs the overlay added (ids `h<cell>`; they are also in `centers`). */
-  hubs: { id: string; tier: CenterTier; cell: number }[];
+  hubs: { id: string; tier: CenterTier; cell: number; /** No new floor in its cell or beside it: the hub is assumed to open in what stands there. */ unbuilt?: boolean }[];
   /** Clean slate and growth: the chosen functions that nothing in the plan supplies. They read "not modeled", never 0%. */
   unplaced?: AccessCategory[];
   /** Per cell, the number of chosen functions within the threshold in the plan (0 where nobody lives), and a bitmask of the

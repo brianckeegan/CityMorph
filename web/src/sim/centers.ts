@@ -5,6 +5,7 @@ import { distinctNames, eligibleClusters } from './centerNames';
 import { cellDistancesFrom, UNREACHABLE } from './network';
 import { frequentSiting, scaffoldUse, sitingFactor } from './scaffold';
 import { pickSites, sitingScore, SPACING } from './siting';
+import { waterNetwork, waterSite } from './overlays/water';
 import { WALK_DETOUR, WALK_LIMIT } from './standards';
 
 
@@ -59,14 +60,16 @@ export function chooseCenters(d: CellData, p: Params, penalty: Float32Array): Ce
 
   if (mode === 'activity') {
     const eligible = eligibleClusters(d);
+    const wn = p.water?.on ? waterNetwork(d, p.water, 'repair') : null; // overlay (#127): centers stay out of the blue-green network
     const ranked0 = centers
       .map((c, k) => {
         const col = Math.floor(c.x / cellSize), row = Math.floor(c.y / cellSize);
         const pen = penalty[row * nx + col] ?? 0;
-        const score = c.activity * (1 - 0.8 * pen);
+        const base = c.activity * (1 - 0.8 * pen);
+        const score = wn ? waterSite(wn, row * nx + col, base) : base;
         return { c, k, score: near ? score * near(row * nx + col) : score };
       })
-      .filter((r) => eligible.has(r.k) && !excluded.has(`a${r.k}`))
+      .filter((r) => (!wn || r.score > 0) && eligible.has(r.k) && !excluded.has(`a${r.k}`))
       .sort((a, b) => b.score - a.score);
     // A cluster within the spacing of a hand-placed center gives way to it.
     const ranked: typeof ranked0 = [];

@@ -310,11 +310,9 @@ describe('right-sizing overlay: growth', () => {
     };
     expect(med(RS_TIER.transform)).toBeLessThan(med(RS_TIER.stabilize));
     for (let i = 0; i < d.n; i++) if (on.residents[i] < off.residents[i] - 1e-3) expect(rs.tier[i]).toBe(RS_TIER.transform);
-    // Emptied cells are counted where they free land: one that is all road, open land and water today frees none.
-    const f = d.fields;
     let emptied = 0;
     for (let i = 0; i < d.n; i++)
-      if (rs.tier[i] === RS_TIER.transform && on.residents[i] === 0 && off.residents[i] > 0 && 1 - f.road[i] - f.open[i] - f.water[i] > 0) emptied++;
+      if (rs.tier[i] === RS_TIER.transform && on.residents[i] === 0 && off.residents[i] > 0) emptied++;
     expect(emptied).toBe(rs.emptiedCells);
   });
 
