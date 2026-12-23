@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { exposureLines, hazardCell, retreatReasons } from '../src/sim/hazards';
+import { exposureLines, hazardCell } from '../src/sim/hazards';
 import { runSimulation } from '../src/sim/model';
 import { retreatedLine } from '../src/ui/fit';
-import { FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE } from '../src/types';
+import { FLAG_FIRE } from '../src/types';
 import { hazardTown, params } from './fixtures';
 
 const nx = 30;
@@ -71,11 +71,6 @@ describe('hazard exposure reports', () => {
     const run = (extent: '100yr' | 'floodway') =>
       runSimulation(d, params((q) => { q.retreat.flood = 0.5; q.exposure.flood = extent; })).retreat.flood;
     expect(run('100yr')).toBeGreaterThan(run('floodway'));
-  });
-
-  it('names retreat reasons from flags', () => {
-    expect(retreatReasons(FLAG_FLOOD | FLAG_NUISANCE)).toEqual(['flood', 'nuisance or aviation noise']);
-    expect(retreatReasons(0)).toEqual([]);
   });
 });
 

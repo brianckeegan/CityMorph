@@ -7,7 +7,7 @@ import {
   ACCESS_CATEGORIES, ACCESS_HUBS_MAX, ACCESS_MINUTES, SPEED_M_PER_MIN, accessLimit, accessResult, categorySources, chosenCategories,
   defaultAccess, multiSourceDistances, placeHubs, planDistances, planSources, supplyOf, todayDistances, travelMeters, withAccess,
 } from '../src/sim/overlays/access';
-import { gridDistances } from '../src/sim/cleanSlate';
+import { gridDistances } from '../src/sim/newCity';
 import { clampParams, defaultParams } from '../src/sim/presets';
 import type { CellData, ChosenCenter, FieldName, Metrics, Params, SimResult, WalkGraph } from '../src/types';
 import { hazardTown, params, town } from './fixtures';

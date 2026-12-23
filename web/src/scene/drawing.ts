@@ -4,7 +4,8 @@
  */
 import type { CityBundle } from '../data/load';
 import { CI_THRESHOLD, civicShare } from '../sim/civic';
-import { viewStoriesOf, ZONE_STANDARDS } from '../sim/model';
+import { viewStoriesOf } from '../sim/penalty';
+import { PENALTY_LIMITS, ZONE_STANDARDS } from '../sim/standards';
 import { Domain, Sector, type CellData, type Params, type SimResult } from '../types';
 import type { Footprints } from './footprints';
 import { classifyUse, nativeForm, type Use } from './landUse';
@@ -166,7 +167,7 @@ export class Drawer {
     const cands = this.repairCands(r);
     const buildable = (x: number, y: number) => {
       const i = Math.floor(y / cellSize) * nx + Math.floor(x / cellSize);
-      return r.newFloor[i] > 0 || !(r.penalty[i] > 0.6 || r.sector[i] === Sector.None || r.sector[i] === Sector.O1 || r.sector[i] === Sector.O2 || f.water[i] > 0.5);
+      return r.newFloor[i] > 0 || !(r.penalty[i] > PENALTY_LIMITS.reserve || r.sector[i] === Sector.None || r.sector[i] === Sector.O1 || r.sector[i] === Sector.O2 || f.water[i] > 0.5);
     };
     const corridor = r.water?.corridor;
     const sites: Site[] = cands.map((c) => {

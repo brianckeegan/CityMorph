@@ -11,33 +11,33 @@
 | F102: An emptied cell keeps part of its buildings as paved cover | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F103: Parking counted as built on exceeds what the new floor can cover | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F104: Build-out skips land that scores 0.05 or less | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F105: Nuisance land under retreat: a comment says jobs may grow, the code stops all floor | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F106: Neighborhood centers do not count as centers in the sector map | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F105: Nuisance land under retreat: a comment says jobs may grow, the code stops all floor | Inconsistency | No | Fixed |
+| F106: Neighborhood centers do not count as centers in the sector map | Inconsistency | No | Fixed |
 | F107: One half is tested as "above" in some places and "at least" in others | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F108: "Unbuilt" has five different meanings | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F109: Hilltop homes use a different household size for today | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F110: Terrain sensitivity above 1 turns the flood weight into a ban | Unstated assumption | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F111: Settings that change nothing in sprawl repair | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F112: Result fields that nothing reads | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F113: The same helpers and constants are written more than once | Duplication | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F114: Comments in presets.ts sit on the wrong item or are incomplete | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F110: Terrain sensitivity above 1 turns the flood weight into a ban | Unstated assumption | No | Fixed |
+| F111: Settings that change nothing in sprawl repair | Dead end | No | Fixed |
+| F112: Result fields that nothing reads | Dead end | No | Fixed |
+| F113: The same helpers and constants are written more than once | Duplication | No | Fixed |
+| F114: Comments in presets.ts sit on the wrong item or are incomplete | Inconsistency | No | Fixed |
 | F115: The docs give "more than half" for campus land; the code uses "at least half" | Inconsistency | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F116: A clean-slate block over 0.6 penalty can never be zoned: the rule is dead code | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F117: The floodway rule is stricter in new cities than in repair, and the settings text describes only repair | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F118: Planned homes per acre in the comment do not match the constants | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F119: Growth's comments speak of corridors that do not affect zoning or jobs | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F116: A clean-slate block over 0.6 penalty can never be zoned: the rule is dead code | Dead end | No | Fixed |
+| F117: The floodway rule is stricter in new cities than in repair, and the settings text describes only repair | Inconsistency | No | Fixed |
+| F118: Planned homes per acre in the comment do not match the constants | Inconsistency | No | Fixed |
+| F119: Growth's comments speak of corridors that do not affect zoning or jobs | Inconsistency | No | Fixed |
 | F120: Growth never makes the view parks the other two plans make | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F121: Residential share of floor differs by plan with only a partial reason | Unstated assumption | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F122: Street share in T3 rises when any pattern other than the square is chosen, even at the same block size | Unstated assumption | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F121: Residential share of floor differs by plan with only a partial reason | Unstated assumption | No | Fixed |
+| F122: Street share in T3 rises when any pattern other than the square is chosen, even at the same block size | Unstated assumption | No | Fixed |
 | F123: Clipped street blocks do not fill the built area | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F124: An average of whole counts is shown with decimals | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F125: Growth's suitability map is scaled by a setting that only one growth model uses | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F127: The same rule is written two or three times across the plans | Duplication | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F127: The same rule is written two or three times across the plans | Duplication | No | Fixed |
+| F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Fixed |
 | F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F130: Short routes are left unfolded on the map | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F131: Limits described as "at most" are exceeded | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F131: Limits described as "at most" are exceeded | Inconsistency | No | Fixed |
 | F132: Transit lines see no hazard outside the city | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F133: Three stop spacings, and stops only at grid points | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F134: Settings and thresholds for one idea repeated with different values | Duplication | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -46,25 +46,27 @@
 | F137: Storm capture has no effect near the top of its range | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F140: Comments that no longer match the code | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F140: Comments that no longer match the code | Inconsistency | No | Fixed |
 | F141: A tower can stand on a street or on protected land | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F143: The campus rules for repair no longer do anything | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F143: The campus rules for repair no longer do anything | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F145: The "half or more is commercial" rule never fires | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F146: Floor area formula in the docs is a volume | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F147: Beginner level: "one slider", "three sliders", and at least four | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F148: Height limit placed in the wrong step | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F149: Comments say floor area stays inside a neighborhood; it can move to the next one | Conflict | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F149: Comments say floor area stays inside a neighborhood; it can move to the next one | Conflict | No | Fixed |
 | F150: Street filters are amber on the map; the page says red | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F151: Docs list an infill share for growth that the app does not compute | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F152: Example numbers for clustering are out of date | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F153: A comment says browser-built cities may lack a walk graph; they never do | Conflict | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F154: `m2PerJob` is a number in the types and a table in the data | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F153: A comment says browser-built cities may lack a walk graph; they never do | Conflict | No | Fixed |
+| F154: `m2PerJob` is a number in the types and a table in the data | Inconsistency | No | Fixed |
 | F155: README offers "any US city"; the builder refuses large ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F157: The 15-minute city switch changes no result in a new city | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F158: Five data fields are shipped but nothing reads them | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F159: Homes kept on civic land count as new homes on protected land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F160: The open space that moving residents to centers frees is never shown | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 
 ## Details
 
@@ -133,7 +135,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F105: Nuisance land under retreat: a comment says jobs may grow, the code stops all floor
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** The FLAG_NO_HOMES comment says jobs may still grow near nuisances. In sprawl repair the capacity loop skips the cell for all floor. The clean slate does allow jobs there. Ran with a 5% nuisance retreat: 1,721 cells in Madison go from 33,158 m2 of new floor to 0.
 - **Effect:** Any nuisance retreat share, however small, closes the buffer to workplaces in one plan and not in the other.
@@ -142,7 +144,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F106: Neighborhood centers do not count as centers in the sector map
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** G-4 is described as infill growth in and near centers. The rule leaves out neighborhood centers and uses the T5 ring only. Ran at defaults: the T5 or higher growth cells at neighborhood centers are G-5 (6 of 7 in Boulder, 9 of 9 in Madison) or G-3.
 - **Effect:** The map legend does not match what is drawn around the most common kind of center.
@@ -178,7 +180,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F110: Terrain sensitivity above 1 turns the flood weight into a ban
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Unstated assumption. Fixed. Found by reading the code.
 
 - **What happens:** Weight x sensitivity is held at 1, and 1 means no building. The default flood weight 0.9 becomes a ban from a sensitivity of 1.12. Green weave and Safe ground use 1.2 and Park city 1.4. At 1.4 the creek and lake weights (0.8) also become bans.
 - **Effect:** Those profiles forbid building in the floodplain (and by creeks in Park city) although the weight sliders read 90% and 80%.
@@ -187,7 +189,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F111: Settings that change nothing in sprawl repair
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** Ran in four cities: the buffer of views, fire, nuisance and school changes nothing (a comment says so for views, fire and nuisance as weight only). The mitigation penalty changes nothing without a measure. The flood extent changes nothing in the plan with flood retreat off. A failed levee gives the same plan and the same floodplain count as no levee, and still reports its cost (46,260 points in Boulder); the docs say this setting left the panel. clean.* and growth.* act only in their own plans, as intended.
 - **Effect:** Extra fields in links and the type that look like controls.
@@ -196,7 +198,7 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F112: Result fields that nothing reads
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** consolidatedOpenHa is computed and typed but read only by a test. ConsolidationPlan.cells is counted and never used. detachedShare is computed for every group and shown nowhere (the docs say so). Exports with no caller in the app: hazards#nuisanceExposure, hazards#retreatReasons, hazardMove#hazardNames, mitigate#residualShare, centerNames#NamedCenter.
 - **Effect:** The open space from consolidation is never shown, while the open space from retreat is.
@@ -205,7 +207,7 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F113: The same helpers and constants are written more than once
 
-Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Duplication. Fixed. Found by reading the code.
 
 - **What happens:** greenDistance and chamferDistance are the same routine. clamp01 and smooth are copied in three of these files. UNREACHABLE is in model.ts and network.ts, and MAX_ADDED in presets.ts and share.ts. The city line of 0.5 is in centerNames.ts and today.ts. MIN_RESIDENTS is 5 in demographics.ts and 25 in ratio.ts. The lot share formula is written twice in model.ts and again in overlays/rightsize.ts. Fire and nuisance exposure are each computed in two ways in hazards.ts (per cell and as maps).
 - **Effect:** No wrong result found today. Copies can drift: MAX_INTENSITY already did.
@@ -214,7 +216,7 @@ Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186).
 
 ### F114: Comments in presets.ts sit on the wrong item or are incomplete
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** The right-sizing comment sits on RELOCATE_DEFAULTS. The clampParams comment sits above clampCenters. The defaultTarget comment sits above targetFloor. applyProfile says it leaves exactly the profile's settings and lists what it keeps, but it also keeps mitigation, consolidation, parking reform, relocation, the hazard provocation, the overlays, and the clean slate settings.
 - **Effect:** Generated docs show the wrong text. A user who picks a profile may not know that mitigation or consolidation is still on.
@@ -232,7 +234,7 @@ Inconsistency. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187
 
 ### F116: A clean-slate block over 0.6 penalty can never be zoned: the rule is dead code
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Dead end. Fixed. Found by reading the code.
 
 - **What happens:** Cells at 0.6 or more are already set aside before zoning, so the 'cap at T3 above 0.6' line copied from repair never applies. In repair it does apply, because repair may build up to a penalty of 0.95. The difference is deliberate: a comment says a new city has no reason to build on marginal land.
 - **Effect:** None on results. It hides that the two plans have different cutoffs.
@@ -241,7 +243,7 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Fo
 
 ### F117: The floodway rule is stricter in new cities than in repair, and the settings text describes only repair
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** Repair keeps a cell natural when half or more is floodway; clean slate and growth when more than 10% is. A comment gives the aim (any cell touching the floodway). The settings type says 'mostly in the regulatory floodway' for all plans, and 10% is not 'any touching'.
 - **Effect:** Small. The same switch protects more land in the new-city plans.
@@ -250,7 +252,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F118: Planned homes per acre in the comment do not match the constants
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** The comment gives about 6, 18, 40 and 70 homes per acre for T3 to T6. With the residential shares in the next line and 85 m2 homes, the FARs give 6.8, 19, 29 and 42. T5 and T6 are 28% and 40% lower than stated.
 - **Effect:** A reader of the code would overestimate the density of centers.
@@ -259,7 +261,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F119: Growth's comments speak of corridors that do not affect zoning or jobs
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** Comments and documentation say offices go 'at centers and along corridors'. Growth's zones depend only on distance from a seed. Corridors are drawn after everything is placed. They act only through the clustering overlay. Repair lifts land near today's stops to T4, except in already walkable areas; the clean slate lifts land near planned stops. That growth has no transit bonus is stated in the interface notes, so the rule itself looks deliberate.
 - **Effect:** Readers may think transit shapes the grown city.
@@ -277,7 +279,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F121: Residential share of floor differs by plan with only a partial reason
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Unstated assumption. Fixed. Found by reading the code.
 
 - **What happens:** Repair: 100%, 90%, 75%, 60% for T3 to T6. Clean slate and growth: 95%, 80%, 55%, 40%. The comment says 'complete, mixed-use centers'. This looks deliberate, because repair adds to a city that already has its jobs. No source is given for either set.
 - **Effect:** The same zone name holds a third fewer homes per floor area in a new T6 than in a repaired one.
@@ -286,7 +288,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F122: Street share in T3 rises when any pattern other than the square is chosen, even at the same block size
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Unstated assumption. Fixed. Confirmed by running the model.
 
 - **What happens:** The square grid uses 200 x 100 m blocks in T3. All other patterns use one block size everywhere, so turning the grid raises the T3 street share from 17% to 22.7%. Paved cover in the Boulder clean slate goes from 15.0% to 15.5%. The code follows measured street length, so this looks deliberate but is not stated.
 - **Effect:** Part of the difference between 'Square' and 'Rotated' is block size, not rotation.
@@ -331,7 +333,7 @@ Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issu
 
 ### F127: The same rule is written two or three times across the plans
 
-Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Duplication. Fixed. Found by reading the code.
 
 - **What happens:** Copies found: the metrics function (2), sector map (3), view parks (2), core site and center of land (2), shed density (3), green share 0.06 (3), transit reach 220 m (2), the 15 homes per acre test (3), share of a cell within a buffer (2), nearest seed with town distance x1.5 (3), distance to nearest cell (2), reversing a ring (2). Several of the conflicts above come from copies that drifted: green, homes per acre, shed area, core site, sector map.
 - **Effect:** A fix in one plan does not reach the others.
@@ -340,7 +342,7 @@ Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186).
 
 ### F128: Result field comments say 'clean slate only' for fields growth also fills
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** Street edges, corridors and stops are described as clean slate only, but growth sets them too. Growth leaves local routes and local stops unset. The run range for joined cells, placed residents and shortfall is computed but nothing shows it.
 - **Effect:** None on results. It misleads anyone adding a feature.
@@ -367,7 +369,7 @@ Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confi
 
 ### F131: Limits described as "at most" are exceeded
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** Both limits size blocks by area and ignore part blocks at the edge. The Fort Collins grid has 1,645 nodes (limit 1,600). All twelve cities have 164 to 182 gravity zones (limit 150).
 - **Effect:** No user effect. The docs state the limits as facts.
@@ -448,7 +450,7 @@ Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issu
 
 ### F140: Comments that no longer match the code
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** transport.ts says each generator has two settings, but the slime mold's neighbor count has no control. rightsize.ts reads the water overlay "when it is merged", which it is. frequentSiting says "within a 5-minute walk" of a route but measures a straight line. throughCore is described as a share of crosstown trips and is a share of those that ride. The description of the optimal transport solver sits above a different constant. waterNetwork says only parking is missing on bare land, though today's streets are gone too.
 - **Effect:** No effect on results.
@@ -475,9 +477,9 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F143: The campus rules for repair no longer do anything
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
 
-- **What happens:** Every bundle now has a civic layer, and a Campus cell is exactly a civic cell, which takes no new floor. Ran: 468 Campus cells in Boulder, 560 in Tempe and 869 in Madison; none is less than half civic. seven-steps.md still gives campus a repair potential of 0.45, and says "more than half" where the code uses at least half.
+- **What happens:** Every bundle now has a civic layer, and a Campus cell is exactly a civic cell, which takes no new floor. Ran: 468 Campus cells in Boulder, 560 in Tempe and 869 in Madison; none is less than half civic. seven-steps.md still gives campus a repair potential of 0.45, and says "more than half" where the code uses at least half. Correction (#186): the potential still sets the suitability shown on the map for campus cells, so removing it changes that map, though no floor area.
 - **Effect:** None in results. Readers think campuses are intensified.
 - **Fix:** Remove the campus potential, the campus branch and the two sentences.
 - **Where:** [`web/src/sim/model.ts:322`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/sim/model.ts#L322), [`web/src/scene/landUse.ts:40`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/scene/landUse.ts#L40), [`docs/concepts/seven-steps.md:184`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/docs/concepts/seven-steps.md#L184), [`docs/concepts/seven-steps.md:36`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/docs/concepts/seven-steps.md#L36), [`docs/concepts/building-forms.md:21`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/docs/concepts/building-forms.md#L21)
@@ -529,7 +531,7 @@ Error. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found
 
 ### F149: Comments say floor area stays inside a neighborhood; it can move to the next one
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** redevelop.ts: "floor area moves between blocks only inside one". placement.ts then moves what does not fit to the eight neighborhoods around it, and building-forms.md says so in its list of steps. For the setting alone the statement is true; for the drawing it is not.
 - **Effect:** None on screen. It misleads anyone who changes the code.
@@ -565,7 +567,7 @@ Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Co
 
 ### F153: A comment says browser-built cities may lack a walk graph; they never do
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** access.ts: "Without a walk graph (a few older or browser-built cities), network distance is the straight line times this." The browser builder always writes a walk graph.
 - **Effect:** None in results.
@@ -574,7 +576,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Fo
 
 ### F154: `m2PerJob` is a number in the types and a table in the data
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** types.ts: `m2PerJob: number`. Both builders write a table by building type, and the browser one forces it with a cast. The default of 70 m2 is in neither manifest.
 - **Effect:** None today: nothing reads it.
@@ -616,3 +618,21 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Fo
 - **Effect:** Larger downloads for fields that decide nothing.
 - **Fix:** Drop them from the next data build, or show them on the map.
 - **Where:** [`web/src/types.ts:191`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/types.ts#L191)
+
+### F159: Homes kept on civic land count as new homes on protected land
+
+Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+
+- **What happens:** With flood works on, a new city's count of new homes on land the works protect includes homes that stay on kept civic land. A repair plan counts only new ones. Ran the clean slate in Boulder with half the floodplain filled: 1,435 homes, of which 599 were kept, not new. Baton Rouge: 3,894, of which 2,355 were kept.
+- **Effect:** The Step 6 note on new homes behind flood works is too high in both new-city plans.
+- **Fix:** Count only the homes the plan adds.
+- **Where:** [`web/src/sim/metrics.ts:301`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/sim/metrics.ts#L301)
+
+### F160: The open space that moving residents to centers frees is never shown
+
+Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code.
+
+- **What happens:** consolidatedOpenHa is worked out, but only a test reads it. The matching figure for retreat is in the Step 6 note. Split from F112.
+- **Effect:** People cannot see how much land consolidation opens.
+- **Fix:** Add it to the Step 5 note, as retreat does.
+- **Where:** [`web/src/sim/model.ts:608`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/sim/model.ts#L608)

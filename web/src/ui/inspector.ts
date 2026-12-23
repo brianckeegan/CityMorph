@@ -1,6 +1,6 @@
 import { lossShare } from '../sim/loss';
 import type { CityBundle } from '../data/load';
-import { UNREACHABLE } from '../sim/model';
+import { UNREACHABLE } from '../sim/network';
 import { mitigatedCells } from '../sim/mitigate';
 import { civicKind, civicShare, isCivic } from '../sim/civic';
 import { withRelocation } from '../sim/relocate';

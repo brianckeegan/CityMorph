@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { penalties, runSimulation } from '../src/sim/model';
+import { penalties } from '../src/sim/penalty';
+import { runSimulation } from '../src/sim/model';
 import { FLAG_NO_HOMES, Sector, Zone, type CellData, type FieldName } from '../src/types';
 import { params, town } from './fixtures';
 

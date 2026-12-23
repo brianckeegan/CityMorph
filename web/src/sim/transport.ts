@@ -1,6 +1,6 @@
 /**
  * Transportation layer: a transit network designed for the plan on the map, rebuilt whenever
- * the plan changes (a repaired city or a clean slate). Three generators, each with two
+ * the plan changes (a repaired city, a clean slate or a grown city). Three generators, each with its own
  * settings, share one output (lines with loads, stops, and the inputs they were built from)
  * and one set of metrics, so they can be compared on the same plan (issue #24):
  *
@@ -41,18 +41,19 @@
  */
 
 import type { CellData, ChosenCenter, Params, ScaffoldNetwork, ScaffoldParams, SimResult } from '../types';
-import { HOUSING, ZONE_STANDARDS, greenDistance } from './model';
+import { HOUSING, PER_RESIDENT, SHORT_WALK, WALK_DETOUR, ZONE_STANDARDS } from './standards';
 import { isCityCell } from './today';
 import { Heap } from './network';
 import { type LineIndex, PRIOR_DISCOUNT, frequentIndex, keepFrequent, nodesAlong, priorGrid, scaffoldNetwork, scaffoldUse } from './scaffold';
 import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';
+import { nearestDistance } from './math';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
 
-/** Largest number of nodes in the routing grid; the grid coarsens to fit. */
+/** About the most nodes in the routing grid, which coarsens to fit. Part cells at the edge can take it slightly over. */
 export const GRID_NODES = 1600;
-/** Gravity-model zones, at most. */
+/** About the most gravity-model zones. Blocks are sized by area, so part blocks at the edge add some (164 to 182 in the prebuilt cities). */
 export const ZONES = 150;
 export const STOP_SPACING = 500;
 /** Band (m) of land around the city that the routing grid keeps, so lines can cut across the
@@ -71,8 +72,6 @@ const VULN_LINKS = 40;
 const DIAG = Math.SQRT2;
 /** Share of the peak conductivity and flow an edge needs to count as part of the OT network. */
 export const SUPPORT = 0.01;
-/** Circuity of walking compared with a straight line. */
-const CIRCUITY = 1.3;
 
 export interface TransitMetrics {
   km: number;
@@ -92,7 +91,7 @@ export interface TransitMetrics {
   branching: number;
   /** Mean door-to-door time between hubs away from the core (minutes): the trips a wheel speeds up. */
   crosstownMin: number;
-  /** Share of crosstown trips that ride through the core: each is a transfer there. */
+  /** Share of the crosstown trips that ride transit, not walk, that go through the core: each is a transfer there. */
   throughCore: number;
   /** Mean rise in center-to-center time when one of the links at the core fails. */
   coreVulnerability: number;
@@ -154,7 +153,7 @@ export function snapshot(r: SimResult): PlanSnapshot {
  *  (repair), or the floor area not housing residents (clean slate, growth). */
 export function jobsAt(d: CellData, s: PlanSnapshot, i: number): number {
   if (s.plan !== 'repair') {
-    const resFloor = s.residents[i] * (HOUSING.unitSize / HOUSING.householdSize);
+    const resFloor = s.residents[i] * PER_RESIDENT;
     return Math.max(0, s.newFloor[i] - resFloor) / HOUSING.m2PerJob;
   }
   const std = ZONE_STANDARDS[s.zone[i]];
@@ -1050,7 +1049,7 @@ function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): n
     const c = Math.floor(pts[j] / cellSize), r = Math.floor(pts[j + 1] / cellSize);
     if (c >= 0 && r >= 0 && c < nx && r < ny) mask[r * nx + c] = 1;
   }
-  const dist = greenDistance(d, mask);
+  const dist = nearestDistance(mask, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
   let near = 0, all = 0;
   for (let i = 0; i < d.n; i++) {
     const r = cityResidents(d, s, i);
@@ -1109,11 +1108,11 @@ function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph
       }
       for (let b = a + 1; b < hubs.length; b++) {
         const ride = dist[attach[b].node];
-        const walk = walkMin(CIRCUITY * Math.hypot(hubs[a].x - hubs[b].x, hubs[a].y - hubs[b].y));
+        const walk = walkMin(WALK_DETOUR * Math.hypot(hubs[a].x - hubs[b].x, hubs[a].y - hubs[b].y));
         let t = walk, rode = false;
         if (Number.isFinite(ride)) {
           joined++;
-          const byLine = (ride / 1000 / TRANSIT_KMH) * 60 + walkMin(CIRCUITY * (attach[a].walk + attach[b].walk));
+          const byLine = (ride / 1000 / TRANSIT_KMH) * 60 + walkMin(WALK_DETOUR * (attach[a].walk + attach[b].walk));
           if (byLine < walk) { t = byLine; rode = true; }
         }
         sum += t;
@@ -1204,7 +1203,7 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   const hub = hubCenter(d, s);
   const core = hub ? { x: hub.x, y: hub.y } : null;
   const tv = travelAndVulnerability(s, lg, lines.load, core);
-  const cov = coverage(d, s, stops, 400);
+  const cov = coverage(d, s, stops, SHORT_WALK);
   return {
     generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs, ring: ringLinks(lg, core), core,
     metrics: {

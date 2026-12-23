@@ -236,9 +236,6 @@ function takeBy(d: CellData, share: Float32Array, reduction: number, weight: Flo
 /** The city as mapped, without the flood mitigation: what "today" is measured on. */
 export const withoutMitigation = (d: CellData): CellData => d.mitigation?.base ?? d;
 
-/** The residual-risk share of a cell (0-1): land mitigation took out of the mapped floodplain. */
-export const residualShare = (d: Pick<CellData, 'mitigation'>, i: number): number => d.mitigation?.residual[i] ?? 0;
-
 export interface MitigationNumbers {
   floodBefore: number; residents: number; ha: number; againResidents: number;
   achieved: number; cost: number; detentionHa: number; greenwayHa: number; fillM3: number;

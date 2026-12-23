@@ -3,13 +3,15 @@
  * It is a drawing choice and nothing more: the model's per-cell floor area, homes and jobs never
  * read it. The "concentrate new building" setting moves the drawing from every eligible block
  * (0, today's look) toward the fewest blocks that can hold the floor area (1), inside one
- * neighborhood, so new buildings stay close to where the model put them.
+ * neighborhood, so new buildings stay close to where the model put them. What a neighborhood's blocks cannot hold
+ * then moves to the blocks around it (placement.ts).
  */
 import { blockCapacityFar, nativeForm, type Use } from './landUse';
+import { clamp01 } from '../sim/math';
 
-/** Side of a neighborhood, in grid cells: floor area moves between blocks only inside one. */
+/** Side of a neighborhood, in grid cells: this setting moves floor area between blocks only inside one. */
 export const DISTRICT_CELLS = 3;
-/** A concentrated liner block holds at most this many times its own storeys. */
+/** A concentrated liner block holds at most this many times its own stories. */
 export const MAX_STORIES_SCALE = 1.6;
 
 export interface Site {
@@ -45,7 +47,6 @@ export interface SitePlan {
   scale: number;
 }
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 /**
  * Redevelopment suitability of a block from what stands on it: surface parking and a thin

@@ -5,7 +5,7 @@
  * area never read any of this.
  */
 import { Domain, FLAG_NO_HOMES, FLAG_NUISANCE, Sector } from '../types';
-import { ZONE_STANDARDS } from '../sim/model';
+import { ZONE_STANDARDS } from '../sim/standards';
 
 export type Use = 'residential' | 'mixed' | 'commercial' | 'industrial';
 /** liner: a courtyard-compatible bar along a block edge; tower: slender T6 tower; block: one or a few large buildings. */

@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 101 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 106 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -21,7 +21,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
-| `CITY_SHARE` | `0.5` | share of cell | A cell is in the city above this share. | Technical: Comment: see today.ts |
 | `MERGE_DIST` | `400` | m | Activity clusters closer than this are one center. | Assumption |
 
 ## `sim/cleanSlate.ts`
@@ -29,15 +28,35 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `LATTICE` | `800` | m | Distance between neighborhood centers on the clean slate, and the walk that ties a block to a center. | Assumption: Half a mile, so quarter-mile (5-minute) walk sheds touch (code comment). |
+| `MIN_INFILL_LAND` | `6` | ha | Least leftover buildable land around a point that earns an extra neighborhood. | Assumption |
+
+## `sim/newCity.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
 | `DETOUR` | `1.15` | ratio | How much longer a walk is than a straight line in a new city. | Assumption |
 | `STOP_SPACING` | `600` | m | Target distance between stops on trunk corridors in new cities. | Assumption |
+| `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
+| `NEW_CITY_FLOODWAY_SHARE` | `0.1` | share of cell | Floodway share above which a new city leaves a cell natural. | Assumption |
+
+## `sim/standards.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
 | `STREET_SHARE` | `{ [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 }` | share of land | Share of land taken by streets in T3 to T6. | Assumption: Grid of 100 m or 200 m blocks (code comment); no street widths or source given. |
 | `PLANNED_FAR` | `{ [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 }` | floor area per land area | Normal floor area planned in new blocks, T3 to T6, before the intensity setting. | Assumption: 'Typical, not maximum' intensity (code comment). |
 | `RES_SHARE` | `{ [Zone.T3]: 0.95, [Zone.T4]: 0.8, [Zone.T5]: 0.55, [Zone.T6]: 0.4 }` | share of floor area | Share of new floor area that is homes in clean slate and growth, T3 to T6. | Assumption: 'Complete, mixed-use centers (jobs near homes)' (code comment). |
 | `CIVIC_GREEN` | `3000` | m2 | Size of the public green at each new center. | Assumption |
-| `RESERVE_PENALTY` | `0.6` | penalty, 0 to 1 | New cities never build on land with this penalty or more. | Assumption: A new city has no reason to build on marginal land (code comment). |
-| `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
-| `MIN_INFILL_LAND` | `6` | ha | Least leftover buildable land around a point that earns an extra neighborhood. | Assumption |
+| `PENALTY_LIMITS` | `{ midRise: 0.35, reserve: 0.6, banned: 0.95 }` | penalty (0-1) | Penalties at which a zone is capped: above midRise T4 at most, above reserve T3 at most. New cities build nothing at reserve or more; repair reserves land at banned. | Assumption |
+| `ZONE_STANDARDS` | `{ [Zone.T3]: { far: 0.45, stories: 3, coverage: 0.35, resShare: 1.0 }, [Zone.T4]: { far: 1.1, stories: 4, coverage: 0.45, resShare: 0.9 }, [Zone.T5]: { far: ...` | FAR; stories; share of cell; share of floor | Floor-area ratio, stories, coverage and residential share of zones T3 to T6. | Assumption: Comment: gross figures over a whole 1-ha cell including streets; no source for the values |
+| `RINGS` | `{ core: { t6: 300, t5: 650, t4: 1100, reach: 1600, weight: 1.0 }, town: { t6: 0, t5: 400, t4: 800, reach: 1200, weight: 0.85 }, neighborhood: { t6: 0, t5: 12...` | m on foot; weight 0-1 | Walking distances that set zones around each kind of center, and the weight of its access. | Assumption: Comment: pedestrian-shed reach; no source for the values |
+| `HOUSING` | `{ unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 }` | m2 per home; people per home; m2 per job | Size of a new home, people in new and in existing homes, and floor per new job. | Assumption: faq.md states the values; no source given |
+| `FLOOR_H` | `3.3` | m | Height of one story. | Assumption: Same value as the pipeline (manifest floorHeight) |
+| `MAX_INTENSITY` | `1.6` | multiple of FAR | Intensity used to price the intensity limit. It should be the slider top but is not (1.3). | Assumption: Comment: the intensity slider's top (out of date) |
+| `WALK_DETOUR` | `1.3` | ratio | Walking distance over straight-line distance on today's streets, where there is no walk graph. | Assumption |
+| `TRANSIT_ZONE_REACH` | `220` | m | Walk to a stop within which land is at least T4, times the transit setting. | Assumption |
+| `TRANSIT_DENSITY` | `15` | homes per acre | Homes per acre around a center that support frequent transit. | Assumption |
+| `SHORT_WALK` | `400` | m | A 5-minute walk: what counts as near a center, a stop or green space. | Assumption |
 
 ## `sim/compare.ts`
 
@@ -96,16 +115,21 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
-| `ZONE_STANDARDS` | `{ [Zone.T3]: { far: 0.45, stories: 3, coverage: 0.35, resShare: 1.0 }, [Zone.T4]: { far: 1.1, stories: 4, coverage: 0.45, resShare: 0.9 }, [Zone.T5]: { far: ...` | FAR; stories; share of cell; share of floor | Floor-area ratio, stories, coverage and residential share of zones T3 to T6. | Assumption: Comment: gross figures over a whole 1-ha cell including streets; no source for the values |
-| `RINGS` | `{ core: { t6: 300, t5: 650, t4: 1100, reach: 1600, weight: 1.0 }, town: { t6: 0, t5: 400, t4: 800, reach: 1200, weight: 0.85 }, neighborhood: { t6: 0, t5: 12...` | m on foot; weight 0-1 | Walking distances that set zones around each kind of center, and the weight of its access. | Assumption: Comment: pedestrian-shed reach; no source for the values |
-| `HOUSING` | `{ unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 }` | m2 per home; people per home; m2 per job | Size of a new home, people in new and in existing homes, and floor per new job. | Assumption: faq.md states the values; no source given |
-| `FLOOR_H` | `3.3` | m | Height of one story. | Assumption: Same value as the pipeline (manifest floorHeight) |
-| `MAX_INTENSITY` | `1.6` | multiple of FAR | Intensity used to price the intensity limit. It should be the slider top but is not (1.3). | Assumption: Comment: the intensity slider's top (out of date) |
 | `PARKING_RECOVERABLE` | `0.8` | share of parking | Most of a cell's parking that reform may redevelop. | Assumption: Comment cites Shoup 2005 and Gabbe et al. 2020 for the idea; the value is not said to come from them |
 | `PARKING_BUILT_SHARE` | `0.7` | share of released parking | Part of released parking that is built on where the cell gets new floor. | Assumption: Comment: a fixed split, not a setting |
 | `PARKING_FAR_RELIEF` | `0.15` | share of FAR | Most the floor-area ratio rises when parking minimums go. | Assumption: Comment cites Shoup 2005 and Gabbe et al. 2020 for the idea; the value is not said to come from them |
-| `NATURAL_FLOODWAY_SHARE` | `0.5` | share of cell | A cell with at least this much regulatory floodway is natural land (T1). | Assumption |
 | `REPAIR_POTENTIAL` | `{ [Domain.Commercial]: 1.0, [Domain.Industrial]: 0.75, [Domain.SprawlResidential]: 0.7, [Domain.Campus]: 0.45, [Domain.Walkable]: 0.35, [Domain.Vacant]: 0.3, }` | score 0-1 | How ready each kind of land is for repair. | Assumption |
+
+## `sim/zones.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
+| `NATURAL_FLOODWAY_SHARE` | `0.5` | share of cell | A cell with at least this much regulatory floodway is natural land (T1). | Assumption |
+
+## `sim/moves.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
 | `HAZARD_PULL` | `0.6` | suitability points | How much exposed land gains in suitability at full "into hazard zones". | Assumption: Comment: added to a suitability near 0-1 |
 
 ## `sim/presets.ts`
@@ -198,7 +222,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `WALK_KMH` | `4.8` | km/h | Walking speed to and from a line. | Assumption |
 | `ROUTE_TOL` | `0.03` | share | How close the laid length must be to the budget to stop trying. | Technical: Issue #94 |
 | `SUPPORT` | `0.01` | share of peak | Least capacity and flow, as a share of the peak, for a link to stay in the optimal transport network. | Assumption: Below that is the diffuse remainder of flows not yet consolidated |
-| `CIRCUITY` | `1.3` | ratio | Walking distance compared with a straight line. | Assumption |
 | `CORE_REACH` | `1500` | m | Attractors closer than this to the core are not on the ring. | Assumption |
 | `CORE_RADIUS` | `1000` | m | Points this close to the core count as the core. | Assumption |
 
@@ -210,7 +233,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `ACCESS_HUBS_MAX` | `12` | hub units | Largest land budget for hubs. | Assumption |
 | `ACCESS_HUBS_DEFAULT` | `6` | hub units | Default land budget for hubs. | Assumption |
 | `SPEED_M_PER_MIN` | `{ walk: 80, bike: 240 }` | m per minute | Speed on foot and by bicycle. | Assumption: A brisk walk (4.8 km/h) and an easy bicycle ride (14.4 km/h, 3 times as fast) |
-| `GRID_DETOUR` | `1.3` | ratio | Walking distance over a straight line when there is no street network. | Assumption |
 | `NEIGHBORHOOD_MIX` | `['living', 'working', 'commerce', 'education', 'recreation']` |  | Needs a neighborhood center or hub supplies with the overlay on. | Assumption |
 | `BASE_MIX` | `['working', 'commerce']` |  | Needs every center supplies with the overlay off. | Assumption: Ground-floor retail and offices |
 | `HUB_COST` | `{ neighborhood: 1, town: 2 }` | hub units | Land budget used by each kind of hub. | Assumption |
@@ -331,58 +353,53 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 |---|---|---|---|---|
 | `GROWTH_DEFAULTS` | `{ stick: 0.8, directedness: 0.35, gravity: 0.6, spring: 0.3, coupling: 1, temperature: 0.3, runs: 4 } as const` | various | The starting settings of the growth models: sticking 0.8, directedness 0.35, gravity 0.6, spring 0.3, coupling 1, temperature 0.3, 4 runs averaged. | Assumption |
 
+## `sim/sectors.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
+| `UNBUILT` | `0.08` | share of cell | Hazard land with less than this under buildings counts as open space. | Assumption |
+
 ## Unnamed numbers
 
 These are typed into a formula and have no name of their own.
 
 | Where | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
-| `sim/model.ts classifyDomains` | `0.6` | share of cell | Open land plus water above this makes a cell Preserve. | Assumption |
-| `sim/model.ts classifyDomains` | `500` | m2 of floor | Above the Blue Line, a cell with less floor than this is Preserve. | Assumption |
-| `sim/model.ts classifyDomains` | `0.5` | share of cell | Campus land above this makes a cell Campus (bundles without the civic layer). | Assumption |
-| `sim/model.ts classifyDomains` | `0.4` | share of cell | Industrial land above this makes a cell Industrial. | Assumption |
-| `sim/model.ts classifyDomains` | `0.35` | share of cell | Commercial land plus parking above this makes a cell Commercial. | Assumption |
-| `sim/model.ts classifyDomains` | `1500 and 1.5` | m2; ratio | Non-residential floor above 1,500 m2 and above 1.5 times the residential floor makes a cell Commercial. | Assumption |
-| `sim/model.ts classifyDomains` | `300 and 0.03` | m2; share of cell | Less floor and building cover than this makes a cell Vacant. | Assumption |
-| `sim/model.ts classifyDomains` | `0.3` | share of cell | A nearly empty cell with more open land than this is Preserve, not Vacant. | Assumption |
-| `sim/model.ts classifyDomains` | `55` | intersections per km2 | At least this many crossings make fabric Walkable. | Assumption |
-| `sim/model.ts classifyDomains` | `0.2` | share of intersections | Walkable fabric has fewer dead ends than this. | Assumption |
-| `sim/model.ts classifyDomains` | `0.6` | share of cell | Water above this stays Preserve when a facility is relocated. | Assumption |
-| `sim/model.ts viewStoriesOf` | `8` | stories | Extra stories allowed above a view cap as the protection goes from 1 to 0. | Assumption |
-| `sim/model.ts viewStoriesOf` | `900` | m | View caps at or above this mean there is none. | Technical: Pipeline writes 999 for none |
-| `sim/model.ts penalties` | `0.45` | exposure | Weight of 500-year land against 100-year land. | Assumption |
-| `sim/model.ts penalties` | `0.6` | exposure | Weight of land within the flood offset. | Assumption |
-| `sim/model.ts penalties` | `0.8 to 1.2 and 0.9 to 1.3` | multiple of slope threshold | Where the slope penalty starts and is full, for mean and steepest slope; each has half the weight. | Assumption |
-| `sim/model.ts penalties` | `1 to 2` | multiple of hilltop threshold | Where the hilltop penalty starts and is full. | Assumption |
-| `sim/model.ts distancesFrom` | `1.3` | ratio | Walking distance over straight-line distance when there is no walk network. | Assumption |
-| `sim/model.ts chooseCenters` | `0.8` | share of score | A penalty of 1 takes this much off the rank of an activity cluster. | Assumption |
-| `sim/model.ts assignZones` | `220` | m per transit unit | Distance to a bus stop within which land is at least T4, times the transit slider. | Assumption |
-| `sim/model.ts assignZones` | `0.95` | penalty | At or above this a cell is reserved (T2). | Assumption |
-| `sim/model.ts assignZones` | `0.6` | penalty | Above this a cell is at most T3. | Assumption |
-| `sim/model.ts assignZones` | `0.35` | penalty | Above this a cell is at most T4. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.6` | share of cell | Open land plus water above this makes a cell Preserve. | Assumption |
+| `sim/domains.ts classifyDomains` | `500` | m2 of floor | Above the Blue Line, a cell with less floor than this is Preserve. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.5` | share of cell | Campus land above this makes a cell Campus (bundles without the civic layer). | Assumption |
+| `sim/domains.ts classifyDomains` | `0.4` | share of cell | Industrial land above this makes a cell Industrial. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.35` | share of cell | Commercial land plus parking above this makes a cell Commercial. | Assumption |
+| `sim/domains.ts classifyDomains` | `1500 and 1.5` | m2; ratio | Non-residential floor above 1,500 m2 and above 1.5 times the residential floor makes a cell Commercial. | Assumption |
+| `sim/domains.ts classifyDomains` | `300 and 0.03` | m2; share of cell | Less floor and building cover than this makes a cell Vacant. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.3` | share of cell | A nearly empty cell with more open land than this is Preserve, not Vacant. | Assumption |
+| `sim/domains.ts classifyDomains` | `55` | intersections per km2 | At least this many crossings make fabric Walkable. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.2` | share of intersections | Walkable fabric has fewer dead ends than this. | Assumption |
+| `sim/domains.ts classifyDomains` | `0.6` | share of cell | Water above this stays Preserve when a facility is relocated. | Assumption |
+| `sim/penalty.ts viewStoriesOf` | `8` | stories | Extra stories allowed above a view cap as the protection goes from 1 to 0. | Assumption |
+| `sim/penalty.ts viewStoriesOf` | `900` | m | View caps at or above this mean there is none. | Technical: Pipeline writes 999 for none |
+| `sim/penalty.ts penalties` | `0.45` | exposure | Weight of 500-year land against 100-year land. | Assumption |
+| `sim/penalty.ts penalties` | `0.6` | exposure | Weight of land within the flood offset. | Assumption |
+| `sim/penalty.ts penalties` | `0.8 to 1.2 and 0.9 to 1.3` | multiple of slope threshold | Where the slope penalty starts and is full, for mean and steepest slope; each has half the weight. | Assumption |
+| `sim/penalty.ts penalties` | `1 to 2` | multiple of hilltop threshold | Where the hilltop penalty starts and is full. | Assumption |
+| `sim/centers.ts chooseCenters` | `0.8` | share of score | A penalty of 1 takes this much off the rank of an activity cluster. | Assumption |
 | `sim/model.ts runPlan` | `0.5 and 0.12` | view score; share of cell | A view park needs at least this view and at most this building cover. | Assumption |
 | `sim/model.ts runPlan` | `5` | m | Added to prominence when view park sites are ranked by view times prominence. | Assumption |
 | `sim/model.ts runPlan` | `4` | cells (grid distance) | Least spacing of view parks, about 400 m. | Assumption |
-| `sim/model.ts runPlan` | `0.06` | share of cell per green unit | Land set aside as green in cells with new floor. Also at model.ts:1021. | Assumption |
 | `sim/model.ts runPlan` | `4` | multiple | Full parking relief is reached at a quarter of the cell in parking. | Assumption |
 | `sim/model.ts runPlan` | `100` | intersections per km2 | Crossings at which connectivity is full. | Assumption |
 | `sim/model.ts runPlan` | `800` | m | Distance from a bus stop at which its pull reaches 0. | Assumption |
 | `sim/model.ts runPlan` | `0.5 and 0.25` | score per parking share | Weight of parking in repair potential, and what parking reform adds. | Assumption |
 | `sim/model.ts runPlan` | `0.3` | score | Weight of street conversion where streets are poorly connected; also the potential of an unlisted domain. | Assumption |
 | `sim/model.ts runPlan` | `0.42, 0.20, 0.28, 0.10, -0.5` | weights | Suitability weights for access, transit, repair potential, connectivity and penalty. | Assumption |
-| `sim/model.ts runPlan` | `50 and 0.05` | m2; score | A cell needs more room and suitability than this to take new floor. The room test is repeated at model.ts:482 and 836. | Assumption |
+| `sim/model.ts runPlan` | `50 and 0.05` | m2; score | A cell needs more room and suitability than this to take new floor. The room test is repeated when dispersal and right-sizing look for room. | Assumption |
 | `sim/model.ts runPlan` | `0.8` | share | Part of the standard coverage used as footprint when heights are drawn. | Assumption |
 | `sim/model.ts runPlan` | `30` | m2 | Below this much floor a cell is drawn with no height. | Technical |
-| `sim/model.ts runPlan` | `15` | homes per acre | Homes per acre at which a center can support frequent bus. Also at model.ts:589. | Cited: seven-steps.md: the manual's 15 homes per acre threshold |
-| `sim/model.ts decline` | `2, 1 and 0.25` | score | In a falling population: weight of exposure, of distance from centers and of cul-de-sac land. | Assumption |
-| `sim/model.ts sectors` | `0.08` | share of cell | Exposed or reserved land with less building cover than this is reserved open (O-2). Also at model.ts:911. | Assumption |
-| `sim/model.ts sectors` | `0.6` | penalty | Above this unbuilt land is O-2 and other land without growth is G-1. | Assumption |
-| `sim/model.ts shedDensity` | `400` | m on foot | Quarter-mile walk shed used for homes per acre. Also at model.ts:1068 (centers), 1070 (bus) and 1088 (green). | Assumption |
-| `sim/model.ts isDeveloped` | `0.12 and 0.5` | share of cell | A cell is developed when buildings, streets and parking cover more than 0.12 and open land is under 0.5. | Assumption |
-| `sim/model.ts metrics` | `0.5` | share | Extra credit for park land in the green measure (nearly all of it is open land too). | Assumption |
-| `sim/model.ts metrics` | `0.8` | share | Part of the zone stories used to turn new floor into footprint. | Assumption |
-| `sim/model.ts metrics` | `0.7` | share of parking | Parking that new footprint may replace before paved cover rises. | Assumption |
-| `sim/model.ts metrics` | `0.25` | share of cell | A cell this green counts as a place to reach green space. | Assumption |
+| `sim/moves.ts decline` | `2, 1 and 0.25` | score | In a falling population: weight of exposure, of distance from centers and of cul-de-sac land. | Assumption |
+| `sim/metrics.ts isDeveloped` | `0.12 and 0.5` | share of cell | A cell is developed when buildings, streets and parking cover more than 0.12 and open land is under 0.5. | Assumption |
+| `sim/metrics.ts metrics` | `0.5` | share | Extra credit for park land in the green measure (nearly all of it is open land too). | Assumption |
+| `sim/metrics.ts metrics` | `0.7` | share of parking | Parking that new footprint may replace before paved cover rises. | Assumption |
+| `sim/metrics.ts metrics` | `0.25` | share of cell | A cell this green counts as a place to reach green space. | Assumption |
 | `sim/siting.ts terrainScore` | `3 and 2` | cells | Windows for nearby knolls (about 300 m) and rough ground (about 200 m). | Assumption |
 | `sim/siting.ts terrainScore` | `150, 150, 100 and 3` | m; multiple | Distance at which a site is fully clear of creeks, lakes and floodplain: at least this, or 3 times the setback. | Assumption |
 | `sim/siting.ts terrainScore` | `0.9 and 0.3` | share of cell | A site needs at least this much city and at most this much water. | Assumption |
@@ -392,7 +409,7 @@ These are typed into a formula and have no name of their own.
 | `sim/siting.ts terrainScore` | `0.4 to 1` | multiple of hilltop threshold | Where the level-ground score starts to fall and reaches 0. | Assumption |
 | `sim/siting.ts terrainScore` | `1/3` | exponent | Softens the product of the five site factors. | Technical |
 | `sim/siting.ts activityScore` | `3` | cells | Window for nearby shops and services, about 300 m. | Assumption |
-| `sim/siting.ts pickSites` | `0.05` | score | A cell needs more than this to hold a center. Also at centerEdits.ts:53. | Assumption |
+| `sim/siting.ts pickSites` | `0.05` | score | A cell needs more than this to hold a center. | Assumption |
 | `sim/siting.ts sitingScore` | `0.25 and 0.75` | weights | In Blend, the part of the terrain score kept without activity and the part activity adds. | Assumption |
 | `sim/hazards.ts bufferFire` | `1 and 0.5` | cells | How cell centers stand in for cell edges in the wildfire buffer. | Technical: Comment: approximated from cell centers |
 | `sim/hazards.ts civicMetrics` | `0.2` | share of cell | A cell with at least this much school grounds counts as a school. | Assumption |
@@ -401,8 +418,8 @@ These are typed into a formula and have no name of their own.
 | `sim/hazards.ts hazardCell` | `0.4` | weight | Strength of directly exposed wildfire land on the hazard map. | Assumption: Comment: so the ramp separates the two |
 | `sim/hazards.ts hazardCell` | `0.3` | weight | Most strength the wildfire buffer shows on the map. | Assumption |
 | `sim/hazards.ts hazardCell` | `0.05` | strength | Wildfire below this is not drawn. | Assumption |
-| `sim/mitigate.ts build` | `0.05` | share of cell | Basins and greenway need less building cover than this, and no residents or jobs. Also at mitigate.ts:121. | Assumption |
-| `sim/mitigate.ts build` | `0.6` | share of cell | Land more open than this is not used for basins or greenway. Also at mitigate.ts:122. | Assumption |
+| `sim/mitigate.ts build` | `0.05` | share of cell | Basins and greenway need less building cover than this, and no residents or jobs. | Assumption |
+| `sim/mitigate.ts build` | `0.6` | share of cell | Land more open than this is not used for basins or greenway. | Assumption |
 | `sim/mitigate.ts reachKm` | `1` | m | A cell this near a creek line counts as channel length. | Technical |
 | `sim/loss.ts lossShare` | `0.5` | share | Cells with residents but no homes in the data show as half lost. | Assumption: Comment states it, without a reason |
 | `sim/presets.ts targetStep` | `1000, 5000, 10000 at 50,000 and 500,000` | residents | Steps of the growth slider by city size. | Technical |
@@ -422,24 +439,20 @@ These are typed into a formula and have no name of their own.
 | `sim/presets.ts defaultParams` | `60` | dB | Default aviation noise threshold. | Assumption |
 | `sim/presets.ts defaultParams` | `4` | parks | Default number of view parks. | Assumption |
 | `sim/presets.ts defaultParams` | `0.25` | weight | Default penalty on mitigated land. | Assumption |
-| `sim/cleanSlate.ts streetLayout` | `0.5 to 2` | ha | Smallest and largest block size allowed. | Assumption |
-| `sim/cleanSlate.ts streetLayout` | `400 to 800` | m | Smallest and largest distance between superblock arterials. | Assumption |
-| `sim/cleanSlate.ts streetLayout` | `0.45` | share of land | Most land streets may take. | Assumption |
-| `sim/cleanSlate.ts streetLayout` | `0.015 and 0.02` | m of street per m2 | Street length on the square grid in T3 and in T4-T6, used to scale other patterns. | Technical: A 100 m square grid is 0.02 (streets.ts comment). |
+| `sim/newCity.ts streetLayout` | `0.5 to 2` | ha | Smallest and largest block size allowed. | Assumption |
+| `sim/newCity.ts streetLayout` | `400 to 800` | m | Smallest and largest distance between superblock arterials. | Assumption |
+| `sim/newCity.ts streetLayout` | `0.45` | share of land | Most land streets may take. | Assumption |
+| `sim/newCity.ts streetLayout` | `0.015 and 0.02` | m of street per m2 | Street length on the square grid in T3 and in T4-T6, used to scale other patterns. | Technical: A 100 m square grid is 0.02 (streets.ts comment). |
 | `sim/cleanSlate.ts runCleanSlate` | `0.05` | score | Least terrain score a center site may have (also in snapToBest and growth). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `6000` | m | Distance from the middle of buildable land at which a core site's score falls to zero (also growth.ts:125). | Assumption |
+| `sim/cleanSlate.ts runCleanSlate` | `6000` | m | Distance from the middle of buildable land at which a core site's score falls to zero. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `2` | cells | How far a lattice center may be moved to better ground (200 m). | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `0.35` | share | Least buildable land within 400 m for a lattice center to be used. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `3` | lattice steps | Every third point in each direction is a town center. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `0` | m | T6 ring of town and neighborhood centers; in practice it still makes the center cell T6. | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `0.06` | share of land | Green space inside each built block at a green setting of 1 (also growth.ts:238, model.ts:417). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `220` | m | Walk to a stop that lifts land to T4 at a transit setting of 1 (also model.ts:282). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `0.6` | penalty | Above this, zone is held to T3 (never reached on a clean slate). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `0.35` | penalty | Above this, zone is held to T4 (also growth.ts:335, model.ts:312). | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `0.5` | view score | Least view score for a view park. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `5` | m | Added to height above surroundings when ranking view parks. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `4` | cells | Least spacing between view parks, counted along the grid (400 m). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `0.02` | share of cell | Least buildable land for a block to be used (also growth.ts:251). | Assumption |
+| `sim/cleanSlate.ts runCleanSlate` | `0.02` | share of cell | Least buildable land for a block to be used. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `800` | m | Farthest walk from a center at which land belongs to it. | Assumption: A 10-minute walk (code comment). |
 | `sim/cleanSlate.ts runCleanSlate` | `0.5, 0.2, 0.15, -0.5` | weights | Weights of center access, terrain, transit and penalty when ranking blocks in a neighborhood. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `800` | m | Walk to a stop at which the transit part of the ranking reaches zero. | Assumption |
@@ -450,16 +463,11 @@ These are typed into a formula and have no name of their own.
 | `sim/cleanSlate.ts runCleanSlate` | `0.5` | residents or jobs | A plan is short when it misses by more than this. | Technical |
 | `sim/cleanSlate.ts runCleanSlate` | `4` | cells | Half-width of the square searched for leftover land (400 m). | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `0.5 + 0.5 x terrain` | weight | How much terrain counts when choosing an infill site. | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `400` | m | A 5-minute walk: the shed used for center density (also growth.ts:776, model.ts:965). | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `15` | homes per acre | Density at which a center supports frequent bus (also growth.ts:805, model.ts:588). | Cited: Sprawl Repair Manual (interface help). |
-| `sim/cleanSlate.ts landform` | `0.1` | share of cell | Floodway share above which a cell is natural land in new cities. | Assumption: Any cell touching the floodway (code comment). |
-| `sim/cleanSlate.ts landform` | `0.6` | share of cell | Water share above which a cell is never built. | Assumption |
-| `sim/cleanSlate.ts isPassable` | `0.5` | share of cell | Water share at which a cell cannot be walked across. | Assumption |
-| `sim/cleanSlate.ts isPassable` | `22` | degrees | Slope at which a cell cannot be walked across. | Assumption |
+| `sim/newCity.ts landform` | `0.6` | share of cell | Water share above which a cell is never built. | Assumption |
+| `sim/newCity.ts isPassable` | `0.5` | share of cell | Water share at which a cell cannot be walked across. | Assumption |
+| `sim/newCity.ts isPassable` | `22` | degrees | Slope at which a cell cannot be walked across. | Assumption |
 | `sim/cleanSlate.ts localRoutes` | `40` | m | Local bus stops this close count as one. | Technical |
-| `sim/cleanSlate.ts transitNetwork` | `3500` | m | Longest extra trunk link that is added to make loops. | Assumption |
-| `sim/cleanSlate.ts cleanMetrics` | `400` | m | Walk to a stop counted as near transit. | Assumption |
-| `sim/cleanSlate.ts cleanMetrics` | `400` | m | Distance counted as near green space. | Assumption |
+| `sim/newCity.ts transitNetwork` | `3500` | m | Longest extra trunk link that is added to make loops. | Assumption |
 | `sim/growth.ts pickSeeds` | `15000` | m | Distance at which a town seed's score falls to zero. | Assumption |
 | `sim/growth.ts pickSeeds` | `0.3` | share of cell | Least buildable land for a seed. | Assumption |
 | `sim/growth.ts fractalDimension` | `16` | sites | Largest box used to measure fractal dimension (3.2 km). | Technical |
@@ -475,7 +483,6 @@ These are typed into a formula and have no name of their own.
 | `sim/growth.ts runGrowth` | `1.15` | multiplier | Extra sites chosen by annealing and gravity beyond residents' need at T4. | Assumption |
 | `sim/growth.ts runGrowth` | `0.25` | share of edge | Share of edge sites added per round when a pattern is extended. | Technical |
 | `sim/growth.ts runGrowth` | `3` | sites | Smallest piece that becomes a center in annealing. | Assumption |
-| `sim/growth.ts runGrowth` | `1.5` | multiplier | A town seed's distance counts this much more than the core's when sites are assigned. | Assumption: So the core reaches farther (code comment). |
 | `sim/growth.ts runGrowth` | `0.02` | temperature | Lowest annealing temperature. | Technical |
 | `sim/growth.ts runGrowth` | `2` | energy per penalty | Cost of building a penalized site in annealing. | Assumption |
 | `sim/growth.ts runGrowth` | `1.5` | times coupling | Extra starting temperature in annealing. | Technical: Well above the ordering temperature (code comment). |
@@ -520,7 +527,6 @@ These are typed into a formula and have no name of their own.
 | `sim/transport.ts hubCenter` | `1000` | m | Radius for counting jobs when no core is set. | Assumption |
 | `sim/transport.ts placeStops` | `1/3 and 0.9` | x stop spacing | Least gap to other stops at ends and junctions (167 m) and elsewhere (450 m). | Assumption |
 | `sim/transport.ts travelAndVulnerability` | `1.5` | x core radius | Centers farther out than this count for crosstown time. | Assumption |
-| `sim/transport.ts evaluate` | `400` | m | Distance within which a resident is near a stop. | Assumption |
 | `sim/routes.ts buildRoutes` | `0.6 and 0.8` | cost | Cost of joining routes per step of load, and across a crosstown link. | Assumption |
 | `sim/routes.ts buildRoutes` | `1.9` | radians | Highest cost at which two pieces are joined. | Assumption |
 | `sim/scaffold.ts frequentSiting` | `2` | routes | Extra routes nearby for a full crossing score. | Assumption |

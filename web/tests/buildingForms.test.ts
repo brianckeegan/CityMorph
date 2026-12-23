@@ -5,7 +5,8 @@ import {
 } from '../src/scene/placement';
 import { footprints } from './footprintStore';
 import { MAX_STORIES_SCALE, planSites, siteScore, type Site } from '../src/scene/redevelop';
-import { runSimulation, ZONE_STANDARDS } from '../src/sim/model';
+import { runSimulation } from '../src/sim/model';
+import { ZONE_STANDARDS } from '../src/sim/standards';
 import { clampParams, defaultParams } from '../src/sim/presets';
 import { SETTINGS } from '../src/share';
 import { Domain, FLAG_NO_HOMES, FLAG_NUISANCE, Sector } from '../src/types';

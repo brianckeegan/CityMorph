@@ -17,10 +17,8 @@
  */
 import { civicExempt, civicShare, isCivic } from '../civic';
 import { Domain, RS_TIER, RS_USE, type CellData, type Params, type RightsizeResult } from '../../types';
-
-/** A cell's share of land that is neither street, open nor water: the lots that become open space when it empties. */
-const lotShare = (f: CellData['fields'], i: number) => Math.min(1, Math.max(0, 1 - f.road[i] - f.open[i] - f.water[i]));
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+import { clamp01 } from '../math';
+import { lotShare } from '../domains';
 
 /** Typical street right-of-way (m), between the 22, 15 and 11 m streets of the data. Street length = paved area / this. */
 export const AVG_ROW_M = 15;
@@ -33,11 +31,6 @@ export const PRODUCTIVE_GREEN = 0.5;
 export interface RsMove { pop: Float32Array; land: Float32Array; moved: number }
 
 const emptyMove = (n: number): RsMove => ({ pop: new Float32Array(n), land: new Float32Array(n), moved: 0 });
-
-/** The water overlay (issue #127) is on, when it is merged. Read loosely so this module stands alone. */
-export function waterOverlayOn(p: Params): boolean {
-  return (p as unknown as { water?: { on?: boolean } }).water?.on === true;
-}
 
 /** Percentile rank in [0, 1] of `value` over `idx` (ties share the middle rank), written into `out` at each index. */
 function rankInto(out: Float32Array, idx: number[], value: (i: number) => number): void {
@@ -104,7 +97,7 @@ export function useOf(d: CellData, p: Params, domain: Uint8Array, i: number): nu
   if (reuse === 'green') return RS_USE.green;
   if (reuse === 'productive') return RS_USE.productive;
   // Stormwater land: the water overlay, when on, claims it; without that overlay it is green stormwater land.
-  if (reuse === 'water' || waterOverlayOn(p)) return RS_USE.water;
+  if (reuse === 'water' || p.water?.on) return RS_USE.water;
   const wet = f.flood_fw[i] + f.flood_100[i] + 0.45 * f.flood_500[i] >= 0.15 || f.d_stream_min[i] <= 100;
   if (wet) return RS_USE.water;
   return domain[i] === Domain.SprawlResidential ? RS_USE.productive : RS_USE.green;

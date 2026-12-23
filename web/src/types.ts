@@ -76,7 +76,8 @@ export interface Manifest {
   buildingFill?: { source: string; release: string; osmBuildings: number; added: number; datasets: string[] };
   assumptions: {
     m2PerResident: Record<string, number>;
-    m2PerJob: number;
+    /** Floor area per job by building type; `default` for any other type (70 m2 where it is absent). */
+    m2PerJob: Record<string, number>;
     floorHeight: number;
     baselineNote: string;
   };
@@ -306,9 +307,12 @@ export interface Mitigation {
 
 export type CenterSiting = 'activity' | 'terrain' | 'blend';
 
-export interface PenaltySetting {
+export interface PenaltyWeight {
   /** 0 = ignore, 1 = prohibit development on exposed land. */
   weight: number;
+}
+
+export interface PenaltySetting extends PenaltyWeight {
   /** Buffer/offset distance (m) or threshold, depending on the feature. */
   buffer: number;
 }
@@ -470,14 +474,14 @@ export interface Params {
     lake: PenaltySetting; // buffer = setback (m) from lakes, reservoirs, wetlands
     slope: PenaltySetting; // buffer = slope threshold (degrees)
     hilltop: PenaltySetting; // buffer = prominence threshold (m above surroundings)
-    views: PenaltySetting; // weight only: enforce mountain view corridors
-    fire: PenaltySetting; // weight only: land exposed to wildfire (see exposure.fire)
-    nuisance: PenaltySetting; // weight only: land near nuisances (see exposure.nuisance)
+    views: PenaltyWeight; // enforce mountain view corridors
+    fire: PenaltyWeight; // land exposed to wildfire (see exposure.fire)
+    nuisance: PenaltyWeight; // land near nuisances (see exposure.nuisance)
     /** Hospitals and emergency stations: a softer nuisance (weight only, no retreat, never barred). The
      *  buffer is the hospital's, in m; fire stations get 2/3 of it, police stations half, helipads twice. */
     quasi: PenaltySetting;
-    /** School grounds: weight 1 holds back all new floor area on them, 0 turns the protection off (the buffer is unused). */
-    school: PenaltySetting;
+    /** School grounds: weight 1 holds back all new floor area on them, 0 turns the protection off. */
+    school: PenaltyWeight;
   };
   /** What counts as exposed land, shared by the Step 2 penalties and Step 6 retreat. */
   exposure: Exposure;
@@ -633,7 +637,7 @@ export const enum Sector {
   G1 = 3, // restricted growth
   G2 = 4, // controlled growth
   G3 = 5, // intended growth
-  G4 = 6, // infill growth (centers)
+  G4 = 6, // infill growth (the core and town centers)
   G5 = 7, // sprawl repair
   SD = 8, // special district: nuisance buffer, jobs but no homes
   CI = 9, // civic and institutional land: schools, universities, hospitals, civic buildings; kept as they are
@@ -812,15 +816,15 @@ export interface RightsizeResult {
 
 export interface SimResult {
   plan: PlanMode;
-  /** Clean slate only: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
+  /** Clean slate and growth: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
   streets: Uint8Array;
   /** Clean slate and growth with a non-square street pattern: the street network and its blocks. */
   network?: StreetNetwork;
   /** Clean slate and growth: how the street pattern performs. */
   streetStats?: StreetStats;
-  /** Clean slate only: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
+  /** Clean slate and growth: transit corridors as flat [x1, y1, x2, y2, ...] local meters. */
   corridors: number[];
-  /** Clean slate only: transit stops as flat [x, y, ...]. */
+  /** Clean slate and growth: transit stops as flat [x, y, ...]. */
   stops: number[];
   /** Clean slate only: neighborhood bus routes feeding the trunk corridors, same layout as `corridors`. */
   localRoutes?: number[];
@@ -1000,7 +1004,8 @@ export const FLAG_NATURAL = 8;
 export const FLAG_FLOOD = 16;
 export const FLAG_FIRE = 32;
 export const FLAG_NUISANCE = 64;
-/** Exposed land while that hazard's retreat is on: no new homes (jobs may still grow near nuisances). */
+/** Exposed land while that hazard's retreat is on: no new homes. A repair plan adds no floor area here at all; a clean slate may still
+ *  put jobs in a nuisance buffer. */
 export const FLAG_NO_HOMES = 128;
 
 export const enum Domain {

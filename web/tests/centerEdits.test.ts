@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   addCenter, addedIndex, editGround, locked, moveCenter, removeCenter, restore, restoreCenter, setTier, snapshot,
 } from '../src/sim/centerEdits';
-import { chooseCenters, runSimulation } from '../src/sim/model';
+import { chooseCenters } from '../src/sim/centers';
+import { runSimulation } from '../src/sim/model';
 import { runCleanSlate } from '../src/sim/cleanSlate';
 import { clampParams, defaultParams } from '../src/sim/presets';
 import { SPACING } from '../src/sim/siting';

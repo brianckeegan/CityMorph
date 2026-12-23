@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { RINGS, runSimulation } from '../src/sim/model';
+import { RINGS } from '../src/sim/standards';
+import { runSimulation } from '../src/sim/model';
 import { CONSOLIDATION_MIN, DECLINE_MAX, clampParams, defaultParams, targetFloor, targetStep } from '../src/sim/presets';
 import { FLAG_RETREAT, Domain, Zone } from '../src/types';
 import { cleanParams } from '../src/share';

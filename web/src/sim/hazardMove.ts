@@ -26,8 +26,3 @@ export function setHazardMove(r: Retreat, share: number): void {
   const s = Math.min(1, Math.max(0, share));
   for (const k of KEYS) r[k] = s;
 }
-
-/** The hazards that move anyone, as plain names ("flood", "wildfire" and "nuisance"), for the slider's note. */
-export function hazardNames(r: Retreat): string[] {
-  return ([['flood', 'flood'], ['fire', 'wildfire'], ['nuisance', 'nuisance']] as const).filter(([k]) => r[k] > 0).map(([, n]) => n);
-}

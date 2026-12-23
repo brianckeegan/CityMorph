@@ -21,9 +21,10 @@
  */
 import type { CellData, Metrics, Params, PlanMode, SimResult, WaterParams, WaterResult } from '../../types';
 import { Domain } from '../../types';
-import { ZONE_STANDARDS } from '../model';
+import { typicalStories, ZONE_STANDARDS } from '../standards';
 import { ratio } from '../ratio';
 import { WATER_DEFAULTS, WATER_RANGE } from './waterSettings';
+import { clamp01 } from '../math';
 
 export { WATER_DEFAULTS, WATER_RANGE };
 
@@ -52,7 +53,6 @@ export const IMPERVIOUS_CAP = 0.7;
 /** The part of the street right-of-way along the network that `depave` can turn into a swale (parking is all of it). */
 const STREET_SWALE_SHARE = 0.25;
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 // ----------------------------------------------------------------------------------------------- flow
 /** D8 flow over a terrain: where each cell drains, in upstream-first order, and how much drains through it. */
@@ -233,7 +233,7 @@ function mitigationStorage(d: CellData, out: Float32Array | Float64Array): void 
 
 /**
  * Step 2b: the blue-green network of a city at these settings, kept per city, setting and Step 6 measure. `plan` only
- * matters for what depaving can take: parking exists on today's map, not on a clean slate's or grown city's bare land.
+ * matters for what depaving can take: today's streets and parking are on the ground in a repair plan, not on a new city's bare land.
  */
 export function waterNetwork(d: CellData, w: WaterParams, plan: PlanMode = 'repair'): WaterNet {
   const key = `${w.corridorWidth}|${w.capture}|${w.depave}|${plan === 'repair'}`;
@@ -413,7 +413,7 @@ export function waterCapRoom(net: WaterNet, f: CellData['fields'], i: number, st
   const base = impervious(f, i) * cellArea;
   const free = 0.7 * f.parking[i] * cellArea;
   const footprint = Math.max(free, IMPERVIOUS_CAP * cellArea - base + free);
-  return footprint * Math.max(stories * 0.8, 1);
+  return footprint * typicalStories(stories);
 }
 
 // ------------------------------------------------------------------------------------------- the result
@@ -441,7 +441,7 @@ export function withWater(d: CellData, p: Params, r: SimResult): SimResult {
     let imp: number;
     if (repair) {
       const z = r.zone[i];
-      const fp = r.newFloor[i] > 0 ? r.newFloor[i] / Math.max(ZONE_STANDARDS[z].stories * 0.8, 1) / a : 0;
+      const fp = r.newFloor[i] > 0 ? r.newFloor[i] / typicalStories(ZONE_STANDARDS[z].stories) / a : 0;
       imp = impervious(f, i) + Math.max(0, fp - f.parking[i] * 0.7);
     } else imp = r.newFloor[i] > 0 ? Math.min(0.95, ZONE_STANDARDS[r.zone[i]].coverage + 0.25) : 0.02;
     raw[i] = imp;

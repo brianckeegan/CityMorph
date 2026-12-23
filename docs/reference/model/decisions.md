@@ -6,7 +6,7 @@ Each tree tests things in the order the code does.
 
 ## What kind of land is this cell today?
 
-**Plans:** Sprawl repair. **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts).
+**Plans:** Sprawl repair. **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts).
 
 Step 1. The first test that fits decides. With a facility relocated, Preserve cells on its grounds turn into Vacant afterward, unless mostly water or above the Blue Line.
 
@@ -53,7 +53,7 @@ flowchart TD
 
 ## Which transect zone does a cell get?
 
-**Plans:** Sprawl repair. **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`isNaturalByDefault`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts).
+**Plans:** Sprawl repair. **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`isNaturalByDefault`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts).
 
 Step 5. A town or neighborhood center's own cell also gets T6, because its distance is 0 and the T6 ring is 0 (see findings). After this step a view park turns its cell into T1. "Into hazard zones" relaxes the penalty and lifts the floodway rule.
 
@@ -124,7 +124,7 @@ flowchart TD
 
 ## Which land takes no new building?
 
-**Plans:** Sprawl repair. **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`reservedShare`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts), [`isSchoolGround`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts).
+**Plans:** Sprawl repair. **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`reservedShare`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts), [`isSchoolGround`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts).
 
 The tests in the capacity loop, in order. The reasons under each flag come from earlier steps. A penalty below 0.95 lowers the room; it does not bar building.
 
@@ -163,7 +163,7 @@ flowchart TD
 
 ## Where does new floor go?
 
-**Plans:** Sprawl repair. **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`inReceivingArea`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`peripheryOrder`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts).
+**Plans:** Sprawl repair. **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`inReceivingArea`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`peripheryOrder`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts).
 
 Asked of one cell with room, in the order the groups are placed: movers, dispersed residents, right-sized residents, then new residents. Within each group the best-suited cell goes first (dispersal: the farthest).
 
@@ -202,7 +202,7 @@ flowchart TD
 
 ## Who leaves a cell, and where do they go?
 
-**Plans:** Sprawl repair. **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`consolidate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`disperse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`rightSize`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`decline`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts).
+**Plans:** Sprawl repair. **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`consolidate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`disperse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`rightSize`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/rightsize.ts), [`decline`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts).
 
 Asked in run order. A yes does not stop the later tests: each step takes its share of the residents the earlier ones left, so nobody moves twice. A partly civic cell keeps its civic share of residents. Consolidation and dispersal are two sides of one slider, so only one runs. "Into hazard zones" switches retreat off.
 
@@ -249,7 +249,7 @@ flowchart TD
 
 ## Where do centers go?
 
-**Plans:** Sprawl repair. **Code:** [`chooseCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`pickSites`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`terrainScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`sitingScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`eligibleClusters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/centerNames.ts).
+**Plans:** Sprawl repair. **Code:** [`chooseCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/centers.ts), [`pickSites`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`terrainScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`sitingScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/siting.ts), [`eligibleClusters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/centerNames.ts).
 
 Step 3. Asked of one candidate: a mapped cluster of activity, or a cell. Tiers go in order: cores, then towns, then neighborhoods. A tier the user picked replaces the one given.
 
@@ -300,7 +300,7 @@ flowchart TD
 
 ## Which sector does a cell get?
 
-**Plans:** Sprawl repair. **Code:** [`sectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts).
+**Plans:** Sprawl repair. **Code:** [`sectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/sectors.ts).
 
 Step 7. The first test that fits decides.
 
@@ -363,7 +363,7 @@ flowchart TD
 
 ## Which transect zone land gets on a clean slate
 
-**Plans:** Clean slate. **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts).
+**Plans:** Clean slate. **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts).
 
 Walks are measured on the new grid. The code looks at every center and keeps the highest zone any of them gives. The transit test comes after the centers; the penalty limit comes last. A second limit (T3 above a penalty of 0.6) is in the code but can never apply. Afterward, view parks become T1 and blocks that stay empty become T2 (see the next tree).
 
@@ -406,7 +406,7 @@ flowchart TD
 
 ## Which transect zone land gets in growth
 
-**Plans:** Growth. **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts).
+**Plans:** Growth. **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts).
 
 Distances are straight lines from the seed that the site belongs to, not walks. Transit does not count. A cell that ends with no floor area is changed at the end to T1 (preserved) or T2.
 
@@ -473,7 +473,7 @@ flowchart TD
 
 ## Which land stays unbuilt on a clean slate
 
-**Plans:** Clean slate. **Code:** [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`cleanExclusions`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts).
+**Plans:** Clean slate. **Code:** [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`cleanExclusions`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/hazards.ts).
 
 The last three tests follow the order in which neighborhoods are filled. School, civic, hospital and emergency land has no buildable share, so it stops at the 2% test.
 
@@ -617,7 +617,7 @@ flowchart TD
 
 ## Which street pattern a new city gets
 
-**Plans:** Clean slate, Growth. **Code:** [`streetLayout`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`massing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`tessellate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts), [`buildNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts).
+**Plans:** Clean slate, Growth. **Code:** [`streetLayout`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`massing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`tessellate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts), [`buildNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts).
 
 One pattern covers the whole city. It does not vary by place, except that the square grid has longer blocks in T3. Sprawl repair keeps today's streets.
 
@@ -1315,7 +1315,7 @@ flowchart TD
 
 ## Which land is civic, and what is kept?
 
-**Plans:** All. **Code:** [`civicShare`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`isCivic`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`civicExempt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts).
+**Plans:** All. **Code:** [`civicShare`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`isCivic`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`civicExempt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts), [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts).
 
 The civic share comes from the pipeline: mapped civic land, never less than the campus, school or facility share. In a browser-built city it is only the largest of those three. A bundle with no civic field has no civic land. Its cells that are over half campus are then the Campus domain and can be built on.
 

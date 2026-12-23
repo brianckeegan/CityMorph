@@ -396,7 +396,7 @@ export function deriveCity(inp: Inputs, progress: Progress): Built {
       note: 'Built in your browser from OpenStreetMap, AWS terrain tiles' + (inp.flood ? ' and FEMA flood zones.' : '.'),
     },
     assumptions: {
-      m2PerResident: M2_PER_RESIDENT, m2PerJob: M2_PER_JOB_BY_TYPE as unknown as number, floorHeight: FLOOR_HEIGHT,
+      m2PerResident: M2_PER_RESIDENT, m2PerJob: M2_PER_JOB_BY_TYPE, floorHeight: FLOOR_HEIGHT,
       baselineNote: 'Population and jobs are estimated from OSM building footprints and levels, not Census counts.',
     },
     baseline: { population: Math.round(pop), jobs: Math.round(jobs), buildings: heights.length },

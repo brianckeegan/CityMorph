@@ -18,7 +18,8 @@
  */
 
 import type { CellData, ClusterParams } from '../types';
-import { Heap } from './network';
+import { Heap, UNREACHABLE } from './network';
+import { clamp01 } from './math';
 
 export type AnchorBasis = 'frequent' | 'stops' | 'planned';
 
@@ -33,7 +34,6 @@ export interface TransitSource {
 }
 
 /** A cell this far from every stop of a source (m) counts as unserved: the bundle's `d_freq` writes 65535 for it. */
-const FAR = 65535;
 /** Spacing of the route nodes along a line (m), at least; widened so a network never exceeds `MAX_NODES`. */
 const NODE_SPACING = 150;
 const MAX_NODES = 4000;
@@ -46,7 +46,6 @@ const STOP_NEIGHBORS = 4;
 /** How much a line alone is worth beside a stop, in the anchor score. */
 const LINE_WEIGHT = 0.6;
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 const todayCache = new WeakMap<CellData, TransitSource>();
 
@@ -192,7 +191,7 @@ export function transitAnchor(d: CellData, cluster: Pick<ClusterParams, 'reach'>
   const reach = Math.max(100, cluster.reach);
   const out = new Float32Array(d.n);
   for (let i = 0; i < d.n; i++) {
-    const s = dS[i] >= FAR ? 0 : clamp01(1 - dS[i] / reach);
+    const s = dS[i] >= UNREACHABLE ? 0 : clamp01(1 - dS[i] / reach);
     const l = LINE_WEIGHT * clamp01(1 - dL[i] / (0.6 * reach));
     out[i] = s > l ? s : l;
   }

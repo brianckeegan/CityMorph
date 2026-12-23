@@ -3,7 +3,7 @@
 Hazards enter the model three ways: as **Step 2 penalties** that keep new growth off exposed land (see
 [the seven steps](seven-steps.md#2-preservation-and-reservation-areas)), as **Step 6 managed retreat** that moves
 residents out of it, and as **flood mitigation** that shrinks the mapped floodplain. Code:
-`web/src/sim/hazards.ts`, `model.ts` (`managedRetreat`) and `mitigate.ts`. The data behind the layers is checked
+`web/src/sim/hazards.ts`, `moves.ts` (`managedRetreat`) and `mitigate.ts`. The data behind the layers is checked
 in the [validation note](../reference/validation.md).
 
 ## What counts as exposed
