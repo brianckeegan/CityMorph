@@ -8,6 +8,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Added
+- **A model specification and audit** (#185). `spec/` describes all 122 settings, 278 constants, 84 data fields, 108 outputs and 68 rules, and
+  a new test fails when the code and the specification disagree. The docs gain a *Model specification*
+  section with the rules, 39 decision trees, where each fixed number comes from, what each setting was measured to change, and a lookup that shows what
+  anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
+
 ### Changed
 - **Zoomed in, sprawl repair now draws at least 80% of the floor area it plans** (#189), over and above what it replaces, in all 12
   cities at the defaults: 95% in Boulder (was 25%) and 87% in Madison (was 16%). A cell's floor area is shared among the blocks it

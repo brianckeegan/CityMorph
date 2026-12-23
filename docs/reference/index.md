@@ -4,6 +4,7 @@
 :maxdepth: 1
 
 settings
+model/index
 cli
 cities
 manifest
@@ -16,6 +17,7 @@ validation
 | Page | Contents |
 |---|---|
 | [Settings](settings.md) | Every setting with its range, default, level and effect (generated from the code) |
+| [Model specification](model/index.md) | The rules, numbers, decision trees and data behind the results, how they depend on each other, and the audit |
 | [Command line](cli.md) | `citymorph-build`, `citymorph-release` and the other commands |
 | [Cities](cities.md) | The twelve prebuilt cities, their sizes and Census comparison |
 | [Manifest and bundle fields](manifest.md) | Every manifest key and cell field |

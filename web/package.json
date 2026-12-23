@@ -13,7 +13,8 @@
     "bump": "python3 ../scripts/bump-version.py",
     "test:perf": "vitest run -c vitest.perf.config.ts",
     "docs:shots": "node ../docs/shots/shots.cjs",
-    "docs:settings": "node scripts/settings-doc.mjs"
+    "docs:settings": "node scripts/settings-doc.mjs",
+    "docs:spec": "node scripts/spec-doc.mjs"
   },
   "dependencies": {
     "three": "^0.187.0"

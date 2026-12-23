@@ -222,5 +222,6 @@ release-data/
 
 # Sensitivity analysis: raw per-run results and the Python environment
 analysis/sensitivity/out/
+analysis/spec/out/
 analysis/sensitivity/.venv/
 analysis/sensitivity/__pycache__/

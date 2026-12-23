@@ -138,6 +138,26 @@ Commit the regenerated images with the UI change that made them stale. Keep them
 
 `docs/reference/settings.md` is generated from the app's control definitions, help text and `CONTROL_LEVELS`: run
 `npm run docs:settings` in `web/` after changing a control, its range, default, level or help text, and commit the result.
+
+## The model specification
+
+[`spec/`](reference/model/index.md) describes every setting, constant, data field, rule and figure in the model. `web/tests/spec.test.ts`
+compares it with the code and says what to add when something is missing or its value differs. After a change to the model:
+
+1. Update the entry in `spec/settings.json`, `constants.json`, `fields.json`, `outputs.json` or `rules.json`. Say what the item means, its unit, and
+   where the value comes from. If no one knows, leave `source` empty: the page counts those.
+2. Run `npm run docs:spec` in `web/` and commit the pages and `spec/graph.json`.
+3. If you added a setting or changed what one does, measure its effects again. This takes about five minutes a city:
+
+   ```bash
+   for city in boulder new-haven tempe; do npx tsx analysis/spec/effects.ts --city $city; done
+   npx tsx analysis/spec/effects.ts --merge
+   ```
+
+4. If you fixed an [audit finding](reference/model/audit.md), set its `status` to `fixed` in `spec/findings.json`. To close one without a fix, set
+   `closed` and give a `reason`.
+
+The test cannot check everything. Decision trees and unnamed numbers are kept by hand, so read them when you change a rule they describe.
 A vitest test (`web/tests/settingsDoc.test.ts`) fails when the committed page is stale, and a control level without a
 description in `web/scripts/settingsDoc.ts` makes the generator stop.
 
