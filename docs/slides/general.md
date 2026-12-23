@@ -38,11 +38,11 @@ The idea of repairing sprawl: Galina Tachieva, *Sprawl Repair Manual*, Island Pr
 Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA National Flood Hazard Layer.
 :::
 
-## In one version of repair, new buildings line the main streets
+## In one version of repair, new blocks fill a shopping area
 
 ::::: columns
 ::: {.column width="74%"}
-![The same view after repair: new green buildings stand along the two main roads, two small buildings they replace are striped red, and a few houses in the flood channel are tinted light red](../_static/shots/slides-after.jpg){width=100%}
+![The same view after repair: rows of new green buildings fill the shopping area and nearby blocks, the buildings they replace are striped red, and a few houses in the flood channel are tinted light red](../_static/shots/slides-after.jpg){width=100%}
 :::
 ::: {.column width="26%"}
 **Green:** new buildings.
@@ -56,7 +56,7 @@ Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA Nati
 :::::
 
 ::: notes
-Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs. Some new buildings stand on mapped flood land at the edge of the creek: a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
+Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs. Some of the buildings replaced are homes, and the model does not count the people in them as displaced. Some new buildings stand on mapped flood land at the edge of the creek: a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
 :::
 
 ## The model protects some land and fills the rest near centers

@@ -1,15 +1,15 @@
 import * as THREE from 'three';
 import type { Buildings, CityBundle } from '../data/load';
-import { Domain, type CellData, type SimResult } from '../types';
+import type { CellData, Params, SimResult } from '../types';
 import { ZONE_COLORS, CHANGE_RAMP, LOSS_RAMP, lossColor } from './palette';
 import { FLAG_PARTLY, FLAG_REMOVED, buildingShares, classifyBuildings } from './buildingFlags';
 import type { Terrain } from './terrain';
 import type { World } from './world';
-import { classifyUse, nativeForm, USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
-import { civicShare, isCivic } from '../sim/civic';
-import { CIVIC_KEEP, DISTRICT_CELLS, planSites, siteScore, type Site } from './redevelop';
+import { USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
+import { isCivic } from '../sim/civic';
+import { Drawer, drawNewCity } from './drawing';
 import { Footprints } from './footprints';
-import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, pointInRing, rectFrame, RoadIndex, type BlockInput } from './placement';
+import { rectFrame } from './placement';
 
 const srgb = (c: [number, number, number]) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
 
@@ -160,27 +160,6 @@ export class ExistingBuildings {
     if (this.loss || had) this.applyLoss();
   }
 
-  /**
-   * Existing buildings (indices) whose centroid lies inside `ring`, and what they add up to: their
-   * count, the share of the ring's area they cover, and their mean height (m). Used to rank sites
-   * for block-scale redevelopment.
-   */
-  inRing(ring: number[], area: number): { ids: number[]; coverage: number; height: number } {
-    const ids: number[] = [];
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let v = 0; v < ring.length; v += 2) {
-      x0 = Math.min(x0, ring[v]); x1 = Math.max(x1, ring[v]); y0 = Math.min(y0, ring[v + 1]); y1 = Math.max(y1, ring[v + 1]);
-    }
-    let foot = 0, hs = 0;
-    for (const b of this.footprints.near(x0, y0, x1, y1)) {
-      if (this.bCount[b] === 0 || !pointInRing(this.bCx[b], this.bCy[b], ring)) continue;
-      ids.push(b);
-      hs += this.data.heights[b];
-      foot += this.footprints.area[b];
-    }
-    return { ids, coverage: area > 0 ? foot / area : 0, height: ids.length ? hs / ids.length : 0 };
-  }
-
   /** Show only the existing buildings on civic and institutional land, by `fields.civic` (null shows all). */
   setKeepOnly(fields: CellData['fields'] | null, nx: number, cellSize: number): void {
     if (fields === this.keepOnly) return;
@@ -325,9 +304,8 @@ export class Massings {
   readonly mesh: THREE.InstancedMesh;
   private dummy = new THREE.Object3D();
   private color = new THREE.Color();
-  private roadIndex: RoadIndex;
-  private insets: (Float32Array | undefined)[] = [];
-  private site: ({ ids: number[]; coverage: number; height: number; area: number } | undefined)[] = [];
+  /** Sprawl repair: which buildings go on today's blocks. */
+  private drawer: Drawer;
   private useAttr: THREE.InstancedBufferAttribute;
   /** Zoom blend of the green "new building" tint, 0 (city scale) to 1 (zoomed in). */
   private readonly blend = { value: 0 };
@@ -343,9 +321,9 @@ export class Massings {
 
   constructor(
     private world: World, private terrain: Terrain, private city: CityBundle,
-    private blocks: number[][], private existing: ExistingBuildings,
+    blocks: number[][], private existing: ExistingBuildings,
   ) {
-    this.roadIndex = new RoadIndex(city.layers.roads);
+    this.drawer = new Drawer(blocks, city.layers.roads, existing.footprints, city.manifest);
     const geo = new THREE.BoxGeometry(1, 1, 1);
     geo.translate(0, 0.5, 0);
     const cap = 120_000;
@@ -363,85 +341,12 @@ export class Massings {
   /**
    * Repair mode builds on today's blocks, replaces the buildings in the way of the new ones and keeps
    * the rest. A clean slate has no blocks or buildings yet, so its blocks are cut from the
-   * new street grid. `concentration` (0-1) is the "concentrate new building" setting.
+   * new street grid.
    */
-  update(r: SimResult, concentration = 0): void {
-    const { nx, ny, cellSize } = this.city.manifest;
-    const f = this.city.cells.fields;
-    const clean = r.plan !== 'repair'; // a clean slate or a grown city: blocks from the new grid
-    interface Cand { ring: number[]; inset: ArrayLike<number>; id: number; cell: number; col: number; row: number; area: number; use: Use; zone: number; stories: number }
-    const cands: Cand[] = [];
-    const zeros = new Float32Array(8);
-    const consider = (ring: number[], inset: ArrayLike<number>, id: number) => {
-      const m = ring.length / 2 - 1;
-      if (m < 3) return;
-      let cx = 0, cy = 0, a2 = 0;
-      for (let v = 0; v < m; v++) {
-        cx += ring[v * 2]; cy += ring[v * 2 + 1];
-        a2 += ring[v * 2] * ring[v * 2 + 3] - ring[v * 2 + 2] * ring[v * 2 + 1];
-      }
-      const col = Math.floor(cx / m / cellSize), row = Math.floor(cy / m / cellSize);
-      if (col < 0 || row < 0 || col >= nx || row >= ny) return;
-      const i = row * nx + col;
-      if (r.newFloor[i] <= 0) return;
-      const use = classifyUse(clean ? Domain.Outside : r.domain[i], r.zone[i], r.sector[i], r.flags[i]);
-      cands.push({ ring, inset, id, cell: i, col, row, area: Math.abs(a2) / 2, use, zone: Math.max(3, Math.min(6, r.zone[i])), stories: Math.max(2, r.stories[i]) });
-    };
-    if (clean) {
-      // The grid already sits half a street back, so its edges are the curb.
-      if (r.network) {
-        // Blocks are faces of the street graph, so their edges are street centerlines.
-        const insets = new Map<number, Float32Array>();
-        r.network.blocks.forEach((b, bi) => {
-          const m = b.ring.length / 2 - 1;
-          let ins = insets.get(m);
-          if (!ins) { ins = new Float32Array(m).fill(HALF_ROW.local); insets.set(m, ins); }
-          consider(b.ring, ins, bi);
-        });
-      } else for (const g of gridBlockRings(r.newFloor, r.streets, nx, cellSize)) consider(g.ring, zeros, g.index);
-    } else {
-      this.blocks.forEach((ring, bi) => consider(ring, this.insetOf(bi), bi));
-    }
-
-    // Each cell's new floor area goes to the blocks centered in it, in proportion to their area.
-    const cellArea = new Map<number, number>();
-    for (const c of cands) cellArea.set(c.cell, (cellArea.get(c.cell) ?? 0) + c.area);
-    const corridor = r.water?.corridor;
-    const sites: Site[] = cands.map((c) => {
-      let score = 0.5;
-      if (!clean) {
-        const info = this.siteInfo(c.id, c.area);
-        const d = r.domain[c.cell];
-        score = siteScore(f.parking[c.cell], info.coverage, info.height, d === Domain.Commercial || d === Domain.Campus || d === Domain.Industrial ? 1 : 0, r.parkingReform ?? 0);
-      }
-      if (corridor && corridor[c.cell] > 0) score = 0; // water overlay (#127): block redevelopment keeps off the corridors
-      return {
-        id: c.id, district: Math.floor(c.row / DISTRICT_CELLS) * 4096 + Math.floor(c.col / DISTRICT_CELLS), area: c.area, use: c.use, score,
-        floor: (r.newFloor[c.cell] * c.area) / (cellArea.get(c.cell) || 1),
-        civic: civicShare(f, c.cell),
-      };
-    });
-    const plans = new Map(planSites(sites, concentration).map((p) => [p.id, p]));
-    const inputs: BlockInput[] = [];
-    for (const c of cands) {
-      let p = plans.get(c.id)!;
-      if (!p.kept) continue;
-      // Water overlay (#127): a block on a corridor cell is never redeveloped.
-      if (p.redevelop && corridor && corridor[c.cell] > 0) { p = { ...p, redevelop: false, form: nativeForm(c.use) }; plans.set(c.id, p); }
-      inputs.push({
-        ring: c.ring, inset: c.inset, zone: c.zone, stories: c.stories, id: c.id, use: c.use, form: p.form,
-        storiesScale: p.scale, targetFloor: p.target,
-      });
-    }
-    // The buildings in the way are replaced (red ghosts, like retreat's removals), but never on civic land (#135) or in a
-    // water corridor (#127).
-    const gone = new Set<number>();
-    const today = this.existing.footprints;
-    today.keep = (b) => {
-      const i = Math.floor(today.cy[b] / cellSize) * nx + Math.floor(today.cx[b] / cellSize);
-      return civicShare(f, i) >= CIVIC_KEEP || (corridor?.[i] ?? 0) > 0;
-    };
-    const rects = placeMassings(inputs, clean ? null : today, this.mesh.instanceMatrix.count, gone);
+  update(r: SimResult, p: Params): void {
+    const { nx, cellSize } = this.city.manifest;
+    const f = this.city.cells.fields, cap = this.mesh.instanceMatrix.count;
+    const { rects, gone } = r.plan === 'repair' ? this.drawer.plan(r, f, p, cap) : drawNewCity(r, f, this.city.manifest, p.concentration, cap);
     this.gone = gone;
     this.existing.setReplaced(this.active ? gone : []);
     this.redeveloped = { blocks: new Set(rects.filter((q) => q.replaces > 0).map((q) => q.block)).size, buildings: gone.size };
@@ -481,28 +386,6 @@ export class Massings {
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
     this.mesh.computeBoundingSphere();
     this.world.invalidate(true);
-  }
-
-  /** Existing buildings on a repair block (cached; blocks do not change). `area` is only read the first time. */
-  private siteInfo(bi: number, area: number): { ids: number[]; coverage: number; height: number; area: number } {
-    let s = this.site[bi];
-    if (!s) {
-      const ring = this.blocks[bi];
-      if (area <= 0) {
-        const m = ring.length / 2 - 1;
-        for (let v = 0; v < m; v++) area += ring[v * 2] * ring[v * 2 + 3] - ring[v * 2 + 2] * ring[v * 2 + 1];
-        area = Math.abs(area) / 2;
-      }
-      s = this.site[bi] = { ...this.existing.inRing(ring, area), area };
-    }
-    return s;
-  }
-
-  /** Curb insets for a repair block, computed once from the road classes along each edge. */
-  private insetOf(bi: number): Float32Array {
-    let e = this.insets[bi];
-    if (!e) e = this.insets[bi] = edgeInsets(this.blocks[bi], this.roadIndex);
-    return e;
   }
 
   setFlagBlend(v: number): void {

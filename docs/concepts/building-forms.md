@@ -54,24 +54,49 @@ Everything else on the block stays ([#183](https://github.com/brianckeegan/CityM
 - **Only as many as needed.** A block gets new buildings until they add the floor area the plan puts there, over and above
   the floor area they replace. Clear ground, parking and low buildings go first, and buildings next to each other on a
   street are preferred to scattered ones.
-- **Only where it is worth it.** The new buildings must hold at least twice the floor area they replace. A large low
+- **Houses included.** Existing housing is replaced like any other building when new ones need its site.
+- **Only where it is worth it.** New buildings replace at most three quarters of their own floor area. A large low
   building, such as a strip mall, counts against all the new buildings its site makes room for. A tall or dense block
-  therefore keeps what it has, and the drawing can fall short of the floor area.
-- **Never on civic land or water corridors.** A building stays if its cell is at least 5% civic or institutional land, or
-  lies on a [water-led](water-led.md) corridor. New buildings leave that ground alone.
+  therefore keeps what it has.
+- **Never on civic land or water corridors.** Every building stays where at least half the cell is civic or institutional
+  land, or where it lies on a [water-led](water-led.md) corridor. Where 5% to half of the cell is civic, buildings with a
+  footprint of 400 m² or more stay, since one may be the school or clinic. New buildings leave that ground alone.
 
 An existing building's floor area is its footprint times its height, at 3.3 m a story. The model's homes, jobs and floor
 area do not read any of this, so they are the same as before.
 
-At the defaults, the drawing adds this share of the new floor area in cells that have a block to build on:
+```{admonition} What replacing homes leaves out
+:class: warning
 
-| City | Before [#183](https://github.com/brianckeegan/CityMorph/issues/183) | Now | Buildings replaced |
-| --- | --- | --- | --- |
-| Boulder | 22% | 66% | 256 |
-| Madison | 35% | 60% | 377 |
-| Tempe | 32% | 44% | 37 |
+The people who live in the replaced homes are not counted as moved or displaced. The new buildings hold at least as much
+floor area as they replace, but the model says nothing about rents, tenure or where people live during construction. Nor
+does it know about historic districts, so the drawing can replace buildings that local rules protect. Read the red ghosts
+as "the plan's density would need sites like these", not as a list of buildings to demolish.
+```
 
-Most of the rest is on blocks too small or too irregular for the form.
+## Fitting the plan's floor area
+
+At the defaults, the drawing adds at least 80% of the floor area the plan calls for in every prebuilt city, over and above
+what it replaces ([#189](https://github.com/brianckeegan/CityMorph/issues/189); `web/tests/drawing.test.ts` checks it):
+
+| City | Before [#189](https://github.com/brianckeegan/CityMorph/issues/189) | Now | Buildings replaced | In mostly residential cells |
+| --- | --- | --- | --- | --- |
+| Boulder | 25% | 95% | 656 | 416 |
+| Madison | 16% | 87% | 1,261 | 904 |
+| Tempe | 5% | 107% | 448 | 166 |
+
+The lowest is Ann Arbor, at 81%: its downtown is already dense. A figure can pass 100% because a building is never exactly
+the size asked. To get there:
+
+1. A cell's floor area is shared among all the blocks it overlaps.
+2. A block larger than 1.6 ha is cut as if new local streets ran through it. The streets themselves are not drawn. Where no
+   block is mapped, which includes blocks over 40 ha, the cell itself is the block.
+3. Behind the street fronts, a second row of buildings stands around a courtyard at least 10 m deep.
+4. What a block cannot hold goes to other blocks in its neighborhood (three by three cells), then into more storeys, up to
+   what the zone, the scenario and the view corridors allow, then to the neighborhoods next to it.
+5. Large commercial buildings that fall short are lined with smaller ones along the street.
+
+No new building stands on a street, dead ends included.
 
 ## Concentrating new building
 
@@ -81,7 +106,7 @@ Most of the rest is on blocks too small or too irregular for the form.
 - **0** draws new building on every block that gains floor area, each in its use's own form. This is
   the default.
 - **Higher values** put the same floor area on fewer blocks. The blocks are grouped into neighborhoods of three
-  by three cells, and floor area moves only inside a neighborhood. Blocks are ranked as sites for
+  by three cells, and the setting moves floor area only inside a neighborhood. Blocks are ranked as sites for
   redevelopment from what stands on them: surface parking, a thin building footprint, single-story or dated
   buildings, and commercial or industrial land rank high; a well-built block ranks low. The lowest-ranked blocks
   go without new building first.
@@ -94,8 +119,9 @@ to 1.6 times their own.
 
 ## Where this is limited
 
-- A cell's floor area is drawn only where a block is centered in the cell, as before. Cells with no block
-  show nothing at block scale.
+- In a clean slate or a grown city, a cell's floor area is drawn only where a block is centered in the cell.
+- Because floor area moves between neighboring blocks, a new building can stand up to a few hundred meters from the cell the
+  plan put it in. The map colors show where the plan puts it.
 - Buildings are replaced only in sprawl repair. A clean slate and a grown city have none, except on civic land.
 - The sector map and the settings do not change: the setting is a link and sensitivity-inventory parameter
   (`concentration`) with no effect on any metric.

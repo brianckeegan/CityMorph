@@ -9,11 +9,15 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 ## [Unreleased]
 
 ### Changed
+- **Zoomed in, sprawl repair now draws at least 80% of the floor area it plans** (#189), over and above what it replaces, in all 12
+  cities at the defaults: 95% in Boulder (was 25%) and 87% in Madison (was 16%). A cell's floor area is shared among the blocks it
+  overlaps, large blocks are built up as if new streets ran through them, courtyard buildings stand behind the street fronts,
+  and neighboring blocks take what one cannot hold. Existing houses are replaced where new buildings need the site. Schools,
+  hospitals and other civic buildings stay, and nothing is drawn on a dead-end street. Only the drawing changes: homes, jobs
+  and floor area do not, and people in replaced homes are not counted as displaced.
 - **New buildings replace the existing ones in their way** (#183). Zoomed in on a sprawl repair plan, new buildings used to be
   squeezed into the gaps between today's buildings, narrowed or left out. They now stand where their setback calls for them, and
-  the buildings they land on or crowd become red ghosts, at every setting of *Gather new buildings on fewer blocks*. Each block
-  gets only as many as it needs, clear ground and low buildings first, and civic buildings always stay. In Boulder the drawing now
-  adds 66% of the new floor area on buildable blocks (was 22%). Only the drawing changes: homes, jobs and floor area do not.
+  the buildings they land on or crowd become red ghosts, at every setting of *Gather new buildings on fewer blocks*.
 - **Today's residents come from the 2020 Census** (#174, #175). In the 12 prebuilt cities, residents are now Census block counts
   placed within each block by residential floor area, instead of an estimate from building footprints and levels. Every city is
   within 2% of its Census count: Boulder is 108,142 (was 92,818) and New Haven 133,744 (was 52,950). Missing buildings and tags no

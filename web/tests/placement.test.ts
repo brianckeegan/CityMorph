@@ -91,14 +91,17 @@ describe('new buildings among existing ones (#183)', () => {
   const inset = [5.5, 5.5, 5.5, 5.5];
   // Small houses all along the south street front, set back 12 m from the curb.
   const houses = Array.from({ length: 15 }, (_, k): [number, number, number, number, number] => [12 + k * 16, 17, 22 + k * 16, 27, 4]);
-  const south = (q: Rect) => q.cy < 60 && Math.abs(Math.sin(q.angle)) < 0.01;
+  const south = (q: Rect) => q.cy < 25 && Math.abs(Math.sin(q.angle)) < 0.01;
 
   it('puts each building where it would stand on empty land, never narrowed or shifted', () => {
     const key = (q: Rect) => [q.cx, q.cy, q.w, q.d].map((v) => v.toFixed(3)).join();
     const empty = new Set(placeMassings([block(r, inset, 5)], null).map(key));
     const rects = placeMassings([block(r, inset, 5)], footprints(houses));
     expect(rects.filter(south).length).toBeGreaterThan(3);
-    for (const q of rects) expect(empty.has(key(q))).toBe(true);
+    const fronts = rects.filter((q) => empty.has(key(q)));
+    expect(fronts.length).toBeGreaterThanOrEqual(rects.filter(south).length);
+    // The rest are courtyard buildings, a courtyard's depth behind the fronts.
+    for (const q of rects) if (!fronts.includes(q)) expect(Math.min(q.cx, 260 - q.cx, q.cy, 200 - q.cy)).toBeGreaterThan(35);
   });
 
   it('draws only what the floor area needs, on clear ground first', () => {

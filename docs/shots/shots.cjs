@@ -401,7 +401,7 @@ const SHOTS = [
   },
   {
     name: 'slides-after',
-    alt: 'The same view repaired: new green buildings line the main streets, the buildings they replace are striped red, and a few homes in the floodway are tinted light red',
+    alt: 'The same view repaired: rows of new green buildings fill the shopping area and nearby blocks, the buildings they replace are striped red, and a few homes in the floodway are tinted light red',
     city: 'boulder', units: 'imperial', viewport: { width: 1200, height: 750 }, quality: 70,
     prepare: southBroadway('proposed'),
   },
