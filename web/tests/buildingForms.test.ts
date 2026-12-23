@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BLOCK_FORM, USES, classifyUse, formHeight, linerHeight, nativeForm, type Use } from '../src/scene/landUse';
 import {
-  DEPTH, SETBACK, placeMassings, pointInRing, rectCorners, rectFrame, rectsOverlap, type BlockInput, type Obstacles, type Rect,
+  DEPTH, SETBACK, placeMassings, pointInRing, rectCorners, rectFrame, rectsOverlap, type BlockInput, type Rect,
 } from '../src/scene/placement';
+import { footprints } from './footprintStore';
 import { MAX_STORIES_SCALE, planSites, siteScore, type Site } from '../src/scene/redevelop';
 import { runSimulation, ZONE_STANDARDS } from '../src/sim/model';
 import { clampParams, defaultParams } from '../src/sim/presets';
@@ -150,22 +151,26 @@ describe('form per use (#119, #120)', () => {
   });
 });
 
-describe('block-scale redevelopment replaces what stands there (#119)', () => {
-  const existing = (list: [number, number, number, number][]): Obstacles => {
-    const co = list.flatMap((b) => [b[0], b[1], b[2], b[1], b[2], b[3], b[0], b[3]]);
-    return { anyFootprint: (_a, _b, _c, _d, hit) => list.some((_, i) => hit(co, i * 4, i * 4 + 4)) };
-  };
-  const store = existing([[50, 30, 110, 70]]);
+describe('the block form among existing buildings (#183)', () => {
+  it('replaces what is in its way and holds that floor area too', () => {
+    // A single-story shed over most of the block, so no large building fits beside it.
+    const shed = footprints([[20, 20, 140, 80, 4]]);
+    const gone = new Set<number>();
+    const rects = placeMassings([block(4, 'residential', { form: 'block', targetFloor: 9000 })], shed, Infinity, gone);
+    expect([...gone]).toEqual([0]);
+    expect(rects.reduce((t, q) => t + q.replaces, 0)).toBe(1);
+    const drawn = rects.reduce((t, q) => t + q.floor, 0);
+    expect(drawn).toBeGreaterThan(9000);
+    const alone = placeMassings([block(4, 'residential', { form: 'block', targetFloor: 9000 })], footprints([]));
+    expect(drawn).toBeGreaterThan(alone.reduce((t, q) => t + q.floor, 0));
+  });
 
-  it('goes around existing buildings when it keeps them, and over them when it replaces them', () => {
-    const kept = placeMassings([block(4, 'residential', { form: 'block' })], store);
-    for (const q of kept) expect(rectsOverlap(rectFrame(q), { cx: 80, cy: 50, ux: 1, uy: 0, hw: 30, hd: 20 }, 2 - 1e-6)).toBe(false);
-    const replaced = placeMassings([block(4, 'residential', { form: 'block', replace: true })], store);
-    expect(replaced.length).toBeGreaterThan(0);
-    expect(replaced.some((q) => rectsOverlap(rectFrame(q), { cx: 80, cy: 50, ux: 1, uy: 0, hw: 30, hd: 20 }))).toBe(true);
-    // Replacing gives the larger building: the kept one was squeezed into the clear ground.
-    const foot = (rs: Rect[]) => rs.reduce((t, q) => t + q.w * q.d, 0);
-    expect(foot(replaced)).toBeGreaterThan(foot(kept));
+  it('takes the clear side of a block before it replaces anything', () => {
+    const corner = footprints([[10, 10, 40, 30, 12]]);
+    const gone = new Set<number>();
+    const rects = placeMassings([block(4, 'residential', { form: 'block', targetFloor: 3000 })], corner, Infinity, gone);
+    expect(rects.length).toBeGreaterThan(0);
+    expect(gone.size).toBe(0);
   });
 });
 
@@ -177,9 +182,9 @@ describe('concentrate new building (#119)', () => {
       score: 0.9 - k * 0.07, floor,
     }));
 
-  it('keeps every block as its native form, replacing nothing, at 0', () => {
+  it('keeps every block as its native form at 0', () => {
     const p = planSites(sites(), 0);
-    expect(p.every((s) => s.kept && !s.replace && s.scale === 1)).toBe(true);
+    expect(p.every((s) => s.kept && !s.redevelop && s.scale === 1)).toBe(true);
     for (const s of p) expect(s.form).toBe(nativeForm(sites()[s.id].use));
     for (const s of p) expect(s.target).toBeCloseTo(6000, 6);
   });
@@ -205,7 +210,7 @@ describe('concentrate new building (#119)', () => {
     const p = planSites(list, 1);
     const kept = p.filter((s) => s.kept);
     expect(kept.length).toBeGreaterThan(0);
-    expect(kept.every((s) => s.replace && s.form === 'block')).toBe(true);
+    expect(kept.every((s) => s.redevelop && s.form === 'block')).toBe(true);
     const total = list.reduce((t, s) => t + s.floor, 0);
     const cap = (id: number) => list[id].area * BLOCK_FORM[list[id].use].coverage * BLOCK_FORM[list[id].use].maxStories;
     expect(kept.reduce((t, s) => t + cap(s.id), 0)).toBeGreaterThanOrEqual(total);
@@ -232,12 +237,12 @@ describe('concentrate new building (#119)', () => {
     let last = -1;
     for (const c of [0, 0.25, 0.5, 0.75, 1]) {
       const p = planSites(list, c);
-      const share = p.filter((s) => s.replace).length / p.filter((s) => s.kept).length;
+      const share = p.filter((s) => s.redevelop).length / p.filter((s) => s.kept).length;
       expect(share).toBeGreaterThanOrEqual(last);
       last = share;
       for (const s of p) expect(s.scale).toBeLessThanOrEqual(MAX_STORIES_SCALE);
     }
-    expect(planSites(list, 0.5).some((s) => s.kept && !s.replace && s.scale > 1)).toBe(true);
+    expect(planSites(list, 0.5).some((s) => s.kept && !s.redevelop && s.scale > 1)).toBe(true);
   });
 
   it('ranks surface parking and dated single-story land above a built-up block', () => {

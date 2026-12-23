@@ -28,7 +28,7 @@ export interface Site {
   civic?: number;
 }
 
-/** A block in a cell with at least this much civic land is never replaced: the school or clinic may stand on it. */
+/** A building in a cell with at least this much civic land is never replaced, nor its block redeveloped: it may be the school or clinic. */
 export const CIVIC_KEEP = 0.05;
 
 export interface SitePlan {
@@ -37,8 +37,8 @@ export interface SitePlan {
   kept: boolean;
   /** 'block' where the use is commercial or industrial, or the block is redeveloped; liners otherwise. */
   form: 'liner' | 'block';
-  /** Existing buildings on the block are replaced (red ghosts) by the new block building. */
-  replace: boolean;
+  /** The block is redeveloped: one large building, whatever the use's own form. */
+  redevelop: boolean;
   /** Floor area (m2) the block now holds: its own plus a share of the dropped blocks'. */
   target: number;
   /** Liner storeys multiplier for the extra floor (1 at no concentration). */
@@ -64,9 +64,9 @@ export function siteScore(parking: number, coverage: number, height: number, non
 
 /**
  * Choose, per neighborhood, which blocks are built and how. `concentration` 0 keeps every site
- * (each as its native form, nothing replaced); 1 keeps the fewest, best sites that can hold the
+ * (each as its native form); 1 keeps the fewest, best sites that can hold the
  * neighborhood's floor area at the block forms' lower floor-area ratios, each redeveloped as a
- * block building over what stands there. In between it keeps proportionally fewer, and redevelops
+ * block building. In between it keeps proportionally fewer, and redevelops
  * that share of the kept blocks, best sites first. Floor area stays inside the neighborhood.
  */
 export function planSites(sites: Site[], concentration: number): SitePlan[] {
@@ -95,10 +95,10 @@ export function planSites(sites: Site[], concentration: number): SitePlan[] {
     const extra = total - keptFloor;
     ranked.forEach((s, k) => {
       const kept = k < keep;
-      const replace = kept && k < redevelop && !((s.civic ?? 0) >= CIVIC_KEEP);
+      const redeveloped = kept && k < redevelop && !((s.civic ?? 0) >= CIVIC_KEEP);
       const target = kept ? s.floor + (keptCap > 0 ? (extra * cap(s)) / keptCap : 0) : 0;
       plans.set(s.id, {
-        id: s.id, kept, replace, form: replace ? 'block' : nativeForm(s.use), target,
+        id: s.id, kept, redevelop: redeveloped, form: redeveloped ? 'block' : nativeForm(s.use), target,
         scale: kept && s.floor > 0 ? Math.min(MAX_STORIES_SCALE, Math.max(1, target / s.floor)) : 1,
       });
     });

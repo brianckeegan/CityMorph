@@ -41,13 +41,45 @@ Each use is a shade of the new-building green: mixed use lighter, commercial and
 darkest. The shades differ in lightness, not hue, so they stay apart for every kind of color vision. The legend
 names the uses on screen, and the inspector names the use and forms drawn in a cell.
 
+## Replacing existing buildings
+
+In sprawl repair, a new building goes where its form and setback call for it. The existing buildings in its way are
+replaced: those it lands on, and those closer than 2 m to it. They turn into red ghosts, as retreat's removals do.
+Everything else on the block stays ([#183](https://github.com/brianckeegan/CityMorph/issues/183)).
+
+```{image} ../_static/shots/building-replacement.jpg
+:alt: Blocks near Pearl Street in Boulder, with green new buildings along the streets, red ghosts of the houses they replace, and gray existing buildings that stay
+```
+
+- **Only as many as needed.** A block gets new buildings until they add the floor area the plan puts there, over and above
+  the floor area they replace. Clear ground, parking and low buildings go first, and buildings next to each other on a
+  street are preferred to scattered ones.
+- **Only where it is worth it.** The new buildings must hold at least twice the floor area they replace. A large low
+  building, such as a strip mall, counts against all the new buildings its site makes room for. A tall or dense block
+  therefore keeps what it has, and the drawing can fall short of the floor area.
+- **Never on civic land or water corridors.** A building stays if its cell is at least 5% civic or institutional land, or
+  lies on a [water-led](water-led.md) corridor. New buildings leave that ground alone.
+
+An existing building's floor area is its footprint times its height, at 3.3 m a story. The model's homes, jobs and floor
+area do not read any of this, so they are the same as before.
+
+At the defaults, the drawing adds this share of the new floor area in cells that have a block to build on:
+
+| City | Before [#183](https://github.com/brianckeegan/CityMorph/issues/183) | Now | Buildings replaced |
+| --- | --- | --- | --- |
+| Boulder | 22% | 66% | 256 |
+| Madison | 35% | 60% | 377 |
+| Tempe | 32% | 44% | 37 |
+
+Most of the rest is on blocks too small or too irregular for the form.
+
 ## Concentrating new building
 
 *Gather new buildings on fewer blocks (drawing)*, called *Concentrate new building* before [#163](https://github.com/brianckeegan/CityMorph/issues/163)
 (Step 5, from Intermediate; its share-link key is still `concentration`), runs from 0 to 1.
 
-- **0** draws new building on every block that gains floor area, each in its use's own form, as before. Nothing
-  existing is replaced. This is the default.
+- **0** draws new building on every block that gains floor area, each in its use's own form. This is
+  the default.
 - **Higher values** put the same floor area on fewer blocks. The blocks are grouped into neighborhoods of three
   by three cells, and floor area moves only inside a neighborhood. Blocks are ranked as sites for
   redevelopment from what stands on them: surface parking, a thin building footprint, single-story or dated
@@ -56,15 +88,14 @@ names the uses on screen, and the inspector names the use and forms drawn in a c
 - **1** keeps the fewest blocks that can hold the neighborhood's floor area at the block forms' lower
   floor-area ratio.
 
-The best-ranked of the kept blocks, in proportion to the setting, are redeveloped: one large building
-replaces the existing buildings on the block, which turn into red ghosts, as retreat's removals do. The new
-building is green. Liner blocks that keep their liners take extra storeys for the floor area they inherit, up
+The best-ranked of the kept blocks, in proportion to the setting, are redeveloped with one large building, or a few in a
+row. It takes the place on the block that replaces the least, by the rules above. Liner blocks that keep their liners take extra storeys for the floor area they inherit, up
 to 1.6 times their own.
 
 ## Where this is limited
 
 - A cell's floor area is drawn only where a block is centered in the cell, as before. Cells with no block
   show nothing at block scale.
-- Redevelopment replaces buildings only in sprawl repair. A clean slate and a grown city have none.
+- Buildings are replaced only in sprawl repair. A clean slate and a grown city have none, except on civic land.
 - The sector map and the settings do not change: the setting is a link and sensitivity-inventory parameter
   (`concentration`) with no effect on any metric.

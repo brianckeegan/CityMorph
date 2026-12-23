@@ -418,7 +418,7 @@ class App {
       const repaired = this.epoch === 'proposed' && this.result?.plan === 'repair';
       if (this.massings) this.massings.active = repaired;
       this.existing.setLoss(repaired ? this.result : null, this.city.cells.fields, nx, cellSize);
-      // Block-scale redevelopment replaces buildings only in the repaired plan.
+      // New buildings replace existing ones only in the repaired plan.
       this.existing.setReplaced(repaired && this.massings ? this.massings.gone : []);
     }
     if (this.massings) this.massings.visible = this.blockScale && this.epoch === 'proposed';

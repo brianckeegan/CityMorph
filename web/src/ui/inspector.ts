@@ -107,8 +107,8 @@ export class Inspector {
       const forms = [
         built.liner > 0 ? `${built.liner} ${built.liner === 1 ? 'liner' : 'liners'}` : '',
         built.tower > 0 ? `${built.tower} ${built.tower === 1 ? 'tower' : 'towers'}` : '',
-        built.block > 0 ? `${built.block} large ${built.block === 1 ? 'building' : 'buildings'}${built.replaced > 0 ? ', replacing what stood there' : ''}` : '',
-      ].filter(Boolean).join(', ');
+        built.block > 0 ? `${built.block} large ${built.block === 1 ? 'building' : 'buildings'}` : '',
+      ].filter(Boolean).join(', ') + (built.replaced > 0 ? ' in place of existing buildings' : '');
       rows.push(['New buildings (drawn)', `${USE_LABELS[built.use]}: ${forms}, up to ${Math.round(built.stories)} ${Math.round(built.stories) === 1 ? 'story' : 'stories'}`]);
     }
     rows.push(['Elevation', `${fmt.elev(f.elev[i])} \u00b7 slope ${f.slope[i].toFixed(0)}\u00b0`]);
