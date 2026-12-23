@@ -28,13 +28,13 @@ if (process.env.WRITE_SPEC === '1') {
     it('reports what is missing, wrong or invented', () => {
       const bad = structuredClone(spec);
       bad.settings.splice(bad.settings.findIndex((s) => s.id === 'maxStories'), 1);
-      bad.constants.find((c) => c.id === 'cleanSlate#RESERVE_PENALTY')!.value = '0.7';
+      bad.constants.find((c) => c.id === 'standards#SHORT_WALK')!.value = '500';
       bad.outputs.push({ id: 'metric:happiness', means: 'Not measured.' });
       bad.rules.find((r) => r.id === 'capacity')!.reads!.push('setting:growth.seed');
       bad.rules.find((r) => r.id === 'view-parks')!.reads = [];
       const said = check(bad, code).join('\n');
       expect(said).toContain('setting `maxStories` is in the code but not in spec/settings.json');
-      expect(said).toContain('constant `cleanSlate#RESERVE_PENALTY` is 0.6 in the code and 0.7');
+      expect(said).toContain('constant `standards#SHORT_WALK` is 400 in the code and 500');
       expect(said).toContain('output `metric:happiness` is in spec/outputs.json but not in the code');
       expect(said).toContain('rule `capacity` says it reads `setting:growth.seed`, but its code does not');
       expect(said).toContain('no rule reads setting `viewParks`');
@@ -42,8 +42,8 @@ if (process.env.WRITE_SPEC === '1') {
 
     it('follows settings through names, helpers and functions', () => {
       const f = (id: string) => code.functions.find((v) => v.id === id)!;
-      expect(f('model#penalties').reads).toEqual(expect.arrayContaining(['setting:penalties.flood.buffer', 'field:d_flood_min', 'setting:profile.terrainSensitivity']));
-      expect(f('model#classifyDomains').reads).toContain('constant:civic#CI_THRESHOLD');
+      expect(f('penalty#penalties').reads).toEqual(expect.arrayContaining(['setting:penalties.flood.buffer', 'field:d_flood_min', 'setting:profile.terrainSensitivity']));
+      expect(f('zones#capZone').reads).toContain('constant:standards#PENALTY_LIMITS');
       expect(f('overlays/access#placeHubs').reads).toContain('setting:access.on');
       expect(ruleReads(spec, code).get('zone-repair')).toContain('setting:profile.transit');
     });

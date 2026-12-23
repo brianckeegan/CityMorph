@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs';
 import { parseSync } from 'vite';
 
 export const MODEL_FILES = [
-  'civic', 'centerEdits', 'centerMix', 'centerNames', 'cleanSlate', 'compare', 'demographics', 'ensemble', 'frequent', 'growth', 'hazardMove', 'hazards',
-  'loss', 'mitigate', 'model', 'network', 'presets', 'ratio', 'relocate', 'routes', 'scaffold', 'siting', 'streets', 'thoroughfare', 'today', 'transitAnchor',
-  'transport', 'overlays/access', 'overlays/cluster', 'overlays/rightsize', 'overlays/street', 'overlays/water', 'overlays/waterSettings',
+  'centerEdits', 'centerMix', 'centerNames', 'centers', 'civic', 'cleanSlate', 'compare', 'demographics', 'domains', 'ensemble', 'frequent',
+  'growth', 'hazardMove', 'hazards', 'loss', 'math', 'metrics', 'mitigate', 'model', 'moves', 'network', 'newCity', 'penalty', 'presets',
+  'ratio', 'relocate', 'routes', 'scaffold', 'sectors', 'siting', 'standards', 'streets', 'thoroughfare', 'today', 'transitAnchor', 'transport',
+  'zones',
+  'overlays/access', 'overlays/cluster', 'overlays/rightsize', 'overlays/street', 'overlays/water', 'overlays/waterSettings',
 ].map((f) => `src/sim/${f}.ts`);
 export const DRAWING_FILES = ['landUse', 'redevelop', 'drawing', 'placement', 'footprints'].map((f) => `src/scene/${f}.ts`);
 export const TYPE_FILE = 'src/types.ts';

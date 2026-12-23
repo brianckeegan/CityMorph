@@ -1,7 +1,7 @@
 import { GENERATOR_LABELS } from '../scene/palette';
 import { NOISE_BANDS, PROFILES, PROFILE_GROUPS, applyProfile, assignInPlace, clampParams, snapNoise, targetRange } from '../sim/presets';
 import type { Generator, TransitNetwork } from '../sim/transport';
-import { NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern } from '../types';
+import { NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern, type PenaltySetting } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
 import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, relocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
@@ -410,8 +410,8 @@ export class ControlPanel {
       if (withWeight) box.append(w.root);
       this.sliders[`${key}.w`] = w;
       if (bufLabel) {
-        const b = slider({ label: bufLabel, min, max, step, value: pen[key].buffer, format: f, kind, help: HELP[key],
-          onInput: (v) => { pen[key].buffer = v; this.change(); } });
+        const b = slider({ label: bufLabel, min, max, step, value: (pen[key] as PenaltySetting).buffer, format: f, kind, help: HELP[key],
+          onInput: (v) => { (pen[key] as PenaltySetting).buffer = v; this.change(); } });
         lv(`${key}.b` as ControlId, b.root);
         box.append(b.root);
         this.sliders[`${key}.b`] = b;
@@ -1253,7 +1253,8 @@ export class ControlPanel {
     this.paintMoves();
     for (const k of ['flood', 'stream', 'lake', 'slope', 'hilltop', 'views', 'quasi', 'school', 'fire', 'nuisance'] as const) {
       set(`${k}.w`, p.penalties[k].weight);
-      set(`${k}.b`, p.penalties[k].buffer);
+      const pen = p.penalties[k];
+      if ('buffer' in pen) set(`${k}.b`, pen.buffer);
     }
     // A profile brings its own mix; keep the chosen one while the counts still follow from it.
     if (!spread(totalOf(tiersOf(p)), this.mixRatio).every((v, k) => v === tiersOf(p)[k])) this.mixRatio = totalOf(tiersOf(p)) > 0 ? tiersOf(p) : MIXES[1].ratio;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { baseName, distinctNames, eligibleClusters, insideCity, streetKey } from '../src/sim/centerNames';
-import { chooseCenters } from '../src/sim/model';
+import { chooseCenters } from '../src/sim/centers';
 import { runCleanSlate } from '../src/sim/cleanSlate';
 import { runGrowth } from '../src/sim/growth';
 import { params, town } from './fixtures';

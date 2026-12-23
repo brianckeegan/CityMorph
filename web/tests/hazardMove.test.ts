@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { hazardMove, hazardNames, setHazardMove } from '../src/sim/hazardMove';
+import { hazardMove, setHazardMove } from '../src/sim/hazardMove';
 import { runSimulation } from '../src/sim/model';
 import { PROFILES, applyProfile, defaultParams } from '../src/sim/presets';
 import type { Manifest } from '../src/types';
@@ -36,8 +36,6 @@ describe('the hazard slider as one control over three shares (#117)', () => {
     expect(r).toEqual({ flood: 1, fire: 1, nuisance: 1 });
     setHazardMove(r, -1);
     expect(r).toEqual({ flood: 0, fire: 0, nuisance: 0 });
-    expect(hazardNames(r)).toEqual([]);
-    expect(hazardNames({ flood: 0.2, fire: 0, nuisance: 0.1 })).toEqual(['flood', 'nuisance']);
   });
 
   it('the profiles that set per-hazard shares read as custom, and the plain ones do not', () => {

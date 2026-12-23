@@ -8,6 +8,14 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
 
 ## [Unreleased]
 
+### Internal
+- **The model is split along its steps, and shared rules are written once** (#186). `model.ts` ran to 1,130 lines and shared copied rules with
+  the clean slate and growth. Each step now has its own file, the numbers all plans use are in `standards.ts`, and one function measures
+  the figures of all three plans. Zone rings, penalty limits, view parks, sectors, center density and grid distances each have one
+  definition. Four settings that did nothing (the buffers of views, wildfire, nuisances and schools) are gone; older shared links still open.
+  No result changes: 48,150 results over all 12 cities and three plans are identical, checked by the new `analysis/spec/fingerprint.ts`.
+  This closes 20 of the audit's findings.
+
 ### Added
 - **A model specification and audit** (#185). `spec/` describes all 122 settings, 278 constants, 84 data fields, 108 outputs and 68 rules, and
   a new test fails when the code and the specification disagree. The docs gain a *Model specification*

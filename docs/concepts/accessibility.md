@@ -1,6 +1,6 @@
 # Accessibility and other metrics
 
-The metrics panel (`web/src/ui/metrics.ts`, computed by `metrics()` in `web/src/sim/model.ts`) reports each measure
+The metrics panel (`web/src/ui/metrics.ts`, computed by `web/src/sim/metrics.ts`) reports each measure
 for the proposed plan against today's city. Each has an *i* button in the app that explains it.
 
 ## Population and land

@@ -62,7 +62,7 @@ const sitingCache = new WeakMap<CellData, Float32Array>();
 
 /**
  * Each cell's score, 0 to 1, as a site for a center on today's frequent network: the transit anchor (1 at a frequent stop, 0 at
- * `SITING_REACH` m of walking, a line alone worth a little) times (1 + crossing) / 2, where crossing is 0 within a 5-minute walk of
+ * `SITING_REACH` m of walking, a line alone worth a little) times (1 + crossing) / 2, where crossing is 0 within 400 m, in a straight line, of
  * one route's line and reaches 1 within a walk of three or more (two lines crossing, or several routes sharing a street).
  */
 export function frequentSiting(d: CellData, src: TransitSource): Float32Array {

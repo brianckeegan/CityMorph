@@ -128,8 +128,9 @@ export function snapNoise(db: number): number {
   return NOISE_BANDS.find((b) => b >= db) ?? NOISE_BANDS[NOISE_BANDS.length - 1];
 }
 
-/** The right-sizing overlay's defaults (issue #128): off; a fifth of the city designated transform; freed land to green space. */
+/** Facilities relocated by default (issue #154): none. */
 export const RELOCATE_DEFAULTS = (): Params['relocate'] => ({ airport: false, landfill: false, wastewater: false, power: false });
+/** The right-sizing overlay's defaults (issue #128): off; a fifth of the city designated transform; freed land to green space. */
 export const RIGHTSIZE_DEFAULTS: RightsizeParams = { on: false, threshold: 0.2, reuse: 'green' };
 /** Street-space overlay (issue #126): the cell size and reclaim ranges, and the settings when it is switched on. */
 export const STREET_CELL = { min: 250, max: 600, step: 50 } as const;
@@ -193,10 +194,6 @@ function clampWater(p: Params): void {
   };
 }
 
-/**
- * Bring settings that fall outside a control's current range back inside it (older saved or shared
- * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
- */
 /** Hand-placed centers and tier choices (issue #162): a list that is not one, or an entry that is not a place or a tier, is dropped. */
 export function clampCenters(p: Params): void {
   const tier = (t: unknown): t is CenterTier => t === 'core' || t === 'town' || t === 'neighborhood';
@@ -209,6 +206,10 @@ export function clampCenters(p: Params): void {
 /** Most hand-placed centers a plan takes. */
 export const MAX_ADDED = 16;
 
+/**
+ * Bring settings that fall outside a control's current range back inside it (older saved or shared
+ * settings, and scenarios). Mutates and returns `p`. Settings inside their ranges are never touched.
+ */
 export function clampParams(p: Params): Params {
   p.profile.intensity = clampTo(p.profile.intensity, INTENSITY_RANGE.min, INTENSITY_RANGE.max);
   p.maxStories = clampTo(Math.round(p.maxStories), STORIES_RANGE.min, STORIES_RANGE.max);
@@ -252,13 +253,13 @@ export function targetRange(baselinePopulation: number): { min: number; max: num
   return { min, max, step };
 }
 
-/** Default growth: about a quarter of today's residents (Boulder: +25,000), on the slider's steps. */
 /** The lowest growth target (a shrinking city, issue #121): -25% of today's residents, in steps. */
 export function targetFloor(baselinePopulation: number): number {
   const step = targetStep(baselinePopulation);
   return -Math.floor((DECLINE_MAX * baselinePopulation) / step) * step;
 }
 
+/** Default growth: about a quarter of today's residents (Boulder: +25,000), on the slider's steps. */
 export function defaultTarget(baselinePopulation: number): number {
   const { min, max, step } = targetRange(baselinePopulation);
   return Math.min(max, Math.max(min, Math.round((0.25 * baselinePopulation) / step) * step));
@@ -290,11 +291,11 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
       lake: { weight: 0.8, buffer: 50 },
       slope: { weight: 0.7, buffer: 15 },
       hilltop: { weight: 0.5, buffer: 12 },
-      views: { weight: 1, buffer: 0 },
-      fire: { weight: 0.6, buffer: 0 },
-      nuisance: { weight: 0.6, buffer: 0 },
+      views: { weight: 1 },
+      fire: { weight: 0.6 },
+      nuisance: { weight: 0.6 },
       quasi: { weight: 0.3, buffer: 150 },
-      school: { weight: 1, buffer: 0 },
+      school: { weight: 1 },
     },
     exposure: {
       flood: 'floodway',
@@ -334,15 +335,16 @@ export function defaultParams(blueLine: number | null, baselinePopulation = 120_
 
 /**
  * Applies a profile over the default settings, so switching from any profile to any other leaves
- * exactly the second profile's settings. Kept as the user set them: the plan, the growth mode, the growth target,
- * the growth model, and how centers are sited and which are dropped.
+ * the second profile's own settings. Kept as the user set them: the plan, the growth mode and target, the growth model, how
+ * centers are sited, added and dropped, the clean slate's settings, flood mitigation, moving residents to centers, parking
+ * reform, relocation, building into hazards, clustering, and the overlays.
  */
 export function applyProfile(p: Params, key: string, baselinePopulation = 120_000): Params {
   const prof = PROFILES[key];
   const t = prof.tweak;
   const d = defaultParams(p.blueLine.enabled ? p.blueLine.elevation : null, baselinePopulation);
   const pen = { ...d.penalties };
-  for (const k of Object.keys(t.penalties ?? {}) as (keyof Params['penalties'])[]) pen[k] = { ...pen[k], ...t.penalties![k] };
+  for (const k of Object.keys(t.penalties ?? {}) as (keyof Params['penalties'])[]) Object.assign(pen, { [k]: { ...pen[k], ...t.penalties![k] } });
   return {
     ...p,
     profile: { ...prof.scalars },

@@ -2,7 +2,7 @@
 
 City Morph's sprawl-repair plan follows the regional sector-mapping method in chapter 3 of
 Galina Tachieva, *Sprawl Repair Manual* (Island Press, 2010). Each step is a function in
-`web/src/sim/model.ts`.
+`web/src/sim/model.ts`, with each step's rules in a file of its own.
 
 | Step (manual ch. 3) | In City Morph | Code |
 |---|---|---|
@@ -33,7 +33,7 @@ Cells outside the city limits (city share at or below one half) are ignored. For
 the first rule that applies sets the domain:
 
 1. **Preserve**: open space plus water over 60% of the cell, or above the Blue Line with little floor area.
-2. **Campus**: more than half campus or institutional land.
+2. **Campus**: at least half civic or institutional land. It takes no new floor area.
 3. **Industrial**: more than 40% industrial land.
 4. **Commercial strips and parking**: commercial land plus parking over 35%, or mostly non-residential floor area.
 5. **Vacant** (or **Preserve** if open space is above 30%): almost no buildings.
@@ -263,7 +263,7 @@ Cells become SmartCode sectors:
 | G-1 | Restricted growth |
 | G-2 | Controlled growth |
 | G-3 | Intended growth |
-| G-4 | Infill growth, in and near centers |
+| G-4 | Infill growth, near the core and town centers (not neighborhood centers) |
 | G-5 | Sprawl repair: commercial and cul-de-sac cells that take new floor area |
 | SD | Special district: nuisance buffers, where jobs stay and homes are not added |
 | CI | Civic and institutional land: schools, universities, hospitals and civic buildings, kept as they are |

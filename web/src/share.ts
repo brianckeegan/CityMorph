@@ -13,7 +13,7 @@
  * This module is pure (no DOM, no storage), so it is tested directly.
  */
 import { WATER_RANGE } from './sim/overlays/waterSettings';
-import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, INTENSITY_RANGE, PROFILES, SCAFFOLD_RANGE, STORIES_RANGE } from './sim/presets';
+import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, FIRE_BUFFER_MAX, MAX_ADDED, INTENSITY_RANGE, PROFILES, SCAFFOLD_RANGE, STORIES_RANGE } from './sim/presets';
 import { ACCESS_HUBS_MAX, ACCESS_MINUTES } from './sim/overlays/access';
 import type { Params } from './types';
 
@@ -135,11 +135,11 @@ export const SETTINGS: Record<string, Spec> = {
   'penalties.lake.weight': weight, 'penalties.lake.buffer': num(0, 250),
   'penalties.slope.weight': weight, 'penalties.slope.buffer': num(5, 30),
   'penalties.hilltop.weight': weight, 'penalties.hilltop.buffer': num(3, 40),
-  'penalties.views.weight': weight, 'penalties.views.buffer': num(0, 0),
-  'penalties.fire.weight': weight, 'penalties.fire.buffer': num(0, 0),
-  'penalties.nuisance.weight': weight, 'penalties.nuisance.buffer': num(0, 0),
+  'penalties.views.weight': weight,
+  'penalties.fire.weight': weight,
+  'penalties.nuisance.weight': weight,
   'penalties.quasi.weight': weight, 'penalties.quasi.buffer': num(0, 500),
-  'penalties.school.weight': weight, 'penalties.school.buffer': num(0, 0),
+  'penalties.school.weight': weight,
   'exposure.flood': en('floodway', '100yr', '500yr'),
   'exposure.fire': en('wildland', 'exposed'),
   'exposure.fireBuffer': num(0, FIRE_BUFFER_MAX),
@@ -172,7 +172,6 @@ export const SETTINGS: Record<string, Spec> = {
 
 const MAX_IDS = 64;
 const MAX_SEEDS = 16;
-const MAX_ADDED = 16;
 const TIERS = ['core', 'town', 'neighborhood'];
 const MAX_HASH = 12_000;
 

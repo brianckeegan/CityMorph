@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { gridDistances } from '../src/sim/cleanSlate';
+import { gridDistances } from '../src/sim/newCity';
 import { runSimulation } from '../src/sim/model';
 import { dijkstra } from '../src/sim/network';
 import { SPACING } from '../src/sim/siting';
-import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceExposure } from '../src/sim/hazards';
+import { RETREAT_MIN_EXPOSURE, fireExposure, nuisanceSource } from '../src/sim/hazards';
 import { defaultTarget, targetRange } from '../src/sim/presets';
 import { planFitNote } from '../src/ui/fit';
 import { hazardTown, params, town } from './fixtures';
@@ -416,7 +416,7 @@ describe('managed retreat', () => {
     expect(r.proposed.nuisanceResidents).toBeLessThan(r.baseline.nuisanceResidents);
     expect(r.proposed.jobs).toBeGreaterThanOrEqual(r.baseline.jobs);
     for (let i = 0; i < d.n; i++) {
-      if (nuisanceExposure(d.fields, i, params()) < RETREAT_MIN_EXPOSURE) continue;
+      if (nuisanceSource(d.fields, i, params()).share < RETREAT_MIN_EXPOSURE) continue;
       expect(r.flags[i] & FLAG_NO_HOMES).toBeTruthy();
       expect(r.newFloor[i]).toBe(0);
       expect(r.sector[i]).toBe(Sector.SD);
@@ -457,9 +457,9 @@ describe('managed retreat', () => {
     const p = params();
     expect(p.exposure.nuisance.industry).toBe(0); // industrial land is a repair site, not a nuisance, by default
     const edge = 25 * nx + 22; // 300 m west of the airport
-    expect(nuisanceExposure(d.fields, edge, p)).toBeGreaterThan(0);
-    expect(nuisanceExposure(d.fields, edge, params((q) => { q.exposure.nuisance.airport = 100; }))).toBe(0);
-    expect(nuisanceExposure(d.fields, 20 * nx + 22, params((q) => { q.exposure.noise = 75; }))).toBe(0);
+    expect(nuisanceSource(d.fields, edge, p).share).toBeGreaterThan(0);
+    expect(nuisanceSource(d.fields, edge, params((q) => { q.exposure.nuisance.airport = 100; })).share).toBe(0);
+    expect(nuisanceSource(d.fields, 20 * nx + 22, params((q) => { q.exposure.noise = 75; })).share).toBe(0);
     d.fields.fire_direct[0] = 1;
     expect(fireExposure(d.fields, 0, p)).toBe(0);
     expect(fireExposure(d.fields, 0, params((q) => { q.exposure.fire = 'exposed'; }))).toBe(1);

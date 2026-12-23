@@ -4,8 +4,8 @@
  * A pattern is a tessellation of the plane into blocks: rotated squares, hexagons,
  * equilateral triangles, or Voronoi cells around jittered points. Streets run on the block
  * edges (the street graph's edges), and every block is a face of that graph. Blocks are
- * clipped at the built-area edge (a block keeps the part that lies on built cells), so they
- * tile the built area without overlaps. Each pattern is also measured on a sample patch: its
+ * clipped to a rectangle at the built-area edge and dropped when less than 30% is left, so they
+ * never overlap but leave slivers there (they cover 91% to 98% of the built cells in the prebuilt cities). Each pattern is also measured on a sample patch: its
  * street length per hectare (so each cell's street share) and its walking detour (network
  * distance over straight-line distance); the city's own graph is measured too.
  *
@@ -328,12 +328,7 @@ export function tessellate(
       return;
     }
     if (!keep(ac.cx, ac.cy)) return;
-    if (ac.a < 0) { // counterclockwise
-      const m = p.length / 2;
-      const r: Poly = new Array(p.length);
-      for (let i = 0; i < m; i++) { r[i * 2] = p[(m - 1 - i) * 2]; r[i * 2 + 1] = p[(m - 1 - i) * 2 + 1]; }
-      out.push(r);
-    } else out.push(p);
+    out.push(ac.a < 0 ? reverse(p) : p); // counterclockwise
   };
 
   if (pattern === 'terrain' && opts.terrain) {

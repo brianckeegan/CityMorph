@@ -54,7 +54,7 @@ export function town(size = 30): CellData {
     cellSize: cell, nx, ny, fields: names, heightmap: { w: 2, h: 2, res: 3000, min: 1600, scale: 0.1 },
     centers: [{ name: 'Main St', x: 1550, y: 1550, activity: 50 }, { name: 'Corner', x: 2550, y: 550, activity: 20 }],
     blueLine: 1700, backdropElevation: 2000,
-    assumptions: { m2PerResident: {}, m2PerJob: 45, floorHeight: 3.3, baselineNote: '' },
+    assumptions: { m2PerResident: {}, m2PerJob: { default: 45 }, floorHeight: 3.3, baselineNote: '' },
     baseline: { population: 0, jobs: 0, buildings: 0 }, sources: [], built: '',
   };
   // Walking distance ~ Manhattan distance between cell centers.

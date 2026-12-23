@@ -27,8 +27,10 @@ import type {
 import { FLAG_VIEW_PARK } from '../../types';
 import { isCityCell } from '../today';
 import { CIVIC_EDUCATION, CIVIC_HEALTH, civicCellKind, civicExempt } from '../civic';
-import { gridDistances as passableDistances, isPassable, streetLayout } from '../cleanSlate';
+import { gridDistances as passableDistances, isPassable, streetLayout } from '../newCity';
 import { Heap, UNREACHABLE, cellDistancesFrom } from '../network';
+import { nearestDistance } from '../math';
+import { WALK_DETOUR, WALK_LIMIT } from '../standards';
 
 export const ACCESS_CATEGORIES: readonly AccessCategory[] = ['living', 'working', 'commerce', 'health', 'education', 'recreation'];
 
@@ -43,8 +45,6 @@ export const ACCESS_HUBS_MAX = 12;
 export const ACCESS_HUBS_DEFAULT = 6;
 /** Meters covered per minute: a brisk walk (4.8 km/h) and an easy bicycle ride (14.4 km/h, 3 times as fast). */
 export const SPEED_M_PER_MIN: Record<AccessMode, number> = { walk: 80, bike: 240 };
-/** Without a walk graph (a few older or browser-built cities), network distance is the straight line times this. */
-export const GRID_DETOUR = 1.3;
 /** The functions a neighborhood hub (or center) supplies under the overlay; town and regional ones supply all six. */
 export const NEIGHBORHOOD_MIX: readonly AccessCategory[] = ['living', 'working', 'commerce', 'education', 'recreation'];
 /** What every chosen center supplies whatever the switch says: ground-floor retail and offices. */
@@ -53,8 +53,6 @@ export const BASE_MIX: readonly AccessCategory[] = ['working', 'commerce'];
 export const HUB_COST: Record<'neighborhood' | 'town', number> = { neighborhood: 1, town: 2 };
 /** Hubs sit at least this far (m) from any other center. */
 export const HUB_SPACING = 500;
-/** The network distance (m) the pipeline's center rows reach; a longer threshold routes on the graph instead. */
-const ROW_REACH = 2400;
 
 export const defaultAccess = (): AccessParams => ({
   on: false,
@@ -158,34 +156,8 @@ export function multiSourceDistances(g: WalkGraph, sources: Iterable<number>, li
 /** Grid chamfer distance (m) from the nearest source cell, times the detour factor: the fallback without a walk graph. */
 function gridDistances(d: CellData, source: Uint8Array, limit: number): Float32Array {
   const { nx, ny, cellSize } = d.manifest;
-  const dist = new Float32Array(nx * ny).fill(1e9);
-  for (let i = 0; i < dist.length; i++) if (source[i]) dist[i] = 0;
-  const a = cellSize, b = cellSize * Math.SQRT2;
-  for (let y = 0; y < ny; y++)
-    for (let x = 0; x < nx; x++) {
-      const i = y * nx + x;
-      let v = dist[i];
-      if (x > 0) v = Math.min(v, dist[i - 1] + a);
-      if (y > 0) {
-        v = Math.min(v, dist[i - nx] + a);
-        if (x > 0) v = Math.min(v, dist[i - nx - 1] + b);
-        if (x < nx - 1) v = Math.min(v, dist[i - nx + 1] + b);
-      }
-      dist[i] = v;
-    }
-  for (let y = ny - 1; y >= 0; y--)
-    for (let x = nx - 1; x >= 0; x--) {
-      const i = y * nx + x;
-      let v = dist[i];
-      if (x < nx - 1) v = Math.min(v, dist[i + 1] + a);
-      if (y < ny - 1) {
-        v = Math.min(v, dist[i + nx] + a);
-        if (x < nx - 1) v = Math.min(v, dist[i + nx + 1] + b);
-        if (x > 0) v = Math.min(v, dist[i + nx - 1] + b);
-      }
-      dist[i] = v;
-    }
-  for (let i = 0; i < dist.length; i++) dist[i] = dist[i] * GRID_DETOUR <= limit ? dist[i] * GRID_DETOUR : Infinity;
+  const dist = nearestDistance(source, nx, ny, cellSize);
+  for (let i = 0; i < dist.length; i++) dist[i] = dist[i] * WALK_DETOUR <= limit ? dist[i] * WALK_DETOUR : Infinity;
   return dist;
 }
 
@@ -244,7 +216,7 @@ export function supplyOf(tier: CenterTier, on: boolean): number {
 function centerMeters(d: CellData, c: ChosenCenter, limit: number, route?: Route): Float32Array {
   const n = d.n;
   const out = new Float32Array(n).fill(Infinity);
-  if (limit <= ROW_REACH && d.centerDist.length >= (c.index + 1) * n) {
+  if (limit <= WALK_LIMIT && d.centerDist.length >= (c.index + 1) * n) {
     const o = c.index * n;
     for (let i = 0; i < n; i++) {
       const v = d.centerDist[o + i];
@@ -502,10 +474,10 @@ export function placeHubs(d: CellData, p: Params, centers: ChosenCenter[], penal
     const cell = best.cell;
     const tier = tiers[best.tier];
     const row = new Uint16Array(n);
-    const onGraph = d.walk ? cellDistancesFrom(d.walk, cell, f.snap, ROW_REACH, row, scratchRow) : false;
+    const onGraph = d.walk ? cellDistancesFrom(d.walk, cell, f.snap, WALK_LIMIT, row, scratchRow) : false;
     if (!onGraph) gridRow(d, cell, row);
     // Exact update: the hub's reach, at the threshold, for every function it supplies.
-    const reach = limit <= ROW_REACH ? rowMetersToFloat(row, limit) : farRow(d, cell, limit);
+    const reach = limit <= WALK_LIMIT ? rowMetersToFloat(row, limit) : farRow(d, cell, limit);
     for (let k = 0; k < ACCESS_CATEGORIES.length; k++) {
       if (!(supply[best.tier] & (1 << k))) continue;
       const dk = dist[k];
@@ -537,7 +509,7 @@ function farRow(d: CellData, cell: number, limit: number): Float32Array {
 function gridRow(d: CellData, cell: number, row: Uint16Array): Uint16Array {
   const source = new Uint8Array(d.n);
   source[cell] = 1;
-  const m = gridDistances(d, source, ROW_REACH);
+  const m = gridDistances(d, source, WALK_LIMIT);
   for (let i = 0; i < d.n; i++) row[i] = Number.isFinite(m[i]) ? Math.round(m[i]) : UNREACHABLE;
   return row;
 }

@@ -64,7 +64,7 @@ many there are. See the [CLI reference](../reference/cli.md).
 
 ## New residents
 
-New homes are 85 m2 gross with 2.1 people per household (`HOUSING` in `model.ts`); existing homes are
+New homes are 85 m2 gross with 2.1 people per household (`HOUSING` in `standards.ts`); existing homes are
 counted at 2.3 people per household. The growth slider runs from 20% to 200% of today's residents, shown as a
 count and a share, with a *None* stop for today's people alone. The default target is about a quarter of the
 city's population, rounded to the slider's step.

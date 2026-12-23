@@ -110,7 +110,7 @@ export const HELP = {
     source: 'Boulder City Charter, Blue Line (1959)',
   },
   natural: {
-    text: 'Zones these T1 natural with no new growth: cells mostly in the regulatory floodway, and prominences above the threshold. Existing homes stay unless Step 6 moves them.',
+    text: 'Zones these T1 natural with no new growth: cells at least half in the regulatory floodway (more than a tenth in a clean slate or a grown city, which have no buildings to work around), and prominences above the threshold. Existing homes stay unless Step 6 moves them.',
     source: TACHIEVA,
   },
 
@@ -276,7 +276,7 @@ export const HELP = {
     source: TACHIEVA,
   },
   terrain: {
-    text: 'Scales every preservation weight at once. Higher protects more of the landscape; lower opens more of it to building.',
+    text: 'Scales every preservation weight at once. Higher protects more of the landscape; lower opens more of it to building. A weight that reaches 100% bars building there: at the default weights, floodplain from about ×1.15 and creek and lake setbacks from ×1.25.',
   },
 
   // ---- step 6: retreat ---------------------------------------------------------------------
@@ -398,7 +398,7 @@ export const HELP = {
     text: 'Superblocks: arterials every {len:400} to {len:800} with local streets between them. The local streets inside each superblock connect to the arterial on one side only, so cars cannot cut through, while people on foot still can. Calmer interiors, but drivers detour onto the arterials.',
   },
   streetBlockSize: {
-    text: 'Average block size for the rotated, hexagonal, triangular, organic, terrain-following and superblock patterns. Small blocks, about {len:70} on a side, mean more streets, more intersections and shorter walks. Large blocks, about {len:140} on a side, mean fewer streets and more land for buildings. The square pattern stays at the model\u2019s {len:100} cells.',
+    text: 'Average block size for the rotated, hexagonal, triangular, organic, terrain-following and superblock patterns. Small blocks, about {len:70} on a side, mean more streets, more intersections and shorter walks. Large blocks, about {len:140} on a side, mean fewer streets and more land for buildings. The square pattern stays at the model\u2019s {len:100} cells, and it alone has longer blocks, {len:200}, at the suburban edge (T3), so any other pattern gives the edge more street.',
   },
   streetArterial: {
     text: 'Superblock pattern: how far apart the arterials run, from {len:400} to {len:800}. Wider spacing makes bigger, calmer interiors and longer drives around them.',

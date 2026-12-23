@@ -3,7 +3,7 @@ import { loadCity } from '../../analysis/sensitivity/lib/load';
 import { runSimulation } from '../src/sim/model';
 import { RIGHTSIZE_DEFAULTS, clampParams, defaultParams } from '../src/sim/presets';
 import { designate, tierCounts } from '../src/sim/overlays/rightsize';
-import { classifyDomains } from '../src/sim/model';
+import { classifyDomains } from '../src/sim/domains';
 import { rightsizeNote } from '../src/ui/fit';
 import { FLAG_RETREAT, RS_TIER, RS_USE, type CellData, type Params, type SimResult } from '../src/types';
 

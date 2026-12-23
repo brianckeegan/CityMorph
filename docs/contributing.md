@@ -157,6 +157,15 @@ compares it with the code and says what to add when something is missing or its 
 4. If you fixed an [audit finding](reference/model/audit.md), set its `status` to `fixed` in `spec/findings.json`. To close one without a fix, set
    `closed` and give a `reason`.
 
+5. If a change should not move any result, prove it. `fingerprint.ts` records about 48,000 results over every prebuilt city and plan, and compares them:
+
+   ```bash
+   npx tsx analysis/spec/fingerprint.ts save before.json      # on the old code
+   npx tsx analysis/spec/fingerprint.ts compare before.json   # on the new code
+   ```
+
+   A change that does move results lists the figures before and after in the changelog.
+
 The test cannot check everything. Decision trees and unnamed numbers are kept by hand, so read them when you change a rule they describe.
 A vitest test (`web/tests/settingsDoc.test.ts`) fails when the committed page is stale, and a control level without a
 description in `web/scripts/settingsDoc.ts` makes the generator stop.

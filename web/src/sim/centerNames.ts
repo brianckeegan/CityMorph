@@ -4,10 +4,9 @@
  * of a stronger one.
  */
 
-import type { CellData, ChosenCenter } from '../types';
+import type { CellData } from '../types';
+import { isCityCell } from './today';
 
-/** Share of a cell inside the city boundary above which it counts as city (see today.ts). */
-export const CITY_SHARE = 0.5;
 /** Activity clusters closer than this (m) are one center. */
 export const MERGE_DIST = 400;
 /** How far (m) to look for a distinct cross street. */
@@ -44,7 +43,7 @@ export function insideCity(d: CellData, x: number, y: number): boolean {
   const { cellSize, nx, ny } = d.manifest;
   const col = Math.floor(x / cellSize), row = Math.floor(y / cellSize);
   if (col < 0 || row < 0 || col >= nx || row >= ny) return false;
-  return d.fields.city[row * nx + col] > CITY_SHARE;
+  return isCityCell(d.fields.city[row * nx + col]);
 }
 
 /** Street names (nearest first) within `radius` of a point, from the per-cell street ids. */
@@ -117,5 +116,3 @@ export function eligibleClusters(d: CellData): Set<number> {
   }
   return ok;
 }
-
-export type NamedCenter = Pick<ChosenCenter, 'name' | 'x' | 'y'>;

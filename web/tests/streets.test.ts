@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityBearing, DETOUR, streetLayout, STREET_SHARE } from '../src/sim/cleanSlate';
+import { cityBearing, DETOUR, streetLayout } from '../src/sim/newCity';
+import { STREET_SHARE } from '../src/sim/standards';
 import { runSimulation } from '../src/sim/model';
 import { buildNetwork, classifySuperblocks, components, graphFromBlocks, patternProfile, prevailingBearing, tessellate, terrainField } from '../src/sim/streets';
 import { fitsInBlock, HALF_ROW, placeMassings, pointInRing, SETBACK } from '../src/scene/placement';

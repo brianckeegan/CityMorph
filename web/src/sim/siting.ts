@@ -14,12 +14,8 @@
 import type { CellData, CenterSiting, CenterTier, Params } from '../types';
 import { waterNetwork, waterSite } from './overlays/water';
 import { frequentSiting, scaffoldUse, sitingFactor } from './scaffold';
+import { smooth } from './math';
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a: number, b: number, v: number) => {
-  const t = clamp01((v - a) / (b - a || 1e-6));
-  return t * t * (3 - 2 * t);
-};
 
 /** Minimum straight-line spacing (m) from any earlier center, by tier. */
 export const SPACING: Record<CenterTier, number> = { core: 2400, town: 1600, neighborhood: 800 };

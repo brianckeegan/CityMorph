@@ -33,15 +33,11 @@ Each setting was moved on its own, from the default, in 3 cities. The last three
 | `penalties.hilltop.weight` | How strongly hilltops hold back building. No control. | 0.5 (0 to 1) | 1 | 4 | 3 |
 | `penalties.hilltop.buffer` | Height above the surroundings that makes a hilltop. | 12 m (3 to 40) | 29 | 50 | 45 |
 | `penalties.views.weight` | How strictly mountain views cap height. | 1 (0 to 1) | 18 | 34 | 36 |
-| `penalties.views.buffer` | Unused: views have no distance. | 0 | – | – | – |
 | `penalties.fire.weight` | How strongly wildfire land holds back building. | 0.6 (0 to 1) | 42 | 49 | 44 |
-| `penalties.fire.buffer` | Unused: the distance is `exposure.fireBuffer`. | 0 | – | – | – |
 | `penalties.nuisance.weight` | How strongly land near nuisances holds back building. | 0.6 (0 to 1) | 29 | 47 | 44 |
-| `penalties.nuisance.buffer` | Unused: the distances are in `exposure.nuisance`. | 0 | – | – | – |
 | `penalties.quasi.weight` | How strongly land near hospitals and emergency stations holds back building. | 0.3 (0 to 1) | 36 | 46 | 42 |
 | `penalties.quasi.buffer` | Distance from a hospital that counts. Other stations scale from it. | 150 m (0 to 500) | 38 | 48 | 43 |
 | `penalties.school.weight` | Share of school grounds held back from building. | 1 (0 to 1) | 29 | 5 | 10 |
-| `penalties.school.buffer` | Unused: school grounds have no distance. | 0 | – | – | – |
 | `exposure.flood` | Which floodplain counts as exposed. | floodway (floodway, 100yr, 500yr) | 41 | 44 | **0** |
 | `exposure.fire` | Which wildfire land counts as exposed. | wildland (wildland, exposed) | 45 | 47 | 43 |
 | `exposure.fireBuffer` | Distance past wildfire land that also counts. | 400 m (0 to 1500) | 47 | 53 | 51 |

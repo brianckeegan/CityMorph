@@ -24,7 +24,7 @@ Weakens the hazard penalties and lifts the natural floodway, so new homes go to 
 - **Sets:** land penalty
 - **Overrides:** land penalty, natural by default
 - **Settings:** `hazardInto`, `penalties.fire.weight`, `penalties.flood.weight`, `penalties.nuisance.weight`
-- **Code:** [`relaxedHazards`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`relaxedHazards`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### Dispersal
 
@@ -36,7 +36,7 @@ Moves a share of residents out of the centers to the edge.
 - **Settings:** `consolidation`
 - **Data:** `pop0`
 - **Fixed values:** `CI_THRESHOLD`, `RINGS`
-- **Code:** [`disperse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`peripheryOrder`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`disperse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`peripheryOrder`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### Shrinking city
 
@@ -48,7 +48,7 @@ Removes residents from the most exposed, least central land when the target is b
 - **Settings:** `growthMode`, `targetResidents`
 - **Data:** `open`, `pop0`, `road`, `water`
 - **Fixed values:** `CI_THRESHOLD`
-- **Code:** [`decline`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`decline`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### What relocation frees
 
@@ -73,7 +73,7 @@ Sorts each cell by what stands on it today.
 - **Settings:** `blueLine.elevation`, `blueLine.enabled`, `relocate.airport`, `relocate.landfill`, `relocate.power`, `relocate.wastewater`
 - **Data:** `bldg_cov`, `campus`, `city`, `civic`, `deadend`, `elev`, `floor_nonres`, `floor_res`, `int_density`, `lu_com`, `lu_ind`, `open`, `parking`, `water`
 - **Fixed values:** `CI_THRESHOLD`
-- **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts)
 
 ## Step 2
 
@@ -87,7 +87,7 @@ Combines floods, water, slope, hilltops, wildfire and nuisances into one penalty
 - **Settings:** `blueLine.elevation`, `blueLine.enabled`, `hazardInto`, `mitigation.penalty`, `penalties.fire.weight`, `penalties.flood.buffer`, `penalties.flood.weight`, `penalties.hilltop.buffer`, `penalties.hilltop.weight`, `penalties.lake.buffer`, `penalties.lake.weight`, `penalties.nuisance.weight`, `penalties.quasi.buffer`, `penalties.quasi.weight`, `penalties.slope.buffer`, `penalties.slope.weight`, `penalties.stream.buffer`, `penalties.stream.weight`, `penalties.views.weight`, `plan`, `profile.terrainSensitivity`, `water.on`
 - **Data:** `city`, `d_airport_max`, `d_airport_min`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `elev`, `flood_100`, `flood_500`, `flood_fw`, `slope`, `slope_p90`, `tpi`, `view_cap`
 - **Fixed values:** `QUASI_RATIO`
-- **Code:** [`penalties`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`penalties`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/penalty.ts)
 
 ### Land that takes no new building
 
@@ -111,7 +111,7 @@ Keeps floodways and prominent hilltops as T1.
 - **Settings:** `natural.floodway`, `natural.prominence`, `penalties.hilltop.buffer`
 - **Data:** `flood_fw`, `tpi`
 - **Fixed values:** `NATURAL_FLOODWAY_SHARE`
-- **Code:** [`isNaturalByDefault`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`isNaturalByDefault`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ### Buildable land in a new city
 
@@ -122,8 +122,8 @@ Works out what can be built on when today's city is set aside.
 - **Sets:** buildable land
 - **Settings:** `natural.floodway`, `natural.prominence`, `penalties.hilltop.buffer`
 - **Data:** `city`, `flood_fw`, `slope`, `tpi`, `water`
-- **Fixed values:** `RESERVE_PENALTY`
-- **Code:** [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Fixed values:** `NEW_CITY_FLOODWAY_SHARE`, `PENALTY_LIMITS`
+- **Code:** [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts)
 
 ### Clean slate exclusions
 
@@ -149,7 +149,7 @@ Turns the best unbuilt viewpoints into parks.
 - **Overrides:** transect zones, repair, transect zones, clean slate
 - **Settings:** `viewParks`
 - **Data:** `bldg_cov`, `tpi`, `view_score`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`placeViewParks`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ## Step 2 and 6
 
@@ -202,8 +202,8 @@ Picks spaced centers, core first, with the user's own added, dropped or retiered
 - **Sets:** centers
 - **Settings:** `addedCenters`, `centerSiting`, `centerTiers`, `excludedCenters`, `neighborhoodCenters`, `regionalCores`, `townCenters`
 - **Data:** `city`, `snap`, `street`
-- **Fixed values:** `CITY_SHARE`, `MERGE_DIST`, `FREQUENT_REACH`, `SITING_REACH`, `SPACING`
-- **Code:** [`chooseCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`frequentSiting`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts), [`sitingFactor`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts)
+- **Fixed values:** `MERGE_DIST`, `FREQUENT_REACH`, `SITING_REACH`, `SPACING`, `WALK_DETOUR`
+- **Code:** [`chooseCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/centers.ts), [`frequentSiting`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts), [`sitingFactor`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/scaffold.ts)
 
 ### Neighborhood lattice
 
@@ -238,8 +238,8 @@ Zones cells by walking distance to centers and transit, then lowers them for pen
 - **Sets:** transect zone, suitability
 - **Settings:** `profile.transit`
 - **Data:** `d_bus`
-- **Fixed values:** `SCHOOL_RESERVED`, `RINGS`
-- **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Fixed values:** `SCHOOL_RESERVED`, `PENALTY_LIMITS`, `RINGS`, `TRANSIT_ZONE_REACH`
+- **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`reachOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`transitZoneReach`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ## Step 3 (overlay)
 
@@ -252,7 +252,7 @@ Adds small mixed-use centers where the most residents lack everyday needs.
 - **Sets:** access hubs, centers
 - **Settings:** `access.categories.commerce`, `access.categories.education`, `access.categories.health`, `access.categories.living`, `access.categories.recreation`, `access.categories.working`, `access.hubs`, `access.minutes`, `access.mode`, `access.on`, `excludedCenters`
 - **Data:** `am_clinic`, `am_culture`, `am_food`, `am_grocery`, `am_library`, `am_pharmacy`, `bldg_cov`, `city`, `civic_kind`, `d_hospital_min`, `facility`, `farm`, `floor_res`, `jobs0`, `lu_com`, `open`, `park`, `parking`, `poi`, `pop0`, `road`, `school`, `snap`, `street`
-- **Fixed values:** `CI_THRESHOLD`, `ACCESS_HUBS_DEFAULT`, `ACCESS_MINUTES`, `GRID_DETOUR`, `HUB_COST`, `HUB_SPACING`, `MIN_GAIN`, `SPEED_M_PER_MIN`
+- **Fixed values:** `CI_THRESHOLD`, `ACCESS_HUBS_DEFAULT`, `ACCESS_MINUTES`, `HUB_COST`, `HUB_SPACING`, `MIN_GAIN`, `SPEED_M_PER_MIN`, `WALK_DETOUR`
 - **Code:** [`withHubs`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts), [`placeHubs`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts)
 
 ## Step 4
@@ -267,7 +267,7 @@ Links the hubs and places stops, with neighborhood buses if chosen.
 - **Settings:** `clean.localBus`, `clean.localStopSpacing`
 - **Data:** `city`
 - **Fixed values:** `STOP_SPACING`
-- **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`transitNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`corridorStops`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`localRoutes`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`stopDistances`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`transitNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`corridorStops`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`localRoutes`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`stopDistances`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts)
 
 ### Transit lines
 
@@ -278,7 +278,7 @@ Draws a network for the plan by the chosen generator.
 - **Sets:** transit lines
 - **Settings:** `network.attractors`, `network.beta`, `network.budgetKm`, `network.decay`, `network.generator`, `network.od`, `network.proximity`, `network.topology`, `scaffold.keep`, `scaffold.prior`
 - **Data:** `city`, `jobs0`
-- **Fixed values:** `HOUSING`, `ZONE_STANDARDS`, `BAND`, `CIRCUITY`, `CORE_RADIUS`, `STOP_SPACING`, `TRANSIT_KMH`, `WALK_KMH`
+- **Fixed values:** `HOUSING`, `SHORT_WALK`, `WALK_DETOUR`, `ZONE_STANDARDS`, `BAND`, `CORE_RADIUS`, `STOP_SPACING`, `TRANSIT_KMH`, `WALK_KMH`
 - **Code:** [`planNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`planTransport`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts)
 
 ### Four-step generator
@@ -357,7 +357,7 @@ Moves a share of residents out of outlying low-density areas.
 - **Settings:** `consolidation`
 - **Data:** `city`, `open`, `pop0`, `road`, `water`
 - **Fixed values:** `CI_THRESHOLD`, `RINGS`
-- **Code:** [`consolidate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`consolidate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### Street pattern
 
@@ -368,7 +368,7 @@ Lays out the chosen pattern and measures its street space and detours.
 - **Settings:** `clean.arterial`, `clean.bearing`, `clean.blockHa`, `clean.irregularity`, `clean.pattern`
 - **Data:** `elev`
 - **Fixed values:** `DETOUR`, `STREET_SHARE`, `HEX_SIDE`, `SHORTEST`, `SQUARE_BLOCK`, `STEEP`, `TRIANGLE_SIDE`, `VORONOI_SPACING`
-- **Code:** [`streetLayout`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`cityBearing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`patternProfile`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts), [`buildNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts)
+- **Code:** [`streetLayout`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`cityBearing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`patternProfile`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts), [`buildNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/streets.ts)
 
 ### Transect zones, clean slate
 
@@ -378,8 +378,8 @@ Zones cells by walking distance to centers and stops, then lowers them for penal
 - **Needs:** buildable land, land penalty, centers, planned corridors
 - **Sets:** transect zone
 - **Settings:** `profile.transit`
-- **Fixed values:** `RINGS`
-- **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Fixed values:** `PENALTY_LIMITS`, `RINGS`, `TRANSIT_ZONE_REACH`
+- **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`reachOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`transitZoneReach`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ### Room in planned neighborhoods
 
@@ -401,7 +401,7 @@ Fills neighborhoods outward from the core with homes, then adds workplaces.
 - **Needs:** capacity, suitability, centers
 - **Sets:** new floor area, residents after the plan
 - **Settings:** `clean.jobsPerHome`, `clean.keepInfrastructure`, `growthMode`, `targetResidents`
-- **Fixed values:** `RES_SHARE`, `HOUSING`
+- **Fixed values:** `HOUSING`, `RES_SHARE`
 - **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
 
 ### Make everyone fit
@@ -412,7 +412,7 @@ If the plan is short, adds infill neighborhoods, then raises intensity in steps.
 - **Needs:** new floor area
 - **Sets:** centers, capacity
 - **Overrides:** room in planned neighborhoods
-- **Fixed values:** `BOOSTS`, `MIN_INFILL_LAND`
+- **Fixed values:** `MIN_INFILL_LAND`, `BOOSTS`
 - **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
 
 ### Grow the city
@@ -433,8 +433,8 @@ Zones each site by straight-line distance from its seed.
 - **Plans:** Growth
 - **Needs:** growth footprint, seeds, land penalty
 - **Sets:** transect zone
-- **Fixed values:** `GROWTH_RINGS`
-- **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
+- **Fixed values:** `GROWTH_RINGS`, `PENALTY_LIMITS`
+- **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`capZone`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
 
 ### House the grown city
 
@@ -445,7 +445,7 @@ Fills the grown sites with today's residents, new ones and jobs, raising intensi
 - **Sets:** capacity, new floor area, residents after the plan
 - **Caps:** new floor area
 - **Settings:** `maxStories`, `profile.green`, `profile.intensity`, `targetResidents`
-- **Fixed values:** `BOOSTS`, `CIVIC_GREEN`, `PLANNED_FAR`, `RES_SHARE`, `HOUSING`, `ZONE_STANDARDS`
+- **Fixed values:** `BOOSTS`, `CIVIC_GREEN`, `HOUSING`, `PLANNED_FAR`, `RES_SHARE`, `ZONE_STANDARDS`
 - **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
 
 ### Average the growth runs
@@ -478,7 +478,7 @@ Sets stories from floor area and footprint, within zone, height limit and view c
 - **Settings:** `maxStories`
 - **Data:** `bldg_cov`, `road`
 - **Fixed values:** `FLOOR_H`, `ZONE_STANDARDS`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`viewStoriesOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`viewStoriesOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/penalty.ts)
 
 ### Heights and streets, new city
 
@@ -487,8 +487,8 @@ Sets stories from floor area and lays streets around built blocks.
 - **Plans:** Clean slate, Growth
 - **Needs:** new floor area, transect zone, street pattern
 - **Sets:** height
-- **Fixed values:** `STREET_SHARE`, `FLOOR_H`, `ZONE_STANDARDS`
-- **Code:** [`massing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Fixed values:** `FLOOR_H`, `STREET_SHARE`, `ZONE_STANDARDS`
+- **Code:** [`massing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts)
 
 ## Step 5b
 
@@ -502,7 +502,7 @@ Caps new floor area by zone density, height, coverage, penalty and reserved land
 - **Caps:** new floor area
 - **Settings:** `maxStories`, `parkingReform`, `profile.green`, `profile.intensity`
 - **Data:** `bldg_h`, `city`, `floor_nonres`, `floor_res`, `open`, `parking`, `road`, `water`
-- **Fixed values:** `HOUSING`, `MAX_INTENSITY`, `PARKING_BUILT_SHARE`, `PARKING_FAR_RELIEF`, `PARKING_RECOVERABLE`, `ZONE_STANDARDS`, `RECLAIM_FRONTAGE`
+- **Fixed values:** `PARKING_BUILT_SHARE`, `PARKING_FAR_RELIEF`, `PARKING_RECOVERABLE`, `RECLAIM_FRONTAGE`, `MAX_INTENSITY`, `ZONE_STANDARDS`
 - **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
 
 ### Rank the sites
@@ -514,7 +514,7 @@ Scores cells by access, transit, repair potential, street connections and penalt
 - **Sets:** suitability
 - **Settings:** `hazardInto`, `profile.streetConversion`, `profile.transit`
 - **Data:** `d_bus`, `int_density`
-- **Fixed values:** `HAZARD_PULL`, `REPAIR_POTENTIAL`, `QUIET_BONUS`
+- **Fixed values:** `REPAIR_POTENTIAL`, `HAZARD_PULL`, `QUIET_BONUS`
 - **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
 
 ## Step 5b (overlay)
@@ -554,8 +554,8 @@ Rehouses residents who moved, in the centers first, then adds new residents to t
 - **Needs:** capacity, suitability, residents who move, centers
 - **Sets:** new floor area
 - **Settings:** `growthMode`, `targetResidents`
-- **Fixed values:** `HOUSING`, `RINGS`, `ZONE_STANDARDS`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`inReceivingArea`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Fixed values:** `RINGS`, `ZONE_STANDARDS`
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`inReceivingArea`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ## Step 5c (overlay)
 
@@ -619,7 +619,7 @@ Moves the chosen share of residents off exposed land.
 - **Settings:** `retreat.fire`, `retreat.flood`, `retreat.nuisance`
 - **Data:** `city`, `pop0`
 - **Fixed values:** `CI_THRESHOLD`, `RETREAT_MIN_EXPOSURE`
-- **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`managedRetreat`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### Who retreats
 
@@ -678,8 +678,8 @@ Names how the plan treats each cell.
 - **Needs:** domain, transect zone, new floor area, land penalty, protected land marks, centers
 - **Sets:** sector
 - **Data:** `bldg_cov`
-- **Fixed values:** `CI_THRESHOLD`, `SCHOOL_RESERVED`, `RINGS`
-- **Code:** [`sectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Fixed values:** `CI_THRESHOLD`, `SCHOOL_RESERVED`, `UNBUILT`, `PENALTY_LIMITS`, `RINGS`
+- **Code:** [`sectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/sectors.ts)
 
 ### Sectors, new city
 
@@ -688,7 +688,8 @@ Names how the plan treats each cell of a new city.
 - **Plans:** Clean slate, Growth
 - **Needs:** domain, transect zone, new floor area
 - **Sets:** sector
-- **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
+- **Fixed values:** `CI_THRESHOLD`, `RINGS`
+- **Code:** [`newCitySectors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/sectors.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
 
 ### Residents after repair
 
@@ -699,7 +700,7 @@ Today's residents minus those who left plus those housed.
 - **Sets:** residents after the plan
 - **Data:** `pop0`
 - **Fixed values:** `HOUSING`, `ZONE_STANDARDS`
-- **Code:** [`residentsAt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`homesAt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Code:** [`residentsAt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`homesAt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
 
 ### Figures, repair
 
@@ -710,8 +711,8 @@ Works out the results panel for today and the plan.
 - **Sets:** plan figures
 - **Settings:** `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`, `profile.green`
 - **Data:** `bldg_cov`, `city`, `d_airport_max`, `d_airport_min`, `d_bus`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `jobs0`, `open`, `park`, `parking`, `road`, `school`, `tpi`, `view_cap`, `water`
-- **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `HOUSING`, `ZONE_STANDARDS`, `PRODUCTIVE_GREEN`, `RECLAIM_FRONTAGE`, `MIN_HOMES`
-- **Code:** [`metrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`isDeveloped`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`shedDensity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
+- **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `PRODUCTIVE_GREEN`, `RECLAIM_FRONTAGE`, `MIN_HOMES`, `HOUSING`, `SHORT_WALK`, `TRANSIT_DENSITY`, `ZONE_STANDARDS`
+- **Code:** [`metrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`isDeveloped`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`shedDensity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
 
 ### Figures, new city
 
@@ -720,10 +721,10 @@ Works out the same figures for a new city, and today's for comparison.
 - **Plans:** Clean slate, Growth
 - **Needs:** residents after the plan, new floor area, transect zone, planned corridors, hazard exposure, protected land marks
 - **Sets:** plan figures
-- **Settings:** `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`
+- **Settings:** `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`, `profile.green`
 - **Data:** `bldg_cov`, `city`, `d_airport_max`, `d_airport_min`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `parking`, `road`, `school`, `tpi`, `view_cap`, `water`
-- **Fixed values:** `CIVIC_GREEN`, `STREET_SHARE`, `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `HOUSING`, `MIN_HOMES`
-- **Code:** [`cleanMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`todayMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
+- **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `MIN_HOMES`, `CIVIC_GREEN`, `HOUSING`, `SHORT_WALK`, `TRANSIT_DENSITY`
+- **Code:** [`newCityMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`todayMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
 
 ### Flood mitigation figures
 
@@ -744,7 +745,7 @@ Counts residents who reach each everyday need on foot or by bike.
 - **Sets:** everyday access
 - **Settings:** `access.categories.commerce`, `access.categories.education`, `access.categories.health`, `access.categories.living`, `access.categories.recreation`, `access.categories.working`, `access.minutes`, `access.mode`, `access.on`
 - **Data:** `am_clinic`, `am_culture`, `am_food`, `am_grocery`, `am_library`, `am_pharmacy`, `city`, `civic_kind`, `d_hospital_min`, `farm`, `floor_res`, `jobs0`, `lu_com`, `open`, `park`, `poi`, `pop0`, `school`, `slope`, `snap`, `water`
-- **Fixed values:** `CI_THRESHOLD`, `ACCESS_HUBS_DEFAULT`, `ACCESS_MINUTES`, `BASE_MIX`, `GRID_DETOUR`, `NEIGHBORHOOD_MIX`, `SPEED_M_PER_MIN`
+- **Fixed values:** `CI_THRESHOLD`, `ACCESS_HUBS_DEFAULT`, `ACCESS_MINUTES`, `BASE_MIX`, `NEIGHBORHOOD_MIX`, `SPEED_M_PER_MIN`, `WALK_DETOUR`
 - **Code:** [`accessResult`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts), [`planSources`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts), [`planDistances`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts), [`withAccess`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts), [`supplyOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/access.ts)
 
 ## Step 7 (overlay)
@@ -758,7 +759,7 @@ Works out storm runoff and storage for the finished plan.
 - **Sets:** blue-green network, plan figures
 - **Settings:** `water.on`
 - **Data:** `bldg_cov`, `city`, `open`, `park`, `parking`, `pop0`, `road`
-- **Fixed values:** `ZONE_STANDARDS`, `DESIGN_STORM_MM`, `GREENWAY_DEPTH`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `SWALE_DEPTH`
+- **Fixed values:** `DESIGN_STORM_MM`, `GREENWAY_DEPTH`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `SWALE_DEPTH`, `ZONE_STANDARDS`
 - **Code:** [`withWater`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts), [`routeRunoff`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts)
 
 ### Street space figures
@@ -814,5 +815,5 @@ Places new buildings and removes those in the way, up to three quarters of the n
 - **Keeps out:** reserved land
 - **Settings:** `concentration`, `maxStories`, `penalties.views.weight`
 - **Data:** `parking`, `view_cap`, `water`
-- **Fixed values:** `CI_THRESHOLD`, `SMALL_BUILDING`, `BLOCK_FORM`, `ZONE_STANDARDS`, `COURT`, `COURT_PENALTY`, `DEPTH`, `EXISTING_CLEARANCE`, `GAP`, `HALF_ROW`, `LINER_CLEARANCE`, `MAX_REPLACED`, `MIN_WIDTH`, `NEIGHBOR_BONUS`, `SETBACK`, `TOWER_CLEARANCE`, `TOWER_SIZE`, `WIDTH`, `CIVIC_KEEP`, `DISTRICT_CELLS`
+- **Fixed values:** `CI_THRESHOLD`, `SMALL_BUILDING`, `BLOCK_FORM`, `COURT`, `COURT_PENALTY`, `DEPTH`, `EXISTING_CLEARANCE`, `GAP`, `HALF_ROW`, `LINER_CLEARANCE`, `MAX_REPLACED`, `MIN_WIDTH`, `NEIGHBOR_BONUS`, `SETBACK`, `TOWER_CLEARANCE`, `TOWER_SIZE`, `WIDTH`, `CIVIC_KEEP`, `DISTRICT_CELLS`, `PENALTY_LIMITS`, `ZONE_STANDARDS`
 - **Code:** [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`drawNewCity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`placeMassings`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlock`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlockForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`Footprints.keeps`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/footprints.ts)

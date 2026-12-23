@@ -5,15 +5,14 @@
  */
 
 import { type CellData, type Mitigation, FLAG_FIRE, FLAG_FLOOD, FLAG_NUISANCE, type Nuisance, NUISANCES, type Params, QUASI, type Quasi } from '../types';
-
 import { CI_THRESHOLD, civicShare } from './civic';
+import { clamp01, nearestDistance } from './math';
 
 type Fields = CellData['fields'];
 
 /** Cells less exposed than this are not part of a retreat: residents stay and new homes may come. */
 export const RETREAT_MIN_EXPOSURE = 0.15;
 
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 /** Share of a cell within `buffer` m of a feature, from its min/max distance to that feature. */
 export const withinShare = (buffer: number, dmin: number, dmax: number) =>
   buffer <= dmin ? 0 : buffer >= dmax ? 1 : (buffer - dmin) / Math.max(dmax - dmin, 1);
@@ -45,10 +44,6 @@ export function nuisanceSource(f: Fields, i: number, p: Params): { kind: Nuisanc
   return { kind, share };
 }
 
-export function nuisanceExposure(f: Fields, i: number, p: Params): number {
-  return nuisanceSource(f, i, p).share;
-}
-
 /** Exposure as the retreat sees it: slivers below RETREAT_MIN_EXPOSURE count as none. Used
  *  for the exposed-residents metrics, so they agree with what retreat acts on. */
 export const counted = (e: number) => (e >= RETREAT_MIN_EXPOSURE ? e : 0);
@@ -66,38 +61,6 @@ export interface ExposureMaps {
   noise: Float32Array;
 }
 
-/** Meters from each cell center to the nearest source cell (two-pass chamfer over the 8-neighbor grid). */
-export function chamferDistance(source: Uint8Array, nx: number, ny: number, size: number): Float32Array {
-  const dist = new Float32Array(nx * ny).fill(1e9);
-  for (let i = 0; i < dist.length; i++) if (source[i]) dist[i] = 0;
-  const a = size, b = size * Math.SQRT2;
-  for (let y = 0; y < ny; y++)
-    for (let x = 0; x < nx; x++) {
-      const i = y * nx + x;
-      let v = dist[i];
-      if (x > 0) v = Math.min(v, dist[i - 1] + a);
-      if (y > 0) {
-        v = Math.min(v, dist[i - nx] + a);
-        if (x > 0) v = Math.min(v, dist[i - nx - 1] + b);
-        if (x < nx - 1) v = Math.min(v, dist[i - nx + 1] + b);
-      }
-      dist[i] = v;
-    }
-  for (let y = ny - 1; y >= 0; y--)
-    for (let x = nx - 1; x >= 0; x--) {
-      const i = y * nx + x;
-      let v = dist[i];
-      if (x < nx - 1) v = Math.min(v, dist[i + 1] + a);
-      if (y < ny - 1) {
-        v = Math.min(v, dist[i + nx] + a);
-        if (x < nx - 1) v = Math.min(v, dist[i + nx + 1] + b);
-        if (x > 0) v = Math.min(v, dist[i + nx - 1] + b);
-      }
-      dist[i] = v;
-    }
-  return dist;
-}
-
 /**
  * Wildfire exposure widened by a flat offset: a cell takes the share of itself within `buffer` m
  * of core fire land (cells at least RETREAT_MIN_EXPOSURE exposed), never less than its own core
@@ -110,7 +73,7 @@ export function bufferFire(core: Float32Array, nx: number, ny: number, size: num
   let any = false;
   for (let i = 0; i < core.length; i++) if (core[i] >= RETREAT_MIN_EXPOSURE) { src[i] = 1; any = true; }
   if (!any) return core;
-  const dist = chamferDistance(src, nx, ny, size);
+  const dist = nearestDistance(src, nx, ny, size);
   const out = new Float32Array(core.length);
   for (let i = 0; i < core.length; i++) {
     const d = dist[i];
@@ -216,7 +179,7 @@ export function civicMetrics(d: CellData, p: Params, homes: (i: number) => numbe
     let any = false;
     for (let i = 0; i < n; i++) if (f.school[i] >= 0.2) { src[i] = 1; any = true; }
     if (any) {
-      const dist = chamferDistance(src, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
+      const dist = nearestDistance(src, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
       for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && dist[i] <= 800) schoolHomes += homes(i);
     }
   }
@@ -233,8 +196,7 @@ export function exposureMaps(d: CellData, p: Params): ExposureMaps {
   if (hit && hit.key === key) return hit.maps;
   const n = d.n;
   const fire = new Float32Array(n), nuisance = new Float32Array(n), noiseMap = new Float32Array(n);
-  const wild = f.fire_wild, direct = p.exposure.fire === 'exposed' ? f.fire_direct : undefined;
-  if (wild) for (let i = 0; i < n; i++) fire[i] = clamp01(wild[i] + (direct ? direct[i] : 0));
+  if (f.fire_wild) for (let i = 0; i < n; i++) fire[i] = fireExposure(f, i, p);
   for (const k of NUISANCES) {
     const buffer = p.exposure.nuisance[k];
     const dmin = f[`d_${k}_min`], dmax = f[`d_${k}_max`];
@@ -430,13 +392,4 @@ export function hazardCell(f: Fields, i: number, p: Params, flags: number, fireB
   let best: HazardCell | null = null;
   for (const c of [flood, fire, nuisance]) if (c && (!best || c.strength > best.strength)) best = c;
   return best;
-}
-
-/** Why a cell retreated, from the flags set in Step 6, in plain words. */
-export function retreatReasons(flags: number): string[] {
-  const out: string[] = [];
-  if (flags & FLAG_FLOOD) out.push('flood');
-  if (flags & FLAG_FIRE) out.push('wildfire');
-  if (flags & FLAG_NUISANCE) out.push('nuisance or aviation noise');
-  return out;
 }
