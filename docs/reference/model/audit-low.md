@@ -48,7 +48,7 @@
 | F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F140: Comments that no longer match the code | Inconsistency | No | Fixed |
 | F141: A tower can stand on a street or on protected land | Error | Yes | Fixed |
-| F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Fixed |
 | F143: The campus rules for repair no longer do anything | Dead end | Yes | Fixed |
 | F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F145: The "half or more is commercial" rule never fires | Dead end | No | Fixed |
@@ -468,7 +468,7 @@ Error. Fixed. Found by reading the code. Fixing it changes results.
 
 ### F142: Browser-built cities leave out buildings mapped as multipolygons
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code. Fixing it changes results.
+Inconsistency. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** Browser query: `way["building"]` only. Pipeline: every building polygon, multipolygon relations included.
 - **Effect:** Large buildings with courtyards (campuses, hospitals, malls, apartment blocks) are missing from a browser-built city, with their floor area and jobs. Size not measured.

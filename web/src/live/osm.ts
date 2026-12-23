@@ -172,13 +172,23 @@ export function amenityKind(tags: Record<string, string>): string | null {
   return null;
 }
 
+/** What counts as civic and institutional land: the pipeline's `AMENITY`, `MILITARY` and `BUILDING` in civic.py (a test compares them). */
+export const CIVIC_AMENITY: Record<'education' | 'health' | 'civic', string[]> = {
+  education: ['school', 'kindergarten', 'college', 'university'],
+  health: ['hospital', 'clinic'],
+  civic: ['townhall', 'courthouse', 'library', 'fire_station', 'police', 'post_office', 'community_centre', 'social_facility'],
+};
+export const CIVIC_MILITARY = ['base', 'barracks', 'airfield', 'naval_base', 'office', 'training_area'];
+export const CIVIC_BUILDING = ['civic', 'government', 'public'];
+
 const head = '[out:json][timeout:120];';
 
 type Box = [number, number, number, number];
 
 /** The selectors of each layer, as the body of a union `( ... )`. */
 const selectors = {
-  buildings: (bb: string) => `way["building"](${bb});`,
+  // A building with a courtyard, or in several parts, is a multipolygon relation.
+  buildings: (bb: string) => `way["building"](${bb});relation["building"]["type"="multipolygon"](${bb});`,
   land: (bb: string) =>
     ['way', 'relation'].map((t) =>
       `${t}["landuse"~"^(${LANDUSE})$"](${bb});${t}["amenity"~"^(university|college|school|hospital|parking)$"](${bb});` +
@@ -189,29 +199,39 @@ const selectors = {
     `way["waterway"~"^(river|stream|canal|ditch|drain)$"](${bb});`,
   pois: (bb: string) => `nwr["shop"](${bb});nwr["office"](${bb});nwr["amenity"~"^(${AMENITIES})$"](${bb});`,
   services: (bb: string) =>
-    `nwr["amenity"~"^(hospital|fire_station|police|school|kindergarten|college)$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb});`,
+    `nwr["amenity"~"^(${Object.values(CIVIC_AMENITY).flat().join('|')})$"](${bb});nwr["healthcare"="hospital"](${bb});nwr["aeroway"="helipad"](${bb});` +
+    `nwr["landuse"~"^(education|institutional|military)$"](${bb});nwr["office"="government"](${bb});` +
+    `nwr["building"~"^(${CIVIC_BUILDING.join('|')})$"](${bb});nwr["military"~"^(${CIVIC_MILITARY.join('|')})$"](${bb});`,
   amenities: (bb: string) =>
     Object.entries(AMENITY_TAGS).map(([k, vs]) => `nwr["${k}"~"^(${vs.join('|')})$"](${bb});`).join(''),
   bus: (bb: string) => `node["highway"="bus_stop"](${bb});node["public_transport"="platform"]["bus"="yes"](${bb});`,
 };
 
-/** What each layer asks Overpass to print (a layer's result depends on it, so merging keeps it). */
-const OUT = { buildings: 'out tags geom;', land: 'out tags geom;', pois: 'out tags center;', amenities: 'out tags center;', services: 'out tags geom;', bus: 'out;' } as const;
+/**
+ * What each layer asks Overpass to print from its named set (a layer's result depends on it, so merging keeps it). Shapes come in
+ * two parts, because `out tags geom` leaves out a relation's members, and with them the outline of every multipolygon.
+ */
+const shapes = (set: string) => `way.${set};out tags geom;relation.${set};out geom;`;
+const OUT: Record<TileLayer, (set: string) => string> = {
+  buildings: shapes, land: shapes, services: (set) => `node.${set};out;${shapes(set)}`,
+  pois: (set) => `.${set} out tags center;`, amenities: (set) => `.${set} out tags center;`, bus: (set) => `.${set} out;`,
+};
+const layerQuery = (l: TileLayer, b: Box) => `${head}(${selectors[l](bboxText(b))})->.${l};${OUT[l](l)}`;
 
 /** The layers a merged tile query returns, in the order it prints them. */
 export const TILE_LAYERS = ['buildings', 'land', 'pois', 'services', 'bus', 'amenities'] as const;
 export type TileLayer = (typeof TILE_LAYERS)[number];
 
 export const queries = {
-  buildings: (b: Box) => `${head}(${selectors.buildings(bboxText(b))});${OUT.buildings}`,
+  buildings: (b: Box) => layerQuery('buildings', b),
   roads: (b: Box) =>
     `${head}way["highway"~"^(${HIGHWAYS})$"]["service"!~"^(driveway|parking_aisle|drive-through|emergency_access)$"](${bboxText(b)});out body geom;`,
-  land: (b: Box) => `${head}(${selectors.land(bboxText(b))});${OUT.land}`,
-  pois: (b: Box) => `${head}(${selectors.pois(bboxText(b))});${OUT.pois}`,
-  services: (b: Box) => `${head}(${selectors.services(bboxText(b))});${OUT.services}`,
-  bus: (b: Box) => `${head}(${selectors.bus(bboxText(b))});${OUT.bus}`,
+  land: (b: Box) => layerQuery('land', b),
+  pois: (b: Box) => layerQuery('pois', b),
+  services: (b: Box) => layerQuery('services', b),
+  bus: (b: Box) => layerQuery('bus', b),
   /** The everyday amenities of `AMENITY_TAGS`, as points or polygon centers. */
-  amenities: (b: Box) => `${head}(${selectors.amenities(bboxText(b))});${OUT.amenities}`,
+  amenities: (b: Box) => layerQuery('amenities', b),
   /**
    * Buildings, land, POIs, services, bus stops and amenities in one request. Each layer is its own named set
    * with its own `out`, and a `count` element after each one marks where it ends, so the answer
@@ -220,7 +240,7 @@ export const queries = {
   tile: (b: Box) => {
     const bb = bboxText(b);
     return head + TILE_LAYERS.map((l) => `(${selectors[l](bb)})->.${l};`).join('') +
-      TILE_LAYERS.map((l) => `.${l} ${OUT[l]}.${l} out count;`).join('');
+      TILE_LAYERS.map((l) => `${OUT[l](l)}.${l} out count;`).join('');
   },
 };
 

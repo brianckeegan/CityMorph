@@ -66,10 +66,10 @@
 | F84: Gathering new buildings on fewer blocks changes how much is drawn | Conflict | Yes | Fixed |
 | F85: Towers and some other new buildings are drawn taller than the height limit | Error | Yes | Fixed |
 | F86: Buildings are drawn above view-corridor caps while the metrics report no conflict | Conflict | Yes | Fixed |
-| F87: Default building heights differ between the two builders | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F88: Civic land in browser-built cities leaves out town halls, libraries, government and military land | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F89: A full pipeline build counts fewer clinics and food halls than the add-on step or the browser | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F90: Canals and ditches cover two to four times more of a cell in browser-built cities | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F87: Default building heights differ between the two builders | Conflict | Yes | Fixed |
+| F88: Civic land in browser-built cities leaves out town halls, libraries, government and military land | Inconsistency | Yes | Fixed |
+| F89: A full pipeline build counts fewer clinics and food halls than the add-on step or the browser | Conflict | Yes | Fixed |
+| F90: Canals and ditches cover two to four times more of a cell in browser-built cities | Inconsistency | Yes | Fixed |
 | F91: The model has Census households in its data but estimates homes another way | Unstated assumption | Yes | Closed: work on today's population and home estimates has ended. The figure is an estimate and is labeled as one |
 | F92: Parks are counted one and a half times as green space | Error | Yes | Fixed |
 | F93: Sector G-2 is described as unbuilt, but in two plans it is all built | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
@@ -641,7 +641,7 @@ Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F87: Default building heights differ between the two builders
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With no levels tag: a house is 1.6 levels in the browser and 1.3 in the pipeline; apartments are 3 and 2. The pipeline was lowered when its figures were fitted to the Census (#169); the browser copy was not. live-builds.md says the browser works "as in the pipeline's `build` step". Ran: a 120 m2 house holds 1.75 residents against 1.42 (+23%); an 800 m2 apartment building 50 against 33 (+50%).
 - **Effect:** Browser-built cities have 23% to 50% more floor area and residents in untagged housing than the same city built by the pipeline.
@@ -650,7 +650,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F88: Civic land in browser-built cities leaves out town halls, libraries, government and military land
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code. Fixing it changes results.
+Inconsistency. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** Browser: `civic` = the largest of campus, school and facility, and `civic_kind` = 0 everywhere. Pipeline: also town halls, courthouses, libraries, post offices, community centers, social facilities, clinics, government offices and military land. A comment in derive.ts says so. The list "What a live city lacks" in live-builds.md does not, and the help text promises city halls, courthouses, libraries and post offices "in every plan".
 - **Effect:** A clean slate of a browser-built city clears military bases, city halls and libraries. Its civic cells also have no kind, so campuses do not count as education places in the 15-minute overlay (schools and hospitals still count through their own fields).
@@ -659,7 +659,7 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F89: A full pipeline build counts fewer clinics and food halls than the add-on step or the browser
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** `build.py` counts amenities from the `pois` download. Its list of tags has no `dentist`, `food_court` or `arts_centre`, and does not ask for `healthcare` at all. `python -m citymorph_pipeline.amenities` downloads a separate, complete layer, and so does the browser. Ran: comparing the kinds with the query shows `am_clinic`, `am_food` and `am_culture` incomplete in a full build. live-builds.md says the browser has "the same kinds and tags as the pipeline's".
 - **Effect:** A city rebuilt or added with `citymorph-build` alone shows less health care access than the same city after the add-on step. Nothing warns about it.
@@ -668,7 +668,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F90: Canals and ditches cover two to four times more of a cell in browser-built cities
 
-Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Browser: a strip 15 m either side of the line, on a 20 m grid. Pipeline: the 10 m pixels the line touches. Ran one straight ditch across a cell: 0.10 in the pipeline, 0.20 to 0.40 in the browser. The water-led overlay counts a cell as a mapped channel when `ditch > 0.25`. In the 12 prebuilt cities that is true in 0 to 14 cells a city (Boulder 14 of 626 cells with a ditch; Tempe 0 of 450).
 - **Effect:** The same overlay finds ditches in a browser-built city and almost none in a prebuilt one. In prebuilt cities the ditch test does next to nothing.

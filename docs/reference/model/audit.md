@@ -2,7 +2,7 @@
 
 # Audit
 
-161 findings from reading the whole model against this specification, and running it where a number was in doubt. 39 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+162 findings from reading the whole model against this specification, and running it where a number was in doubt. 32 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -13,13 +13,13 @@ audit-low
 
 | Kind | High | Medium | Low |
 |---|---|---|---|
-| Error | 14 | 28 | 8 |
+| Error | 15 | 28 | 8 |
 | Conflict | 9 | 18 | 7 |
 | Inconsistency | 0 | 19 | 23 |
 | Duplication | 0 | 0 | 4 |
 | Dead end | 0 | 5 | 12 |
 | Unstated assumption | 1 | 4 | 9 |
-| All | 24 | 74 | 63 |
+| All | 25 | 74 | 63 |
 
 - **High:** a figure or picture is wrong in a way that could mislead.
 - **Medium:** wrong or inconsistent in some settings or cities. [Details](audit-medium.md)
@@ -229,7 +229,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F23: Browser-built cities give untagged small housing more than twice the residents
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Browser: `ATTACHED = ['apartments', 'terrace', 'townhouse', 'residential', ...]`. Pipeline: `ATTACHED = {"apartments", "terrace", "townhouse", "semidetached_house", "duplex"}` with the comment "attached only when it has 3+ levels". population.md, under "Cities built in the browser", describes the pipeline's rule. FAQ: a city built with `citymorph-build --place` "uses the same estimate". Ran both on the same building, 120 m2 tagged `building=residential` with no levels: browser 5.0 residents, pipeline 2.18.
 - **Effect:** Where a mapper tags houses `building=residential`, a browser-built city starts with about 2.3 times the residents on them. The default growth target and every per-person figure follow.
@@ -238,9 +238,18 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F24: Browser-built cities skip two kinds of FEMA flood land
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Pipeline: shallow 1% flooding in Zone X ("1 PCT ...") is 100-year land and "REDUCED FLOOD RISK DUE TO LEVEE" is 500-year land. The browser's `floodClass` knows neither and returns 0. Its query does not ask for them as hazards; the second query brings them back as "mapped, no hazard", which also turns off the terrain estimate there. Ran the two classifiers on the same five labels: pipeline 1, 2, 2, 1, 3; browser 0, 0, 0, 1, 3.
 - **Effect:** In a browser-built city behind a levee, the levee land shows no flood hazard at all. Shallow 1% flood land takes new homes with no flood penalty, and the count of residents in the floodplain leaves its people out.
 - **Fix:** Port the pipeline's rule and its query to `sources.ts`, and test the two on the same labels.
 - **Where:** [`web/src/live/sources.ts:185`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/live/sources.ts#L185), [`web/src/live/sources.ts:213`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/live/sources.ts#L213), [`pipeline/citymorph_pipeline/fetch.py:486`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/pipeline/citymorph_pipeline/fetch.py#L486), [`pipeline/citymorph_pipeline/fetch.py:473`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/pipeline/citymorph_pipeline/fetch.py#L473), [`docs/architecture/live-builds.md:58`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/docs/architecture/live-builds.md#L58)
+
+### F162: Browser-built cities lost every park, open space and building mapped as a multipolygon
+
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
+
+- **What happens:** The browser asks Overpass for land and buildings with `out tags geom`, which prints no members for a relation, so a multipolygon arrives without an outline and is dropped. The parser and its test handled relations, but no answer ever held one. Ran the browser build over Boulder's extent and compared it with the prebuilt bundle: open land 42% of the bundle's, commercial land use 93%, jobs 92%. With the outlines asked for: 100%, 100% and 100%.
+- **Effect:** A browser-built Boulder lost 58% of its open space: city open space mapped as relations took new homes. Found while fixing F142.
+- **Fix:** Ask for ways and relations in two parts, relations with `out geom`.
+- **Where:** [`web/src/live/osm.ts:202`](https://github.com/brianckeegan/CityMorph/blob/e06fe1319ba60bce52800f5a2082177fcfe366d0/web/src/live/osm.ts#L202)

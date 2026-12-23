@@ -33,6 +33,8 @@ export { WATER_DEFAULTS, WATER_RANGE };
 export const LINE_HA = 200;
 /** Minor flow paths start at a third of the drainage-line area; they take a penalty but no corridor. */
 const MINOR_SHARE = 1 / 3;
+/** From this share of 10 m squares touched, a cell holds a mapped ditch: one that runs across about half of it (all the way is 0.1). */
+export const DITCH_SHARE = 0.05;
 /** A depression this deep (m) in the filled terrain is a low point that ponds. */
 export const PONDING_M = 0.15;
 /** Largest share of the city's cells that storage zones may take. */
@@ -258,7 +260,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   const line = new Uint8Array(n), minor = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const a = flow.acc[i];
-    const mapped = (f.d_stream_min[i] <= cellSize / 2 || (f.ditch && f.ditch[i] > 0.25)) && a >= streamMin;
+    const mapped = (f.d_stream_min[i] <= cellSize / 2 || (f.ditch && f.ditch[i] >= DITCH_SHARE)) && a >= streamMin;
     if (a >= lineMin || mapped) line[i] = 1;
     else if (a >= lineMin * MINOR_SHARE) minor[i] = 1;
   }

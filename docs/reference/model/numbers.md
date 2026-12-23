@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 113 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 114 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -285,6 +285,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 |---|---|---|---|---|
 | `LINE_HA` | `200` | ha | Land that must drain through a cell to make it a drainage line. | Assumption |
 | `MINOR_SHARE` | `1 / 3` | share | Share of that area that makes a minor flow path. | Assumption |
+| `DITCH_SHARE` | `0.05` | share of cell | From this share of 10 m squares touched, a cell holds a mapped ditch: one that runs across about half of it. | Assumption |
 | `PONDING_M` | `0.15` | m | Depth of a low spot that counts as ponding. | Assumption |
 | `MAX_STORAGE_SHARE` | `0.04` | share of city cells | Most cells that can be storage. | Assumption |
 | `STORAGE_DEPTH` | `1` | m | Water depth in storage zones and basins. | Assumption |
@@ -586,7 +587,7 @@ These are typed into a formula and have no name of their own.
 | `sim/overlays/street.ts nearestCell` | `1.5` | cells | Farthest intersection that decides whether a map cell is calm. | Technical |
 | `sim/overlays/water.ts flowOver` | `0.5` | share water | Wetter cells are outlets. | Assumption |
 | `sim/overlays/water.ts build` | `4` | ratio | A mapped stream needs a quarter of the drainage area. | Assumption |
-| `sim/overlays/water.ts build` | `0.5 and 0.25` | cells; share | A stream within half a cell, or this much ditch, is a mapped stream. | Assumption |
+| `sim/overlays/water.ts build` | `0.5` | cells | A stream within half a cell is a mapped stream. | Assumption |
 | `sim/overlays/water.ts build` | `0.15 and 3` | share; residents | Most building and parking, and most residents, in a storage cell. | Assumption: Unbuilt land |
 | `sim/overlays/water.ts build` | `0.5` | weight | Minor flow paths count half as much as ponding. | Assumption |
 | `sim/overlays/water.ts waterCapRoom` | `0.7` | share | Part of the parking that new building replaces. | Assumption: As the impervious-cover metric counts it |

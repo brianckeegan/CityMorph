@@ -179,7 +179,7 @@ Lays out water corridors and storage before the centers.
 - **Keeps out:** new floor area
 - **Settings:** `water.capture`, `water.corridorWidth`, `water.depave`
 - **Data:** `bldg_cov`, `city`, `d_stream_min`, `ditch`, `elev`, `parking`, `pop0`, `road`, `water`
-- **Fixed values:** `DESIGN_STORM_MM`, `FLOW_WEIGHT`, `GREENWAY_DEPTH`, `LINE_HA`, `MAX_STORAGE_SHARE`, `MINOR_SHARE`, `PONDING_M`, `RESERVE_SHARE`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `STREET_SWALE_SHARE`, `SWALE_DEPTH`, `WATER_RANGE`
+- **Fixed values:** `DESIGN_STORM_MM`, `DITCH_SHARE`, `FLOW_WEIGHT`, `GREENWAY_DEPTH`, `LINE_HA`, `MAX_STORAGE_SHARE`, `MINOR_SHARE`, `PONDING_M`, `RESERVE_SHARE`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `STREET_SWALE_SHARE`, `SWALE_DEPTH`, `WATER_RANGE`
 - **Code:** [`waterNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts), [`waterKeep`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts), [`waterSite`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts)
 
 ## Step 3
