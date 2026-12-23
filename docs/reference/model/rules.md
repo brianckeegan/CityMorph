@@ -780,12 +780,12 @@ Measures how clustered new floor area is and how near transit.
 
 ### Building use and form
 
-Picks what a new building is for and its shape.
+Picks what a new building is for, from the homes and workplaces the plan puts there, and its shape.
 
 - **Plans:** All
 - **Needs:** sector, transect zone, height, new floor area
 - **Draws:** zoomed-in buildings
-- **Fixed values:** `BLOCK_FORM`
+- **Fixed values:** `BLOCK_FORM`, `MIXED_FROM`, `WORK_FROM`, `FLOOR_H`
 - **Code:** [`classifyUse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`nativeForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`formHeight`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`blockCapacityFar`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`linerHeight`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts)
 
 ### Choose blocks to draw
@@ -796,11 +796,11 @@ Shares each cell's new floor area among its blocks, gathered on fewer if asked.
 - **Needs:** new floor area, transect zone
 - **Draws:** zoomed-in buildings
 - **Fixed values:** `MAX_BLOCK`, `HALF_ROW`, `CIVIC_KEEP`, `MAX_STORIES_SCALE`
-- **Code:** [`planSites`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`siteScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`Drawer.repairCands`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`Drawer.piecesOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`cutBlock`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts)
+- **Code:** [`planSites`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`siteScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`Drawer.blocksOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`Drawer.piecesOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`cutBlock`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts)
 
 ### Place and replace buildings
 
-Places new buildings and removes those in the way, up to three quarters of the new floor area. Civic buildings stay.
+Places new buildings until each block has its floor area, under the height limit and the view corridors. Removes those in the way, up to three quarters of the new floor area. Civic buildings stay.
 
 - **Plans:** All
 - **Needs:** new floor area, view height cap, reserved land
@@ -808,5 +808,5 @@ Places new buildings and removes those in the way, up to three quarters of the n
 - **Keeps out:** reserved land
 - **Settings:** `concentration`, `maxStories`, `penalties.views.weight`
 - **Data:** `parking`, `view_cap`, `water`
-- **Fixed values:** `CI_THRESHOLD`, `SMALL_BUILDING`, `BLOCK_FORM`, `COURT`, `COURT_PENALTY`, `DEPTH`, `EXISTING_CLEARANCE`, `GAP`, `HALF_ROW`, `LINER_CLEARANCE`, `MAX_REPLACED`, `MIN_WIDTH`, `NEIGHBOR_BONUS`, `SETBACK`, `TOWER_CLEARANCE`, `TOWER_SIZE`, `WIDTH`, `CIVIC_KEEP`, `DISTRICT_CELLS`, `PENALTY_LIMITS`, `ZONE_STANDARDS`
+- **Fixed values:** `CI_THRESHOLD`, `SMALL_BUILDING`, `BLOCK_FORM`, `COURT`, `COURT_PENALTY`, `DEPTH`, `EXISTING_CLEARANCE`, `GAP`, `HALF_ROW`, `LINER_CLEARANCE`, `MAX_REPLACED`, `MIN_WIDTH`, `NEIGHBOR_BONUS`, `SETBACK`, `TOWER_CLEARANCE`, `TOWER_RISE`, `TOWER_SIZE`, `WIDTH`, `CIVIC_KEEP`, `DISTRICT_CELLS`, `FLOOR_H`, `PENALTY_LIMITS`, `ZONE_STANDARDS`
 - **Code:** [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`drawNewCity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`placeMassings`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlock`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlockForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`Footprints.keeps`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/footprints.ts)

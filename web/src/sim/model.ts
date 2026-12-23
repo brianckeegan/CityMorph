@@ -320,13 +320,12 @@ function runPlan(d: CellData, p: Params): SimResult {
   const who = whoRetreats(d, p, domain, retreat.byHazard, residents, exposed);
 
   // Overlay (#163): where the new floor went, reported at a pull of 0 too.
-  const clusterHomes = new Float32Array(n);
-  for (let i = 0; i < n; i++) if (newFloor[i] > 0) clusterHomes[i] = (newFloor[i] * ZONE_STANDARDS[zone[i]].resShare) / PER_RESIDENT;
-  const clusterOut = clusterStats({ d, newFloor, homes: clusterHomes, src: todaySource(d) });
+  const homeFloor = newFloor.map((v, i) => (v > 0 ? v * ZONE_STANDARDS[zone[i]].resShare : 0));
+  const clusterOut = clusterStats({ d, newFloor, homes: homeFloor.map((v) => v / PER_RESIDENT), src: todaySource(d) });
 
   return withWater(d, p, {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
-    zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: Math.max(0, placed - rehouse), shortfall: Math.max(0, (buildout ? rehouse : target) - placed), // at build-out only those who had to move can be short
     landCover, movedToCenters, retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,

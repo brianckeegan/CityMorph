@@ -6,7 +6,7 @@ import type { Buildings } from '../data/load';
 import { pointInRing, type Existing } from './placement';
 
 const CELL = 50;
-/** Floor-to-floor height (m) used to read storeys from a building's height. */
+/** Floor-to-floor height (m) used to read stories from a building's height. */
 const STOREY = 3.3;
 
 export class Footprints implements Existing {

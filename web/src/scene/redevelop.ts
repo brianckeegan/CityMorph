@@ -6,7 +6,7 @@
  * neighborhood, so new buildings stay close to where the model put them. What a neighborhood's blocks cannot hold
  * then moves to the blocks around it (placement.ts).
  */
-import { blockCapacityFar, nativeForm, type Use } from './landUse';
+import { blockCapacityFar, nativeForm, type NativeForm, type Use } from './landUse';
 import { clamp01 } from '../sim/math';
 
 /** Side of a neighborhood, in grid cells: this setting moves floor area between blocks only inside one. */
@@ -22,6 +22,8 @@ export interface Site {
   /** Block area (m2). */
   area: number;
   use: Use;
+  /** The form its new buildings take when it is not redeveloped; the use's own where absent. */
+  form?: NativeForm;
   /** How good a site for redevelopment: 0 (well built, tall, valuable) to 1 (surface parking, a dated shed). */
   score: number;
   /** Floor area (m2) the model puts on this block: its cell's new floor, shared among the cell's blocks by area. */
@@ -37,13 +39,13 @@ export interface SitePlan {
   id: number;
   /** False: the block gets no new building at this concentration. */
   kept: boolean;
-  /** 'block' where the use is commercial or industrial, or the block is redeveloped; liners otherwise. */
-  form: 'liner' | 'block';
+  /** 'block' where the use is commercial or industrial, the land is a strip, mall or office park, or the block is redeveloped; liners otherwise. */
+  form: NativeForm;
   /** The block is redeveloped: one large building, whatever the use's own form. */
   redevelop: boolean;
   /** Floor area (m2) the block now holds: its own plus a share of the dropped blocks'. */
   target: number;
-  /** Liner storeys multiplier for the extra floor (1 at no concentration). */
+  /** Liner stories multiplier for the extra floor (1 at no concentration). */
   scale: number;
 }
 
@@ -99,7 +101,7 @@ export function planSites(sites: Site[], concentration: number): SitePlan[] {
       const redeveloped = kept && k < redevelop && !((s.civic ?? 0) >= CIVIC_KEEP);
       const target = kept ? s.floor + (keptCap > 0 ? (extra * cap(s)) / keptCap : 0) : 0;
       plans.set(s.id, {
-        id: s.id, kept, redevelop: redeveloped, form: redeveloped ? 'block' : nativeForm(s.use), target,
+        id: s.id, kept, redevelop: redeveloped, form: redeveloped ? 'block' : s.form ?? nativeForm(s.use), target,
         scale: kept && s.floor > 0 ? Math.min(MAX_STORIES_SCALE, Math.max(1, target / s.floor)) : 1,
       });
     });

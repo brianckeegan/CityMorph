@@ -450,7 +450,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   return {
     plan: 'clean', cluster: clusterOut, streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
-    zone, sector, domain, penalty, suitability, newFloor, landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
     centers, centerDist: dist, siting: ground, baseline, proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     cleanFit: {

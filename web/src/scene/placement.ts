@@ -6,7 +6,7 @@
  */
 
 import { STREET_WIDTH } from '../sim/standards';
-import { BLOCK_FORM, formHeight, linerHeight, nativeForm, type Form, type Use } from './landUse';
+import { BLOCK_FORM, heightOf, nativeForm, storiesUnder, type Form, type Use } from './landUse';
 
 export const DEPTH: Record<number, number> = { 3: 10, 4: 12, 5: 14, 6: 16 };
 /** Setback from the curb (the transect's front yard / build-to line). */
@@ -23,6 +23,8 @@ export const OUTLINE = 2.5;
 const LINER_CLEARANCE = 0.5;
 const TOWER_CLEARANCE = 3;
 const TOWER_SIZE = 22;
+/** A tower's stories over those of the liners around it: liners stand at four fifths of the limit (`typicalStories`), so a tower reaches it. */
+const TOWER_RISE = 1.25;
 const MIN_WIDTH = 8;
 
 /** Half the right-of-way, by road class. */
@@ -44,7 +46,7 @@ export interface BlockInput {
   /** Liners: multiplier on the stories (a concentrated block holds more floor). Default 1. */
   storiesScale?: number;
   /**
-   * The floor area (m2) the plan adds to this block. Block form: the storeys follow it within the use's range. Among
+   * The floor area (m2) the plan adds to this block. Block form: the stories follow it within the use's range. Among
    * existing buildings it is also how much is drawn, over and above the floor area replaced (default: all that fits).
    */
   targetFloor?: number;
@@ -52,8 +54,10 @@ export interface BlockInput {
   group?: number;
   /** Among existing buildings: false where nothing may be built (protected land the block runs over). */
   buildable?: (x: number, y: number) => boolean;
-  /** Among existing buildings: the most storeys the plan allows here (zone, scenario and view corridors). */
+  /** The most stories the plan allows here (zone and height limit). */
   maxStories?: number;
+  /** The tallest a building may stand at a place (m): a view corridor. */
+  heightLimit?: (x: number, y: number) => number;
   /** Among existing buildings: every road, so that none is built over (a dead end does not divide a block). */
   roads?: RoadIndex;
 }
@@ -70,8 +74,9 @@ export interface Rect {
   block: number;
   use: Use;
   form: Form;
-  /** Storeys drawn, and the floor area (m2) they hold: footprint times storeys. */
+  /** Stories drawn, the most the plan allows there, and the floor area (m2) they hold: footprint times stories. */
   stories: number;
+  top: number;
   floor: number;
   /** How many existing buildings it replaces (0 on clear ground). */
   replaces: number;
@@ -150,6 +155,20 @@ export function pointInRing(x: number, y: number, ring: number[]): boolean {
 }
 
 const cs: number[] = new Array(8).fill(0);
+
+/** The most stories a building of this use and form may have at `f`: the block's limit, and any view corridor over a corner or the middle. */
+function topAt(b: BlockInput, use: Use, form: Form, f: Frame): number {
+  const most = b.maxStories ?? Infinity;
+  if (!b.heightLimit) return most;
+  corners(f, cs);
+  let limit = b.heightLimit(f.cx, f.cy);
+  for (let c = 0; c < 4; c++) limit = Math.min(limit, b.heightLimit(cs[c * 2], cs[c * 2 + 1]));
+  return storiesUnder(use, form, most, limit);
+}
+
+/** Its height (m): under a view corridor with room for one story, a tall ground floor is cut to fit. */
+const drawnHeight = (b: BlockInput, use: Use, form: Form, stories: number, f: Frame): number =>
+  stories === 1 && b.heightLimit ? Math.min(heightOf(use, form, 1), Math.max(3, b.heightLimit(f.cx, f.cy))) : heightOf(use, form, stories);
 
 /**
  * True if the rectangle lies inside the ring and keeps at least `inset[e] + setback`
@@ -237,6 +256,9 @@ function clear(ids: number[], gone: Set<number>): number {
   return gone.size - before;
 }
 
+/** Clear ground: a new city, where nothing stands in the way. New buildings still stop at the floor area the plan calls for. */
+export const CLEAR: Existing = { anyFootprint: () => false, floorOf: () => 0, keeps: () => false };
+
 /** A place on the block for one new building, before it is known whether it is needed. */
 export interface Slot { rect: Rect; ids: number[]; front: string; at: number; court: boolean }
 
@@ -317,7 +339,6 @@ function linerSlots(b: BlockInput, existing: Existing | null, built: Frame[]): S
   const { ring, inset, zone: z } = b;
   const use = b.use ?? 'residential', mult = b.storiesScale ?? 1;
   const stories = use === 'commercial' ? Math.min(b.stories, BLOCK_FORM[use].maxStories - 1) : b.stories;
-  const top = b.maxStories ?? Infinity;
   const m = ring.length / 2 - 1;
   const slots: Slot[] = [];
   if (m < 3) return slots;
@@ -359,12 +380,14 @@ function linerSlots(b: BlockInput, existing: Existing | null, built: Frame[]): S
         if (placed.some((o) => rectsOverlap(f, o, court ? COURT - 0.01 : LINER_CLEARANCE)) || (court && courts.some((o) => rectsOverlap(f, o, Math.abs(o.ux * uy - o.uy * ux) < 0.1 && Math.abs((o.cx - px) * nxv + (o.cy - py) * nyv) < 1 ? LINER_CLEARANCE : COURT - 0.01))) || built.some((o) => rectsOverlap(f, o, COURT / 2))) continue;
         if (b.buildable && !b.buildable(px, py)) break;
         if (b.roads && !b.roads.clear(f, setback - OUTLINE)) continue;
+        const top = topAt(b, use, 'liner', f);
+        if (top < 1) break; // a view corridor with room for nothing
         const ids = inTheWay(f, existing);
         if (!ids) break; // a building that stays: leave the ground to it
         const variation = ((b.id * 31 + v * 7 + s * 13) % 3) - 1; // -1..1 stories, deterministic
-        const st = Math.max(2, Math.min(top, Math.round((stories + (z >= 4 ? variation : 0)) * mult)));
+        const st = Math.min(top, Math.max(2, Math.round((stories + (z >= 4 ? variation : 0)) * mult)));
         (court ? courts : placed).push(f);
-        slots.push({ ids, front: `${b.id}/${v}/${court}`, at: s, court, rect: { cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h: linerHeight(use, st), tower: false, block: b.id, use, form: 'liner', stories: st, floor: w * depth * st, replaces: 0 } });
+        slots.push({ ids, front: `${b.id}/${v}/${court}`, at: s, court, rect: { cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h: drawnHeight(b, use, 'liner', st, f), tower: false, block: b.id, use, form: 'liner', stories: st, top, floor: w * depth * st, replaces: 0 } });
         break;
       }
     }
@@ -372,17 +395,20 @@ function linerSlots(b: BlockInput, existing: Existing | null, built: Frame[]): S
   const courts: Frame[] = [];
   for (const v of order) line(v, false);
 
-  // Urban-core blocks get a slender tower over the podium, where it clears the liners.
+  // Urban-core blocks get a slender tower over the podium, up to the height limit, where it clears the liners.
   if (z === 6 && built.length === 0 && Math.abs(area2) / 2 > 6000 && (use === 'residential' || use === 'mixed')) {
     for (const [ox, oy] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15], [15, 15], [-15, -15], [15, -15], [-15, 15]]) {
       const f = frame(cx + ox, cy + oy, 1, 0, TOWER_SIZE, TOWER_SIZE);
       if (!fitsInBlock(f, ring, inset, setback)) continue;
       if (placed.some((o) => rectsOverlap(f, o, TOWER_CLEARANCE))) continue;
+      if (b.buildable && !b.buildable(f.cx, f.cy)) continue;
+      if (b.roads && !b.roads.clear(f, setback - OUTLINE)) continue;
+      const top = topAt(b, use, 'tower', f), ts = Math.min(top, Math.round(stories * TOWER_RISE));
+      if (ts <= Math.min(stories, top)) continue; // no taller than the liners: no tower
       const ids = inTheWay(f, existing);
       if (!ids) continue;
       placed.push(f);
-      const ts = stories * 1.25;
-      slots.push({ ids, front: `${b.id}/tower`, at: 0, court: false, rect: { cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: ts * 3.3, tower: true, block: b.id, use, form: 'tower', stories: ts, floor: TOWER_SIZE * TOWER_SIZE * ts, replaces: 0 } });
+      slots.push({ ids, front: `${b.id}/tower`, at: 0, court: false, rect: { cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: heightOf(use, 'tower', ts), tower: true, block: b.id, use, form: 'tower', stories: ts, top, floor: TOWER_SIZE * TOWER_SIZE * ts, replaces: 0 } });
       break;
     }
   }
@@ -436,15 +462,16 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
   if (W < 20 || D < 20) return 0;
   const setback = SETBACK[z] + form.extraSetback;
   const s0 = Math.min(1, Math.sqrt((form.coverage * area) / (W * D)));
-  /** The building or row of buildings a footprint makes, with the storeys that hold the floor area asked of it. */
+  /** The building or row of buildings a footprint makes, with the stories that hold the floor area asked of it. */
   const massing = (f: Frame, lost: number) => {
     const w = f.hw * 2, d = f.hd * 2;
     const parts = Math.max(1, Math.ceil((w + form.gap) / (form.maxLength + form.gap)));
     const partW = (w - form.gap * (parts - 1)) / parts;
     const footprint = partW * d * parts;
     const wanted = b.targetFloor != null && b.targetFloor > 0 ? (b.targetFloor + lost) / footprint : b.stories;
-    const stories = Math.max(form.minStories, Math.min(form.maxStories, b.maxStories ?? Infinity, Math.round(wanted)));
-    return { f, w, d, parts, partW, stories, floor: footprint * stories, ids: [] as number[] };
+    const top = topAt(b, use, 'block', f);
+    const stories = Math.min(top, Math.max(form.minStories, Math.min(form.maxStories, Math.round(wanted)))); // the limit wins over the form's least
+    return { f, w, d, parts, partW, stories, top, floor: footprint * stories, ids: [] as number[] };
   };
   let found: ReturnType<typeof massing> | null = null;
   let bestCost = Infinity;
@@ -469,6 +496,7 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
       if (!ids) continue;
       const lost = floorLost(ids, existing, gone);
       const c = massing(f, lost);
+      if (c.stories < 1) continue;
       if (lost > MAX_REPLACED * c.floor) continue;
       const cost = costOf(c.floor, lost);
       if (cost < bestCost - 1e-6) { bestCost = cost; found = { ...c, ids }; }
@@ -476,30 +504,30 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
     }
   }
   if (!found) return 0;
-  const { f: at, w, d, parts, partW, stories } = found;
+  const { f: at, w, d, parts, partW, stories, top } = found;
   const lost = floorLost(found.ids, existing, gone);
   const replaced = clear(found.ids, gone);
   const angle = Math.atan2(uy, ux);
   for (let p = 0; p < parts; p++) {
     const t = -w / 2 + partW / 2 + p * (partW + form.gap);
     out.push({
-      cx: at.cx + ux * t, cy: at.cy + uy * t, angle, w: partW, d, h: formHeight(use, stories), tower: false,
-      block: b.id, use, form: 'block', stories, floor: partW * d * stories, replaces: p === 0 ? replaced : 0,
+      cx: at.cx + ux * t, cy: at.cy + uy * t, angle, w: partW, d, h: drawnHeight(b, use, 'block', stories, at), tower: false,
+      block: b.id, use, form: 'block', stories, top, floor: partW * d * stories, replaces: p === 0 ? replaced : 0,
     });
   }
   return lost;
 }
 
-/** Add storeys to a neighborhood's new liners, the lowest first, up to what the plan allows, until they hold `short` more. */
-function raise(rects: Rect[], short: number, tops: Map<number, number>): number {
-  const open = rects.filter((q) => q.form === 'liner');
+/** Add stories to a neighborhood's new liners, the lowest first, up to what the plan allows, until they hold `short` more. */
+function raise(rects: Rect[], short: number): number {
+  const open = rects.filter((q) => q.form === 'liner' && q.top < Infinity);
   while (short > 0) {
     let low: Rect | null = null;
-    for (const q of open) if (q.stories + 1 <= tops.get(q.block)! && (!low || q.stories < low.stories)) low = q;
+    for (const q of open) if (q.stories + 1 <= q.top && (!low || q.stories < low.stories)) low = q;
     if (!low) return short;
     low.stories++;
     low.floor += low.w * low.d;
-    low.h = linerHeight(low.use, low.stories);
+    low.h = heightOf(low.use, 'liner', low.stories);
     short -= low.w * low.d;
   }
   return short;
@@ -508,7 +536,7 @@ function raise(rects: Rect[], short: number, tops: Map<number, number>): number 
 /**
  * Place massings for many blocks; stops once `cap` rectangles exist. The existing buildings they replace are added to
  * `gone`. Among existing buildings, what a block cannot hold goes to the free slots of the others in its `group`, then into
- * more storeys, then to the groups around it.
+ * more stories, then to the groups around it.
  */
 export function placeMassings(
   blocks: BlockInput[], existing: Existing | null, cap = Infinity, gone: Set<number> = new Set(),
@@ -530,13 +558,12 @@ export function placeMassings(
     g.short = Math.max(0, g.short) + short;
     g.from.push([from, out.length]);
   }
-  const tops = new Map(blocks.map((b) => [b.id, b.maxStories ?? 0]));
   if (existing) {
     for (const g of groups.values()) {
       if (g.short <= 0 || out.length >= cap) continue;
       const from = out.length;
       g.short = chooseSlots(free(g), g.short, existing, gone, out);
-      g.short = raise([...g.from.flatMap(([a, b]) => out.slice(a, b)), ...out.slice(from)], g.short, tops);
+      g.short = raise([...g.from.flatMap(([a, b]) => out.slice(a, b)), ...out.slice(from)], g.short);
     }
     // What a neighborhood still cannot hold goes to the ones around it.
     for (const [k, g] of groups) {

@@ -12,17 +12,18 @@ how much floor each holds) and `web/src/scene/placement.ts` (the geometry).
 
 ## Use
 
-Each new building takes the use of its cell, from today's repair domain, the sector and the zone's
-residential share (`ZONE_STANDARDS[zone].resShare`):
+Each new building takes its use from the homes and workplaces the plan puts on its block, in every plan:
 
-| Use | Where |
+| Use | Workplaces in the block's new floor area |
 | --- | --- |
-| Industrial | Industrial land, and special-district land (a nuisance buffer: jobs but no homes) |
-| Commercial or office | Commercial strips, malls, office parks and parking in the sub-urban and general urban zones (T3, T4); any zone where half or more of the floor is non-residential |
-| Mixed use | Commercial land in urban centers and cores (T5, T6); any zone where a fifth or more of the floor is non-residential |
-| Residential | Everything else |
+| Residential | Under a fifth |
+| Mixed use | A fifth to a half |
+| Commercial or office | Half or more |
+| Industrial | Half or more, on industrial land or in a special district (a nuisance buffer: jobs but no homes) |
 
-In a clean slate or a grown city there is no domain, so the zone and sector decide.
+What stands on the land today does not decide the use. The plan puts mostly homes on a commercial strip, so homes are what is
+drawn there. In sprawl repair no zone is half workplaces, so new buildings are residential or mixed use. A clean slate and a grown
+city have more workplaces in their centers, and there you see commercial buildings too.
 
 ## Form
 
@@ -32,6 +33,9 @@ In a clean slate or a grown city there is no domain, so the zone and sector deci
 | Mixed use | The same liners with a taller ground floor, or a podium block |
 | Commercial or office | One large building, or a few in a row, two to four stories, covering at most about a third of the block, with parking set behind |
 | Industrial | Low, wide sheds one or two tall stories high, covering up to half the block, with yard space |
+
+In sprawl repair, homes and mixed use on strips, malls, office parks and industrial land take the large form too, because the lots
+there are deep. Urban centers and cores (T5, T6) are the exception: they keep the liners. Where it holds less than the plan asks, liners along the street make up the rest.
 
 The stories of a block building follow the floor area its block should hold, within the use's range. Where
 the floor area asks for more than the range allows, the drawing stops at the range: it is illustrative, and
@@ -76,17 +80,19 @@ as "the plan's density would need sites like these", not as a list of buildings 
 
 ## Fitting the plan's floor area
 
-At the defaults, the drawing adds at least 80% of the floor area the plan calls for in every prebuilt city, over and above
-what it replaces ([#189](https://github.com/brianckeegan/CityMorph/issues/189); `web/tests/drawing.test.ts` checks it):
+The drawing adds at least 80% of the floor area the plan calls for, over and above what it replaces, in every prebuilt city, in all
+three plans, with other settings at their defaults and new building gathered or not
+([#189](https://github.com/brianckeegan/CityMorph/issues/189); `web/tests/drawnPlans.ts` checks it). In sprawl repair, with
+new building not gathered:
 
 | City | Before [#189](https://github.com/brianckeegan/CityMorph/issues/189) | Now | Buildings replaced | In mostly residential cells |
 | --- | --- | --- | --- | --- |
-| Boulder | 25% | 95% | 656 | 416 |
-| Madison | 16% | 87% | 1,261 | 904 |
-| Tempe | 5% | 107% | 448 | 166 |
+| Boulder | 25% | 95% | 660 | 420 |
+| Madison | 16% | 88% | 1,212 | 884 |
+| Tempe | 5% | 102% | 341 | 70 |
 
-The lowest is Ann Arbor, at 81%: its downtown is already dense. A figure can pass 100% because a building is never exactly
-the size asked. To get there:
+Ann Arbor is the lowest in sprawl repair, at 83%: its downtown is already dense. The lowest of all is a grown Cambridge, at 82%, where the most floor area goes on the least
+land. A figure can pass 100% because a building is never exactly the size asked. To get there:
 
 1. A cell's floor area is shared among all the blocks it overlaps.
 2. A block larger than 1.6 ha is cut as if new local streets ran through it. The streets themselves are not drawn. Where no
@@ -94,9 +100,13 @@ the size asked. To get there:
 3. Behind the street fronts, a second row of buildings stands around a courtyard at least 10 m deep.
 4. What a block cannot hold goes to other blocks in its neighborhood (three by three cells), then into more stories, up to
    what the zone, the scenario and the view corridors allow, then to the neighborhoods next to it.
-5. Large commercial buildings that fall short are lined with smaller ones along the street.
+5. Large buildings that fall short are lined with smaller ones along the street.
 
-No new building stands on a street, dead ends included.
+A clean slate and a grown city follow the same rules on their own blocks, with nothing to replace.
+
+No new building stands on a street, dead ends included. None is taller than the height limit, towers included, or stands higher
+in a view corridor than the plan allows there, measured in meters. (With view protection below its full strength, the plan itself
+allows some stories above a corridor's height.)
 
 ## Concentrating new building
 
@@ -111,7 +121,9 @@ No new building stands on a street, dead ends included.
   buildings, and commercial or industrial land rank high; a well-built block ranks low. The lowest-ranked blocks
   go without new building first.
 - **1** keeps the fewest blocks that can hold the neighborhood's floor area at the block forms' lower
-  floor-area ratio.
+  floor-area ratio. Other blocks are built on only where those fall short, for example because of buildings that stay.
+
+The setting moves floor area and does not change how much is drawn.
 
 The best-ranked of the kept blocks, in proportion to the setting, are redeveloped with one large building, or a few in a
 row. It takes the place on the block that replaces the least, by the rules above. Liner blocks that keep their liners take extra stories for the floor area they inherit, up
@@ -119,7 +131,6 @@ to 1.6 times their own.
 
 ## Where this is limited
 
-- In a clean slate or a grown city, a cell's floor area is drawn only where a block is centered in the cell.
 - Because floor area moves between neighboring blocks, a new building can stand up to a few hundred meters from the cell the
   plan put it in. The map colors show where the plan puts it.
 - Buildings are replaced only in sprawl repair. A clean slate and a grown city have none, except on civic land.
