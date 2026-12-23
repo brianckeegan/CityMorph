@@ -1,23 +1,10 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { cutBlock, Drawer, MAX_BLOCK } from '../src/scene/drawing';
-import { Footprints } from '../src/scene/footprints';
+import { cutBlock, MAX_BLOCK } from '../src/scene/drawing';
 import { HALF_ROW, MAX_REPLACED, OUTLINE, pointInRing, rectCorners, rectFrame, RoadIndex, SETBACK } from '../src/scene/placement';
 import { CI_THRESHOLD, civicShare } from '../src/sim/civic';
-import { runSimulation } from '../src/sim/model';
-import { defaultParams } from '../src/sim/presets';
-import { loadBundle } from './bundle';
+import { CITIES, setup } from './drawnPlans';
 
-const CITIES = ['boulder', 'ann-arbor', 'cambridge', 'berkeley', 'madison', 'chapel-hill', 'pasadena', 'fort-collins', 'tempe', 'eugene', 'new-haven', 'baton-rouge'];
 const area = (ring: number[]) => { let a = 0; for (let v = 0; v + 3 < ring.length; v += 2) a += ring[v] * ring[v + 3] - ring[v + 2] * ring[v + 1]; return Math.abs(a) / 2; };
-
-function setup(slug: string) {
-  const d = loadBundle(slug);
-  const read = (f: string) => JSON.parse(readFileSync(`public/data/${slug}/${f}.json`, 'utf8'));
-  const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
-  const today = new Footprints(read('buildings')), roads = read('layers').roads;
-  return { d, p, r: runSimulation(d, p), today, roads, drawer: new Drawer(read('blocks'), roads, today, d.manifest) };
-}
 
 describe('large blocks', () => {
   it('are cut into parts that add up to the block, with a street\u2019s inset along each cut', () => {

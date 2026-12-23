@@ -853,6 +853,8 @@ export interface SimResult {
   penalty: Float32Array;
   suitability: Float32Array;
   newFloor: Float32Array;
+  /** The part of `newFloor` that is homes; the rest is workplaces. */
+  homeFloor: Float32Array;
   totalFloor: Float32Array;
   /** Green and paved shares of each cell after the plan (metrics.ts). */
   landCover: LandCover;

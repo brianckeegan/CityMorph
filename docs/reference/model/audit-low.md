@@ -47,11 +47,11 @@
 | F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F140: Comments that no longer match the code | Inconsistency | No | Fixed |
-| F141: A tower can stand on a street or on protected land | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F141: A tower can stand on a street or on protected land | Error | Yes | Fixed |
 | F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F143: The campus rules for repair no longer do anything | Dead end | Yes | Fixed |
 | F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F145: The "half or more is commercial" rule never fires | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F145: The "half or more is commercial" rule never fires | Dead end | No | Fixed |
 | F146: Floor area formula in the docs is a volume | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F147: Beginner level: "one slider", "three sliders", and at least four | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F148: Height limit placed in the wrong step | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
@@ -459,7 +459,7 @@ Inconsistency. Fixed. Found by reading the code.
 
 ### F141: A tower can stand on a street or on protected land
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code. Fixing it changes results.
+Error. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** building-forms.md: "No new building stands on a street, dead ends included." Liners and block buildings test `b.buildable` and `b.roads.clear`. The tower loop tests neither. It checks only the block outline, the other new buildings and the existing buildings.
 - **Effect:** A tower in a T6 block can cover a dead-end street or land the plan protects. Rare: 0 to 16 towers a city in repair.
@@ -495,7 +495,7 @@ Dead end. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Co
 
 ### F145: The "half or more is commercial" rule never fires
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code.
+Dead end. Fixed. Found by reading the code.
 
 - **What happens:** `classifyUse` is always called with the default table, whose largest workplace share is 0.4. No call passes another share.
 - **Effect:** None by itself. See the finding on the wrong mix of uses, which it hides.

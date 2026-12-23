@@ -68,7 +68,7 @@ function deliver(type: 'result' | 'averaged', id: number, params: Params, result
   // buffer may appear only once in a transfer list.
   const transfer = [...new Set([
     result.zone.buffer, result.sector.buffer, result.domain.buffer, result.penalty.buffer,
-    result.suitability.buffer, result.newFloor.buffer, result.totalFloor.buffer, result.height.buffer,
+    result.suitability.buffer, result.newFloor.buffer, result.homeFloor.buffer, result.totalFloor.buffer, result.height.buffer,
     result.stories.buffer, result.residents.buffer, result.flags.buffer,
     result.centerDist.buffer, result.siting.buffer, result.streets.buffer,
     ...(result.growth?.ensemble ? [result.growth.ensemble.probability.buffer] : []),

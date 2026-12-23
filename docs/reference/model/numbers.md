@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 111 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 113 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -310,6 +310,8 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `USE_SHADE` | `{ residential: 1, mixed: 1.38, commercial: 0.74, industrial: 0.5 }` | multiplier | How light each use's green is: mixed use 1.38 (lighter), residential 1, commercial 0.74, industrial 0.5 (darkest). | Assumption: The uses differ in lightness and not in hue, so they stay apart for every kind of color vision (code comment). |
+| `MIXED_FROM` | `0.2` | share of floor | From this share of workplaces in its floor area, a new building is drawn as mixed use. | Assumption |
+| `WORK_FROM` | `0.5` | share of floor | From this share of workplaces, a new building is drawn as commercial, or as industrial on industrial land. | Assumption |
 | `BLOCK_FORM` | `{ residential: { coverage: 0.36, minStories: 3, maxStories: 5, storeyH: 3.3, groundH: 3.3, maxLength: 90, gap: 12, extraSetback: 0 }, mixed: { coverage: 0.36...` | share of block, stories, m | The large-building form of each use: share of the block covered at most (0.35 to 0.5), story range, story heights, longest building, gap and extra setback. | Assumption: Issues #119 and #120; comments: "Office, flex and retail: two to four stories, parking set behind"; "Low wide sheds, one or two tall stories". |
 
 ## `scene/redevelop.ts`
@@ -340,6 +342,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `LINER_CLEARANCE` | `0.5` | m | Least space between two street-front buildings, also at corners. | Assumption |
 | `TOWER_CLEARANCE` | `3` | m | Least space between a tower and the other new buildings on its block. | Assumption |
 | `TOWER_SIZE` | `22` | m | Side of a tower's square footprint. | Assumption |
+| `TOWER_RISE` | `1.25` | multiplier | A tower has 1.25 times the stories of its block, in whole stories and never over the height limit. | Assumption: The inverse of the four fifths a typical building reaches. |
 | `MIN_WIDTH` | `8` | m | A street-front building narrower than 8 m is not drawn. | Assumption |
 | `HALF_ROW` | `{ arterial: STREET_WIDTH.arterial / 2, collector: STREET_WIDTH.collector / 2, local: STREET_WIDTH.local / 2 } as const` | m | Half the width of a street by class: arterial 11 m, collector 7.5, local 5.5. | Assumption: build.py draws 22 / 15 / 11 m streets (code comment). |
 | `NEIGHBOR_BONUS` | `0.1` | share of floor area | How much a place next to a chosen building on the same street front is preferred. | Assumption |
@@ -589,10 +592,6 @@ These are typed into a formula and have no name of their own.
 | `sim/overlays/water.ts waterCapRoom` | `0.7` | share | Part of the parking that new building replaces. | Assumption: As the impervious-cover metric counts it |
 | `sim/overlays/water.ts waterCapRoom` | `0.8` | share | Part of a building's stories that is usable floor. | Assumption: As the impervious-cover metric counts it |
 | `sim/overlays/water.ts withWater` | `0.95, 0.25 and 0.02` | share | Hard surface in a new city: at most, added for streets, and in unbuilt cells. | Assumption |
-| `scene/landUse.ts classifyUse` | `0.5` | share of floor | At or above this workplace share a building is drawn as commercial. | Assumption: building-forms.md: "half or more" |
-| `scene/landUse.ts classifyUse` | `0.2` | share of floor | At or above this workplace share a building is drawn as mixed use. | Assumption: building-forms.md: "a fifth or more" |
-| `scene/landUse.ts classifyUse` | `5` | zone | Commercial land is drawn as mixed use from zone T5 up. | Assumption: "except in the urban center and core, where the fabric is mixed" (code comment) |
-| `scene/landUse.ts linerHeight` | `3.3` | m | Story height of a street-front building that is not mixed use. | Assumption |
 | `scene/redevelop.ts siteScore` | `0.5` | share of block | A block half covered by buildings scores nothing for being thinly built. | Assumption |
 | `scene/redevelop.ts siteScore` | `6 and 10` | m | Buildings up to 6 m score full marks for being low. The score falls to 0 over the next 10 m. | Assumption |
 | `scene/redevelop.ts siteScore` | `0.35, 0.25, 0.2, 0.2` | weight | Weights of parking, thin building cover, low buildings and commercial or industrial land in the redevelopment score. | Assumption |
@@ -601,17 +600,14 @@ These are typed into a formula and have no name of their own.
 | `scene/drawing.ts Drawer.plan` | `0.6` | penalty | No drawn building may stand on a cell without new floor area that is penalized above this. | Assumption |
 | `scene/drawing.ts Drawer.plan` | `0.5` | share of cell | No drawn building may stand on a cell without new floor area that is more than half water. | Assumption |
 | `scene/drawing.ts cutBlock` | `100` | m | A large block is not cut further once its longer side is under 100 m. | Assumption |
-| `scene/drawing.ts Drawer.plan` | `2` | stories | Every block in repair may have at least 2 stories, even where a limit allows fewer. | Assumption |
-| `scene/drawing.ts drawNewCity` | `0.5` | score | In a clean slate or grown city all blocks outside a water corridor rank the same. | Assumption |
+| `scene/drawing.ts Drawer.plan` | `0.5` | score | In a clean slate or grown city all blocks outside a water corridor rank the same. | Assumption |
 | `scene/placement.ts linerSlots` | `1` | stories | Commercial buildings along the street are one story lower than the tallest large commercial building (so at most 3). | Assumption |
 | `scene/placement.ts linerSlots` | `0.8` | share of width | A block side shorter than 80% of a building's width gets no buildings. | Assumption |
 | `scene/placement.ts linerSlots` | `1, 0.75, 0.5` | share of width | Widths tried in turn where a building does not fit. | Assumption |
 | `scene/placement.ts linerSlots` | `-1, 0 or 1` | stories | A fixed pattern that varies the height of street-front buildings, from zone T4 up. | Assumption |
-| `scene/placement.ts linerSlots` | `2` | stories | The lowest street-front building has 2 stories. | Assumption |
+| `scene/placement.ts linerSlots` | `2` | stories | The lowest street-front building has 2 stories, or 1 where the limit is lower. | Assumption |
 | `scene/placement.ts linerSlots` | `6 and 6,000` | zone, m2 | A tower needs zone T6 and a block over 6,000 m2. | Assumption |
 | `scene/placement.ts linerSlots` | `15` | m | A tower is tried at the middle of the block and 15 m to each side. | Assumption |
-| `scene/placement.ts linerSlots` | `1.25` | multiplier | A tower has 1.25 times the stories of its block, with no limit and no rounding. | Assumption |
-| `scene/placement.ts linerSlots` | `3.3` | m | Story height of a tower. | Assumption |
 | `scene/placement.ts placeBlockForm` | `20` | m | A block narrower than 20 m gets no large building. | Assumption |
 | `scene/placement.ts placeBlockForm` | `2 and 0.5` | weight | Drawing too little floor area counts four times as much as drawing too much when a large building is sized. | Assumption: "too little counts four times too much" (code comment) |
 | `scene/placement.ts placeBlockForm` | `0.05` | share | A large building is made 5% smaller at each try. Among existing buildings every third size is tried. | Assumption |

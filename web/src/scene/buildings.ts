@@ -346,7 +346,7 @@ export class Massings {
   update(r: SimResult, p: Params): void {
     const { nx, cellSize } = this.city.manifest;
     const f = this.city.cells.fields, cap = this.mesh.instanceMatrix.count;
-    const { rects, gone } = r.plan === 'repair' ? this.drawer.plan(r, f, p, cap) : drawNewCity(r, f, this.city.manifest, p.concentration, cap);
+    const { rects, gone } = r.plan === 'repair' ? this.drawer.plan(r, f, p, cap) : drawNewCity(r, f, p, this.city.manifest, cap);
     this.gone = gone;
     this.existing.setReplaced(this.active ? gone : []);
     this.redeveloped = { blocks: new Set(rects.filter((q) => q.replaces > 0).map((q) => q.block)).size, buildings: gone.size };

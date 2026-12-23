@@ -2,7 +2,7 @@
 
 # Audit
 
-161 findings from reading the whole model against this specification, and running it where a number was in doubt. 47 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+161 findings from reading the whole model against this specification, and running it where a number was in doubt. 39 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -211,7 +211,7 @@ Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes re
 
 ### F21: In sprawl repair, most new homes on commercial land are drawn as "Commercial / office" buildings
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The model fills every cell by its zone: 100% homes in T3 and 90% in T4 (`ZONE_STANDARDS.resShare`), whatever stands there today. The drawing ignores that share on commercial land: `if (domain === Domain.Commercial) return zone >= 5 ? 'mixed' : 'commercial'`. The two rules never meet. Ran at the defaults, share of the new homes' floor area in cells drawn as commercial or industrial: Tempe 91%, Baton Rouge 75%, Madison 60%, Berkeley 48%, Fort Collins 45%, Eugene 44%, Boulder 24%, Chapel Hill 4%.
 - **Effect:** A user who zooms in on Tempe sees office and shop buildings where the model puts nine in ten of the new homes. The legend and the cell inspector name them "Commercial / office".
@@ -220,7 +220,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F22: Clean slate and growth buildings are drawn with the wrong mix of uses
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** There are two home-share tables. `ZONE_STANDARDS.resShare`: T3 1.0, T4 0.9, T5 0.75, T6 0.6 (sprawl repair). `RES_SHARE`: 0.95, 0.8, 0.55, 0.4 (clean slate and growth). `drawNewCity` calls `classifyUse` without a share, so it uses the repair table for the other two plans. The page says "any zone where half or more of the floor is non-residential" is commercial and "a fifth or more" is mixed. By its own table T4 should be mixed and T6 commercial; they are drawn residential and mixed. Passing the right table would not fix T4: in the code 1 - 0.8 is 0.19999999999999996, which fails `nonRes >= 0.2`. Ran, comparing the drawn use with each cell's own floor area: wrong for 67% of the new floor in the Boulder clean slate, 92% in Boulder growth, 50% in the Madison clean slate, 94% in the Tempe clean slate.
 - **Effect:** The zoomed-in view of a clean slate is almost all residential green, when 47% of its floor area in Boulder is for jobs. Offices around the centers and along the corridors do not show.

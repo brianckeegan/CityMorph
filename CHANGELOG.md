@@ -23,6 +23,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The buildings you see when you zoom in follow the plan** (#188). In sprawl repair, homes on commercial land were drawn as offices and
+  shops (91% of new homes in Tempe). In new cities, buildings had the wrong use for half to nine tenths of the floor area, and the amount
+  drawn ran from 72% to 194% of the plan's. Towers and some other buildings stood above the height limit or in view corridors.
+  Now each building takes its use from the homes and workplaces the plan puts on its block, all three plans draw 82% to 103% of their floor
+  area in all 12 cities however much new building is gathered, and no building passes the height limit or the plan's view limits, or stands on a street.
+  This is a drawing: no homes, jobs or other results change. It closes eight of the audit's findings.
 - **The model is cleaned up: what changed overall** (#186). The entries below give each cause, measured when it was fixed. This is the total
   in Boulder at the defaults, before → after (growth is one run). Totals of residents and homes do not move in any plan, except 0.7% fewer homes in new cities.
 

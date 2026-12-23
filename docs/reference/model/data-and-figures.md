@@ -174,6 +174,7 @@ One value per 100 m cell. For the file format, see [Manifest and bundle fields](
 | `penalty` | Land penalty. | 0-1 per cell |
 | `suitability` | Order in which cells are filled. | score per cell |
 | `newFloor` | New floor area. | m2 per cell |
+| `homeFloor` | The part of the new floor area that is homes. The rest is workplaces. | m2 per cell |
 | `totalFloor` | Floor area after the plan. | m2 per cell |
 | `landCover` | What is green and what is paved in each cell after the plan, each piece of land counted once. | share of cell |
 | `movedToCenters` | Of the residents who retreat or consolidate, those housed around the core and town centers. | people |

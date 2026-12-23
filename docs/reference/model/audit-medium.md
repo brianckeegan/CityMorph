@@ -62,10 +62,10 @@
 | F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Fixed |
 | F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Fixed |
 | F82: In growth, the clustering slider often moves developed land the wrong way | Error | Yes | Fixed |
-| F83: The drawing of a clean slate or grown city does not follow the planned floor area | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F84: Gathering new buildings on fewer blocks changes how much is drawn | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F85: Towers and some other new buildings are drawn taller than the height limit | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F86: Buildings are drawn above view-corridor caps while the metrics report no conflict | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F83: The drawing of a clean slate or grown city does not follow the planned floor area | Conflict | Yes | Fixed |
+| F84: Gathering new buildings on fewer blocks changes how much is drawn | Conflict | Yes | Fixed |
+| F85: Towers and some other new buildings are drawn taller than the height limit | Error | Yes | Fixed |
+| F86: Buildings are drawn above view-corridor caps while the metrics report no conflict | Conflict | Yes | Fixed |
 | F87: Default building heights differ between the two builders | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F88: Civic land in browser-built cities leaves out town halls, libraries, government and military land | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F89: A full pipeline build counts fewer clinics and food halls than the add-on step or the browser | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
@@ -605,7 +605,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F83: The drawing of a clean slate or grown city does not follow the planned floor area
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With no existing buildings, `placeBlock` builds every liner slot and never reads `targetFloor`. building-forms.md: "At the defaults, the drawing adds at least 80% of the floor area the plan calls for in every prebuilt city". The test covers sprawl repair only. Ran, floor drawn / floor planned. Clean slate: Cambridge 74%, Pasadena 77%, Ann Arbor 78%, Fort Collins 79%, Tempe 147%. Growth: Cambridge 75%, Tempe 138%. In sprawl repair the claim holds (81% to 108%).
 - **Effect:** In Tempe a clean slate is drawn with about half again as much building as the plan has. In Cambridge a quarter is missing. The page does not say that its figure is for sprawl repair only.
@@ -614,7 +614,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F84: Gathering new buildings on fewer blocks changes how much is drawn
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Help: "Higher values put the same floor area on fewer blocks in each neighborhood". Ran, drawn floor net of replaced floor / planned floor, at settings 0, 0.5 and 1. Boulder repair 95%, 96%, 85%. Madison repair 87%, 90%, 77%. Boulder clean slate 93%, 119%, 100%. Madison growth 108%, 172%, 104%.
 - **Effect:** In Madison growth, moving the slider to the middle draws 60% more building than at 0, though the text says the amount stays the same.
@@ -623,7 +623,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F85: Towers and some other new buildings are drawn taller than the height limit
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** building-forms.md: "then into more stories, up to what the zone, the scenario and the view corridors allow". Three things break this. (1) A tower gets 1.25 x the block's stories and no cap. (2) The block form starts at 3 stories for homes and mixed use, even where the limit is 2. (3) A clean slate and a grown city pass no limit at all, so the plus-or-minus-one variation in stories goes over it. Ran in Boulder, limit 5: all 10 towers in repair are 6.25 stories; 313 buildings in growth have 6 (7% of the drawn floor). Clean slate with the limit at 3: 664 buildings have 4. Repair with the limit at 2 and the drawing fully gathered: 55 large buildings have 3 stories (with one tower, 45% of the drawn floor).
 - **Effect:** A user who sets a height limit sees buildings above it. The inspector rounds 6.25 to "6 stories" next to "up to 5 stories".
@@ -632,7 +632,7 @@ Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confi
 
 ### F86: Buildings are drawn above view-corridor caps while the metrics report no conflict
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The model checks its own height (3.3 m a story) against `view_cap`. The drawing uses a 5.4 m ground floor for mixed use, a floor of 2 stories, and no cap outside sprawl repair. Ran, drawn buildings taller than the cap in their cell. Boulder: repair 7, clean slate 376, growth 178. Fort Collins: 204, 563 and 659. The Boulder repair and clean-slate runs both report 0 view conflicts. (Part of the gap is by design: a view weight below 1 lets stories go over the cap.)
 - **Effect:** The view-corridor promise looks broken in the picture and kept in the numbers.

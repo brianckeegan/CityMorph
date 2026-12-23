@@ -6,7 +6,6 @@ import {
 import { footprints } from './footprintStore';
 import { MAX_STORIES_SCALE, planSites, siteScore, type Site } from '../src/scene/redevelop';
 import { runSimulation } from '../src/sim/model';
-import { ZONE_STANDARDS } from '../src/sim/standards';
 import { clampParams, defaultParams } from '../src/sim/presets';
 import { SETTINGS } from '../src/share';
 import { Domain, FLAG_NO_HOMES, FLAG_NUISANCE, Sector } from '../src/types';
@@ -23,29 +22,28 @@ const area = (r: number[]) => {
   return Math.abs(a) / 2;
 };
 
-describe('use classification (#120)', () => {
-  it('reads the domain, the sector and the zone residential share', () => {
-    expect(classifyUse(Domain.Industrial, 4, Sector.G5, 0)).toBe('industrial');
-    expect(classifyUse(Domain.SprawlResidential, 4, Sector.SD, 0)).toBe('industrial');
-    expect(classifyUse(Domain.Walkable, 4, Sector.G5, FLAG_NUISANCE | FLAG_NO_HOMES)).toBe('industrial');
-    expect(classifyUse(Domain.Commercial, 3, Sector.G5, 0)).toBe('commercial');
-    expect(classifyUse(Domain.Commercial, 4, Sector.G5, 0)).toBe('commercial');
-    expect(classifyUse(Domain.Commercial, 5, Sector.G5, 0)).toBe('mixed');
-    expect(classifyUse(Domain.Commercial, 6, Sector.G5, 0)).toBe('mixed');
-    // Campuses are civic land, which takes no new building, so they have no use of their own (#186).
-    expect(classifyUse(Domain.Campus, 4, Sector.G5, 0)).toBe('residential');
-    // Residential and walkable land follow the zone's non-residential share.
-    expect(classifyUse(Domain.SprawlResidential, 3, Sector.G5, 0)).toBe('residential');
-    expect(classifyUse(Domain.Walkable, 4, Sector.G5, 0)).toBe('residential');
-    expect(classifyUse(Domain.Walkable, 5, Sector.G5, 0)).toBe('mixed');
-    expect(classifyUse(Domain.Walkable, 6, Sector.G5, 0)).toBe('mixed');
-    expect(classifyUse(Domain.Vacant, 4, Sector.G5, 0, 0.3)).toBe('commercial');
-    expect(ZONE_STANDARDS[5].resShare).toBeLessThan(0.9); // the thresholds above rest on these shares
+describe('use classification (#120, #188)', () => {
+  it('reads the mix of homes and workplaces the plan puts there, whatever stands there today', () => {
+    for (const d of [Domain.SprawlResidential, Domain.Walkable, Domain.Commercial, Domain.Campus, Domain.Vacant, Domain.Outside]) {
+      expect(classifyUse(1, d, Sector.G5, 0)).toBe('residential');
+      expect(classifyUse(0.81, d, Sector.G5, 0)).toBe('residential');
+      expect(classifyUse(0.8, d, Sector.G5, 0)).toBe('mixed'); // exactly a fifth of workplaces, though 1 - 0.8 falls a hair short of 0.2
+      expect(classifyUse(0.51, d, Sector.G5, 0)).toBe('mixed');
+      expect(classifyUse(0.5, d, Sector.G5, 0)).toBe('commercial');
+      expect(classifyUse(0, d, Sector.G5, 0)).toBe('commercial');
+    }
   });
 
-  it('gives every cell one of the four uses', () => {
+  it('draws mostly-workplace land as industrial on industrial land and in special districts only', () => {
+    expect(classifyUse(0.4, Domain.Industrial, Sector.G5, 0)).toBe('industrial');
+    expect(classifyUse(0, Domain.Vacant, Sector.SD, 0)).toBe('industrial');
+    expect(classifyUse(0, Domain.Walkable, Sector.G5, FLAG_NUISANCE | FLAG_NO_HOMES)).toBe('industrial');
+    expect(classifyUse(0.9, Domain.Industrial, Sector.G5, 0)).toBe('residential'); // homes on former industrial land are homes
+  });
+
+  it('gives every mix one of the four uses', () => {
     for (const d of [0, 1, 2, 3, 4, 5, 6, 7])
-      for (const z of [3, 4, 5, 6]) expect(USES).toContain(classifyUse(d, z, Sector.G5, 0));
+      for (let h = 0; h <= 1; h += 0.05) expect(USES).toContain(classifyUse(h, d, Sector.G5, 0));
   });
 });
 

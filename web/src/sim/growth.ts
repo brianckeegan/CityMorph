@@ -822,7 +822,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const fit = populationFit(placed, baselinePop, kept?.totalPop ?? 0, p.targetResidents);
   return {
     plan: 'growth', cluster: clusterOut, streets, network, streetStats, corridors, stops,
-    zone, sector, domain, penalty, suitability, newFloor, landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p), proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     growth: {

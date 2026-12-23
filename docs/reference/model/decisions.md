@@ -1190,41 +1190,25 @@ flowchart TD
 
 ## Which use is a new building drawn with?
 
-**Plans:** All. **Code:** [`classifyUse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`Drawer.repairCands`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`drawNewCity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts).
+**Plans:** All. **Code:** [`classifyUse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`Drawer.blocksOf`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts).
 
-In repair a block takes the use of the cell that gives it the most floor area. A clean slate and a grown city have no domain, so tests 2 to 4 never apply to them. They also use the repair plan's home shares, so the last two tests see T3 0%, T4 10%, T5 25% and T6 40% workplaces in every plan. The "half or more" branch is never reached.
+A block takes the mix of the floor area it gets from the cells it overlaps. What stands there today does not decide the use. It decides the form: on strips, malls, office parks and industrial land, homes in zones T3 and T4 are drawn as large buildings too.
 
 ```{mermaid}
 flowchart TD
-  n0{{"Is the cell a special district, or a nuisance buffer that takes no homes?"}}
-  n1(["Industrial. (Never in repair: these cells get no new floor.)"])
-  n0 -- yes --> n1
-  n2{{"Is the land industrial today?"}}
+  n0{{"Is a fifth or more of the new floor area workplaces?"}}
+  n1{{"Is half or more of it workplaces?"}}
+  n2{{"Is it industrial land, a special district, or a nuisance buffer that takes no homes?"}}
   n3(["Industrial"])
   n2 -- yes --> n3
-  n4{{"Is it a commercial strip or parking today?"}}
-  n5{{"Is the zone T5 or T6?"}}
-  n6(["Mixed use"])
-  n5 -- yes --> n6
-  n7(["Commercial or office"])
-  n5 -- no --> n7
-  n4 -- yes --> n5
-  n8{{"Is it a campus today?"}}
-  n9(["Commercial or office. (Never where the city has civic land mapped: campuses take no new floor.)"])
-  n8 -- yes --> n9
-  n10{{"Is half or more of the zone's floor for workplaces?"}}
-  n11(["Commercial or office. (Never reached with today's table.)"])
-  n10 -- yes --> n11
-  n12{{"Is a fifth or more of the zone's floor for workplaces?"}}
-  n13(["Mixed use (T5 and T6)"])
-  n12 -- yes --> n13
-  n14(["Residential (T3 and T4)"])
-  n12 -- no --> n14
-  n10 -- no --> n12
-  n8 -- no --> n10
-  n4 -- no --> n8
+  n4(["Commercial or office"])
   n2 -- no --> n4
-  n0 -- no --> n2
+  n1 -- yes --> n2
+  n5(["Mixed use"])
+  n1 -- no --> n5
+  n0 -- yes --> n1
+  n6(["Residential"])
+  n0 -- no --> n6
 ```
 
 ## Which form does a new building take?
