@@ -40,10 +40,10 @@
 | F58: The retreat versus mitigation table mixes single growth runs with an average | Inconsistency | Yes | Fixed |
 | F59: Every built hectare is counted as fully developed, though part of it is set aside as unbuildable | Unstated assumption | Yes | Closed: Whole blocks are counted as developed in every plan, and the docs now say so. The part a penalty keeps buildings off is a yard or a buffer beside a hazard or a noisy use; in Tempe most of it lies under aircraft noise, so calling it green space would overstate parks by some 2,000 ha |
 | F60: Buildings and jobs on kept civic land are missing from the new-city results' floor area | Inconsistency | Yes | Fixed |
-| F61: Optimal transport "path length per trip" is about half its true value at the default topology | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F62: Networks for a clean slate and growth leave out jobs on kept civic land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F63: "Follow transit" at full, when spreading out, puts more homes far from transit | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F64: Clustering adds building capacity on a clean slate | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F61: Optimal transport "path length per trip" is about half its true value at the default topology | Error | Yes | Fixed |
+| F62: Networks for a clean slate and growth leave out jobs on kept civic land | Error | Yes | Fixed |
+| F63: "Follow transit" at full, when spreading out, puts more homes far from transit | Error | Yes | Fixed |
+| F64: Clustering adds building capacity on a clean slate | Error | Yes | Fixed |
 | F65: Corridor widths from 50 to 100 m give the same plan, but report more green space | Inconsistency | Yes | Fixed |
 | F66: Overlays that give back land add their green space without checking for overlap | Conflict | Yes | Fixed |
 | F67: Access hubs are placed in cells that right-sizing then empties | Conflict | Yes | Fixed |
@@ -51,7 +51,7 @@
 | F69: Right-sizing counts land under workplaces that stay as freed | Error | Yes | Fixed |
 | F70: Each plan has two transit systems, and the panel reports both | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F71: Street widths in the overlay do not match the widths in the data | Inconsistency | Yes | Fixed |
-| F72: Without a core center, the slime mold and the metrics use different cores | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F72: Without a core center, the slime mold and the metrics use different cores | Inconsistency | Yes | Fixed |
 | F73: The map draws stops where the rules allow none, and trips board between stops | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F74: With default siting, a center can sit inside the water network | Conflict | Yes | Fixed |
 | F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Fixed |
@@ -61,7 +61,7 @@
 | F79: The clustering slider does nothing in a build-out repair | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Fixed |
 | F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Fixed |
-| F82: In growth, the clustering slider often moves developed land the wrong way | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F82: In growth, the clustering slider often moves developed land the wrong way | Error | Yes | Fixed |
 | F83: The drawing of a clean slate or grown city does not follow the planned floor area | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F84: Gathering new buildings on fewer blocks changes how much is drawn | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F85: Towers and some other new buildings are drawn taller than the height limit | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
@@ -406,7 +406,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F61: Optimal transport "path length per trip" is about half its true value at the default topology
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With a topology above 0 there are up to 8 flows. The code combines them with a root of summed squares, then multiplies by length as if that were one flow. I solved each flow again and added the lengths. Boulder repair at the default topology (0.5): shown 2.19 km, correct 4.5 km. Tempe 3.49 and 6.76 km, Madison 3.88 and 7.7 km, Cambridge 1.35 and 2.76 km. At topology 0, with one flow, the two agree (3.30 and 3.32 km in Boulder).
 - **Effect:** The note under the transit table understates trip length by half. Moving topology from 0 to 0.5 appears to shorten trips when they get longer.
@@ -415,7 +415,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F62: Networks for a clean slate and growth leave out jobs on kept civic land
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** jobsAt works out jobs from new floor alone. Campuses, hospitals and other civic land the plan keeps have no new floor, so their jobs count as zero. The plan's own jobs metric includes them. Clean slate, jobs in the network against the plan: Boulder 98,207 and 124,382; Madison 162,370 and 222,617; Cambridge 102,235 and 145,754; New Haven growth 48,872 and 79,373. Residents kept on civic land do count, and they are also taken off the floor of partly civic cells.
 - **Effect:** The four-step model draws no trips to the largest employers, 15% to 38% of all jobs. The slime mold and optimal transport do not read jobs, so they are not affected.
@@ -424,7 +424,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F63: "Follow transit" at full, when spreading out, puts more homes far from transit
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** At transit = 1 crowding is measured on the route network only. A cell off that network has no crowding, so it is never pushed down, while cells near transit are. Leftover floor also goes anywhere in the last pass. Share of new homes with no frequent transit within reach at pull -1, for transit 0.7 and then 1: Boulder 15% and 27%, Tempe 28% and 40%, Madison 24% and 32%.
 - **Effect:** The help says that at 1 the plan spreads "never into car-only land". The slider does the reverse over its last third.
@@ -433,7 +433,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F64: Clustering adds building capacity on a clean slate
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The comment says total capacity stays about the same because the tilt is centered on the average anchor. An exponential around the mean raises the total, and the anchor is high where density is already high. In build-out, residents housed at pull 0, 0.5 and 1: Boulder 163,736, 186,384 and 199,509 (+22%); Tempe 304,957, 343,082 and 410,694 (+35%); Madison 780,045, 846,430 and 908,791 (+17%).
 - **Effect:** Part of the saving in developed land shown for a clustered clean slate comes from denser building overall, not from where it sits. Boulder falls from 2,559 to 2,162 ha.
@@ -505,7 +505,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F72: Without a core center, the slime mold and the metrics use different cores
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The slime mold takes the heaviest attractor as the core, which is the first town when no core is set. The metrics, ring links and the core symbol use the center with the most jobs within 1 km. With the 15-minute profile (no core) they differ in 7 of 12 cities: by 6.0 km in Baton Rouge, 3.5 km in Tempe, 3.1 km in Cambridge and 1.6 km in Boulder. Density attractors have the same problem. That job count also includes jobs outside the city, which picks another core in Baton Rouge.
 - **Effect:** Spokes meet in one place, and crosstown time, through-core share and core vulnerability are measured at another.
@@ -595,7 +595,7 @@ Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F82: In growth, the clustering slider often moves developed land the wrong way
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** I ran three random seeds in five cities at pull -1, 0 and 1. Madison develops about 5,600, 8,900 and 9,700 ha: clustering uses the most land and spreading out the least, in all three runs. In Tempe, spreading out uses about 1,150 ha less than no pull (5,400 against 6,550 ha), nearly the same as clustering (5,350 ha). Clustering does save land in Boulder (about 1,420 against 1,890 ha) and Eugene. Cambridge barely changes. I did not trace the cause.
 - **Effect:** The docs call developed land one of the clearer signals of clustering in a grown city. In Madison it says the opposite of the setting, by up to 4,000 ha.

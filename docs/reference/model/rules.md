@@ -279,7 +279,7 @@ Draws a network for the plan by the chosen generator.
 - **Needs:** residents after the plan, new floor area, centers, land penalty
 - **Sets:** transit lines
 - **Settings:** `network.attractors`, `network.beta`, `network.budgetKm`, `network.decay`, `network.generator`, `network.od`, `network.proximity`, `network.topology`, `scaffold.keep`, `scaffold.prior`
-- **Data:** `city`, `jobs0`
+- **Data:** `city`, `jobs0`, `pop0`, `snap`
 - **Fixed values:** `HOUSING`, `SHORT_WALK`, `WALK_DETOUR`, `ZONE_STANDARDS`, `BAND`, `CORE_RADIUS`, `STOP_SPACING`, `TRANSIT_KMH`, `WALK_KMH`
 - **Code:** [`planNetwork`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`planTransport`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts)
 
@@ -290,7 +290,7 @@ Adds the lines that carry the most modeled trips per km until the budget runs ou
 - **Plans:** All
 - **Needs:** residents after the plan, new floor area
 - **Sets:** transit lines
-- **Data:** `city`, `jobs0`, `slope`, `water`
+- **Data:** `city`, `jobs0`, `pop0`, `slope`, `water`
 - **Fixed values:** `HOUSING`, `ZONE_STANDARDS`, `BAND`, `ROUTE_TOL`
 - **Code:** [`fourStep`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`regionGrid`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts)
 
@@ -301,8 +301,8 @@ Grows links between centers or dense spots.
 - **Plans:** All
 - **Needs:** centers, residents after the plan
 - **Sets:** transit lines
-- **Data:** `city`, `slope`, `water`
-- **Fixed values:** `ALONG`, `PRIOR_DISCOUNT`, `WALKABLE`, `BAND`, `CORE_REACH`
+- **Data:** `city`, `jobs0`, `pop0`, `slope`, `water`
+- **Fixed values:** `ALONG`, `PRIOR_DISCOUNT`, `HOUSING`, `WALKABLE`, `ZONE_STANDARDS`, `BAND`, `CORE_REACH`
 - **Code:** [`slimeMold`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`densityAttractors`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`networkCenters`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts)
 
 ### Optimal transport generator
@@ -312,7 +312,7 @@ Finds the cheapest network that moves trips to the core.
 - **Plans:** All
 - **Needs:** centers, residents after the plan
 - **Sets:** transit lines
-- **Data:** `city`, `jobs0`
+- **Data:** `city`, `jobs0`, `pop0`
 - **Fixed values:** `HOUSING`, `ZONE_STANDARDS`, `SUPPORT`
 - **Code:** [`optimalTransport`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`dmk`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts)
 
@@ -590,7 +590,7 @@ Limits new floor area beside the blue-green network by its paved share.
 
 ### Cluster the density of new blocks
 
-Shifts planned density toward transit, or evens it out.
+Shifts planned density toward transit, or evens it out, with the same room for residents.
 
 - **Plans:** Clean slate, Growth
 - **Needs:** transit anchor, capacity

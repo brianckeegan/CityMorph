@@ -64,7 +64,7 @@ import { HOUSING, ZONE_STANDARDS } from './standards';
 import { civicKept } from './civic';
 import { terrainScore } from './siting';
 import { rightSizeGrown } from './overlays/rightsize';
-import { clusterOn, clusterStats, densityTilt, flatten } from './overlays/cluster';
+import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';
 import { plannedSource, transitAnchor } from './transitAnchor';
 import { clamp01 } from './math';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
@@ -295,7 +295,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // Overlay (#163): the transit anchor of the corridors between the seeds tilts where sites grow and how dense each block is.
   const cl = p.cluster;
   const clOn = clusterOn(p);
-  let clAnchor: Float32Array | null = null, clKey = '', clMean = 0;
+  let clAnchor: Float32Array | null = null, clKey = '';
+  const nearSeedShare = new Float32Array(n); // closeness of each cell to its seed (0 to 1)
   const siteA = new Float32Array(nb).fill(NaN);
   const anchorOf = (): Float32Array | null => {
     if (!clOn) return null;
@@ -308,9 +309,6 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       for (const [x, y] of xy) stops.push(x, y);
       clAnchor = transitAnchor(d, cl, plannedSource(corr, stops, dStop));
       siteA.fill(NaN);
-      let sum = 0, count = 0;
-      for (let i = 0; i < n; i++) if (open(i)) { sum += clAnchor[i]; count++; }
-      clMean = (1 - cl.transit) * 0.12 + cl.transit * (count ? sum / count : 0);
     }
     return clAnchor;
   };
@@ -349,11 +347,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       const civicLand = seeds.includes(i) ? CIVIC_GREEN / cellArea : 0;
       const net = clamp01(1 - layout.shares[z] - greenShare - civicLand);
       base[i] = PLANNED_FAR[z] * p.profile.intensity * land[i] * cellArea;
-      const an = anchorOf();
-      if (an) {
-        const near = clamp01(1 - dist / SEED_SPACING);
-        base[i] = flatten(cl, base[i], PLANNED_FAR[Zone.T4] * p.profile.intensity * land[i] * cellArea) * densityTilt(cl, (1 - cl.transit) * near + cl.transit * an[i], clMean);
-      }
+      nearSeedShare[i] = clamp01(1 - dist / SEED_SPACING);
       form[i] = stories[i] * std.coverage * net * land[i] * cellArea;
       order.push(i);
       const room = Math.min(base[i], form[i]); // the height limit or a view can hold a block below its planned intensity
@@ -706,6 +700,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   if (model === 'annealing') layOut(annealing);
   else if (model === 'gravity') layOut(gravity);
   else aggregation();
+  // Overlay (#163): the pull moves density among the blocks of the city that grew; together they hold as much as before.
+  const anchored = anchorOf();
+  if (anchored) reshapePlanned(cl, base, form, order, anchored, nearSeedShare, (i) => RES_SHARE[zone[i]]);
 
   // ---- pieces of the city (8-connected sites) ------------------------------------------------
   let clusters = 0, largest = 0;

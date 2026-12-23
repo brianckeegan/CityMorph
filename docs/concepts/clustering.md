@@ -53,7 +53,8 @@ with what the earlier batches changed:
   rather than blobs. A fixed anchor (closeness to a stop or a line) also counts, from the first batch.
 - **Spread out** (pull < 0). A cell loses suitability near new floor, most within a **soft minimum spacing** of 40% of
   the reach, and no site takes more than part of its capacity in a batch (35% at -1), so the floor spreads thin. What
-  the caps leave over fills in wherever the last ranking puts it. With *Follow transit* above 0 the anchor still counts.
+  the caps leave over fills in wherever the last ranking puts it. With *Follow transit* above 0 the anchor still counts, and a cell off the
+  network counts as crowded by the new floor around it, so following transit more closely always leaves fewer homes far from it.
 - **Zero**. The single pass that was always there. The code does not even run the batches.
 
 Every resident is placed either way: the overlay moves where the floor goes, not how much there is.
@@ -76,10 +77,11 @@ from the plan's own corridors and stops (`transitNetwork`, `corridorStops`; in g
 - **Clean slate.** The planned density of each block is tilted by e^(2.2 *pull* (*a* - *ā*)), where *a* is how close the
   block is to a stop (blended with how close it is to its center, by *Follow transit*) and *ā* is the plan's average, so
   clustered piles the massing toward the planned corridor stops. Spread out flattens the density gradient: each block's
-  density moves toward the plan's average by up to 70%. The target is still met, with fewer or more neighborhoods.
+  density moves toward the plan's average by up to 70%. The blocks together still house as many people as
+  before, so clustering saves land by putting homes nearer the stops, not by building more. The target is still met, with fewer or more neighborhoods.
 - **Growth.** The sites the city grows onto are weighted toward the corridors between the seeds (clustered: a linear or
-  star city) or away from them (spread out: evenly between them), and the density of each block is tilted as in the
-  clean slate. At *Follow transit* 0, a pull makes growth compact (less branching toward open land) and a push makes it
+  star city) or away from them (spread out: evenly between them), and once the city has grown, the density of its blocks is tilted as in the
+  clean slate, with the same total. At *Follow transit* 0, a pull makes growth compact (less branching toward open land) and a push makes it
   branch out. This applies to the aggregation, gravity and annealing models alike (it works through site weights and
   block density), though only the aggregation model weights its random draws.
 
@@ -97,8 +99,9 @@ slider has a "today":
   same floor in every block, toward 1 for all of it in one.
 
 In a clean slate or a grown city, all of the city is new, so these describe the whole plan, and its node count follows
-the plan's lattice more than the pull; the concentration index and the footprint (developed land) are the clearer
-signal there. On Boulder at the defaults, in sprawl repair, moving the pull from -1 to +1 takes the node count from
+the plan's lattice more than the pull. The concentration index is the clearer signal there. On a clean slate developed land
+falls as the pull rises (Tempe: 6,560 ha at -1, 6,140 at 0, 5,540 at +1). In a grown city it is not a reliable signal: spreading out uses more land in most
+cities, but clustering along corridors can stretch the city out and use as much land as no pull at all (Madison). On Boulder at the defaults, in sprawl repair, moving the pull from -1 to +1 takes the node count from
 about 39 to about 10, the largest node's share of new floor from 18% to 51%, and the concentration index from 0.83
 to 0.97.
 

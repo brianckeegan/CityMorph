@@ -46,7 +46,10 @@ import { isCityCell } from './today';
 import { Heap } from './network';
 import { type LineIndex, PRIOR_DISCOUNT, frequentIndex, keepFrequent, nodesAlong, priorGrid, scaffoldNetwork, scaffoldUse } from './scaffold';
 import { type Fallbacks, type Routable, arcCosts, followThoroughfares, noStopPoints, snapToThoroughfare } from './thoroughfare';
-import { gini, nearestDistance } from './math';
+import { gini } from './math';
+import { civicExempt } from './civic';
+import { stopDistances, streetLayout } from './newCity';
+import { travelMeters } from './overlays/access';
 
 export type Generator = 'fourstep' | 'slime' | 'ot';
 export const GENERATORS: Generator[] = ['fourstep', 'slime', 'ot'];
@@ -96,8 +99,7 @@ export interface TransitMetrics {
   throughCore: number;
   /** Mean rise in center-to-center time when one of the links at the core fails. */
   coreVulnerability: number;
-  /** Optimal transport only: flow-weighted path length l = sum_e l_e |F_e| (km, unit flow),
-   *  and the DMK iterations run. */
+  /** Optimal transport only: mean length of a trip over the flows, sum_k sum_e l_e |F_ke| over the trips (km), and the DMK iterations run. */
   pathLength?: number;
   iterations?: number;
 }
@@ -151,11 +153,12 @@ export function snapshot(r: SimResult): PlanSnapshot {
 }
 
 /** Jobs in a cell under the plan: today's plus the non-residential share of new floor area
- *  (repair), or the floor area not housing residents (clean slate, growth). */
+ *  (repair), or the floor area not housing residents and the jobs kept on civic land (clean slate, growth). */
 export function jobsAt(d: CellData, s: PlanSnapshot, i: number): number {
   if (s.plan !== 'repair') {
-    const resFloor = s.residents[i] * PER_RESIDENT;
-    return Math.max(0, s.newFloor[i] - resFloor) / HOUSING.m2PerJob;
+    const f = d.fields, kept = isCityCell(f.city[i]) ? civicExempt(f, i) : 0;
+    const resFloor = (s.residents[i] - kept * f.pop0[i]) * PER_RESIDENT;
+    return Math.max(0, s.newFloor[i] - resFloor) / HOUSING.m2PerJob + kept * f.jobs0[i];
   }
   const std = ZONE_STANDARDS[s.zone[i]];
   const add = s.newFloor[i] > 0 && std ? (s.newFloor[i] * (1 - std.resShare)) / HOUSING.m2PerJob : 0;
@@ -678,10 +681,11 @@ export function slimeMold(
     const v = snapPoint ? snapPoint(a) : -1;
     return v >= 0 ? v : nodeOf(cellOf(a.x, a.y));
   });
-  // The core is the heaviest attractor (the core center, or the densest peak). The ring runs
+  // The core is the attractor at the network's hub, or the one nearest to it. The ring runs
   // through the towns (or the heaviest outer peaks) in angular order around it.
+  const hub = hubCenter(d, s);
   let core = 0;
-  pts.forEach((a, k) => { if (a.w > pts[core].w) core = k; });
+  if (hub) pts.forEach((a, k) => { if (Math.hypot(a.x - hub.x, a.y - hub.y) < Math.hypot(pts[core].x - hub.x, pts[core].y - hub.y)) core = k; });
   const outer = [...Array(K).keys()].filter((k) => k !== core
     && Math.hypot(pts[k].x - pts[core].x, pts[k].y - pts[core].y) > CORE_REACH);
   const towns = outer.filter((k) => (pts[k] as { town?: boolean }).town);
@@ -772,6 +776,8 @@ export interface DmkResult {
   mu: Float64Array;
   flux: Float64Array;
   iterations: number;
+  /** Meters traveled by all the flows together (`scale` times the flow solved, per commodity). */
+  meters: number;
 }
 
 /** Weighted Laplacian product y = L(w) x (+ a tiny shift that makes L positive definite). */
@@ -826,7 +832,7 @@ function solve(g: EdgeGraph, w: Float64Array, f: Float64Array, u: Float64Array, 
  *  the shared conductivities need their flows only to a few digits. */
 const MULTI_TOL = 1e-3;
 
-export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5, mu0?: Float64Array): DmkResult {
+export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number, maxIt = 40, tau = 0.5, mu0?: Float64Array, scale?: number[]): DmkResult {
   // Several commodities (one per destination) share the conductivities: each is solved on its
   // own, and an edge grows with the 2-norm of its fluxes (the multi-commodity dynamics of
   // Lonardi, Facca, Putti & De Bacco 2021). With one commodity the flux keeps its sign.
@@ -858,11 +864,13 @@ export function dmk(g: EdgeGraph, f: Float64Array | Float64Array[], beta: number
     }
     if (change < 1e-4 * muMax) { it++; break; }
   }
-  return { mu, flux, iterations: it };
+  // Meters each unit of flow travels, over all the commodities: flows that cross an edge in different directions both count.
+  let meters = 0;
+  us.forEach((u, k) => { for (let e = 0; e < E; e++) meters += (scale?.[k] ?? 1) * g.geo[e] * Math.abs(w[e] * (u[g.ea[e]] - u[g.eb[e]])); });
+  return { mu, flux, iterations: it, meters };
 }
 
-/** The destination for few origins and destinations: the core, or failing that the center
- *  with the most jobs within 1 km. */
+/** The hub of the network, for every generator and figure: the core, or failing that the center with the most of the city's jobs within 1 km. */
 function hubCenter(d: CellData, s: PlanSnapshot): ChosenCenter | null {
   const core = s.centers.find((c) => c.tier === 'core');
   if (core) return core;
@@ -872,7 +880,7 @@ function hubCenter(d: CellData, s: PlanSnapshot): ChosenCenter | null {
     let j = 0;
     for (let i = 0; i < d.n; i++) {
       const x = ((i % nx) + 0.5) * cellSize, y = (((i / nx) | 0) + 0.5) * cellSize;
-      if (Math.hypot(x - c.x, y - c.y) <= 1000) j += jobsAt(d, s, i);
+      if (Math.hypot(x - c.x, y - c.y) <= 1000) j += cityJobs(d, s, i);
     }
     if (j > bj) { bj = j; best = c; }
   }
@@ -946,26 +954,34 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
   if (!toCore) return { segs: [], load: [], inputs };
   // The core's flow appears in both mixes; fluxes are linear in f, so one solve, scaled by the
   // 2-norm of its two weights, is exactly the same as solving it twice.
-  let coreW = t < 1 ? 1 - t : 0;
+  let coreW = t < 1 ? 1 - t : 0, coreTrips = coreW;
   if (t > 0) {
     const wheel = hubs.slice(0, OT_HUBS);
     const total = hubW.slice(0, wheel.length).reduce((a, b) => a + b, 0) || 1;
+    coreTrips = coreW + t * (hubW[0] / total);
     coreW = Math.hypot(coreW, t * (hubW[0] / total));
     wheel.forEach((_, h) => {
       const f = h === 0 ? null : commodity(h);
       if (f && hubW[h] > 0) fs.push(f.map((v) => v * t * (hubW[h] / total)));
     });
   }
-  if (coreW > 0) fs.unshift(toCore.map((v) => v * coreW));
+  // Trips each commodity really stands for, per unit of the flow solved: the core's two flows add, though they were solved as one.
+  const trips = fs.map(() => 1);
+  let all = fs.reduce((a, f) => a + f.reduce((b, v) => b + (v > 0 ? v : 0), 0), 0);
+  if (coreW > 0) {
+    fs.unshift(toCore.map((v) => v * coreW));
+    trips.unshift(coreTrips / coreW);
+    all += coreTrips;
+  }
   if (od === 'distributed') {
     for (let i = 0; i < g.n; i++) if (comp[i] && i !== dn && res[i] > 0) inputs.push({ x: g.x[i], y: g.y[i], kind: 'origin', weight: res[i] });
   } else hubs.forEach((c, k) => { if (k > 0) inputs.push({ x: c.x, y: c.y, kind: 'origin', weight: hubW[k] }); });
   inputs.push({ x: dest.x, y: dest.y, kind: 'destination', weight: od === 'distributed' ? homeW : hubW.reduce((a, b) => a + b, 0) - hubW[0] });
-  const { mu, flux, iterations } = dmk(g, fs, beta, undefined, undefined, mu0);
+  const { mu, flux, iterations, meters } = dmk(g, fs, beta, undefined, undefined, mu0, trips);
   let fmax = 0, mumax = 0;
   for (let e = 0; e < flux.length; e++) { fmax = Math.max(fmax, Math.abs(flux[e])); mumax = Math.max(mumax, mu[e]); }
   const segs: number[] = [], load: number[] = [];
-  let pathLength = 0;
+  const pathLength = all > 0 ? meters / 1000 / all : 0;
   if (fmax > 0)
     for (let e = 0; e < flux.length; e++) {
       const F = Math.abs(flux[e]);
@@ -976,7 +992,6 @@ export function optimalTransport(d: CellData, s: PlanSnapshot, grid: RegionGrid,
       const a = g.ea[e], b = g.eb[e];
       segs.push(g.x[a], g.y[a], g.x[b], g.y[b]);
       load.push(F / fmax);
-      pathLength += (g.geo[e] / 1000) * F;
     }
   return { segs, load, inputs, pathLength, iterations };
 }
@@ -1078,15 +1093,24 @@ function placeStops(g: EdgeGraph, csr: Csr, degree: Uint16Array, nodeLoad: Float
   return out;
 }
 
-/** Share of the city's residents within `reach` m of any of the points. */
-function coverage(d: CellData, s: PlanSnapshot, pts: number[], reach: number): number {
+/**
+ * Each cell's walk (m) to the nearest of the points (flat x, y), as the plan measures its own stops: on today's streets in a repair plan, and in
+ * a new city the straight line times the detour of its street pattern.
+ */
+function walkTo(d: CellData, s: PlanSnapshot, p: Params, pts: number[], reach: number): Float32Array {
+  if (s.plan !== 'repair') return stopDistances(d, pts, undefined, streetLayout(d, p).detour);
   const { nx, ny, cellSize } = d.manifest;
   const mask = new Uint8Array(d.n);
   for (let j = 0; j < pts.length; j += 2) {
     const c = Math.floor(pts[j] / cellSize), r = Math.floor(pts[j + 1] / cellSize);
     if (c >= 0 && r >= 0 && c < nx && r < ny) mask[r * nx + c] = 1;
   }
-  const dist = nearestDistance(mask, d.manifest.nx, d.manifest.ny, d.manifest.cellSize);
+  return travelMeters(d, mask, reach);
+}
+
+/** Share of the city's residents within a walk of `reach` m of any of the points. */
+function coverage(d: CellData, s: PlanSnapshot, p: Params, pts: number[], reach: number): number {
+  const dist = walkTo(d, s, p, pts, reach);
   let near = 0, all = 0;
   for (let i = 0; i < d.n; i++) {
     const r = cityResidents(d, s, i);
@@ -1223,7 +1247,7 @@ function ringLinks(lg: ReturnType<typeof lineGraph>, core: { x: number; y: numbe
   return out;
 }
 
-function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lines, t0: number): Omit<TransitNetwork, 'settings'> {
+function evaluate(d: CellData, s: PlanSnapshot, p: Params, generator: Generator, lines: Lines, t0: number): Omit<TransitNetwork, 'settings'> {
   const lg = lineGraph(lines.segs);
   const nodeLoad = new Float64Array(lg.g.n);
   for (let e = 0; e < lines.load.length; e++) {
@@ -1240,7 +1264,7 @@ function evaluate(d: CellData, s: PlanSnapshot, generator: Generator, lines: Lin
   const hub = hubCenter(d, s);
   const core = hub ? { x: hub.x, y: hub.y } : null;
   const tv = travelAndVulnerability(s, lg, lines.load, core);
-  const cov = coverage(d, s, stops, SHORT_WALK);
+  const cov = coverage(d, s, p, stops, SHORT_WALK);
   return {
     generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs, ring: ringLinks(lg, core), core,
     metrics: {
@@ -1291,7 +1315,7 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   // Keep today's frequent network: the generated lines stay, and the frequent lines they do not follow join them.
   const generated = lines.segs.length / 4;
   if (use?.keep && band) { const k = keepFrequent(d, use.src, band, lines); lines = { ...lines, segs: k.segs, load: k.load }; }
-  const net = { ...evaluate(d, s, generator, lines, t0), settings: settingsKey(generator, n, p.scaffold) };
+  const net = { ...evaluate(d, s, p, generator, lines, t0), settings: settingsKey(generator, n, p.scaffold) };
   return use && band ? { ...net, scaffold: scaffoldNetwork(d, use.src, band, net.segs, generated) } : net;
 }
 

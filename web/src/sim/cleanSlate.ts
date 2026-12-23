@@ -238,7 +238,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     if (clAnchor && clCap) {
       const cells: number[] = [];
       for (let i = 0; i < n; i++) if (owner[i] >= 0) cells.push(i);
-      reshapePlanned(p.cluster, planned, clCap, cells, clAnchor, access);
+      reshapePlanned(p.cluster, planned, clCap, cells, clAnchor, access, (i) => RES_SHARE[zone[i]]);
     }
     const members: number[][] = sites.map(() => []);
     for (let i = 0; i < n; i++) if (owner[i] >= 0 && planned[i] > 50) members[owner[i]].push(i);
