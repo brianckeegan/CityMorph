@@ -59,18 +59,7 @@ Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA Nati
 Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs. Some of the buildings replaced are homes, and the model does not count the people in them as displaced. Some new buildings stand on mapped flood land at the edge of the creek: a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
 :::
 
-## The model protects some land and fills the rest near centers
-
-1. It marks land to protect: floodways, creeks, lakes, steep slopes and views.
-2. It picks centers, places within a short walk of many people.
-3. It adds homes close to those centers first.
-4. It draws transit lines to link them.
-
-You can change the priorities and watch the map change.
-
-::: notes
-This is a plain version of the manual's seven regional steps. The manual is by Galina Tachieva (Island Press, 2010).
-:::
+{{include shared/how-it-works.md}}
 
 ## {{city_name}} could add neighbors without using new land
 
@@ -102,7 +91,7 @@ City Morph at its default settings. These are model results, not measurements.
 :::
 
 ::: notes
-Source: City Morph. Walking distance is measured along streets to the centers chosen for the repair plan, both today and after.
+Source: City Morph. Walking distance is measured along streets: today to the city's busiest places, as many as the plan has centers, and after repair to the plan's own centers.
 :::
 
 ## Change has costs, and they fall on some people more
@@ -127,7 +116,7 @@ Ask the room who would gain and who would bear the cost. The model can inform th
 ::: {.column width="33%"}
 ![Map of Boulder laid out from nothing: clusters of compact neighborhoods with open land around them](../_static/shots/slides-clean.jpg){width=100%}
 
-**Start over**, as a thought experiment. Everyone would move.
+**Start over**, as a thought experiment. Nearly everyone would move.
 :::
 ::: {.column width="33%"}
 ![Map of Boulder grown by a simple rule: one dense branching city](../_static/shots/slides-growth.jpg){width=100%}

@@ -21,7 +21,7 @@
 | F112: Result fields that nothing reads | Dead end | No | Fixed |
 | F113: The same helpers and constants are written more than once | Duplication | No | Fixed |
 | F114: Comments in presets.ts sit on the wrong item or are incomplete | Inconsistency | No | Fixed |
-| F115: The docs give "more than half" for campus land; the code uses "at least half" | Inconsistency | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F115: The docs give "more than half" for campus land; the code uses "at least half" | Inconsistency | No | Fixed |
 | F116: A clean-slate block over 0.6 penalty can never be zoned: the rule is dead code | Dead end | No | Fixed |
 | F117: The floodway rule is stricter in new cities than in repair, and the settings text describes only repair | Inconsistency | No | Fixed |
 | F118: Planned homes per acre in the comment do not match the constants | Inconsistency | No | Fixed |
@@ -32,7 +32,7 @@
 | F123: Clipped street blocks do not fill the built area | Inconsistency | No | Fixed |
 | F124: An average of whole counts is shown with decimals | Error | No | Fixed |
 | F125: Growth's suitability map is scaled by a setting that only one growth model uses | Error | Yes | Fixed |
-| F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Fixed |
 | F127: The same rule is written two or three times across the plans | Duplication | No | Fixed |
 | F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Fixed |
 | F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Fixed |
@@ -44,24 +44,24 @@
 | F135: Three grid distance routines and two Gini formulas | Duplication | Yes | Fixed |
 | F136: Results that nothing shows | Dead end | No | Fixed |
 | F137: Storm capture has no effect near the top of its range | Dead end | No | Fixed |
-| F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Fixed |
+| F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Fixed |
 | F140: Comments that no longer match the code | Inconsistency | No | Fixed |
 | F141: A tower can stand on a street or on protected land | Error | Yes | Fixed |
 | F142: Browser-built cities leave out buildings mapped as multipolygons | Inconsistency | Yes | Fixed |
 | F143: The campus rules for repair no longer do anything | Dead end | Yes | Fixed |
-| F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Fixed |
 | F145: The "half or more is commercial" rule never fires | Dead end | No | Fixed |
-| F146: Floor area formula in the docs is a volume | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F146: Floor area formula in the docs is a volume | Error | No | Fixed |
 | F147: Beginner level: "one slider", "three sliders", and at least four | Conflict | No | Fixed |
-| F148: Height limit placed in the wrong step | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F148: Height limit placed in the wrong step | Error | No | Fixed |
 | F149: Comments say floor area stays inside a neighborhood; it can move to the next one | Conflict | No | Fixed |
-| F150: Street filters are amber on the map; the page says red | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F151: Docs list an infill share for growth that the app does not compute | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F152: Example numbers for clustering are out of date | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F150: Street filters are amber on the map; the page says red | Conflict | No | Fixed |
+| F151: Docs list an infill share for growth that the app does not compute | Dead end | No | Fixed |
+| F152: Example numbers for clustering are out of date | Conflict | No | Fixed |
 | F153: A comment says browser-built cities may lack a walk graph; they never do | Conflict | No | Fixed |
 | F154: `m2PerJob` is a number in the types and a table in the data | Inconsistency | No | Fixed |
-| F155: README offers "any US city"; the builder refuses large ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F155: README offers "any US city"; the builder refuses large ones | Conflict | No | Fixed |
 | F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Fixed |
 | F157: The 15-minute city switch changes no result in a new city | Dead end | No | Fixed |
 | F158: Five data fields are shipped but nothing reads them | Dead end | No | Closed: Left for the next data build. Dropping the five fields changes every committed city file and no result |
@@ -225,7 +225,7 @@ Inconsistency. Fixed. Found by reading the code.
 
 ### F115: The docs give "more than half" for campus land; the code uses "at least half"
 
-Inconsistency. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Inconsistency. Fixed. Found by reading the code.
 
 - **What happens:** With the civic layer, a cell is campus at a civic share of 0.5 or more, as the CI section of the same page says. Only bundles without the layer use above 0.5.
 - **Effect:** None on the map worth noting.
@@ -324,7 +324,7 @@ Error. Fixed. Found by reading the code. Fixing it changes results.
 
 ### F126: 'Near frequent transit' in a new city is measured to today's lines
 
-Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Unstated assumption. Fixed. Found by reading the code.
 
 - **What happens:** The clean slate ignores streets and bus stops, and 'Near a bus stop' uses its own planned stops. 'Near frequent transit' uses walks on today's streets to today's stops. The help text says today's lines stay in every plan, so this is deliberate. It still contradicts the premise that nothing built is kept, and mixes two networks in one panel.
 - **Effect:** The clean slate shows 30% near frequent transit in Boulder (32% today), though its own trunk lines are not counted.
@@ -432,7 +432,7 @@ Dead end. Fixed. Confirmed by running the model.
 
 ### F138: Hubs are placed for today's residents, not the plan's
 
-Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Unstated assumption. Fixed. Found by reading the code.
 
 - **What happens:** placeHubs weighs candidates by today's residents because Step 3 runs before new homes are placed. People who later retreat or leave still count, and new residents do not. The result is then scored on the plan's residents.
 - **Effect:** Hubs may miss the places where growth goes. The docs say "residents" without saying which.
@@ -441,7 +441,7 @@ Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issu
 
 ### F139: Trips moved to border roads are the residents' own trips
 
-Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Unstated assumption. Fixed. Found by reading the code.
 
 - **What happens:** Displaced trips are the calm cell's residents x 3 trips x 15% x the share of routes displaced. The comment calls 15% the share of a street's trips that pass through. Through trips are made by people from elsewhere, so they do not scale with the cell's own residents. An empty cell between two busy roads shows no traffic moved.
 - **Effect:** The figure is an indicator, as the docs say, but it points the wrong way for thin areas.
@@ -486,7 +486,7 @@ Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F144: A residential tower cannot happen, but two texts describe it
 
-Dead end. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** Towers need zone T6. T6 is 40% workplaces, so its use is always mixed (or commercial, or industrial). The legend and the page put the tower under Residential and leave it out of Mixed use. Ran in all 12 cities and 3 plans: no tower is residential.
 - **Effect:** The legend points at a shape that never has that color.
@@ -504,7 +504,7 @@ Dead end. Fixed. Found by reading the code.
 
 ### F146: Floor area formula in the docs is a volume
 
-Error. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Error. Fixed. Found by reading the code.
 
 - **What happens:** population.md: "Floor area is footprint times levels ... times 3.3 m". The code: footprint x levels. The 3.3 m gives heights only.
 - **Effect:** Someone who repeats the calculation gets 3.3 times too many jobs.
@@ -522,7 +522,7 @@ Conflict. Fixed. Found by reading the code.
 
 ### F148: Height limit placed in the wrong step
 
-Error. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Error. Fixed. Found by reading the code.
 
 - **What happens:** seven-steps.md: "the Step 2 height slider". The app and its notes: "Raise the height limit (Step 5)".
 - **Effect:** A reader looks in the wrong panel.
@@ -540,7 +540,7 @@ Conflict. Fixed. Found by reading the code.
 
 ### F150: Street filters are amber on the map; the page says red
 
-Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** street-space.md: "filters as red squares". palette.ts: `#e08a24`, "amber: a filter closes a street to cars, it removes nothing (#133)". color-rules.md: "Nothing else is red."
 - **Effect:** A reader looks for red squares, or reads removal into them.
@@ -549,7 +549,7 @@ Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Fo
 
 ### F151: Docs list an infill share for growth that the app does not compute
 
-Dead end. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Dead end. Fixed. Found by reading the code.
 
 - **What happens:** accessibility.md and growth.md say that growth reports "the infill share" and "the cells that grew as infill". The growth result holds the fractal dimension, cells, pieces and the largest share. The word infill does not occur in growth.ts.
 - **Effect:** A reader looks for a number that is not there.
@@ -558,7 +558,7 @@ Dead end. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Fo
 
 ### F152: Example numbers for clustering are out of date
 
-Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** clustering.md, Boulder at the defaults, pull from -1 to +1: "from about 39 to about 10" nodes, largest share "18% to 51%", index "0.83 to 0.97". Ran: 44 to 6 nodes, 18% to 51%, 0.82 to 0.97.
 - **Effect:** Small. The direction holds.
@@ -585,7 +585,7 @@ Inconsistency. Fixed. Found by reading the code.
 
 ### F155: README offers "any US city"; the builder refuses large ones
 
-Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** README: "load any US city in your browser". build.ts: over 20 km across, "is too large for a browser build". live-builds.md states the limit.
 - **Effect:** Someone who comes for Denver or Phoenix is refused.

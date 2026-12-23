@@ -7,6 +7,9 @@ concentrated. (That slider only changes how a floor area is drawn. For where the
 [Clustering](clustering.md).) All of it is drawing. Homes, jobs, floor area and every other result are the same at every
 value of the setting and for every form (`web/tests/buildingForms.test.ts` checks it).
 
+**The exact rules** are in the model specification: [Building use and form](../reference/model/rules.md#building-use-and-form), [Choose blocks to draw](../reference/model/rules.md#choose-blocks-to-draw), [Place and replace buildings](../reference/model/rules.md#place-and-replace-buildings). Decision trees: [Which form does a new building take?](../reference/model/decisions.md#which-form-does-a-new-building-take), [Is an existing building replaced by a new one?](../reference/model/decisions.md#is-an-existing-building-replaced-by-a-new-one). Fixed values: [Numbers](../reference/model/numbers.md#sceneplacementts). This page explains the
+reasons behind them.
+
 The rules live in `web/src/scene/landUse.ts` (use and form), `web/src/scene/redevelop.ts` (which blocks, and
 how much floor each holds) and `web/src/scene/placement.ts` (the geometry).
 
@@ -29,8 +32,8 @@ city have more workplaces in their centers, and there you see commercial buildin
 
 | Use | Form |
 | --- | --- |
-| Residential | Courtyard-compatible liners along the block edges, a slender tower at urban-core blocks, or, where new building is concentrated, one large mid-rise block |
-| Mixed use | The same liners with a taller ground floor, or a podium block |
+| Residential | Courtyard-compatible liners along the block edges or, where new building is gathered, one large mid-rise block |
+| Mixed use | The same liners with a taller ground floor, plus a slender tower on large urban-core blocks (T6), or a podium block |
 | Commercial or office | One large building, or a few in a row, two to four stories, covering at most about a third of the block, with parking set behind |
 | Industrial | Low, wide sheds one or two tall stories high, covering up to half the block, with yard space |
 
@@ -98,7 +101,7 @@ land. A figure can pass 100% because a building is never exactly the size asked.
 2. A block larger than 1.6 ha is cut as if new local streets ran through it. The streets themselves are not drawn. Where no
    block is mapped, which includes blocks over 40 ha, the cell itself is the block.
 3. Behind the street fronts, a second row of buildings stands around a courtyard at least 10 m deep.
-4. What a block cannot hold goes to other blocks in its neighborhood (three by three cells), then into more stories, up to
+4. What a block cannot hold goes to other blocks in its drawing neighborhood (three by three cells), then into more stories, up to
    what the zone, the scenario and the view corridors allow, then to the neighborhoods next to it.
 5. Large buildings that fall short are lined with smaller ones along the street.
 
@@ -115,10 +118,8 @@ allows some stories above a corridor's height.)
 
 - **0** draws new building on every block that gains floor area, each in its use's own form. This is
   the default.
-- **Higher values** put the same floor area on fewer blocks. The blocks are grouped into neighborhoods of three
-  by three cells, and the setting moves floor area only inside a neighborhood. Blocks are ranked as sites for
-  redevelopment from what stands on them: surface parking, a thin building footprint, single-story or dated
-  buildings, and commercial or industrial land rank high; a well-built block ranks low. The lowest-ranked blocks
+- **Higher values** put the same floor area on fewer blocks. The blocks are grouped into the same drawing neighborhoods of three by three cells, and the setting moves floor area only inside one. Blocks are ranked as sites for
+  redevelopment from what stands on them: surface parking, a thin building footprint, low buildings, and commercial or industrial land rank high; a well-built block ranks low. The lowest-ranked blocks
   go without new building first.
 - **1** keeps the fewest blocks that can hold the neighborhood's floor area at the block forms' lower
   floor-area ratio. Other blocks are built on only where those fall short, for example because of buildings that stay.

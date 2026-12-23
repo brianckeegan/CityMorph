@@ -49,7 +49,7 @@ const METERS: { key: (MetricKey & HelpKey) | 'frequentShare'; label: string }[] 
   { key: 'walkShedShare', label: '5-minute walk to a center' },
   { key: 'transitShare', label: 'Near a bus stop' },
   // Only for a bundle with today's frequent transit (#159): the metric is absent otherwise.
-  { key: 'frequentShare', label: 'Near frequent transit' },
+  { key: 'frequentShare', label: 'Near today\u2019s frequent transit' },
   { key: 'nearGreenShare', label: 'Near green space' },
 ];
 

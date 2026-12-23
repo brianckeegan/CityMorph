@@ -144,7 +144,7 @@ function walk(root: Element, rows: Row[]): void {
         const opts = [...sel.options];
         options = opts.map((o) => o.textContent ?? '');
         dflt = opts.find((o) => o.value === sel.value)?.textContent ?? '';
-        if (label === 'Profile') { options = ['One of the ten scenarios'] ; }
+        if (label === 'Scenario') { options = ['One of the ten scenarios'] ; }
       } else {
         const buttons = [...e.querySelectorAll('button')];
         options = buttons.map((b) => b.textContent ?? '');

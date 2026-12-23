@@ -43,7 +43,7 @@ import { penalties } from './penalty';
 import { INTENSITY_RANGE } from './presets';
 import { relocatedCells, relocationSummary, withRelocation } from './relocate';
 import { sectors } from './sectors';
-import { FLOOR_H, GREEN_SHARE, MIN_ROOM, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS, usedRoom } from './standards';
+import { FLOOR_H, GREEN_SHARE, MIN_ROOM, PER_RESIDENT, RINGS, SITE_WEIGHTS, UNBUILT, ZONE_STANDARDS, usedRoom } from './standards';
 import { todaySource } from './transitAnchor';
 import { assignZones, isNaturalByDefault, placeViewParks } from './zones';
 
@@ -183,11 +183,11 @@ function runPlan(d: CellData, p: Params): SimResult {
       : st < capped ? FloorWhy.View : capped < std.stories ? FloorWhy.Height : FloorWhy.Form;
     // Dispersal: a center people are leaving takes fewer new homes, by the share who go.
     capacity[i] = cap * (disp.pop[i] > 0 ? 1 - disp.pop[i] / f.pop0[i] : 1);
-    const connectivity = clamp01(f.int_density[i] / 100);
+    const connectivity = clamp01(f.int_density[i] / 100), w = SITE_WEIGHTS;
     const transit = clamp01(1 - f.d_bus[i] / 800) * p.profile.transit;
     const newStreets = (p.profile.streetConversion - 1) * (1 - connectivity);
     const potential = (REPAIR_POTENTIAL[domain[i]] ?? 0.3) + (0.5 + 0.25 * reform) * f.parking[i] + 0.3 * newStreets;
-    suitability[i] = 0.42 * access[i] + 0.2 * transit + 0.28 * potential + 0.1 * connectivity - 0.5 * penalty[i];
+    suitability[i] = w.access * access[i] + w.transit * transit + w.potential * potential + w.connectivity * connectivity - w.penalty * penalty[i];
     // Provocation (#121): exposed land is cheap and open, so new residents are drawn to it.
     if (into) suitability[i] += HAZARD_PULL * p.hazardInto * into.score[i];
     // Street space: a quiet street is a small draw.

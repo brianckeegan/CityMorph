@@ -57,7 +57,7 @@
 | F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Fixed |
 | F76: The node count can read "1 node" for the most spread-out plan | Inconsistency | No | Fixed |
 | F77: Border roads shared by two calm cells are counted twice | Error | Yes | Fixed |
-| F78: "Living" is met by definition, so "all six" is really five | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F78: "Living" is met by definition, so "all six" is really five | Unstated assumption | No | Fixed |
 | F79: The clustering slider does nothing in a build-out repair | Dead end | No | Fixed |
 | F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Fixed |
 | F81: Stormwater lots from right-sizing hold no water | Dead end | Yes | Fixed |
@@ -74,8 +74,8 @@
 | F92: Parks are counted one and a half times as green space | Error | Yes | Fixed |
 | F93: Sector G-2 is described as unbuilt, but in two plans it is all built | Conflict | No | Fixed |
 | F94: The growth and clean-slate cards say every building and land use is ignored; civic land is kept | Conflict | No | Fixed |
-| F95: Pages disagree on whether new buildings replace existing ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F96: Buildings on partly civic land are said never to be replaced, but some are | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
+| F95: Pages disagree on whether new buildings replace existing ones | Conflict | No | Fixed |
+| F96: Buildings on partly civic land are said never to be replaced, but some are | Conflict | No | Fixed |
 | F97: Jobs help gives one rate, but today's jobs use another | Conflict | No | Fixed |
 | F161: A grown city that runs out of land counts every park it can cross as part of its shape | Error | Yes | Fixed |
 
@@ -560,7 +560,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F78: "Living" is met by definition, so "all six" is really five
 
-Unstated assumption. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Confirmed by running the model.
+Unstated assumption. Fixed. Confirmed by running the model.
 
 - **What happens:** A cell with two residents is itself a source of living, at distance 0. The share with living in reach is 100% today and in the plan in all twelve cities.
 - **Effect:** The row carries no information, and the headline asks for five functions, not six.
@@ -713,7 +713,7 @@ Conflict. Fixed. Confirmed by running the model.
 
 ### F95: Pages disagree on whether new buildings replace existing ones
 
-Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** hazards.md: retreat, consolidation and the provocations "are the only steps that remove existing buildings (new massings steer around the ones that stay)". building-forms.md and the code since #183: "The existing buildings in its way are replaced". Ran at the defaults: 656 replaced in Boulder, 2,275 in Cambridge, 1,883 in Berkeley.
 - **Effect:** A reader of the hazards page thinks that repair clears no homes unless a retreat is on.
@@ -722,7 +722,7 @@ Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Co
 
 ### F96: Buildings on partly civic land are said never to be replaced, but some are
 
-Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Confirmed by running the model.
+Conflict. Fixed. Confirmed by running the model.
 
 - **What happens:** seven-steps.md: in a partly civic cell "block replacement is off". redevelop.ts: a building in a cell at least 5% civic "is never replaced". drawing.ts keeps only footprints of 400 m2 or more there (building-forms.md has this right). Below 5% civic nothing is kept. Ran at the defaults, buildings replaced in cells 5% to 50% civic: Berkeley 384, Cambridge 295, New Haven 158, Boulder 47; in cells under 5%: Cambridge 185, Boulder 29.
 - **Effect:** A small clinic, library branch or fire station on a partly civic cell can be drawn as replaced.

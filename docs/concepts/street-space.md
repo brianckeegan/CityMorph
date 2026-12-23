@@ -6,6 +6,9 @@ alternative frameworks studied in the [research report](https://github.com/brian
 ([alternatives](alternatives.md)). With it off, every result is exactly what the seven steps give
 (`web/tests/streetSpace.test.ts` checks that on three cities).
 
+**The exact rules** are in the model specification: [Calm street cells](../reference/model/rules.md#calm-street-cells), [Street space figures](../reference/model/rules.md#street-space-figures). Decision trees: [Which streets are calmed](../reference/model/decisions.md#which-streets-are-calmed), [What street space does on a new city](../reference/model/decisions.md#what-street-space-does-on-a-new-city). Fixed values: [Numbers](../reference/model/numbers.md#simoverlaysstreetts). This page explains the
+reasons behind them.
+
 The seven steps treat the street network as a distance: how far a resident walks to a center. Street space
 makes the network's *structure* a plan of its own, after the superblocks of Barcelona (Rueda 2018) and the
 low-traffic neighborhoods of London and the Netherlands (Aldred and Goodman 2020). The code is
@@ -91,7 +94,9 @@ The metrics group puts the costs next to the benefits, and they are an indicator
 - **Trips moved to the perimeter.** The cell's residents are assumed to make three vehicle trips a day, and
   15 percent of a local street's trips are cut-through. Both are assumptions (`TRIPS_PER_RESIDENT` and
   `THROUGH_SHARE` in the code). The displaced trips are that count times the share of gate pairs displaced. They
-  are reported per day and per length of the roads that border the cells.
+  are reported per day and per length of the roads that border the cells. Real through trips are made by people from
+  elsewhere, so they do not scale with the cell's own residents: the figure is too low for a thinly settled cell between two
+  busy roads, and an empty one shows no trips moved.
 - **Limits.** The model has no traffic counts, street widths or parking. It does not count *traffic
   evaporation*, the drop in trips when a route gets slower, so the figure is a worst case. The evidence is
   moderate: the Barcelona evaluations found falls in nitrogen dioxide and PM10 inside the cells and
@@ -131,5 +136,5 @@ choice, and does not read the calm cells.
 | Street space reclaimed (`street.reclaim`) | 0 to 100% | 50% |
 
 See the [settings reference](../reference/settings.md). The map layer is *Street space (overlay)* in the
-Map colors menu (perimeter roads, calm cells in teal, reclaimed land in green, filters as red squares); at
+Map colors menu (perimeter roads, calm cells in teal, reclaimed land in olive, filters as amber squares); at
 Beginner the card is one switch, with the rest from Intermediate.

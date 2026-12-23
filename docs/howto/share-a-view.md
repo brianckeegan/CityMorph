@@ -1,7 +1,7 @@
 # Share a view
 
 **Copy link**, under the level switch in the header, copies a link to what you are looking at: the city, the plan and
-every setting you changed, the profile, the transit design, the map colors, Today or Repaired, the camera and the
+every setting you changed, the scenario, the transit design, the map colors, Today or Repaired, the camera and the
 experience level. Anyone who opens it sees the same view and, because the model is deterministic, the same numbers.
 
 ## What a link carries
@@ -18,7 +18,7 @@ stored, so an unchanged view has no `#` part at all and a few changed sliders ma
 | Key | What |
 |---|---|
 | `p` | Settings that differ from the city's defaults, by name (for example `penalties.flood.weight`). This includes the plan and the transit generator |
-| `f` | The profile chosen in the list, when it is not the default |
+| `f` | The scenario chosen in the list, when it is not the default |
 | `l` | The map colors, when not Transect zones |
 | `e` | Showing Today rather than the plan |
 | `u` | The experience level (`b`, `i` or `a`), when not Beginner |
@@ -41,7 +41,7 @@ values simply replace the defaults for this visit.
 
 | Setting | With a shared link |
 |---|---|
-| Plan, sliders, profile, transit design, map colors | Taken from the link. Nothing is stored |
+| Plan, sliders, scenario, transit design, map colors | Taken from the link. Nothing is stored |
 | Experience level | Taken from the link when it carries one, for this visit only. The stored level is not changed; if the link has none, the visitor's own level is used (a first-time visitor sees Beginner) |
 | Camera | Taken from the link. The saved heading and tilt are not overwritten until the visitor moves the map or presses a key |
 | Units, panel layout, "explain everything" | The visitor's own, unchanged |

@@ -8,7 +8,8 @@ Three PDF decks about City Morph, written in Markdown here and built by one comm
 | `planners-researchers.md` | Urban planners and researchers (with backup slides) |
 | `general.md` | Residents, students, community groups |
 
-`shared/` holds the slides every deck includes: what it is, limits, data and credits, how to try it.
+`shared/` holds the slides decks share: what it is, limits, data and credits, how to try it (all three), and the six-step picture of how
+repair works (policymakers and general).
 
 ## Build
 
@@ -41,6 +42,9 @@ know `\bigl` or `\Bigl`; write `\left` and `\right`.
 - `::: {.equation alt="..."}` wraps display math; the alt text is required.
 - A `chart` fence draws bars; each line is `label | number key` (add `| today` to gray a bar) and `title="..."` is its
   alt text. A `stats` fence shows large figures: `number key | caption`.
+- `graph`, `tree` and `flow` fences draw diagrams (`diagrams.py`). `graph` draws the dependency graph from `docs/reference/model/index.md`;
+  `tree` draws a decision tree of `spec/decisions.json` by its `id`. Neither is typed here, so a slide cannot drift from the specification. `flow`
+  draws numbered cards, one line each: `Title | what happens`. All three take `title="..."` as alt text.
 - `{{include shared/limits.md}}` on its own line pulls in a shared slide.
 - Images come from `../_static/shots/`. The `slides-*` shots are defined in `docs/shots/shots.cjs`.
 

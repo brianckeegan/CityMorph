@@ -33,7 +33,7 @@ root_doc = "index"
 
 # Not pages: the validation scripts (docs/validation/*.py, *.json), the screenshot script, the slide sources
 # (built to PDF by docs/slides/build.py), build output.
-exclude_patterns = ["_build", "validation", "shots", "slides", "requirements.txt", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "validation", "shots", "slides", "reference/model/parts", "requirements.txt", "Thumbs.db", ".DS_Store"]
 
 # --- MyST ----------------------------------------------------------------------------------
 myst_enable_extensions = ["colon_fence", "deflist", "dollarmath", "amsmath", "attrs_inline", "tasklist"]

@@ -175,7 +175,7 @@ async function gather(browser) {
   // Constants of the model, read from the code so the equations slide cannot drift from it.
   const c = await a.page.evaluate(async () => {
     const m = await import('/src/sim/standards.ts');
-    return { zones: m.ZONE_STANDARDS, housing: m.HOUSING, rings: m.RINGS };
+    return { zones: m.ZONE_STANDARDS, housing: m.HOUSING, rings: m.RINGS, weights: m.SITE_WEIGHTS };
   });
   const manifest = json(`web/public/data/${CITY}/manifest.json`);
   await a.context.close();
@@ -192,10 +192,7 @@ async function gather(browser) {
   put('unit_size', c.housing.unitSize, 'int');
   put('household_size', c.housing.householdSize, 'dec1');
 
-  const src = fs.readFileSync(path.join(ROOT, 'web/src/sim/model.ts'), 'utf8');
-  const w = src.match(/suitability\[i\] = ([\d.]+) \* access\[i\] \+ ([\d.]+) \* transit \+ ([\d.]+) \* potential \+ ([\d.]+) \* connectivity - ([\d.]+) \* penalty/);
-  if (!w) throw new Error('the suitability formula in model.ts changed: update the planners deck and this script');
-  ['access', 'transit', 'potential', 'connectivity', 'penalty'].forEach((n, i) => put(`w_${n}`, Number(w[i + 1]), 'dec2'));
+  for (const [n, v] of Object.entries(c.weights)) put(`w_${n}`, v, 'dec2');
 
   put('city_name', manifest.name, 'text');
   const cities = json('web/public/data/cities.json');

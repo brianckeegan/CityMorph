@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 
 import { defaultParams } from '../../src/sim/presets';
+import { RINGS, SITE_WEIGHTS, ZONE_STANDARDS } from '../../src/sim/standards';
 import { SETTINGS } from '../../../analysis/sensitivity/lib/inventory';
 import { extract, interfaceMembers, unionMembers, type Extract } from './extract';
 
@@ -398,6 +399,16 @@ ${table(['Setting', 'Meaning', 'Default and range', 'Repair', 'Clean', 'Growth']
 
 Defaults that scale with the city, such as the number of new residents, are Boulder's. "Runs to average" shows 0 because the measurement runs one seed at a time.
 `;
+
+  // Tables the concept pages include, so that they cannot drift from the code.
+  const meters = (v: number) => (v > 0 ? `${v.toLocaleString('en-US')} m` : 'none'), pct = (v: number) => `${Math.round(v * 100)}%`;
+  out['parts/rings.md'] = `${HEAD}${table(['Tier', 'T6 within', 'T5 within', 'T4 within', 'Reach', 'Weight'], (['core', 'town', 'neighborhood'] as const).map((k) =>
+    [k === 'core' ? 'Core' : `${k[0].toUpperCase()}${k.slice(1)} center`, meters(RINGS[k].t6), meters(RINGS[k].t5), meters(RINGS[k].t4), meters(RINGS[k].reach), RINGS[k].weight.toFixed(2)]))}\n`;
+  out['parts/zones.md'] = `${HEAD}${table(['Zone', 'FAR', 'Stories', 'Coverage', 'Residential share'], ['T3 Sub-urban', 'T4 General urban', 'T5 Urban center', 'T6 Urban core'].map((name, k) => {
+    const z = ZONE_STANDARDS[k + 3];
+    return [name, z.far.toFixed(2), String(z.stories), pct(z.coverage), pct(z.resShare)];
+  }))}\n`;
+  out['parts/suitability.md'] = `${HEAD}$$\n\\text{suit} = ${Object.entries(SITE_WEIGHTS).map(([k, v], i) => `${i ? (k === 'penalty' ? ' - ' : ' + ') : ''}${v.toFixed(2)}\\,\\text{${k}}`).join('')}\n$$\n`;
 
   const BASIS: Record<string, string> = { cited: 'Cited', data: 'Data', assumption: 'Assumption', technical: 'Technical' };
   const files = [...new Set(numbers.map((c) => c.file))];

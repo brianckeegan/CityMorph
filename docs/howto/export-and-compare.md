@@ -14,7 +14,7 @@ One file with everything needed to read or reproduce the plan:
 | `units` | A sentence saying the file is SI |
 | `city` | `slug`, `name`, `state` and whether it is a live city (`live`) |
 | `link` | The [share link](share-a-view.md) to the same view |
-| `plan` | The plan (`mode`: `repair`, `clean` or `growth`), its label and the profile |
+| `plan` | The plan (`mode`: `repair`, `clean` or `growth`), its label and the scenario (`profile`) |
 | `settings` | `changed`: the settings that differ from the defaults, by name. `all`: every setting, the full model input |
 | `metrics` | `rows`: one row per metric with its label, unit, `today`, `plan` and `change`; plus `today` and `plan` as the raw metrics objects |
 | `transit` | `active` generator and `networks`: for each of the four-step, slime mold and optimal transport designs, the line length (`lineKm`), `stops`, `segments`, coverage, door-to-door and crosstown minutes, connectedness, vulnerability, load Gini and more; `upToDate` says whether that network was already redrawn for these settings |
@@ -38,7 +38,7 @@ GeoJSON of the proposed cells or lines is not offered.
 | To compare | Use |
 |---|---|
 | The plan with today's city | **Today** and **Repaired** (or **Clean slate**, **Grown**) above the map. Every metric in the right panel also shows today's value |
-| Two scenarios | Switch the scenario or profile and read the metrics panel, or export each one and compare the files; see the [Intermediate tutorial](../tutorials/intermediate.md) |
+| Two scenarios | Switch the scenario and read the metrics panel, or export each one and compare the files; see the [Intermediate tutorial](../tutorials/intermediate.md) |
 | The three plans | Switch **Plan** at the Advanced level |
 | The three transit designs | The **Transit network** table in the metrics panel scores all three on the same plan; click a column to make it active. The JSON export has the same table |
 | Retreat versus flood mitigation | The **Retreat vs. mitigation** table in the metrics panel |

@@ -49,9 +49,9 @@ Continuous integration (`.github/workflows/ci.yml`) runs these on every pull req
 5. Add the city to the [cities table](reference/cities.md) if it becomes a preset, and cut a
    [data release](architecture/releases.md#data-releases).
 
-## Adding a profile or a model
+## Adding a scenario or a model
 
-- **A profile** is an entry in `PROFILES` in `web/src/sim/presets.ts`: a label, group, blurb, a one-line goal, the five
+- **A scenario** is an entry in `PROFILES` in `web/src/sim/presets.ts`: a label, group, blurb, a one-line goal, the five
   scalars (intensity, green, transit, street conversion, terrain sensitivity) and a `tweak` naming only what it
   changes. Add a test in `web/tests/profiles.test.ts`.
 - **A model setting** is a field of `Params` in `web/src/types.ts` with a default in `defaultParams`, a control in

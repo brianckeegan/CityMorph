@@ -516,7 +516,7 @@ Scores cells by access, transit, repair potential, street connections and penalt
 - **Sets:** suitability
 - **Settings:** `hazardInto`, `profile.streetConversion`, `profile.transit`
 - **Data:** `d_bus`, `int_density`
-- **Fixed values:** `REPAIR_POTENTIAL`, `HAZARD_PULL`, `QUIET_BONUS`
+- **Fixed values:** `REPAIR_POTENTIAL`, `HAZARD_PULL`, `QUIET_BONUS`, `SITE_WEIGHTS`
 - **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts)
 
 ## Step 5b (overlay)

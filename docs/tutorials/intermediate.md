@@ -23,7 +23,7 @@ numbers may read in feet and miles; press the **Metric** or **Imperial** button 
 
 ## 1. Compare two scenarios
 
-The **Profile** section shows the ten scenarios as picture cards in four groups (Balanced, Landscape and safety,
+The **Scenario** section shows the ten scenarios as picture cards in four groups (Balanced, Landscape and safety,
 Getting around, Housing and land). Hover a card for a one-line description; the aim of the chosen one is written
 underneath the cards. Each scenario sets many details at once, then you can fine-tune. (Advanced keeps the same
 choice as a compact list.)
@@ -132,7 +132,7 @@ The **View** panel rotates the map, returns to north, looks straight down (Plan 
 | Setting | Value |
 |---|---|
 | City, level | Boulder, Intermediate |
-| Profile | Courtyard city (then Green weave and Transit corridors for step 1) |
+| Scenario | Courtyard city (then Green weave and Transit corridors for step 1) |
 | New residents to welcome | +25,000 |
 | Floodplains weight, offset | 100% (prohibit), 100 m |
 | Map colors, layers | Where growth goes; FEMA flood zones on |

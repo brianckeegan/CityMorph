@@ -101,7 +101,7 @@ The networks are sketches for comparing methods, not service plans: no frequenci
 | Setting | Value |
 |---|---|
 | City, level, plan | Boulder, Advanced, Sprawl repair |
-| Profile, new residents | Courtyard city, +25,000 |
+| Scenario, new residents | Courtyard city, +25,000 |
 | Network design | Four-step, Slime mold, Optimal transport (each at its defaults) |
 | Topology | 0.5 (the default) |
 

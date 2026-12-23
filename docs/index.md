@@ -53,7 +53,7 @@ Step-by-step walk-throughs at three levels, with screenshots and the exact setti
 :::{grid-item-card} Contributing
 :link: contributing
 :link-type: doc
-Set up, test, add a city, a profile or a model, and write docs.
+Set up, test, add a city, a scenario or a model, and write docs.
 :::
 ::::
 

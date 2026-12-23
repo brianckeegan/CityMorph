@@ -6,6 +6,9 @@ residents out of it, and as **flood mitigation** that shrinks the mapped floodpl
 `web/src/sim/hazards.ts`, `moves.ts` (`managedRetreat`) and `mitigate.ts`. The data behind the layers is checked
 in the [validation note](../reference/validation.md).
 
+**The exact rules** are in the model specification: [Exposed land](../reference/model/rules.md#exposed-land), [Managed retreat](../reference/model/rules.md#managed-retreat), [Flood mitigation](../reference/model/rules.md#flood-mitigation). Decision trees: [Who leaves a cell, and where do they go?](../reference/model/decisions.md#who-leaves-a-cell-and-where-do-they-go). Fixed values: [Numbers](../reference/model/numbers.md#simhazardsts). This page explains the
+reasons behind them.
+
 ## What counts as exposed
 
 Exposure is a share of each 100 m cell, and homes are assumed spread evenly across it. A cell joins a retreat
@@ -14,13 +17,12 @@ once at least 15% of it is exposed (`RETREAT_MIN_EXPOSURE`).
 | Hazard | Source | Extent options | Default |
 |---|---|---|---|
 | Flood | FEMA NFHL zones; where FEMA has not mapped, a terrain estimate | Floodway, 100-year or 500-year | Floodway |
-| Wildfire | USFS Wildfire Risk to Communities | Transmission zone ("wildland"), or that plus directly exposed land; an optional buffer (default 400 m) widens it into neighboring built areas | Transmission zone |
+| Wildfire | USFS Wildfire Risk to Communities | Transmission zone ("wildland"), or that plus directly exposed land; an optional buffer (default 400 m) widens it into neighboring built areas for the Step 2 penalty and one metric (retreat uses the extent without it) | Transmission zone |
 | Nuisances | OSM land uses as distance fields | Buffer per kind: airports, ports, wastewater and power plants 300 m; landfills 500 m; industry off | See left |
 | Aviation noise | DOT National Transportation Noise Map, 2020 aviation | Threshold, default 60 dB (24-hour average, LAeq) | 60 dB |
 | Hospitals, fire and police stations | OSM | A softer, never-barred nuisance: hospital 150 m (helipad 300 m), fire station 100 m, police 75 m, Step 2 weight 0.3 | n/a |
 
-How hard wildfire and nuisance land repels new homes is set by two Advanced sliders, **Avoid wildfire land** and
-**Avoid nuisance land** (the Step 2 weights for those hazards, default 60%; Safe ground uses 100%). They act in all
+How hard wildfire and nuisance land repels new homes is set by two sliders (from Intermediate), **Avoid wildfire land** and **Avoid nuisance land** (the Step 2 weights for those hazards, default 60%; Safe ground uses 100%). They act in all
 three plans, whether or not a retreat switch is on.
 
 Industrial land is not a nuisance by default, because retrofitting it is a core sprawl-repair move and OSM
@@ -48,12 +50,11 @@ $1-\prod_h(1-s_h e_h)$ of its residents, split among the hazards in proportion.
 - Aviation-noise retreat is counted together with nuisance retreat.
 
 **One slider for all three.** At every level, including Beginner, **Move people out of hazard zones** (0 to 100%,
-under *New residents to welcome* and the consolidation slider; sprawl repair only) sets the same share for flood,
+under *New residents to welcome* and *Move outlying residents to centers*; sprawl repair only) sets the same share for flood,
 wildfire and nuisance retreat. It adds no setting: it writes `retreat.flood`, `retreat.fire` and `retreat.nuisance`
 together, the way *Number of centers* writes the three tier counts. The extents behind it are the Step 6 settings
 (floodway, wildfire transmission zone and the nuisance buffers and noise contour, at their defaults at Beginner),
-and the help says so in plain words. The label shows how many residents move once the model has run. At
-Intermediate and Advanced the per-hazard switches and shares stay as overrides: a share above 0 is what a switch
+and the help says so in plain words. The label shows how many residents move once the model has run. The per-hazard switches (from Intermediate) and shares (Advanced) stay as overrides: a share above 0 is what a switch
 being on means, so they cannot disagree. When the three shares differ the slider reads **Custom, up to** the
 largest, and moving it replaces all three with its value (none turns all three switches off, and switching a
 hazard back on restores the share it last had). Today's default, floodway retreat at 25% alone, is therefore
@@ -116,8 +117,9 @@ again sets `hazardInto` back to 0, so the two never run together. In sprawl repa
 
 Population is conserved: today's residents plus the new ones.
 
-Retreat, [consolidation](seven-steps.md#5-repair-targets) and the [provocations](seven-steps.md#5-repair-targets) that remove residents (a falling population, dispersal to the edge) are the only steps that remove existing buildings (new massings steer around the ones that stay). On the
-Repaired view, an existing building is flagged by the share of its cell's residents who leave: **removed** at 90%
+Retreat, [consolidation](seven-steps.md#5-repair-targets) and the [provocations](seven-steps.md#5-repair-targets) that remove residents (a falling population, dispersal to the edge) are the only steps that move residents out, and this section is about the buildings they empty. The zoomed-in view also
+replaces buildings that stand where new ones go, without moving anyone in the model (see [Building forms](building-forms.md#replacing-existing-buildings)). On the
+Repaired view, a building that retreat or another move empties is flagged by the share of its cell's residents who leave: **removed** at 90%
 or more, **partly vacated** below that, **kept** at zero. As the camera closes from about 1.9 mi to 1 mi (the flags
 fade in smoothly between), removed buildings reappear as translucent striped red ghosts at their old height, partly
 vacated ones turn light red, and new massings turn green, the same red and green as the change map. The stripes
@@ -125,7 +127,8 @@ keep the removed buildings readable without color. Today never shows the flags, 
 they show. Hovering a cell reports how many buildings it removes.
 
 Only sprawl repair moves people, so only it shows the retreat shares. On a clean slate nobody is moved: a hazard's
-retreat switch only decides whether that hazard's land is left unbuilt, and the share behind it is ignored. The
+retreat switch only decides whether homes are kept off that hazard's land (flood and wildfire land stays unbuilt; nuisance buffers
+may still hold jobs), and the share behind it is ignored. The
 growth plan ignores retreat altogether; there the hazards act only through the Step 2 penalties (the wildfire and
 nuisance settings, and flood mitigation), so the panel shows those and hides the retreat switches and shares.
 
@@ -140,13 +143,13 @@ it is a what-if, not a recommendation.
 With a kind on, the model reads the city as if that facility were gone:
 
 - Its buffer stops counting as nuisance exposure everywhere: the Step 2 penalty, Step 6 retreat and its flags, the
-  hazard slider, the clean slate and the metrics. In the code the kind's buffer is 0 in the settings the model reads.
+  *Move people out of hazard zones* slider, the clean slate and the metrics. In the code the kind's buffer is 0 in the settings the model reads.
   An airport takes its aviation noise contour with it. Other kinds keep their buffers. The *Today* column still has the
   facility, so the change shows.
 - The facility's own footprint becomes ordinary developable land. In sprawl repair, grounds the bundle calls open
   space become bare land that can take new homes and no longer counts as green space; on a clean slate, an airport is no longer fixed regional
   infrastructure (the default keeps airports and seaports as unbuilt footprints), and the footprint and buffer are
-  built on like the rest. The growth plan lifts the buffers only.
+  built on like the rest. In the growth plan, too, the grounds and the buffer can be built on.
 - No center is added by rule. Freed airport land does not get one automatically; the usual center scoring decides,
   and the results say how many centers landed on freed land.
 
@@ -163,8 +166,7 @@ facility), and the centers placed on freed land. In Boulder, relocating the airp
 
 The model does not place the new facility. It has to go somewhere else in the region, and moving it moves its burden
 onto another community, often one with less say in the matter. The help text says so at every level. A landfill also
-needs decades of monitoring before it can be built on, and a plant is expensive to rebuild, so the freed land is
-ceiling, not a forecast.
+needs decades of monitoring before it can be built on, and a plant is expensive to rebuild, so the freed land is a ceiling, not a forecast.
 
 ## Flood mitigation
 
@@ -190,6 +192,6 @@ creek (no flood depth), so it is not an engineering design.
 
 ## Seeing hazards
 
-The map's "Hazards and nuisances" mode colors flood classes in blues, wildfire in a purple ramp (red is kept for removal), nuisance
+The map's "Hazards and nuisances" mode colors flood classes in blues (mitigated land in striped teal, land that fill pushes into the floodplain in striped orange), wildfire in a purple ramp (red is kept for removal), nuisance
 buffers in ochre and aviation noise in striped ochre. Land under retreat is drawn solid; exposed land that
 stays is faint. Hovering a cell lists its exposure to each hazard and why it retreated.

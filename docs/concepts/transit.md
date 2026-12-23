@@ -8,6 +8,9 @@ metrics panel compares all three. Changing a network setting rebuilds only the n
 the plan. Building one takes about 100 to 500 ms in the worker. Code: `web/src/sim/transport.ts`, with the
 street routing in `web/src/sim/thoroughfare.ts`.
 
+**The exact rules** are in the model specification: [Transit lines](../reference/model/rules.md#transit-lines), [Four-step generator](../reference/model/rules.md#four-step-generator), [Slime mold generator](../reference/model/rules.md#slime-mold-generator), [Optimal transport generator](../reference/model/rules.md#optimal-transport-generator). Decision trees: [How a designed transit network is made](../reference/model/decisions.md#how-a-designed-transit-network-is-made), [Where stops go on a designed network](../reference/model/decisions.md#where-stops-go-on-a-designed-network). Fixed values: [Numbers](../reference/model/numbers.md#simtransportts). This page explains the
+reasons behind them.
+
 ## What the networks serve
 
 A network serves **the city**. Trips, attractors, origins and destinations come from the cells inside the
@@ -29,7 +32,7 @@ towns, airports and universities drawn from the data bundle). That was removed i
 
 ### Hubs in a grown city
 
-A repaired city and a clean slate have a lattice of centers for the network to connect. A grown city has only
+A repaired city has its chosen centers and a clean slate its lattice of centers for the network to connect. A grown city has only
 its **seeds** (3 by default, or the few biggest pieces the annealing model finds), and a network built on them
 alone would join the seeds and leave the grown area unserved. In the growth plan the seeds are therefore kept
 and the densest spots of the grown city (at least 1.2 km from every center, as the slime mold's density
@@ -117,7 +120,7 @@ offset is in meters at the current zoom, so the map redraws it as you zoom (a ha
 | Small white disc, dark ring | A **stop**: a place to board |
 | Larger disc, heavy ring | A **terminal**: where a line ends |
 | Largest disc, dark center | A **transfer**: two or more routes meet. A stop also serves the lines of any junction within 100 m |
-| White disc, large dark center | The **core**: where crosstown trips through the center transfer (or, in the four-step model, the destination) |
+| White disc, large dark center | The **core**: where crosstown trips through the center transfer (or, in optimal transport, the destination) |
 | Squares, sized by weight | What the generator was built from: zones, attractors or trip origins |
 
 This layer is the *designed* network. It is distinct from [today's frequent transit](#todays-frequent-transit),
@@ -162,13 +165,13 @@ All three share stops (at ends and junctions, then evenly along the line, about 
 |---|---|
 | Line length, stops | The network's total length and number of stops |
 | Residents near a stop | Residents within a 400 m walk of a stop: on today's streets in sprawl repair, and by the plan's own street detour in the other plans |
-| Travel time | Mean door-to-door time between the main centers: walk to the nearest stop (4.8 km/h), ride at 22 km/h, walk off, or walk the whole way when that is quicker |
-| Crosstown time | The same between hubs more than 1.5 km from the core |
-| Through core | The share of crosstown trips whose ride passes within 1 km of the core (each is a transfer there) |
-| Vulnerability | Kay et al.'s measure: the mean rise in center-to-center time when one link is cut |
-| Core vulnerability | The same when one of the links at the core fails |
-| Gini | The Gini coefficient of line loads (0 even, 1 all on one link) |
-| Branching | The share of branch points (degree 3 or more) |
+| Center to center | Mean door-to-door time between the main centers: walk to the nearest stop (4.8 km/h), ride at 22 km/h, walk off, or walk the whole way when that is quicker |
+| Crosstown (hub to hub) | The same between hubs more than 1.5 km from the core |
+| Crosstown trips via the core | The share of crosstown trips whose ride passes within 1 km of the core (each is a transfer there) |
+| Slowdown if a link fails | Kay et al.'s measure: the mean rise in center-to-center time when one link is cut |
+| Slowdown if a core link fails | The same when one of the links at the core fails |
+| Traffic concentration | The Gini coefficient of line loads (0 even, 1 all on one link) |
+| Branch points | The share of branch points (degree 3 or more) |
 
 The four-step and optimal-transport networks differ visibly: the four-step model spends its whole budget on the
 busiest corridors, while optimal transport gives only the trunks the flow needs. See the
@@ -203,7 +206,7 @@ agencies, the feed dates, the service day, the counts and the attribution each l
 **scheduled**, not observed, and a feed describes the schedule it was published for, so a bundle's service day can
 be months old; the manifest records it.
 
-The metric **Near frequent transit** (Intermediate and up) is the share of residents within a 5-minute walk
+The metric **Near today's frequent transit** (Intermediate and up) is the share of residents within a 5-minute walk
 (400 m by `d_freq`) of frequent service, today and in the plan. Today's lines stay where they are in every plan, so
 the proposed figure shows how a plan moves people toward or away from them. A sprawl-repair plan raises it where new
 homes land near the lines; a clean slate or a grown city starts from the same lines but places its homes elsewhere.
@@ -255,7 +258,7 @@ The siting slider stops at 0.5 because its effect levels off near 0.25, and it a
 A network built with the prior or *keep* on records how much of its length lies within 60 m of a frequent line and how much is new; the note
 under the switch reads them out. It also says when a kept line comes within 150 m of nothing else in the network, so riders on it cannot
 transfer to the rest. On eleven
-cities, siting moves centers toward the lines (3 km on average with terrain siting, where "near frequent transit" rises by
+cities, siting moves centers toward the lines (3 km on average with terrain siting, where "near today's frequent transit" rises by
 construction), the prior raises the network's share on today's lines from 44% to 62% (optimal transport) at some cost in
 coverage, and keeping the network adds no new line length. Those runs predate the Census resident counts. The evaluation, the circularity it has to avoid and the recommendation
 for each option are in [`analysis/transit-scaffold/REPORT.md`](https://github.com/brianckeegan/CityMorph/blob/main/analysis/transit-scaffold/REPORT.md).

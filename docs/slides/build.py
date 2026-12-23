@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pypdf
 import typst
+from diagrams import DiagramError, flow_block, graph_block, tree_block
 
 SLIDES = Path(__file__).resolve().parent
 DOCS = SLIDES.parent
@@ -92,6 +93,13 @@ def typst_string(s: str) -> str:
 def chart_block(kind: str, attrs: str, body: str) -> str:
     """```chart and ```stats fences: each line is `label | key` (a chart may add `| today` to gray a bar)."""
     opts = dict(re.findall(r'([\w-]+)="([^"]*)"', attrs))
+    if kind in ("graph", "tree", "flow"):
+        if "title" not in opts:
+            raise DeckError(f"a {kind} needs title=\"...\" (it starts the alt text)")
+        try:
+            return flow_block(opts, body) if kind == "flow" else (graph_block if kind == "graph" else tree_block)(opts)
+        except DiagramError as e:
+            raise DeckError(str(e)) from e
     rows = [[c.strip() for c in line.split("|")] for line in body.strip().splitlines()]
     if kind == "stats":
         items = ", ".join(
@@ -166,7 +174,7 @@ def parse(path: Path) -> tuple[dict[str, str], list[Slide]]:
         if source:
             rest = rest[:source.start()] + rest[source.end():]
         rest = re.sub(
-            r"(?ms)^```(chart|stats)([^\n]*)\n(.*?)^```\s*$",
+            r"(?ms)^```(chart|stats|graph|tree|flow)([^\n]*)\n(.*?)^```\s*$",
             lambda c: "```{=typst}\n" + chart_block(c.group(1), c.group(2), c.group(3)) + "\n```",
             rest,
         )
@@ -229,7 +237,7 @@ def build(name: str, out: Path) -> None:
             doc.append(f"#divider({number}, [{inline(s.title)}])[\n{pandoc(s.body)}]\n")
         else:
             # The largest body size (pt): a table, a chart or text beside a picture needs the width.
-            wide = "::: columns" in s.body or "\n|" in s.body or "#bars(" in s.body
+            wide = "::: columns" in s.body or "\n|" in s.body or any(f"#{k}(" in s.body for k in ("bars", "graph", "tree"))
             foot = f"[{pandoc(s.source)}]" if s.source else "none"
             doc.append(f"#slide({number}, [{inline(s.title)}], {24 if wide else 28}, [\n{pandoc(s.body)}], {foot})\n")
         if s.notes:

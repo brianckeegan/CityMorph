@@ -7,6 +7,9 @@ recreation**. City Morph measures that for every city, always, and offers it as 
 code as it is (`web/src/sim/overlays/access.ts`; the research behind the choice is in the
 [alternative frameworks](alternatives.md) report, section 2.5).
 
+**The exact rules** are in the model specification: [Everyday access](../reference/model/rules.md#everyday-access), [Access hubs](../reference/model/rules.md#access-hubs). Decision trees: [Which cells count as having access to an everyday need](../reference/model/decisions.md#which-cells-count-as-having-access-to-an-everyday-need), [Where access hubs go](../reference/model/decisions.md#where-access-hubs-go). Fixed values: [Numbers](../reference/model/numbers.md#simoverlaysaccessts). This page explains the
+reasons behind them.
+
 ## The measure (always on)
 
 For each function, the cells that supply it are the *sources*. A multi-source Dijkstra on the walk graph
@@ -58,6 +61,10 @@ when it does not. All twelve shipped bundles carry them, and so does a city buil
 (see [live city builds](../architecture/live-builds.md)), which counts the same kinds by the same cell rule; to add them to bundles you already have, without a rebuild, run
 `python -m citymorph_pipeline.amenities --all` (see the [command-line reference](../reference/cli.md)).
 
+**Living is always met.** A cell with two residents supplies homes to itself, so every resident has the function at distance 0, today
+and in every plan. It stays in the list because Moreno's six include it, but the headline figure in practice asks for the other five.
+The model does not test whether there is a choice of homes nearby, or whether they are affordable.
+
 Each function is one yes or no per cell, so a cell that several sources describe (a school with a library, a hospital
 with a pharmacy) is still one destination. A bundle without the civic layer or the `am_*` fields behaves as before.
 
@@ -105,7 +112,8 @@ the centers' mix). The choice is greedy and deterministic:
 
 1. For each candidate cell on developed land, with a Step 2 penalty under 0.5, off hospital and station grounds, at
    least 500 m from every other center, and off the land [Right-sizing](right-sizing.md) empties, count the residents within reach (a box about two-thirds of the threshold wide each
-   way) who lack each function the hub would supply. A resident whose every missing function the hub supplies counts for
+   way) who lack each function the hub would supply. These are today's residents: Step 3 runs before new homes are placed, so a hub can miss
+   the places where growth goes, while the figures score it on the plan's residents. A resident whose every missing function the hub supplies counts for
    two more, which favors completing a neighborhood.
 2. Take the candidate and tier with the highest gain per unit of budget, if it clears a small minimum.
 3. Update the distances exactly (one Dijkstra from the hub) and repeat until the budget is spent or nothing helps.

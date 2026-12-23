@@ -1,14 +1,17 @@
 # Clean slate
 
-The clean slate asks what the manual's principles would build if nothing were there yet. It keeps
-only the landform and its hazards, and it uses the same [Step 2](seven-steps.md#2-preservation-and-reservation-areas)
-sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
+The clean slate asks what the manual's principles would build if nothing were there yet. It keeps the landform and its hazards, civic and institutional land (schools, universities, hospitals and civic
+buildings, with their residents and jobs) and, by default, airports and seaports. It uses the same
+[Step 2](seven-steps.md#2-preservation-and-reservation-areas) sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
+
+**The exact rules** are in the model specification: [Buildable land in a new city](../reference/model/rules.md#buildable-land-in-a-new-city), [Neighborhood lattice](../reference/model/rules.md#neighborhood-lattice), [Build whole neighborhoods](../reference/model/rules.md#build-whole-neighborhoods), [Make everyone fit](../reference/model/rules.md#make-everyone-fit). Decision trees: [Which land stays unbuilt on a clean slate](../reference/model/decisions.md#which-land-stays-unbuilt-on-a-clean-slate), [What happens when everyone does not fit on a clean slate](../reference/model/decisions.md#what-happens-when-everyone-does-not-fit-on-a-clean-slate). Fixed values: [Numbers](../reference/model/numbers.md#simcleanslatets). This page explains the
+reasons behind them.
 
 ## How it lays out a city
 
 1. **Land.** Open water, anything above the Blue Line and any cell 60% penalized or more is never built. Neither is land wholly exposed to
    wildfire (with its buffer) or inside a nuisance buffer, whatever the weight of that protection in Step 2; a weight of 0 opens it.
-   By default neither is any cell touching the floodway or a prominence. This land becomes greenway and
+   By default neither is any cell more than 10% in the floodway, or any prominence. This land becomes greenway and
    natural land.
 2. **Centers.** A civic core goes on the best flat, clear ground near the middle of the buildable land.
    Neighborhood centers sit on a half-mile (800 m) hexagonal lattice around it, so their 5-minute walk sheds
@@ -21,12 +24,9 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
    only between neighborhoods that get built: the plan is drawn once with every town on the network, then again with the ones that have homes.
 4. **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance to its center
    (T6 at the core down to T3 at the edge), gets a civic green, and is built whole at the zone's planned
-   intensity, in order of the walk from the core, until everyone is housed. Centers are mixed use. Workplaces for
-   today's jobs go into spare floor area in the busiest zones first. Everything not built stays greenbelt (O-2).
-5. **Exposed land (Step 6).** A retreat slider above 0 turns that hazard on for the clean slate, and no homes
-   are built on its extent. Floodplain and wildfire land stays unbuilt as greenway or fuel break; nuisance
-   buffers may still hold jobs (a special district). The retreat share does not matter here, only whether it
-   is above 0.
+   intensity, in order of the walk from the core, until everyone is housed. Centers are mixed use. Workplaces for today's jobs go first into nuisance buffers beside built neighborhoods, then into spare floor area,
+the busiest zones first. Everything not built stays greenbelt (O-2).
+5. **Exposed land (Step 6).** A retreat switch that is on applies to the clean slate too, and no homes are built on that hazard's extent. Floodplain and wildfire land stays unbuilt as greenway or fuel break; land partly inside a nuisance buffer may still hold jobs (a special district). The retreat share does not matter here, only whether the switch is on.
 6. **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and seaports"): their
    footprints stay as they are (developed land in a special district, not green space) and their buffers keep homes out. Turn the toggle off and they are ordinary land.
 
@@ -44,11 +44,11 @@ in T4 to T6 and 200 by 100 m in T3. Other patterns build a street network with r
 | Rotated | A grid at the city's prevailing street bearing, or a bearing you set |
 | Hexagonal | Hex blocks |
 | Triangular | Triangular lattice |
-| Voronoi | Irregular blocks; an *irregularity* setting from 0 to 1 |
-| Terrain | Streets follow the smoothed ground |
-| Superblock | Arterials every 400 to 800 m, with through traffic closed in the interiors |
+| Voronoi | Irregular blocks; an *Irregularity* setting from 5% to 100% |
+| Terrain-following | Streets follow the smoothed ground |
+| Superblocks | Arterials every 400 to 800 m, with through traffic closed in the interiors |
 
-Block size is a setting from 0.5 to 2 ha. The app reports how each pattern performs: intersections per km2,
+Block size is a setting from 0.5 to 2 ha for every pattern except the square grid. The app reports how each pattern performs: intersections per km2,
 shares of 3-way and 4-way intersections, walking detour, mean block area and street right-of-way, measured
 on the pattern and on the city's own street graph for comparison.
 

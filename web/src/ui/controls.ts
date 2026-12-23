@@ -248,7 +248,7 @@ export class ControlPanel {
         if (prof.group === group) og.append(el('option', { value: key }, prof.label));
       this.profileSelect.append(og);
     }
-    this.profileSelect.setAttribute('aria-label', 'Profile');
+    this.profileSelect.setAttribute('aria-label', 'Scenario');
     this.profileBlurb = el('p', { class: 'intro' }, this.describeProfile('optimistic_courtyard_city'));
     this.profileSelect.addEventListener('change', () => {
       assignInPlace(this.params, applyProfile(this.params, this.profileSelect.value, this.baselinePop ?? this.manifest.baseline.population));
@@ -415,7 +415,7 @@ export class ControlPanel {
         this.scenarioCards(),
         lv('plan', group(fieldHead('Plan', HELP.plan), tour('plan', planSeg), planHint)),
         this.growthControls(),
-        lv('profile', tour('profile', group(fieldHead('Profile', HELP.profile, { for: 'profile' }), this.profileCardGrid(), this.profileSelect, this.profileBlurb))),
+        lv('profile', tour('profile', group(fieldHead('Scenario', HELP.profile, { for: 'profile' }), this.profileCardGrid(), this.profileSelect, this.profileBlurb))),
         lv('growthMode', group(modeField, modeNote)),
         tour('target', target.root), consolidation.root, hazard.root, intensity.root),
     );
@@ -1177,7 +1177,7 @@ export class ControlPanel {
    * because its panel is already the tallest and a ten-card grid would push the plan settings off screen.
    */
   private profileCardGrid(): HTMLElement {
-    const root = el('div', { class: 'profile-cards intermediate-only', role: 'radiogroup', 'aria-label': 'Profile' });
+    const root = el('div', { class: 'profile-cards intermediate-only', role: 'radiogroup', 'aria-label': 'Scenario' });
     this.profileSelect.classList.add('profile-list');
     for (const group of PROFILE_GROUPS) {
       const grid = el('div', { class: 'profile-grid' });

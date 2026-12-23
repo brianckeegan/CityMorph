@@ -32,7 +32,7 @@ export interface Site {
   civic?: number;
 }
 
-/** A building in a cell with at least this much civic land is never replaced, nor its block redeveloped: it may be the school or clinic. */
+/** In a cell with at least this much civic land, large buildings stay (`SMALL_BUILDING` in drawing.ts) and the block is not rebuilt as one: one may be the school or clinic. */
 export const CIVIC_KEEP = 0.05;
 
 export interface SitePlan {

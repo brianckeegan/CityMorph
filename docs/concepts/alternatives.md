@@ -1,7 +1,7 @@
 # Alternative frameworks
 
 City Morph's repair plan follows one design framework: the seven steps of Galina Tachieva's *Sprawl Repair
-Manual* ([The seven regional steps](seven-steps.md)). The ten profiles are settings inside it. This page
+Manual* ([The seven regional steps](seven-steps.md)). The ten scenarios are settings inside it. This page
 summarizes a research study of other progressive retrofit and urban-design frameworks that could be offered as
 alternatives or additions ([issue #122](https://github.com/brianckeegan/CityMorph/issues/122)). Several have
 since been built, as listed at the end; the rest describes a proposal. The full briefs, scores, citations and draft issues are in the
@@ -9,14 +9,15 @@ since been built, as listed at the end; the rest describes a proposal. The full 
 
 ## What was compared
 
-Fifteen candidates, scored on fit with the app's data and model, distinctiveness from the seven steps and the
-profiles, strength of the evidence, and implementation cost:
+Fifteen candidates (superblocks and low-traffic neighborhoods share a row here), scored on fit with the app's data and model, distinctiveness from the seven steps and the
+
+scenarios, strength of the evidence, and implementation cost:
 
 | Candidate | In one line | Verdict |
 |---|---|---|
-| Retrofitting Suburbia | Typologies for dead malls, strips and office parks | Close to the seven steps; add as labels or a profile |
+| Retrofitting Suburbia | Typologies for dead malls, strips and office parks | Close to the seven steps; add as labels or a scenario |
 | Superblocks and low-traffic neighborhoods | Remove through traffic, reclaim street space | **Shortlisted** |
-| Transit-oriented development | Intensity around stations | Already in Step 4 and two profiles |
+| Transit-oriented development | Intensity around stations | Already in Step 4 and two scenarios |
 | 15-minute city (as a framework) | Plan from the amenity-access gap | Strong runner-up; needs amenity data |
 | Strong Towns, incremental development | Fiscal productivity per acre | Needs parcel finance data |
 | Lean and tactical urbanism | Small, cheap, fast changes | Process, not spatial logic |
@@ -47,7 +48,7 @@ al. 2020).
 
 ## How they would surface
 
-Each framework is an *overlay*: a switch in the **Overlays** section of the settings panel, off by default. Overlays stack, so any combination can run together; each adds its own step to the seven steps rather than replacing them, and with every overlay off the results are the seven steps' as before. The report covers the model changes, the interface, and how each framework interacts with the clean slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
+Each framework is an *overlay*: a switch (for clustering, a slider) in the **Overlays** section of the settings panel, off by default. Overlays stack, so any combination can run together; each adds its own step to the seven steps rather than replacing them, and with every overlay off the results are the seven steps' as before. The report covers the model changes, the interface, and how each framework interacts with the clean slate, growth, the three primary sliders, building forms, transit, share links and the sensitivity inventory.
 
 ## Built so far
 

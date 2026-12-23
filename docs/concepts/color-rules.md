@@ -19,7 +19,11 @@ program, not something on the map.
 | Gray-blue | Zone T2, sector O-2 | Reserved open land. |
 | Yellow, amber, violet, indigo | Zones T3 to T6, sectors G-1 to G-4, center tiers | Rising intensity of today's rules or the plan's zones: sub-urban, general urban, urban center, urban core. Neighborhood, town and core centers use the same amber, violet and indigo as their zones. |
 | Teal-blue | Sector G-5 | The sprawl-repair sector. |
-| Teal | Change map | Parking lots recovered as green land. |
+| Teal | Change map, hazards map, street space and access maps | Parking lots recovered as green land; land taken out of the floodplain (striped); calm cells; homes with every function in reach. |
+| Dark orange, striped | Hazards map | Land that fill pushes into the 100-year floodplain. |
+| Dark reddish purple, orange, blue | Change map | Right-sizing tiers: transform, reinvent, stabilize. |
+| Pale violet to deep violet | Center siting score | How good a site is for a center. |
+| Dark brown; light gray | Sector map | Civic and institutional land (CI); special district (SD). |
 | Blue | Hazards map, flood layers, water | Flood. |
 | Purple ramp | Hazards map | Wildfire exposure. |
 | Ochre | Hazards map | Nuisance buffers and aviation noise (striped). |

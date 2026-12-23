@@ -8,6 +8,9 @@ planned-shrinkage literature and Detroit Future City's sorting of neighborhoods 
 to transform (see the [research report](https://github.com/brianckeegan/CityMorph/blob/main/analysis/frameworks/REPORT.md),
 section 2.11, and [Alternative frameworks](alternatives.md)).
 
+**The exact rules** are in the model specification: [Right-sizing](../reference/model/rules.md#right-sizing), [Right-sizing a grown city](../reference/model/rules.md#right-sizing-a-grown-city). Decision trees: [Right-sizing: which tier a cell falls in](../reference/model/decisions.md#right-sizing-which-tier-a-cell-falls-in). Fixed values: [Numbers](../reference/model/numbers.md#simoverlaysrightsizets). This page explains the
+reasons behind them.
+
 With the overlay off (the default) every result is identical to what it was before it existed;
 `web/tests/rightsize.test.ts` checks this on Boulder, Tempe and Madison. The code is
 `web/src/sim/overlays/rightsize.ts`, called from Step 5b in `web/src/sim/model.ts` (and from `growth.ts`).
