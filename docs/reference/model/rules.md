@@ -121,7 +121,7 @@ Works out what can be built on when today's city is set aside.
 - **Plans:** Clean slate, Growth
 - **Needs:** land penalty, reserved land, domain, blue-green network
 - **Sets:** buildable land
-- **Settings:** `natural.floodway`, `natural.prominence`, `penalties.hilltop.buffer`
+- **Settings:** `natural.floodway`, `natural.prominence`, `penalties.fire.weight`, `penalties.hilltop.buffer`, `penalties.nuisance.weight`
 - **Data:** `city`, `flood_fw`, `slope`, `tpi`, `water`
 - **Fixed values:** `NEW_CITY_FLOODWAY_SHARE`, `PENALTY_LIMITS`, `WALKABLE`
 - **Code:** [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts)
@@ -143,7 +143,7 @@ Leaves hazard land unbuilt and keeps homes out of nuisance buffers and off kept 
 
 Turns the best unbuilt viewpoints into parks.
 
-- **Plans:** Sprawl repair, Clean slate
+- **Plans:** All
 - **Needs:** transect zone
 - **Sets:** protected land marks, transect zone
 - **Keeps out:** new floor area
@@ -151,7 +151,7 @@ Turns the best unbuilt viewpoints into parks.
 - **Settings:** `viewParks`
 - **Data:** `bldg_cov`, `tpi`, `view_score`
 - **Fixed values:** `UNBUILT`
-- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`placeViewParks`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts)
+- **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`placeViewParks`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
 
 ## Step 2 and 6
 
@@ -215,7 +215,7 @@ Sets the core on the best central ground and spaces neighborhoods on a half-mile
 - **Needs:** buildable land, land penalty
 - **Sets:** centers
 - **Settings:** `addedCenters`, `centerTiers`, `excludedCenters`
-- **Fixed values:** `LATTICE`
+- **Fixed values:** `LATTICE`, `CENTER_LAND`
 - **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`snapToBest`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts), [`shedLand`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
 
 ### Choose seeds
@@ -226,7 +226,7 @@ Starts from the best central ground and spaced towns, or from the user's seeds.
 - **Needs:** buildable land, land penalty
 - **Sets:** seeds
 - **Settings:** `growth.manual`, `growth.seeds`
-- **Fixed values:** `SEED_SPACING`, `SNAP_RADIUS`
+- **Fixed values:** `SEED_SPACING`, `SNAP_RADIUS`, `CENTER_LAND`
 - **Code:** [`pickSeeds`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`resolveSeeds`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`snapSeed`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`seedGround`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts)
 
 ## Step 3 and 5

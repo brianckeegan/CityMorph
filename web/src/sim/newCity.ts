@@ -2,7 +2,7 @@
 
 import { type CellData, Domain, type Params, type StreetNetwork, type StreetPattern, type StreetStats, Zone } from '../types';
 import { type CivicKept } from './civic';
-import { reservedShare } from './hazards';
+import { exposureMaps, reservedShare } from './hazards';
 import { clamp01 } from './math';
 import { Heap, UNREACHABLE } from './network';
 import { penalties } from './penalty';
@@ -90,11 +90,15 @@ export const BOOSTS: { hi: number; lo: number }[] = [
  *  `NATURAL_FLOODWAY_SHARE`: a new city need not work around buildings that are already there. */
 export const NEW_CITY_FLOODWAY_SHARE = 0.1;
 
+/** Least share of a cell that can be built on for a center to sit there, in a new city. */
+export const CENTER_LAND = 0.3;
+
 /**
  * Steps 1-2 for a plan that starts from bare land (clean slate, growth): the penalty, view
  * caps, what nature keeps (domain Preserve) and each cell's buildable share. A new city has
- * no reason to build on marginal land: anything more than 60% penalized becomes greenway or
- * natural land, and so (by default) does any cell touching the floodway and every prominence.
+ * no reason to build on marginal land: anything 60% penalized or more becomes greenway or
+ * natural land, and so (by default) does any cell touching the floodway and every prominence. Land wholly exposed to wildfire or a
+ * nuisance is left out whatever the weight of that protection, unless it is switched off (0).
  */
 export function landform(d: CellData, p: Params) {
   const f = d.fields;
@@ -106,12 +110,14 @@ export function landform(d: CellData, p: Params) {
   const domain = new Uint8Array(n);
   const naturalLand = (i: number) => (p.natural.floodway && f.flood_fw[i] > NEW_CITY_FLOODWAY_SHARE) ||
     (p.natural.prominence && f.tpi[i] > p.penalties.hilltop.buffer);
+  const ex = exposureMaps(d, p), whole = 1 - 1e-6;
+  const exposed = (i: number) => (p.penalties.fire.weight > 0 && ex.fireBuffered[i] >= whole) || (p.penalties.nuisance.weight > 0 && ex.nuisance[i] >= whole);
   const land = new Float32Array(n); // buildable share of each cell
   const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
   for (let i = 0; i < n; i++) {
     if (!isCityCell(f.city[i])) continue;
     const wet = clamp01(f.water[i]);
-    if (penalty[i] >= PENALTY_LIMITS.reserve || wet > 0.6 || naturalLand(i)) domain[i] = Domain.Preserve;
+    if (penalty[i] >= PENALTY_LIMITS.reserve || wet > 0.6 || naturalLand(i) || exposed(i)) domain[i] = Domain.Preserve;
     else {
       domain[i] = Domain.Vacant;
       // School grounds and kept hospitals and emergency stations stay as civic space: no new city on them.

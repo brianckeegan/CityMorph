@@ -13,7 +13,7 @@
  *  - The retreat on/off switches and the flood extent: sprawl repair, and clean slate (where a switch only
  *    decides whether that hazard's land is left unbuilt, whatever the share). Growth never reads them.
  *  - Transit emphasis: sprawl repair and clean slate. Growth does not use it.
- *  - Neighborhood bus routes, kept airports and seaports, jobs to plan: clean slate only.
+ *  - Neighborhood bus routes, kept airports and seaports, jobs to plan: clean slate only. Growth always keeps airports and seaports.
  *  - Street pattern: clean slate and growth.
  */
 import type { PlanMode } from '../types';

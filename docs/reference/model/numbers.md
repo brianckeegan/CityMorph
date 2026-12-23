@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 110 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 111 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -58,6 +58,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `STOP_SPACING` | `600` | m | Target distance between stops on trunk corridors in new cities. | Assumption |
+| `CENTER_LAND` | `0.3` | share of cell | Least share of a cell that can be built on for a center to sit there, in a new city. | Assumption |
 | `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
 | `NEW_CITY_FLOODWAY_SHARE` | `0.1` | share of cell | Floodway share above which a new city leaves a cell natural. | Assumption |
 

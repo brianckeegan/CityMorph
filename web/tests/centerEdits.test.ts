@@ -91,15 +91,16 @@ describe('centers placed by hand: the clean slate (#162)', () => {
   });
 
   it('drops a lattice center by id, but never the civic core, and applies a tier choice', () => {
-    const base = run(() => {});
+    const grown = (over: (p: Params) => void) => run((p) => { p.targetResidents = 150_000; over(p); }); // enough people for the first town
+    const base = grown(() => {});
     const core = base.centers[0];
     expect(locked('clean', core)).toBe(true);
     const other = base.centers.find((c) => c.tier === 'neighborhood')!;
-    const r = run((p) => { p.excludedCenters = [core.id, other.id]; });
+    const r = grown((p) => { p.excludedCenters = [core.id, other.id]; });
     expect(r.centers.some((c) => c.id === other.id)).toBe(false);
     expect(r.centers[0].id).toBe(core.id);
     const town2 = base.centers.find((c) => c.tier === 'town')!;
-    const t = run((p) => { p.centerTiers = { [town2.id]: 'neighborhood', [core.id]: 'neighborhood' }; });
+    const t = grown((p) => { p.centerTiers = { [town2.id]: 'neighborhood', [core.id]: 'neighborhood' }; });
     expect(t.centers.find((c) => c.id === town2.id)?.tier).not.toBe('town');
     expect(t.centers[0].tier).toBe('core');
   });

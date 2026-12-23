@@ -23,6 +23,18 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The clean slate and growth follow their own rules** (#186, 14 findings). Figures are at the defaults. Sprawl repair does not change.
+  - *The clean slate builds outward from the core.* Past a half-hour walk it used to house every town center first, up to 8.5 km out in Boulder and 10.6 km in Madison. The
+    farthest center is now 3.1 and 7.2 km out. Developed land rises 2% in Boulder and 10% in Madison, where nearer land holds less. (F9)
+  - *Its transit* runs only between neighborhoods that get built: 14 km of trunk line in Boulder (was 25), 39 km in Madison (was 75). Every center sits on land it can build
+    on. (F44, F54)
+  - *Today's jobs* means today's jobs: Fort Collins plans 91,700, not 103,700. The homes that replace them take 9% more land. (F42)
+  - *Build-out* fills the pockets the neighborhood lattice missed: 166,400 people in Boulder (was 128,700). (F43)
+  - *Growth* counts room the way it builds, so it stops when homes and jobs fit. Gravity and annealing lay the city out on the number of sites it needs. The note gives the land
+    built on and the greenways spanned separately, and averages the shape of the city over the runs. (F8, F45, F46, F47)
+  - *Land left alone*: wildfire and nuisance land stays unbuilt unless its protection is off; it used to depend on the weight being exactly 0.60. Growth keeps airports and
+    seaports, and makes view parks. (F14, F50, F120)
+  - Street figures count the whole built area, and growth's suitability map no longer changes with a setting two of its models ignore. (F123, F125)
 - **Repair plans and hazards follow their own rules** (#186, 23 findings). Figures are at the defaults unless a setting is named.
   - *Tempe has urban centers again.* The 500-year floodplain alone held every center there to four stories. It still lowers how much land holds, but no longer the
     zone: Tempe goes from 0 to 97 cells of T5 and T6, and 10.7% of residents live near a center (was 8.1%). It affects Baton Rouge and new cities in both too. (F3)

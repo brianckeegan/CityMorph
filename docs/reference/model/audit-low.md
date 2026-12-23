@@ -26,12 +26,12 @@
 | F117: The floodway rule is stricter in new cities than in repair, and the settings text describes only repair | Inconsistency | No | Fixed |
 | F118: Planned homes per acre in the comment do not match the constants | Inconsistency | No | Fixed |
 | F119: Growth's comments speak of corridors that do not affect zoning or jobs | Inconsistency | No | Fixed |
-| F120: Growth never makes the view parks the other two plans make | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F120: Growth never makes the view parks the other two plans make | Inconsistency | Yes | Fixed |
 | F121: Residential share of floor differs by plan with only a partial reason | Unstated assumption | No | Fixed |
 | F122: Street share in T3 rises when any pattern other than the square is chosen, even at the same block size | Unstated assumption | No | Fixed |
-| F123: Clipped street blocks do not fill the built area | Inconsistency | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F123: Clipped street blocks do not fill the built area | Inconsistency | No | Fixed |
 | F124: An average of whole counts is shown with decimals | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F125: Growth's suitability map is scaled by a setting that only one growth model uses | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F125: Growth's suitability map is scaled by a setting that only one growth model uses | Error | Yes | Fixed |
 | F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F127: The same rule is written two or three times across the plans | Duplication | No | Fixed |
 | F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Fixed |
@@ -64,7 +64,7 @@
 | F155: README offers "any US city"; the builder refuses large ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F157: The 15-minute city switch changes no result in a new city | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F158: Five data fields are shipped but nothing reads them | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F158: Five data fields are shipped but nothing reads them | Dead end | No | Closed: Left for the next data build. Dropping the five fields changes every committed city file and no result |
 | F159: Homes kept on civic land count as new homes on protected land | Error | Yes | Fixed |
 | F160: The open space that moving residents to centers frees is never shown | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 
@@ -270,7 +270,7 @@ Inconsistency. Fixed. Found by reading the code.
 
 ### F120: Growth never makes the view parks the other two plans make
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code. Fixing it changes results.
+Inconsistency. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** The setting (4 by default, 10 or 20 in two profiles) is read by repair and clean slate only. The clean slate also drops repair's test that the spot is not already built, which makes sense there. No reason is given for growth.
 - **Effect:** The 'Green weave' and 'Park city' profiles promise view parks that growth does not show.
@@ -297,7 +297,7 @@ Unstated assumption. Fixed. Confirmed by running the model.
 
 ### F123: Clipped street blocks do not fill the built area
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Inconsistency. Fixed. Confirmed by running the model.
 
 - **What happens:** The header says clipped blocks 'tile the built area'. Edge blocks are cut to one rectangle, and dropped if less than 30% is left. Blocks cover 91% to 98% of built cells (Boulder 92%, Tempe 97%, rotated grid). Intersections per km2 divide by block area only, and edge nodes push them up: 127 in Boulder against 100 on the sample.
 - **Effect:** Small gaps at the built edge, and city street figures that depend on how ragged the edge is.
@@ -315,7 +315,7 @@ Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confi
 
 ### F125: Growth's suitability map is scaled by a setting that only one growth model uses
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code. Fixing it changes results.
+Error. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** Suitability is 0.8 x sticking probability x (1 - penalty) in all three models. Annealing and gravity never use sticking. Repair and clean slate use quite different formulas under the same field name.
 - **Effect:** In annealing and gravity the map layer changes with a leftover setting that has no effect on the city.
@@ -612,7 +612,7 @@ Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F158: Five data fields are shipped but nothing reads them
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Dead end. Closed: Left for the next data build. Dropping the five fields changes every committed city file and no result. Found by reading the code.
 
 - **What happens:** No rule, map or panel reads fema_cov, hand, lu_res, fire_bp or fire_rps. The browser builder uses hand while it works out its flood estimate.
 - **Effect:** Larger downloads for fields that decide nothing.

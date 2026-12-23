@@ -24,7 +24,8 @@ The number of seeds (1 to 8, default 3) and the random seed apply to the seeded 
 
 The city grows on a **200 m lattice** (2 by 2 model cells per site). A site takes growth with a *chance* of
 $1-\text{penalty}$, using the Step 2 penalty averaged over its cells. Water, the regulatory floodway, prominences
-and land more than 60% penalized take none. Protected land inside the city limits (a park, a creek setback, a
+land 60% penalized or more, land wholly exposed to wildfire or a nuisance, airports and seaports take none. The best viewpoints become
+view parks first, as in the other plans. Protected land inside the city limits (a park, a creek setback, a
 steep bank) can join, rarely (15% of the chance of open land), as an unbuilt crossing, so growth can reach the far
 side of a greenway; water and land outside the limits are never crossed.
 
@@ -33,11 +34,11 @@ the next-best flat, clear ground at least 2.4 km apart. Seeds can also be [place
 Each built cell is then zoned by its distance from its seed: T6 within 400 m of the core, T5 within 1 km, T4
 within 2.4 km (for a town seed: T5 within 600 m, T4 within 1.6 km) and T3 beyond. It is built mixed use at the
 clean slate's planned intensity, in the order the city grew. Remaining jobs go into offices at centers and along
-corridors. Offices fill each block only to its planned intensity, as on the clean slate. Growth stops when residents and today's jobs both fit. If the land runs out first, intensity rises
+corridors. Offices fill each block only to its planned intensity, as on the clean slate. Growth stops as soon as residents and today's jobs both fit in the blocks it has reached. If the land runs out first, intensity rises
 in steps, as on the clean slate.
 
 The metrics panel reports the city's box-counting **fractal dimension** (measured on the lattice over boxes up to
-3.2 km), the number of separate **pieces**, the largest piece's share, and the cells that grew as infill.
+3.2 km), the number of separate **pieces**, and the largest piece's share. The note gives the land built on, and apart from it the greenways and gaps the city spans. The form is measured on both.
 
 ## Directed aggregation
 
@@ -75,7 +76,8 @@ $$
 E \;=\; -J\sum_{\langle ij\rangle} s_i s_j \;+\; \sum_i s_i\,h_i,\qquad h_i = 2\,(1-\text{chance}_i).
 $$
 
-Exactly as many sites are built as the city needs (enough for everyone at T4 intensity, plus a 15% margin).
+The city is laid out on as many sites as it needs. The first guess is enough for everyone and today's jobs at T4 intensity; if the city turns out
+to need over 10% more or fewer, it is laid out again at the number it took, up to twice.
 Built and open sites swap places by Metropolis moves in 300 sweeps while the temperature cools from $T+1.5J$ down
 to the final **temperature** $T$. Cold: a few large, compact districts. Warm: a scattered mix of small pieces. High
 $J$ lets built land clump even on poor ground; $J=0$ leaves only the penalties.
@@ -87,7 +89,7 @@ km apart). Seeds therefore cannot be placed by hand.
 
 A force-directed layout of development parcels (Fruchterman and Reingold 1991), with Newtonian gravity (the gravity
 analogy in urban models is Wilson 1970). Development parcels are particles: at most 240, each a clump of the sites
-the city needs.
+the city needs (counted as for annealing).
 
 - **Gravity** pulls each parcel toward the seeds and the other parcels in proportion to mass over distance
   squared, softened at the clump's own size. The seeds together weigh 30% of the parcels (the core counts double).
@@ -115,7 +117,8 @@ one run you get exactly the single run described above. With several:
 - **Footprint.** Each cell gets the share of runs that built on it, from 0 to 1. The map color *Growth footprint
   (share of runs)* shows it: pale where one run in a few built there, deep where every run did. Cells built in at least
   half the runs are the consensus footprint.
-- **Metrics.** Every figure in the metrics panel is the mean over the runs. The population and each tile also show
+- **Metrics.** Every figure in the metrics panel, and the area, pieces, fractal dimension and intensity in the note, is the mean over the runs; the
+  street and clustering figures are the median run's. The population and each tile also show
   the least and most they took ("range"). The residents placed and the shortfall are means too.
 - **The map and the transit network** show the **median run**: the run whose footprint differs from the consensus
   on the fewest cells. The median run is a real, coherent city, with its own centers, residents and streets, so the

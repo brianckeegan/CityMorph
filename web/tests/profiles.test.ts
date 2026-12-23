@@ -27,7 +27,8 @@ const GOALS: Record<string, { plan: PlanMode; target: number; goals: Goal[] }> =
   safe_ground: { plan: 'repair', target: 40_000, goals: [['floodResidents', -1]] },
   transit_first: { plan: 'repair', target: 40_000, goals: [['transitShare', 1]] },
   fifteen_minute_city: { plan: 'repair', target: 40_000, goals: [['walkShedShare', 1]] },
-  missing_middle: { plan: 'clean', target: 6000, goals: [['densityDuAc', 1]] },
+  // Enough people for several neighborhoods: in one alone, four stories hold fewer homes than five.
+  missing_middle: { plan: 'clean', target: 60_000, goals: [['densityDuAc', 1]] },
   compact_low_carbon: { plan: 'clean', target: 6000, goals: [['developedHa', -1], ['imperviousShare', -1]] },
 };
 

@@ -165,7 +165,7 @@ describe('growth averaged over several runs (issue #108)', () => {
 
   it('picks the run closest to the consensus footprint', () => {
     const acc = new EnsembleAccumulator(4);
-    const run = (cells: number[]) => ({ newFloor: Float32Array.from(cells), proposed: { population: 1 }, placedResidents: 0, shortfall: 0, growth: { cells: 0 } } as never);
+    const run = (cells: number[]) => ({ newFloor: Float32Array.from(cells), proposed: { population: 1 }, placedResidents: 0, shortfall: 0, growth: { cells: 0, intensity: { hi: 1, lo: 1 } } } as never);
     acc.add(run([1, 1, 0, 0]));
     acc.add(run([1, 1, 1, 0]));
     acc.add(run([1, 1, 0, 1]));

@@ -6,20 +6,22 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
 
 ## How it lays out a city
 
-1. **Land.** Open water, anything above the Blue Line and any cell more than 60% penalized is never built.
+1. **Land.** Open water, anything above the Blue Line and any cell 60% penalized or more is never built. Neither is land wholly exposed to
+   wildfire (with its buffer) or inside a nuisance buffer, whatever the weight of that protection in Step 2; a weight of 0 opens it.
    By default neither is any cell touching the floodway or a prominence. This land becomes greenway and
    natural land.
 2. **Centers.** A civic core goes on the best flat, clear ground near the middle of the buildable land.
    Neighborhood centers sit on a half-mile (800 m) hexagonal lattice around it, so their 5-minute walk sheds
    just touch, each nudged onto the best ground nearby. Every third lattice point in each direction is a town
-   center. **Edit centers on map** (Step 3) adds, moves, retiers and removes lattice centers by hand; the civic core
+   center. A center needs a cell that is at least 30% buildable. **Edit centers on map** (Step 3) adds, moves, retiers and removes lattice centers by hand; the civic core
    stays, and a center you add replaces any lattice center within half a lattice step of it
    ([Editing centers](seven-steps.md#editing-centers)).
 3. **Streets and transit.** A connected street layout (see below). Transit corridors link the core and town
-   centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them, with stops about every 400 m.
+   centers, with stops about every 600 m, plus optional neighborhood bus routes feeding them, with stops about every 400 m. Lines run
+   only between neighborhoods that get built: the plan is drawn once with every town on the network, then again with the ones that have homes.
 4. **Complete neighborhoods, built outward.** Each neighborhood is zoned by walking distance to its center
    (T6 at the core down to T3 at the edge), gets a civic green, and is built whole at the zone's planned
-   intensity, in order outward from the core, until everyone is housed. Centers are mixed use. Workplaces for
+   intensity, in order of the walk from the core, until everyone is housed. Centers are mixed use. Workplaces for
    today's jobs go into spare floor area in the busiest zones first. Everything not built stays greenbelt (O-2).
 5. **Exposed land (Step 6).** A retreat slider above 0 turns that hazard on for the clean slate, and no homes
    are built on its extent. Floodplain and wildfire land stays unbuilt as greenway or fuel break; nuisance
@@ -58,10 +60,13 @@ at centers and along transit first and at the suburban edge last, always within 
 coverage standards. The app says when it did either. If even that falls short, it says what binds and what to
 change.
 
+**Build out the zoning** fills every neighborhood at its planned intensity, with infill neighborhoods on the pockets the lattice skipped. It
+never raises intensity past the plan, so a large target can still hold more people.
+
 ## Jobs
 
 "Today's jobs" (the default) plans workplaces for the city's current jobs. Or set a target of 0.8 to 2.0 jobs
-per home (about 1.5 is a balanced community). Below what mixed-use blocks hold anyway, their workplace share
+per home (about 1.5 is a balanced community). When mixed-use blocks would hold more than the plan asks for, their workplace share
 is thinned; above it, the extra jobs go into spare floor area and then whole employment neighborhoods.
 
 ## Example

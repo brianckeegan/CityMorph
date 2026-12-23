@@ -165,19 +165,19 @@
  },
  "boulder/clean": {
   "proposed": {
-   "population": 133142.24250653805,
-   "homes": 62936.46740139881,
-   "jobs": 124381.60066627793,
+   "population": 133142.24239400448,
+   "homes": 62936.467347811355,
+   "jobs": 124381.60066306024,
    "quasiNewHomes": 360.64438385558384,
-   "schoolHomes": 56257.985418483055,
-   "greenHa": 4282.295712566456,
-   "greenPerResident": 321.63313700805145,
-   "nearGreenShare": 0.9966839011274028,
-   "walkShedShare": 0.6591374279543386,
-   "transitShare": 0.8486943900307621,
-   "frequentShare": 0.2916613179887517,
-   "floodResidents": 2431.631146049175,
-   "floodResidentsBefore": 2431.631146049175,
+   "schoolHomes": 56257.985364895576,
+   "greenHa": 4239.882092527928,
+   "greenPerResident": 318.44755025087767,
+   "nearGreenShare": 0.9929587829369675,
+   "walkShedShare": 0.6583875734858524,
+   "transitShare": 0.8328784781719162,
+   "frequentShare": 0.27609420086027653,
+   "floodResidents": 2439.5416465264534,
+   "floodResidentsBefore": 2439.5416465264534,
    "mitigatedResidents": 0,
    "mitigatedHa": 0,
    "mitigationAchieved": 0,
@@ -191,16 +191,16 @@
    "greenwayHa": 0,
    "mitigatedNewHomes": 0,
    "fireResidents": 0,
-   "fireBufferedResidents": 1696.4222105374474,
+   "fireBufferedResidents": 1542.0124721476463,
    "nuisanceResidents": 1583.5223081136041,
    "noiseResidents": 0,
-   "bufferFloorArea": 61270.098281762155,
+   "bufferFloorArea": 68090.94714801048,
    "viewConflicts": 0,
    "hilltopHomes": 0,
-   "imperviousShare": 0.15957808136259474,
-   "developedHa": 2649.818086159703,
-   "jobsPerHome": 1.9763041333888633,
-   "densityDuAc": 9.61179462840584,
+   "imperviousShare": 0.16140880642557368,
+   "developedHa": 2696.9556862028003,
+   "jobsPerHome": 1.9763041350204678,
+   "densityDuAc": 9.443798930555058,
    "transitSupportiveCenters": 34
   },
   "baseline": {
@@ -274,18 +274,6 @@
     "town",
     11150,
     5950
-   ],
-   [
-    "n7381",
-    "town",
-    10150,
-    4050
-   ],
-   [
-    "n26003",
-    "town",
-    15950,
-    14250
    ],
    [
     "n15029",
@@ -468,76 +456,10 @@
     5250
    ],
    [
-    "n9021",
-    "neighborhood",
-    10350,
-    4950
-   ],
-   [
-    "n9579",
-    "neighborhood",
-    11550,
-    5250
-   ],
-   [
-    "n20459",
-    "neighborhood",
-    7550,
-    11250
-   ],
-   [
-    "n21009",
-    "neighborhood",
-    7950,
-    11550
-   ],
-   [
-    "n8301",
-    "neighborhood",
-    11150,
-    4550
-   ],
-   [
-    "n7385",
-    "neighborhood",
-    10550,
-    4050
-   ],
-   [
-    "n6655",
-    "neighborhood",
-    10350,
-    3650
-   ],
-   [
-    "n23015",
-    "neighborhood",
-    8350,
-    12650
-   ],
-   [
-    "n6466",
-    "neighborhood",
-    9650,
-    3550
-   ],
-   [
-    "n23375",
-    "neighborhood",
-    7950,
-    12850
-   ],
-   [
     "n15922",
     "neighborhood",
     8850,
     8750
-   ],
-   [
-    "n7921",
-    "neighborhood",
-    9550,
-    4350
    ],
    [
     "n14815",
@@ -546,22 +468,10 @@
     8150
    ],
    [
-    "n24462",
+    "n13356",
     "neighborhood",
-    7450,
-    13450
-   ],
-   [
-    "n22097",
-    "neighborhood",
-    7550,
-    12150
-   ],
-   [
-    "n4834",
-    "neighborhood",
-    10250,
-    2650
+    7050,
+    7350
    ],
    [
     "n16311",
@@ -571,12 +481,12 @@
    ]
   ],
   "hash": {
-   "zone": "6a35f743",
-   "newFloor": "41982ebe",
-   "residents": "8507f66c",
-   "suitability": "ff688fd3",
-   "height": "18ebd54e",
-   "centerDist": "9355c0b4"
+   "zone": "2713b5c3",
+   "newFloor": "8fbf271c",
+   "residents": "d7a0026b",
+   "suitability": "1b1d5e90",
+   "height": "8826d3c8",
+   "centerDist": "dc761a3b"
   }
  },
  "boulder/growth": {
@@ -586,8 +496,8 @@
    "jobs": 124381.59952495371,
    "quasiNewHomes": 272.10028812567407,
    "schoolHomes": 56673.31362731555,
-   "greenHa": 4532.29326276127,
-   "greenPerResident": 340.4098586527532,
+   "greenHa": 4478.707962770913,
+   "greenPerResident": 336.3851931383973,
    "nearGreenShare": 0.9935601381300324,
    "walkShedShare": 0.07472264522701355,
    "transitShare": 0.1648463334862616,
@@ -613,10 +523,10 @@
    "bufferFloorArea": 51537.10607177732,
    "viewConflicts": 0,
    "hilltopHomes": 0,
-   "imperviousShare": 0.13464695286029593,
-   "developedHa": 2370.0054859505326,
+   "imperviousShare": 0.13539989706921943,
+   "developedHa": 2423.5907859408894,
    "jobsPerHome": 1.9763040855926497,
-   "densityDuAc": 10.746602815921568,
+   "densityDuAc": 10.50899672370959,
    "transitSupportiveCenters": 3
   },
   "baseline": {
@@ -681,10 +591,10 @@
    ]
   ],
   "hash": {
-   "zone": "8265b291",
+   "zone": "5060660e",
    "newFloor": "c1395883",
    "residents": "aa5913df",
-   "suitability": "2b134de2",
+   "suitability": "26e1fe0f",
    "height": "1a15a705",
    "centerDist": "30d3fa30"
   }
@@ -855,19 +765,19 @@
  },
  "tempe/clean": {
   "proposed": {
-   "population": 225282.85625361186,
-   "homes": 106832.27475386414,
-   "jobs": 199595.25876617897,
-   "quasiNewHomes": 784.4395870701989,
-   "schoolHomes": 83449.86047460088,
-   "greenHa": 4406.0956403396485,
-   "greenPerResident": 195.5806009215141,
-   "nearGreenShare": 0.9455647630821202,
-   "walkShedShare": 0.6141184855303475,
-   "transitShare": 0.857819458858378,
-   "frequentShare": 0.290344303956198,
-   "floodResidents": 22.29992092248742,
-   "floodResidentsBefore": 22.29992092248742,
+   "population": 225282.85679243784,
+   "homes": 106832.27501044744,
+   "jobs": 199595.2587670892,
+   "quasiNewHomes": 710.7631740990369,
+   "schoolHomes": 85571.68819914812,
+   "greenHa": 4317.628840365851,
+   "greenPerResident": 191.65367937178885,
+   "nearGreenShare": 0.9447238376665733,
+   "walkShedShare": 0.6380925064268087,
+   "transitShare": 0.8555223624774297,
+   "frequentShare": 0.24932678480084458,
+   "floodResidents": 26.183401824656315,
+   "floodResidentsBefore": 26.183401824656315,
    "mitigatedResidents": 0,
    "mitigatedHa": 0,
    "mitigationAchieved": 0,
@@ -881,17 +791,17 @@
    "greenwayHa": 0,
    "mitigatedNewHomes": 0,
    "fireResidents": 0,
-   "fireBufferedResidents": 527.0807192555054,
-   "nuisanceResidents": 110.08134394422771,
+   "fireBufferedResidents": 490.05884932815775,
+   "nuisanceResidents": 148.57420883272428,
    "noiseResidents": 0,
-   "bufferFloorArea": 24063.844848570225,
+   "bufferFloorArea": 24958.29391193887,
    "viewConflicts": 0,
    "hilltopHomes": 0,
-   "imperviousShare": 0.22052732482783524,
-   "developedHa": 6046.598999951914,
-   "jobsPerHome": 1.8683048659783366,
-   "densityDuAc": 7.150056741217019,
-   "transitSupportiveCenters": 15
+   "imperviousShare": 0.2228360259926446,
+   "developedHa": 6143.086599927583,
+   "jobsPerHome": 1.868304861499675,
+   "densityDuAc": 7.037752983229568,
+   "transitSupportiveCenters": 8
   },
   "baseline": {
    "population": 180282.84995021837,
@@ -984,46 +894,10 @@
     10450
    ],
    [
-    "n12773",
+    "n12899",
     "town",
-    2350,
-    10250
-   ],
-   [
-    "n4934",
-    "town",
-    5950,
-    3950
-   ],
-   [
-    "n15410",
-    "town",
-    3550,
-    12350
-   ],
-   [
-    "n15458",
-    "town",
-    8350,
-    12350
-   ],
-   [
-    "n4910",
-    "town",
-    3550,
-    3950
-   ],
-   [
-    "n4958",
-    "town",
-    8350,
-    3950
-   ],
-   [
-    "n20559",
-    "town",
-    5950,
-    16450
+    2450,
+    10350
    ],
    [
     "n11055",
@@ -1110,6 +984,12 @@
     8150
    ],
    [
+    "n8566",
+    "neighborhood",
+    6650,
+    6850
+   ],
+   [
     "n10292",
     "neighborhood",
     4250,
@@ -1120,12 +1000,6 @@
     "neighborhood",
     4950,
     6950
-   ],
-   [
-    "n8442",
-    "neighborhood",
-    6750,
-    6750
    ],
    [
     "n11327",
@@ -1320,6 +1194,12 @@
     8150
    ],
    [
+    "n7835",
+    "neighborhood",
+    8550,
+    6250
+   ],
+   [
     "n12781",
     "neighborhood",
     3150,
@@ -1404,16 +1284,46 @@
     4650
    ],
    [
+    "n5813",
+    "neighborhood",
+    6350,
+    4650
+   ],
+   [
+    "n6834",
+    "neighborhood",
+    8450,
+    5450
+   ],
+   [
+    "n14539",
+    "neighborhood",
+    3950,
+    11650
+   ],
+   [
+    "n5797",
+    "neighborhood",
+    4750,
+    4650
+   ],
+   [
+    "n5821",
+    "neighborhood",
+    7150,
+    4650
+   ],
+   [
+    "n14703",
+    "neighborhood",
+    7850,
+    11750
+   ],
+   [
     "n10144",
     "neighborhood",
     1950,
     8150
-   ],
-   [
-    "n15442",
-    "neighborhood",
-    6750,
-    12350
    ],
    [
     "n13904",
@@ -1426,99 +1336,15 @@
     "neighborhood",
     9150,
     10950
-   ],
-   [
-    "n11974",
-    "neighborhood",
-    9950,
-    9550
-   ],
-   [
-    "n5789",
-    "neighborhood",
-    3950,
-    4650
-   ],
-   [
-    "n15450",
-    "neighborhood",
-    7550,
-    12350
-   ],
-   [
-    "n14531",
-    "neighborhood",
-    3150,
-    11650
-   ],
-   [
-    "n14711",
-    "neighborhood",
-    8650,
-    11750
-   ],
-   [
-    "n4942",
-    "neighborhood",
-    6750,
-    3950
-   ],
-   [
-    "n16172",
-    "neighborhood",
-    4750,
-    12950
-   ],
-   [
-    "n14843",
-    "neighborhood",
-    9350,
-    11850
-   ],
-   [
-    "n16164",
-    "neighborhood",
-    3950,
-    12950
-   ],
-   [
-    "n15466",
-    "neighborhood",
-    9150,
-    12350
-   ],
-   [
-    "n3301",
-    "neighborhood",
-    5150,
-    2650
-   ],
-   [
-    "n3325",
-    "neighborhood",
-    7550,
-    2650
-   ],
-   [
-    "n2406",
-    "neighborhood",
-    3150,
-    1950
-   ],
-   [
-    "n19688",
-    "neighborhood",
-    6350,
-    15750
    ]
   ],
   "hash": {
-   "zone": "d36f288a",
-   "newFloor": "6bc7ca87",
-   "residents": "e7f6468f",
-   "suitability": "2b2ca9ea",
-   "height": "210fc82",
-   "centerDist": "783991ab"
+   "zone": "54e2a528",
+   "newFloor": "ab987b1d",
+   "residents": "1a4e54ef",
+   "suitability": "e8994085",
+   "height": "c16a9571",
+   "centerDist": "ba1351ea"
   }
  },
  "tempe/growth": {
@@ -1626,7 +1452,7 @@
    "zone": "84d56a95",
    "newFloor": "712f39b0",
    "residents": "3bdc406b",
-   "suitability": "d3e794e7",
+   "suitability": "933788c5",
    "height": "42488811",
    "centerDist": "827fded7"
   }
@@ -1797,19 +1623,19 @@
  },
  "madison/clean": {
   "proposed": {
-   "population": 344350.9216249115,
-   "homes": 163215.3067535127,
-   "jobs": 222616.8653509434,
-   "quasiNewHomes": 2007.0653645570637,
-   "schoolHomes": 126780.11750983288,
-   "greenHa": 16677.77542978123,
-   "greenPerResident": 484.3249831039426,
-   "nearGreenShare": 0.9760610699646136,
-   "walkShedShare": 0.643949893819336,
-   "transitShare": 0.8451452237384683,
-   "frequentShare": 0.30498873009101507,
-   "floodResidents": 233.7389674345258,
-   "floodResidentsBefore": 233.7389674345258,
+   "population": 344350.9207675583,
+   "homes": 163215.30634524865,
+   "jobs": 222616.86535035237,
+   "quasiNewHomes": 2148.6569750929166,
+   "schoolHomes": 132315.45013054545,
+   "greenHa": 16188.85524164699,
+   "greenPerResident": 470.126672104202,
+   "nearGreenShare": 0.9690536437079385,
+   "walkShedShare": 0.6640536094271076,
+   "transitShare": 0.8520115809336554,
+   "frequentShare": 0.33568931193070345,
+   "floodResidents": 284.7299200671119,
+   "floodResidentsBefore": 284.7299200671119,
    "mitigatedResidents": 0,
    "mitigatedHa": 0,
    "mitigationAchieved": 0,
@@ -1823,17 +1649,17 @@
    "greenwayHa": 0,
    "mitigatedNewHomes": 0,
    "fireResidents": 0.158547725855815,
-   "fireBufferedResidents": 13904.138492053316,
-   "nuisanceResidents": 3693.9292953987892,
+   "fireBufferedResidents": 12194.324871915984,
+   "nuisanceResidents": 3597.4976299780296,
    "noiseResidents": 0.17923294007778168,
-   "bufferFloorArea": 174133.43163455706,
+   "bufferFloorArea": 166794.61676935572,
    "viewConflicts": 0,
    "hilltopHomes": 366.97370954181844,
-   "imperviousShare": 0.08359918688149394,
-   "developedHa": 5056.53749061285,
-   "jobsPerHome": 1.3639460034660766,
-   "densityDuAc": 13.062485891080916,
-   "transitSupportiveCenters": 88
+   "imperviousShare": 0.08974410549024962,
+   "developedHa": 5584.949990638014,
+   "jobsPerHome": 1.3639460068742073,
+   "densityDuAc": 11.826596401821634,
+   "transitSupportiveCenters": 87
   },
   "baseline": {
    "population": 274350.92535767634,
@@ -1944,82 +1770,10 @@
     5550
    ],
    [
-    "n50115",
+    "n30291",
     "town",
-    18950,
-    15750
-   ],
-   [
-    "n30608",
-    "town",
-    8050,
-    9650
-   ],
-   [
-    "n17573",
-    "town",
-    8350,
-    5550
-   ],
-   [
-    "n44425",
-    "town",
-    22350,
-    13950
-   ],
-   [
-    "n37442",
-    "town",
-    23650,
-    11750
-   ],
-   [
-    "n57100",
-    "town",
-    17850,
-    17950
-   ],
-   [
-    "n36957",
-    "town",
-    6950,
-    11650
-   ],
-   [
-    "n23919",
-    "town",
-    6950,
-    7550
-   ],
-   [
-    "n23769",
-    "town",
-    23750,
-    7450
-   ],
-   [
-    "n31412",
-    "town",
-    24850,
-    9850
-   ],
-   [
-    "n44449",
-    "town",
-    24750,
-    13950
-   ],
-   [
-    "n17421",
-    "town",
-    24950,
-    5450
-   ],
-   [
-    "n10563",
-    "town",
-    6950,
-    3350
+    8150,
+    9550
    ],
    [
     "n29405",
@@ -2032,6 +1786,12 @@
     "neighborhood",
     15650,
     9150
+   ],
+   [
+    "n30371",
+    "neighborhood",
+    16150,
+    9550
    ],
    [
     "n29421",
@@ -2076,16 +1836,16 @@
     8450
    ],
    [
+    "n32609",
+    "neighborhood",
+    17350,
+    10250
+   ],
+   [
     "n25927",
     "neighborhood",
     16950,
     8150
-   ],
-   [
-    "n33247",
-    "neighborhood",
-    17550,
-    10450
    ],
    [
     "n34839",
@@ -2094,9 +1854,9 @@
     10950
    ],
    [
-    "n22101",
+    "n22102",
     "neighborhood",
-    15950,
+    16050,
     6950
    ],
    [
@@ -2118,16 +1878,16 @@
     10350
    ],
    [
-    "n21792",
-    "neighborhood",
-    16850,
-    6850
-   ],
-   [
     "n35481",
     "neighborhood",
     18350,
     11150
+   ],
+   [
+    "n21475",
+    "neighborhood",
+    16950,
+    6750
    ],
    [
     "n30965",
@@ -2140,6 +1900,12 @@
     "neighborhood",
     12150,
     8250
+   ],
+   [
+    "n22117",
+    "neighborhood",
+    17550,
+    6950
    ],
    [
     "n20198",
@@ -2238,16 +2004,10 @@
     5550
    ],
    [
-    "n22057",
+    "n19839",
     "neighborhood",
-    11550,
-    6950
-   ],
-   [
-    "n16359",
-    "neighborhood",
-    14150,
-    5150
+    12350,
+    6250
    ],
    [
     "n39307",
@@ -2316,6 +2076,12 @@
     9750
    ],
    [
+    "n17609",
+    "neighborhood",
+    11950,
+    5550
+   ],
+   [
     "n24271",
     "neighborhood",
     10350,
@@ -2338,12 +2104,6 @@
     "neighborhood",
     19350,
     13750
-   ],
-   [
-    "n21411",
-    "neighborhood",
-    10550,
-    6750
    ],
    [
     "n38365",
@@ -2370,10 +2130,28 @@
     11850
    ],
    [
+    "n26808",
+    "neighborhood",
+    9650,
+    8450
+   ],
+   [
     "n32848",
     "neighborhood",
     9450,
     10350
+   ],
+   [
+    "n28714",
+    "neighborhood",
+    9450,
+    9050
+   ],
+   [
+    "n22041",
+    "neighborhood",
+    9950,
+    6950
    ],
    [
     "n20136",
@@ -2400,16 +2178,40 @@
     12650
    ],
    [
-    "n48846",
+    "n45988",
     "neighborhood",
-    19250,
-    15350
+    19650,
+    14450
    ],
    [
-    "n32976",
+    "n30616",
     "neighborhood",
-    22250,
-    10350
+    8850,
+    9650
+   ],
+   [
+    "n35385",
+    "neighborhood",
+    8750,
+    11150
+   ],
+   [
+    "n29341",
+    "neighborhood",
+    8550,
+    9250
+   ],
+   [
+    "n44409",
+    "neighborhood",
+    20750,
+    13950
+   ],
+   [
+    "n33474",
+    "neighborhood",
+    8450,
+    10550
    ],
    [
     "n42189",
@@ -2424,175 +2226,25 @@
     6050
    ],
    [
-    "n26476",
+    "n16951",
     "neighborhood",
-    8250,
-    8350
+    9750,
+    5350
    ],
    [
-    "n27255",
+    "n35381",
     "neighborhood",
-    22550,
-    8550
-   ],
-   [
-    "n33618",
-    "neighborhood",
-    22850,
-    10550
-   ],
-   [
-    "n39339",
-    "neighborhood",
-    22550,
-    12350
-   ],
-   [
-    "n44102",
-    "neighborhood",
-    21850,
-    13850
-   ],
-   [
-    "n17260",
-    "neighborhood",
-    8850,
-    5450
-   ],
-   [
-    "n37117",
-    "neighborhood",
-    22950,
-    11650
-   ],
-   [
-    "n30283",
-    "neighborhood",
-    7350,
-    9550
-   ],
-   [
-    "n27263",
-    "neighborhood",
-    23350,
-    8550
-   ],
-   [
-    "n36167",
-    "neighborhood",
-    23350,
-    11350
-   ],
-   [
-    "n15986",
-    "neighborhood",
-    8650,
-    5050
-   ],
-   [
-    "n31081",
-    "neighborhood",
-    23550,
-    9750
-   ],
-   [
-    "n45695",
-    "neighborhood",
-    22150,
-    14350
-   ],
-   [
-    "n22017",
-    "neighborhood",
-    7550,
-    6950
-   ],
-   [
-    "n39347",
-    "neighborhood",
-    23350,
-    12350
-   ],
-   [
-    "n33140",
-    "neighborhood",
-    6850,
-    10450
-   ],
-   [
-    "n57426",
-    "neighborhood",
-    18650,
-    18050
-   ],
-   [
-    "n47925",
-    "neighborhood",
-    22550,
-    15050
-   ],
-   [
-    "n35999",
-    "neighborhood",
-    6550,
-    11350
-   ],
-   [
-    "n32497",
-    "neighborhood",
-    6150,
-    10250
-   ],
-   [
-    "n33953",
-    "neighborhood",
-    24550,
-    10650
-   ],
-   [
-    "n39674",
-    "neighborhood",
-    24250,
-    12450
-   ],
-   [
-    "n38405",
-    "neighborhood",
-    24550,
-    12050
-   ],
-   [
-    "n35038",
-    "neighborhood",
-    5850,
-    11050
-   ],
-   [
-    "n44126",
-    "neighborhood",
-    24250,
-    13850
-   ],
-   [
-    "n15829",
-    "neighborhood",
-    24750,
-    4950
-   ],
-   [
-    "n46357",
-    "neighborhood",
-    24750,
-    14550
+    8350,
+    11150
    ]
   ],
   "hash": {
-   "zone": "19597f32",
-   "newFloor": "5a11be36",
-   "residents": "daeb1c5f",
-   "suitability": "12771bb7",
-   "height": "a8d853a",
-   "centerDist": "75ffc05a"
+   "zone": "2ae9c83",
+   "newFloor": "1c029024",
+   "residents": "f93b8416",
+   "suitability": "d6e82e46",
+   "height": "8f1d1b76",
+   "centerDist": "17cd8eef"
   }
  },
  "madison/growth": {
@@ -2602,8 +2254,8 @@
    "jobs": 222616.8664301218,
    "quasiNewHomes": 4239.45762648166,
    "schoolHomes": 130713.46555495726,
-   "greenHa": 13072.286410636907,
-   "greenPerResident": 379.6210637341344,
+   "greenHa": 12756.94491082741,
+   "greenPerResident": 370.4635015574221,
    "nearGreenShare": 0.7841360049108131,
    "walkShedShare": 0.028448969347483213,
    "transitShare": 0.10453573646581932,
@@ -2629,10 +2281,10 @@
    "bufferFloorArea": 233904.10533037584,
    "viewConflicts": 0,
    "hilltopHomes": 366.97370954181844,
-   "imperviousShare": 0.11517090476530947,
-   "developedHa": 8901.44519081749,
+   "imperviousShare": 0.11688185589108746,
+   "developedHa": 9216.528690682924,
    "jobsPerHome": 1.3639460002109034,
-   "densityDuAc": 7.4202501605940965,
+   "densityDuAc": 7.166575651574173,
    "transitSupportiveCenters": 2
   },
   "baseline": {
@@ -2700,7 +2352,7 @@
    "zone": "24e92f3e",
    "newFloor": "37093811",
    "residents": "ef84acb7",
-   "suitability": "1dffed79",
+   "suitability": "95e460b6",
    "height": "2b21f58c",
    "centerDist": "f46dc8f6"
   }
