@@ -1,6 +1,6 @@
 /** Steps 4 and 5: the transect zone of each cell in a repair plan. */
 
-import { type CellData, type CenterTier, type ChosenCenter, Domain, FLAG_VIEW_PARK, type Params, Zone } from '../types';
+import { type CellData, type CenterTier, type ChosenCenter, Domain, FLAG_VIEW_PARK, type Params, Zone, ZoneWhy } from '../types';
 import { isSchoolGround } from './hazards';
 import { clamp01 } from './math';
 import { UNREACHABLE } from './network';
@@ -46,13 +46,17 @@ export function reachOf(sites: readonly { tier: CenterTier; index?: number }[], 
 export const capZone = (z: number, penalty: number, zoned: number): number =>
   penalty > PENALTY_LIMITS.reserve ? Math.min(z, Zone.T3) : zoned > PENALTY_LIMITS.midRise ? Math.min(z, Zone.T4) : z;
 
+/** What gave a cell the zone it ends with: a center's ring, a stop, neither, or its penalty. */
+export const zoneWhy = (ring: number, lifted: number, final: number): ZoneWhy =>
+  final < lifted ? ZoneWhy.Capped : lifted > ring ? ZoneWhy.Stop : ring > Zone.T3 ? ZoneWhy.Center : ZoneWhy.Base;
+
 /** Farthest walk (m) to a transit stop that lifts land to T4. */
 export const transitZoneReach = (p: Params): number => TRANSIT_ZONE_REACH * p.profile.transit;
 
 /** Zones of a repair plan. */
 export function assignZones(
   d: CellData, p: Params, domain: Uint8Array, penalty: Float32Array, zoned: Float32Array, centers: ChosenCenter[],
-  zone: Uint8Array, access: Float32Array,
+  zone: Uint8Array, access: Float32Array, why: Uint8Array,
 ): void {
   const f = d.fields;
   const stopReach = transitZoneReach(p);
@@ -62,12 +66,15 @@ export function assignZones(
     // How central every cell is, whatever its zone: a falling population leaves the least central first.
     reachOf(centers, d.centerDist, d.n, i, at);
     access[i] = at.access;
-    if (domain[i] === Domain.Preserve || isNaturalByDefault(f, i, p)) { zone[i] = Zone.T1; continue; }
+    const natural = isNaturalByDefault(f, i, p);
+    if (domain[i] === Domain.Preserve || natural) { zone[i] = Zone.T1; why[i] = natural ? ZoneWhy.Natural : ZoneWhy.Open; continue; }
     // School grounds (Step 2) are reserved like the most penalized land: their buildings stay; no new floor comes.
-    if (penalty[i] >= PENALTY_LIMITS.banned || isSchoolGround(f, i, p, true)) { zone[i] = Zone.T2; continue; }
+    if (penalty[i] >= PENALTY_LIMITS.banned || isSchoolGround(f, i, p, true)) { zone[i] = Zone.T2; why[i] = penalty[i] >= PENALTY_LIMITS.banned ? ZoneWhy.Penalty : ZoneWhy.Kept; continue; }
+    const ring = at.zone;
     // Step 4: frequent-transit stops support general-urban intensity along corridors.
     if (f.d_bus[i] <= stopReach && domain[i] !== Domain.Walkable) at.zone = Math.max(at.zone, Zone.T4);
     zone[i] = capZone(at.zone, penalty[i], zoned[i]);
+    why[i] = zoneWhy(ring, at.zone, zone[i]);
   }
 }
 
@@ -75,7 +82,7 @@ export function assignZones(
  * Public view parks (Step 2, "public access to views"): the best vantage points among `candidates`, at least 400 m apart.
  * A view park is zoned T1, so nothing is built there, and it is open to the public.
  */
-export function placeViewParks(d: CellData, count: number, candidate: (i: number) => boolean, zone: Uint8Array, flags: Uint8Array): void {
+export function placeViewParks(d: CellData, count: number, candidate: (i: number) => boolean, zone: Uint8Array, flags: Uint8Array, why: Uint8Array): void {
   if (!(count > 0)) return;
   const f = d.fields, nx = d.manifest.nx;
   const cand: number[] = [];
@@ -89,5 +96,6 @@ export function placeViewParks(d: CellData, count: number, candidate: (i: number
     parks.push(i);
     flags[i] |= FLAG_VIEW_PARK;
     zone[i] = Zone.T1;
+    why[i] = ZoneWhy.ViewPark;
   }
 }

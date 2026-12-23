@@ -133,6 +133,7 @@ class App {
     });
     this.controls.editor = this.centerEditor;
     this.controls.onCenterEditing = (on) => this.editCenters(on);
+    this.metrics.changedSettings = () => new Set(Object.keys(diffParams(this.params, this.defaults)));
     this.metrics.onPickGenerator = (g) => {
       this.params.network.generator = g;
       this.controls.sync();

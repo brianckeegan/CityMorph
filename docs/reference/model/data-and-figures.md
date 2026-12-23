@@ -182,6 +182,7 @@ One value per 100 m cell. For the file format, see [Manifest and bundle fields](
 | `stories` | Stories. | stories per cell |
 | `residents` | Residents after the plan. | people per cell |
 | `flags` | View park, view cap, retreat, natural and no-homes marks. | bits per cell |
+| `why` | What decided each cell's zone and new floor area, for tracing. | reason codes per cell |
 | `centers` | Centers with tier, name and density. | list |
 | `centerDist` | Walk from each center. | m per cell |
 | `siting` | Site score for centers. | 0-1 per cell |

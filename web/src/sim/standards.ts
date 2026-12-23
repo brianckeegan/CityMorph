@@ -1,6 +1,6 @@
 /** The planning standards every plan shares: what each transect zone allows, how far its rings reach, and household and job sizes. */
 
-import { type CenterTier, Zone } from '../types';
+import { type CenterTier, FloorWhy, Zone } from '../types';
 
 /** Urban standards per transect zone (gross figures over a whole 1-ha cell incl. streets). */
 export const ZONE_STANDARDS: Record<number, { far: number; stories: number; coverage: number; resShare: number }> = {
@@ -59,6 +59,12 @@ export const GREEN_SHARE = 0.06;
 export const TRANSIT_ZONE_REACH = 220;
 /** Homes per acre around a center that support frequent transit. */
 export const TRANSIT_DENSITY = 15;
+
+/** Floor area (m2) below which a cell has no room worth building on. */
+export const MIN_ROOM = 50;
+/** Why a cell with room is not full; none when it is. `poor`: the plan passes over sites like this one. */
+export const usedRoom = (built: number, room: number, poor: boolean): FloorWhy =>
+  (built > 0 ? (built < 0.98 * room ? FloorWhy.Part : FloorWhy.None) : room <= MIN_ROOM ? FloorWhy.NoRoom : poor ? FloorWhy.PoorSite : FloorWhy.NotNeeded);
 
 /** The longest walk measured (m). The pipeline's walking distances stop here too. */
 export const WALK_LIMIT = 2400;

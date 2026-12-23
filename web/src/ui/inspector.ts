@@ -15,7 +15,9 @@ import {
 import { headwayLabel, routeName } from '../sim/frequent';
 import type { FrequentRoute } from '../types';
 import { el, fmt } from './dom';
+import { getLevel } from './levels';
 import { onUnits, tpl } from './units';
+import { whyCell } from './why';
 import { isCityCell } from '../sim/today';
 
 const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise', quasi: 'Neighbor', school: 'School or park' };
@@ -102,7 +104,7 @@ export class Inspector {
       rows.push(['Right-sizing', `${TIER_LABELS[tier]} tier (distress ${fmt.pct(r.rightsize!.score[i])})${use ? `; freed land becomes ${['', 'green space', 'stormwater land', 'productive landscape'][use]}` : ''}`]);
     }
     const gone = this.removedBuildings?.(i) ?? 0;
-    if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (red ghosts when zoomed in)`]);
+    if (gone > 0) rows.push(['Buildings removed', `${fmt.int(gone)} existing ${gone === 1 ? 'building' : 'buildings'} (a drawing: red ghosts when zoomed in)`]);
     const built = r.newFloor[i] > 0 ? this.newBuildings?.(i) : undefined;
     if (built) {
       const forms = [
@@ -160,6 +162,7 @@ export class Inspector {
         : 'Hazard land under managed retreat: no new homes');
     }
     if (r.flags[i] & FLAG_VIEW_CAPPED) flags.push('Height held down by view corridor');
+    const reasons = getLevel() === 'beginner' ? [] : whyCell(r, i, params);
     this.root.replaceChildren(
       el('div', { class: 'insp-head' },
         el('span', { class: 'insp-zone' }, ZONE_LABELS[r.zone[i]] ?? ''),
@@ -167,6 +170,8 @@ export class Inspector {
       ...(r.newFloor[i] > 0
         ? [el('div', { class: 'insp-change' }, `${fmt.floor(r.newFloor[i], true)} new floor area, up to ${r.stories[i]} stories`)]
         : []),
+      // Why the plan did this here, from Intermediate up (#188).
+      ...(reasons.length ? [el('dl', { class: 'insp-why' }, ...reasons.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]))] : []),
       el('dl', {}, ...rows.flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)])),
       ...flags.map((t) => el('div', { class: 'insp-flag' }, t)),
     );

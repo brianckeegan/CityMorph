@@ -1,6 +1,6 @@
 /** What the two plans that start from bare land (clean slate and growth) share: land, streets, corridors, stops and massing. */
 
-import { type CellData, Domain, type Params, type StreetNetwork, type StreetPattern, type StreetStats, Zone } from '../types';
+import { type CellData, Domain, type Params, type StreetNetwork, type StreetPattern, type StreetStats, Zone, ZoneWhy } from '../types';
 import { type CivicKept } from './civic';
 import { exposureMaps, reservedShare } from './hazards';
 import { clamp01 } from './math';
@@ -113,11 +113,13 @@ export function landform(d: CellData, p: Params) {
   const ex = exposureMaps(d, p), whole = 1 - 1e-6;
   const exposed = (i: number) => (p.penalties.fire.weight > 0 && ex.fireBuffered[i] >= whole) || (p.penalties.nuisance.weight > 0 && ex.nuisance[i] >= whole);
   const land = new Float32Array(n); // buildable share of each cell
+  const why = new Uint8Array(n); // what keeps a cell out of the city (`ZoneWhy`)
   const passable = new Uint8Array(n); // walkable for routing (incl. greenway trails)
   for (let i = 0; i < n; i++) {
     if (!isCityCell(f.city[i])) continue;
     const wet = clamp01(f.water[i]);
-    if (penalty[i] >= PENALTY_LIMITS.reserve || wet > 0.6 || naturalLand(i) || exposed(i)) domain[i] = Domain.Preserve;
+    why[i] = wet > 0.6 ? ZoneWhy.Water : naturalLand(i) ? ZoneWhy.Natural : penalty[i] >= PENALTY_LIMITS.reserve ? ZoneWhy.Penalty : exposed(i) ? ZoneWhy.Hazard : ZoneWhy.None;
+    if (why[i]) domain[i] = Domain.Preserve;
     else {
       domain[i] = Domain.Vacant;
       // School grounds and kept hospitals and emergency stations stay as civic space: no new city on them.
@@ -125,7 +127,7 @@ export function landform(d: CellData, p: Params) {
     }
     passable[i] = isPassable(f, i) ? 1 : 0;
   }
-  return { penalty, zoned, viewStories, domain, land, passable, naturalLand };
+  return { penalty, zoned, viewStories, domain, land, passable, naturalLand, why };
 }
 
 /** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */

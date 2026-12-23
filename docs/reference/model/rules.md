@@ -36,7 +36,7 @@ Moves a share of residents out of the centers to the edge.
 - **Sets:** residents who move
 - **Settings:** `consolidation`
 - **Data:** `pop0`
-- **Fixed values:** `CI_THRESHOLD`, `RINGS`
+- **Fixed values:** `CI_THRESHOLD`, `MIN_ROOM`, `RINGS`
 - **Code:** [`disperse`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`peripheryOrder`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ### Shrinking city
@@ -392,7 +392,7 @@ Sets each block's planned floor area from zone, intensity, streets, parks and he
 - **Sets:** capacity, suitability
 - **Caps:** new floor area
 - **Settings:** `maxStories`, `profile.green`, `profile.intensity`
-- **Fixed values:** `CIVIC_GREEN`, `PLANNED_FAR`, `ZONE_STANDARDS`
+- **Fixed values:** `CIVIC_GREEN`, `MIN_ROOM`, `PLANNED_FAR`, `ZONE_STANDARDS`
 - **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts)
 
 ### Build whole neighborhoods
@@ -556,7 +556,7 @@ Rehouses residents who moved, in the centers first, then adds new residents to t
 - **Needs:** capacity, suitability, residents who move, centers
 - **Sets:** new floor area
 - **Settings:** `growthMode`, `targetResidents`
-- **Fixed values:** `RINGS`, `ZONE_STANDARDS`
+- **Fixed values:** `MIN_ROOM`, `RINGS`, `ZONE_STANDARDS`
 - **Code:** [`runPlan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/model.ts), [`inReceivingArea`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts)
 
 ## Step 5c (overlay)

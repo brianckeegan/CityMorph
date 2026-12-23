@@ -2,6 +2,7 @@ import { GENERATOR_COLORS, GENERATOR_LABELS } from '../scene/palette';
 import { GENERATORS, type Generator, type TransitMetrics, type TransitNetwork } from '../sim/transport';
 import type { Metrics, SimResult } from '../types';
 import { attachTip, el, explainBlock, fmt, infoButton } from './dom';
+import { traceBlock } from './trace';
 import { onUnits, perLand, perRoad } from './units';
 import { HELP, type HelpKey } from './help';
 import { planFitNote, retreatedLine } from './fit';
@@ -135,6 +136,13 @@ export class MetricsPanel {
   /** The title row, where the minimize button goes. */
   readonly head = el('div', { class: 'panel-head' }, this.title);
 
+  /** The settings away from their defaults, set by the app: a figure's explanation marks them. */
+  changedSettings: () => ReadonlySet<string> = () => new Set();
+  /** What to add to a figure's explanation once it is opened: the data and settings behind it. */
+  private trace(figure: string): () => HTMLElement | null {
+    return () => (this.last ? traceBlock(figure, this.last.plan, this.changedSettings()) : null);
+  }
+
   private last?: SimResult;
   private lastNets?: { networks: Partial<Record<Generator, TransitNetwork>>; active: Generator; stale: Set<Generator> };
   private footnote = el('p', { class: 'footnote' });
@@ -143,7 +151,7 @@ export class MetricsPanel {
     this.root = el('aside', { class: 'panel metrics', 'aria-live': 'polite' },
       lv('metrics.hero', this.head),
       lv('metrics.hero', el('div', { class: 'hero' },
-        el('div', { class: 'hero-label label-with-info' }, 'Population', infoButton(HELP.population, 'Population')),
+        el('div', { class: 'hero-label label-with-info' }, 'Population', infoButton(HELP.population, 'Population', this.trace('metric:population'))),
         explainBlock(HELP.population), this.hero, this.heroDelta)),
       lv('metrics.hero', this.tiles),
       lv('metrics.access', el('div', { class: 'section-label' }, 'Access')),
@@ -203,7 +211,7 @@ export class MetricsPanel {
     );
 
     this.tiles.replaceChildren(...TILES.map((t) => {
-      const info = infoButton(HELP[t.key], t.label);
+      const info = infoButton(HELP[t.key], t.label, this.trace(`metric:${t.key}`));
       const tile = el('div', { class: 'tile' },
         el('div', { class: 'tile-label label-with-info' }, t.label, info),
         el('div', { class: 'tile-value' }, t.format(p[t.key])),
@@ -220,7 +228,7 @@ export class MetricsPanel {
       const bar = el('div', { class: 'meter-track' },
         el('div', { class: 'meter-fill', style: `width:${(after * 100).toFixed(1)}%` }),
         el('div', { class: 'meter-tick', style: `left:${(before * 100).toFixed(1)}%` }));
-      const info = infoButton(HELP[m.key], m.label);
+      const info = infoButton(HELP[m.key], m.label, this.trace(`metric:${m.key}`));
       const meter = el('div', { class: 'meter' },
         el('div', { class: 'meter-head' }, el('span', { class: 'label-with-info' }, m.label, info),
           el('span', { class: 'meter-val' }, fmt.pct(after), el('span', { class: 'muted' }, ` (today ${fmt.pct(before)})`))),
@@ -229,17 +237,17 @@ export class MetricsPanel {
       return lv(`metrics.${m.key}` as ControlId, meter);
     }));
 
-    this.fifteen.replaceChildren(...accessBlock(r));
+    this.fifteen.replaceChildren(...accessBlock(r, this.trace('result:access')));
 
     const n = r.centers.length;
     this.transit.replaceChildren(n
       ? `${fmt.int(p.transitSupportiveCenters)} of ${n} centers reach 15 homes/acre, enough for frequent bus (${b.transitSupportiveCenters} today).`
-      : 'No centers chosen.', ' ', infoButton(HELP.transitSupportive, 'transit-supportive centers'));
+      : 'No centers chosen.', ' ', infoButton(HELP.transitSupportive, 'transit-supportive centers', this.trace('metric:transitSupportiveCenters')));
 
     this.risks.replaceChildren(
       el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Today'), el('th', {}, 'Proposed'))),
       el('tbody', {}, ...RISKS.filter((k) => !k.when || k.when(p)).map((k) => {
-        const info = infoButton(HELP[k.key], k.label);
+        const info = infoButton(HELP[k.key], k.label, this.trace(`metric:${k.key}`));
         const row = el('tr', {},
           el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, k.label, info), explainBlock(HELP[k.key])),
           el('td', {}, k.format(b[k.key])),
@@ -277,7 +285,7 @@ export class MetricsPanel {
     this.water.replaceChildren(
       el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Today'), el('th', {}, 'Proposed'))),
       el('tbody', {}, ...WATER.map((k) => {
-        const info = infoButton(HELP[k.key], k.label);
+        const info = infoButton(HELP[k.key], k.label, this.trace(`metric:${k.key}`));
         const x = b[k.key] ?? 0, y = p[k.key] ?? 0;
         const row = el('tr', {},
           el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, k.label, info), explainBlock(HELP[k.key])),
@@ -446,7 +454,7 @@ export class MetricsPanel {
       const best = row.better === 'neutral' || known.length < 2 ? null
         : row.better === 'up' ? Math.max(...known) : Math.min(...known);
       const help = HELP[`net.${row.key}` as HelpKey];
-      const info = infoButton(help, row.label);
+      const info = infoButton(help, row.label, this.trace(`transit:${row.key}`));
       const tr = el('tr', {},
         el('th', { scope: 'row' }, el('span', { class: 'label-with-info' }, row.label, info), explainBlock(help)),
         ...GENERATORS.map((g, i) => {

@@ -17,12 +17,19 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   This closes 20 of the audit's findings.
 
 ### Added
+- **See where a result comes from** (#188). From Intermediate up, the **i** beside a figure lists the data it is measured from, the settings behind it that you
+  changed, and every setting that can change it in the plan on the map. The map's hover card says why each spot has its zone, its use and its new floor area, in the
+  reasons the model recorded as it decided. A setting that another one switches off is dimmed and says so. The legend and hover card mark what is only a drawing.
+  New tests check that every control moves a setting the specification describes, that every figure can be traced, and that every "no effect" note is true.
 - **A model specification and audit** (#185). `spec/` describes all 122 settings, 278 constants, 84 data fields, 108 outputs and 68 rules, and
   a new test fails when the code and the specification disagree. The docs gain a *Model specification*
   section with the rules, 39 decision trees, where each fixed number comes from, what each setting was measured to change, and a lookup that shows what
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Street space says when it does nothing** (#188). In a clean slate or growth plan it acts only on the Superblocks street pattern; on any other, its switch
+  looked live and changed nothing. A note under the card now says so.
+- **The legend no longer runs off the top of a small window** when the map is zoomed in: it scrolls instead (#188).
 - **Controls and figures say what they do** (#188). Removing or moving a center leaves the others where they were, and a move no longer deletes the center
   when 16 are already placed by hand. The map draws exactly the stops the model counts (Boulder's four-step network showed 73 for 59), travel time starts
   from a stop and not from the nearest point of a line, and short branches fold into the route they leave. Notes now say which of a new city's two

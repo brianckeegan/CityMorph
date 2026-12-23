@@ -9,7 +9,7 @@ import { SETTINGS } from '../../analysis/sensitivity/lib/inventory';
 // The Overlays cards (src/ui/<name>Overlay.ts) build their own controls; they count as part of the panel.
 const src = Object.values(import.meta.glob(['../src/ui/controls.ts', '../src/ui/*Overlay.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>).join('\n');
 
-interface Found { tag: string; min?: number; max?: number; step?: number }
+interface Found { tag: string; label?: string; min?: number; max?: number; step?: number }
 
 const lit = (s: string): number | undefined => (/^-?\d+(\.\d+)?$/.test(s.trim()) ? Number(s) : undefined);
 const text = (s: string) => s.replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
@@ -27,11 +27,11 @@ function controls(): Found[] {
     // A feature whose weight has no control ends its call with `, false)` (the hilltop weight, issue #106).
     const noWeight = /^[^\n]*?, false\);/.test(src.slice(m.index!, m.index! + 200));
     if (!noWeight) out.push({ tag: `pair:${m[1]}.w`, min: 0, max: 1, step: 0.05 });
-    if (m[2]) out.push({ tag: `pair:${m[1]}.b`, min: Number(m[3]), max: Number(m[4]), step: Number(m[5]) });
+    if (m[2]) out.push({ tag: `pair:${m[1]}.b`, label: m[2], min: Number(m[3]), max: Number(m[4]), step: Number(m[5]) });
   }
   for (const m of src.matchAll(/count\('(\w+)',\s*'[^']*',\s*(\d+)\)/g)) out.push({ tag: `count:${m[1]}`, min: 0, max: Number(m[2]), step: 1 });
-  for (const m of src.matchAll(/\bnum\('(\w+)',\s*'(?:[^'\\]|\\.)*',\s*(-?[\d.]+),\s*(-?[\d.]+),\s*([\d.]+),/g)) {
-    out.push({ tag: `num:${m[1]}`, min: Number(m[2]), max: Number(m[3]), step: Number(m[4]) });
+  for (const m of src.matchAll(/\bnum\('(\w+)',\s*'((?:[^'\\]|\\.)*)',\s*(-?[\d.]+),\s*(-?[\d.]+),\s*([\d.]+),/g)) {
+    out.push({ tag: `num:${m[1]}`, label: text(m[2]), min: Number(m[3]), max: Number(m[4]), step: Number(m[5]) });
   }
   return out;
 }
@@ -65,6 +65,20 @@ describe('sensitivity inventory', () => {
       if (PREFIX.test(s.ctl)) expect(tags.has(s.ctl), `${s.id}: ${s.ctl} is not in controls.ts`).toBe(true);
       else expect(text(src).includes(s.ctl), `${s.id}: "${s.ctl}" is not in controls.ts`).toBe(true);
     }
+  });
+
+  // The specification (spec/settings.json) and the lists behind each figure take their labels from here, so a reader must find the control by them.
+  it('names each control in the words the panel uses', () => {
+    const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9 -]/g, ' ').split(/\s+/).filter(Boolean);
+    const bad: string[] = [];
+    const compare = (label: string, panel: string) => { const have = words(label); if (!words(panel).every((w) => have.includes(w))) bad.push(`"${label}" is "${panel}" in the panel`); };
+    for (const s of SETTINGS) {
+      if (!s.ctl || s.id === 'retreat.all' || s.ctl === 'ACCESS_CATEGORIES') continue;
+      const own = found.find((f) => f.tag === s.ctl)?.label;
+      if (own) compare(s.label, own);
+      else if (!/^(pair|count|num):/.test(s.ctl)) compare(s.label, s.ctl.replace(PREFIX, ''));
+    }
+    expect(bad).toEqual([]);
   });
 
   it('has unique ids, defaults inside the range, and sensible levels', () => {

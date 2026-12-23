@@ -10,6 +10,7 @@ share-a-view
 units
 touch
 levels-and-tours
+trace-a-result
 export-and-compare
 ```
 
@@ -19,6 +20,7 @@ export-and-compare
 | [Switch units](units.md) | Metric or imperial |
 | [Use touch gestures](touch.md) | Pan, zoom, turn and tilt the map on a phone or tablet |
 | [Switch level and restart a tour](levels-and-tours.md) | Beginner, Intermediate or Advanced; the guided tours |
+| [See where a result comes from](trace-a-result.md) | What a figure depends on, and why a spot came out as it did |
 | [Export and compare results](export-and-compare.md) | Download the results as JSON or CSV, and what can be compared in the app |
 
 Already documented elsewhere:
