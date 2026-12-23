@@ -26,11 +26,14 @@ export function pullLabel(v: number): string {
   return v === 0 ? 'As today' : v < 0 ? `Spread out ${fmt.pct(-v)}` : `Clustered ${fmt.pct(v)}`;
 }
 
-/** "12 nodes, the largest holding 28% of the new floor. 67% of new homes within 400 m of frequent transit. Gini 0.95." */
+/** "12 nodes, with 60% of the new floor; the largest holds 28%. 67% of new homes within 400 m of frequent transit. Gini 0.95." */
 export function clusterNote(c: ClusterStats): string {
   const near = c.basis === 'planned' ? 'a planned stop' : c.basis === 'frequent' ? 'frequent transit' : 'a bus stop';
   if (!(c.floor > 0)) return 'No new floor to place.';
-  return `${c.nodes} node${c.nodes === 1 ? '' : 's'}; the largest holds ${fmt.pct(c.largestShare)} of the new floor. `
+  const held = c.nodes === 0 ? 'No node: all the new floor is spread thinly. '
+    : c.nodes === 1 ? `1 node, with ${fmt.pct(c.nodeShare)} of the new floor. `
+    : `${c.nodes} nodes, with ${fmt.pct(c.nodeShare)} of the new floor; the largest holds ${fmt.pct(c.largestShare)}. `;
+  return held
     + `${fmt.pct(c.nearTransit)} of new homes are within ${fmt.len(FREQUENT_REACH)} of ${near}. `
     + `Concentration across neighborhoods: ${c.gini.toFixed(2)} (0 even, 1 all in one).`;
 }
@@ -51,23 +54,28 @@ export function clusterCard(p: Params, change: () => void): ClusterCard {
   sliders['cluster.pull'] = pull;
   sliders['cluster.transit'] = transit;
   sliders['cluster.reach'] = reach;
+  const idle = el('p', { class: 'hint' }, 'No effect while a repair builds out the zoning: every site fills, so there is nothing to gather or spread.');
   const note = el('p', { class: 'hint cluster-note', role: 'status' });
   const tradeoff = el('p', { class: 'hint' });
   bindText(tradeoff, () => tpl('Clustering supports frequent transit and walkable main streets but concentrates change in fewer neighborhoods. Spreading out spreads change thinly but cannot support frequent service on its own.'));
   lv('cluster.pull', pull.root);
   lv('cluster.pull', ends);
+  lv('cluster.pull', idle);
   lv('cluster.transit', transit.root);
   lv('cluster.note', note);
   lv('cluster.note', tradeoff);
   lv('cluster.reach', reach.root);
-  box.append(pull.root, ends, transit.root, reach.root, note, tradeoff);
+  box.append(pull.root, ends, idle, transit.root, reach.root, note, tradeoff);
 
   function paint(): void {
     pull.set(c.pull);
     transit.set(c.transit);
     reach.set(c.reach);
-    transit.root.classList.toggle('muted', c.pull === 0);
-    reach.root.classList.toggle('muted', c.pull === 0);
+    const none = p.plan === 'repair' && p.growthMode === 'buildout';
+    idle.hidden = !none;
+    pull.root.classList.toggle('disabled', none);
+    transit.root.classList.toggle('muted', none || c.pull === 0);
+    reach.root.classList.toggle('muted', none || c.pull === 0);
   }
   paint();
   return {

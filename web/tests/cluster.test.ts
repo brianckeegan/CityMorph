@@ -258,9 +258,11 @@ describe('the settings', () => {
     expect(pullLabel(0)).toBe('As today');
     expect(pullLabel(-1)).toBe('Spread out 100%');
     expect(pullLabel(0.5)).toBe('Clustered 50%');
-    const note = clusterNote({ nodes: 12, largestShare: 0.28, nearTransit: 0.67, basis: 'frequent', gini: 0.95, floor: 1e6 });
-    expect(note).toContain('12 nodes');
-    expect(note).toContain('28% of the new floor');
+    const note = clusterNote({ nodes: 12, nodeShare: 0.6, largestShare: 0.28, nearTransit: 0.67, basis: 'frequent', gini: 0.95, floor: 1e6 });
+    expect(note).toContain('12 nodes, with 60% of the new floor');
+    expect(note).toContain('the largest holds 28%');
+    expect(clusterNote({ nodes: 1, nodeShare: 0.002, largestShare: 0.002, nearTransit: 0.1, basis: 'stops', gini: 0.5, floor: 1e6 })).toContain('1 node, with 0% of the new floor');
+    expect(clusterNote({ nodes: 0, nodeShare: 0, largestShare: 0, nearTransit: 0.1, basis: 'stops', gini: 0.5, floor: 1e6 })).toContain('spread thinly');
     expect(note).toContain('67% of new homes');
     expect(note).toContain(fmt.len(400));
   });

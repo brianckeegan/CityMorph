@@ -265,7 +265,7 @@ flowchart TD
   n2{{"Is siting by existing activity (or does the city have no walk network)?"}}
   n3{{"Is the cluster in the city and not within 400 m of a stronger one?"}}
   n4{{"Did the user drop it?"}}
-  n5(["Not used; the next cluster moves up a place"])
+  n5(["Not used, and its place in the tier order stays empty"])
   n4 -- yes --> n5
   n6{{"Is a center placed by hand within the spacing of the next free tier?"}}
   n7(["Not used; gives way to the hand-placed center"])
@@ -282,12 +282,12 @@ flowchart TD
   n3 -- no --> n11
   n2 -- yes --> n3
   n12{{"Can the cell hold a center: 90% in the city, 30% or less water and open land, a street within 200 m, 5% or less floodplain, not above the Blue Line?"}}
-  n13{{"Did the user drop it, or is its score 0.05 or less? (Blend: terrain score x (0.25 + 0.75 x activity).)"}}
+  n13{{"Is its score 0.05 or less? (Blend: terrain score x (0.25 + 0.75 x activity).)"}}
   n14(["Not used"])
   n13 -- yes --> n14
   n15{{"Is it at least 2,400 m (core), 1,600 m (town) or 800 m (neighborhood) from every center so far?"}}
   n16{{"Is it the best-scoring such cell for the next free tier?"}}
-  n17(["Placed on the best-scoring cell that keeps the spacing of its tier from every center so far"])
+  n17(["Placed on the best-scoring cell that keeps the spacing of its tier from every center so far. If the user dropped that center, its place stays empty"])
   n16 -- yes --> n17
   n18(["Not used for this place"])
   n16 -- no --> n18

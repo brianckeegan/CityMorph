@@ -21,10 +21,9 @@ export const TRUNK_ROUTES = 6;
 /** Weld tolerance (m) and the stub length (m) under which a route folds into the one it leaves. */
 const WELD = 1;
 const STUB = 1500;
-/** Stops within this distance (m) of a junction or terminal, or of each other, are one place to a rider. */
+/** A stop this close (m) to a node of the network is at it, and it serves the lines of every junction within the second distance. */
 const SNAP = 60;
 const SAME_STOP = 100;
-const NEAR_JUNCTION = 150;
 
 export interface Route {
   /** Rank by load times length: 0 is the busiest route. */
@@ -130,6 +129,10 @@ export function buildRoutes(net: TransitNetwork): RouteSet {
     return nx.length - 1;
   };
   const dist = (a: number, b: number) => Math.hypot(nx[a] - nx[b], ny[a] - ny[b]);
+  const toEdge = (x: number, y: number, a: number, b: number) => {
+    const dx = nx[b] - nx[a], dy = ny[b] - ny[a], t = Math.max(0, Math.min(1, ((x - nx[a]) * dx + (y - ny[a]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(x - nx[a] - t * dx, y - ny[a] - t * dy);
+  };
   const key = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
   const edgeIdx = new Map<string, number>();
   const ea: number[] = [], eb: number[] = [], eload: number[] = [], ering: number[] = [];
@@ -263,7 +266,7 @@ export function buildRoutes(net: TransitNetwork): RouteSet {
   drafts.sort((a, b) => a.len - b.len);
   for (let i = 0; i < drafts.length; i++) {
     const r = drafts[i];
-    if (r.len >= STUB) break;
+    if (r.len >= STUB) continue; // a stub that others joined may have grown past the limit, with shorter ones still to come
     const ends2 = r.paths.flatMap((q) => [q[0], q[q.length - 1]]);
     const target = drafts.find((t, j) => j > i && t.len >= r.len && ends2.some((v) => t.paths.some((q) => q.includes(v))));
     if (!target) continue;
@@ -296,38 +299,26 @@ export function buildRoutes(net: TransitNetwork): RouteSet {
     else segRoute[s] = adj[segNode[s]].length ? edgeRoute[adj[segNode[s]][0]] : 0; // a zero-length segment: its neighbor's
   }
 
-  // 6. stops: the model's stops snapped to the nearest node, plus every terminal and junction
-  const stopAt = new Array<boolean>(nn).fill(false);
-  for (let v = 0; v < nn; v++) if (isJ(v)) stopAt[v] = true;
-  for (let si = 0; si < net.stops.length / 2; si++) {
-    const sx = net.stops[2 * si], sy = net.stops[2 * si + 1];
-    let best = -1, bd = SNAP;
-    for (let v = 0; v < nn; v++) { const d = Math.hypot(nx[v] - sx, ny[v] - sy); if (d < bd) { bd = d; best = v; } }
-    if (best < 0 || stopAt[best]) continue;
-    let dup = false;
-    for (let v = 0; v < nn && !dup; v++) if (stopAt[v] && dist(v, best) < NEAR_JUNCTION) dup = true;
-    if (!dup) stopAt[best] = true;
+  // 6. stops: exactly the model's, each where the model put it. An end or junction with no stop (a motorway ramp, say) gets no symbol.
+  const stops: RouteStop[] = [];
+  for (let k = 0; k + 1 < net.stops.length; k += 2) {
+    const x = net.stops[k], y = net.stops[k + 1];
+    const calls = new Set<number>();
+    let node = -1, nd = SNAP;
+    for (let v = 0; v < nn; v++) {
+      const d = Math.hypot(nx[v] - x, ny[v] - y);
+      if (d < nd) { nd = d; node = v; }
+      // Two junctions this close are one place to a rider: the stop serves the lines of both.
+      if (d < SAME_STOP && isJ(v)) for (const e of adj[v]) if (edgeRoute[e] >= 0) calls.add(edgeRoute[e]);
+    }
+    if (node >= 0) for (const e of adj[node]) if (edgeRoute[e] >= 0) calls.add(edgeRoute[e]);
+    if (!calls.size) {
+      let best = -1, bd = Infinity; // between two nodes of a line
+      for (let e = 0; e < ne; e++) { const d = toEdge(x, y, ea[e], eb[e]); if (d < bd) { bd = d; best = e; } }
+      if (best >= 0 && edgeRoute[best] >= 0) calls.add(edgeRoute[best]);
+    }
+    const rs = [...calls].sort((a, b) => a - b);
+    stops.push({ x, y, kind: rs.length >= 2 ? 'transfer' : node >= 0 && adj[node].length === 1 ? 'terminal' : 'stop', routes: rs });
   }
-  // stops closer than 100 m are one place: the busiest junction wins
-  const stopNodes: number[] = [];
-  for (let v = 0; v < nn; v++) if (stopAt[v]) stopNodes.push(v);
-  stopNodes.sort((a, b) => adj[b].length - adj[a].length || a - b);
-  const reps: number[] = [];
-  const repOf = new Map<number, number>();
-  for (const v of stopNodes) {
-    const r = reps.find((u) => dist(u, v) < SAME_STOP);
-    if (r === undefined) { reps.push(v); repOf.set(v, v); } else repOf.set(v, r);
-  }
-  const callers = new Map<number, Set<number>>();
-  for (const [v, r] of repOf) {
-    const set = callers.get(r) ?? new Set<number>();
-    for (const e of adj[v]) if (edgeRoute[e] >= 0) set.add(edgeRoute[e]);
-    callers.set(r, set);
-  }
-  const stops: RouteStop[] = reps.map((r) => {
-    const rs = [...(callers.get(r) ?? [])].sort((a, b) => a - b);
-    const terminal = adj[r].length === 1;
-    return { x: nx[r], y: ny[r], kind: rs.length >= 2 ? 'transfer' : terminal ? 'terminal' : 'stop', routes: rs };
-  });
   return { routes, stops, segRoute, bounds };
 }

@@ -195,6 +195,8 @@ describe('routes on generated networks', () => {
           if (set.routes.length >= 10) expect(new Set(set.routes.map((r) => r.cls)).size, tag).toBeGreaterThanOrEqual(4);
           // the shared symbols: stops sit on the network
           for (const st of set.stops) expect(st.routes.length >= 1, tag).toBe(true);
+          // and they are the model's stops, no more and no fewer (F73)
+          expect(set.stops.flatMap((st) => [st.x, st.y]), tag).toEqual(net.stops);
         }
       }
     }, 240_000);

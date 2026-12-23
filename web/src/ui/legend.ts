@@ -8,7 +8,7 @@ import { WATER_NET, type MapMode } from '../scene/overlays';
 import { TRUNK_ROUTES, routesOf } from '../sim/routes';
 import type { TransitNetwork } from '../sim/transport';
 import { attachTip, el } from './dom';
-import { DOMAIN_HELP, HAZARD_HELP, SECTOR_HELP, ZONE_HELP } from './help';
+import { DOMAIN_HELP, HAZARD_HELP, ZONE_HELP, sectorHelp } from './help';
 
 const rgb = (c: [number, number, number]) => `rgb(${c.map(Math.round).join(',')})`;
 
@@ -143,7 +143,7 @@ function transitKey(network: TransitNetwork): HTMLElement[] {
     out.push(row(el('span', { class: 'sw dashed', style: `--c:${TRANSIT_NEUTRAL}` }), 'Crosstown link (dashed)',
       'A link between town centers around the core, not into it. Dashed at the route\u2019s own width and color, so it survives a gray-scale print.'));
   out.push(row(el('span', { class: 'sw stop', style: `border-color:${TRANSIT_INK}` }), 'Stop',
-    'A place a rider can board: the model\u2019s stops, at every end and junction and then at regular spacing.'));
+    'A place a rider can board: the model\u2019s stops, at ends and junctions and then at regular spacing. A line on a motorway stops only where people can reach it on foot.'));
   out.push(row(el('span', { class: 'sw terminal', style: `border-color:${TRANSIT_INK}` }), 'Terminal',
     'Where a line ends.'));
   out.push(row(el('span', { class: 'sw transfer', style: `border-color:${TRANSIT_INK};--c:${TRANSIT_INK}` }), 'Transfer (two or more routes)',
@@ -173,7 +173,7 @@ export function renderLegend(host: HTMLElement, mode: MapMode, flood: boolean, c
       body.push(el('div', { class: 'lg-note' }, 'Intensity runs yellow, amber, violet, indigo. Olive is natural land, not new building: new development is green and removal is red on the change map.'));
       break;
     case 'sectors':
-      body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS, SECTOR_HELP));
+      body.push(...swatches(SECTOR_COLORS, SECTOR_LABELS, sectorHelp(clean)));
       body.push(el('div', { class: 'lg-note' }, 'Olive is preserved land; green is kept for new development on the change map, and red for removal.'));
       break;
     case 'domains': body.push(...swatches(DOMAIN_COLORS, DOMAIN_LABELS, DOMAIN_HELP)); break;

@@ -32,7 +32,7 @@ export const HELP = {
     text: 'Three ways to repair today\u2019s city, each with a different goal. Picking one sets all the details for you; the map and the numbers update at once.',
   },
   level: {
-    text: 'How much of the app to show. Beginner has three scenarios and one slider, Intermediate adds every scenario and the main settings, and Advanced shows everything. Switching never changes your plan.',
+    text: 'How much of the app to show. Beginner has three scenarios, three sliders and the overlays\u2019 switches, Intermediate adds every scenario and the main settings, and Advanced shows everything. Switching never changes your plan.',
   },
   growthModel: {
     text: 'The rule the city grows by: three growth models, each with two settings: directed aggregation, simulated annealing, and gravity attraction with spring repulsion. Compare how compact or sprawling each city comes out, and how much land it takes.',
@@ -476,7 +476,7 @@ export const HELP = {
     text: 'Width of the open corridor along each drainage line. Wider corridors keep more land open and cost more floor area. The corridor takes its share of each cell it crosses. No center goes where it takes half of the cell or more, and a new city leaves a cell alone where it takes 60%.',
   },
   'water.capture': {
-    text: 'How much of a design storm\u2019s runoff the network\u2019s storage zones, basins and swales are sized to hold. Higher adds more storage zones at the low points on the drainage lines, up to a few percent of the city. The metrics report what is actually held.',
+    text: 'How much of a design storm\u2019s runoff the network\u2019s storage zones, basins and swales are sized to hold. Higher adds more storage zones at the low points on the drainage lines, up to a few percent of the city. Storage stops at 4% of the city, or when no open low ground is left; the note below says when that limit is reached.',
   },
   'water.depave': {
     text: 'The share of the parking and a quarter of the street area along the network that becomes swales and detention. Higher lowers impervious cover and runoff, and adds green space. It does not close the streets.',
@@ -498,7 +498,7 @@ export const HELP = {
     beginner: 'How many homes the city has after the plan, compared with today.',
   },
   jobs: {
-    text: 'Jobs, estimated from nonresidential floor area at about {floor:45} per job. New centers mix homes with shops and offices, so jobs rise even when people only move within the city; today\u2019s workplaces stay.',
+    text: 'Jobs, estimated from nonresidential floor area. New floor counts one job per {floor:45}. Today\u2019s buildings use a rate by type, from {floor:28} (offices) to {floor:140} (warehouses) and {floor:250} (churches), and {floor:70} where the type is not known, so they average fewer jobs for their size. New centers mix homes with shops and offices, so jobs rise even when people only move within the city; today\u2019s workplaces stay.',
     beginner: 'How many jobs the city has after the plan, estimated from the size of its shops and offices.',
   },
   greenHa: {
@@ -528,7 +528,7 @@ export const HELP = {
   },
   walkShedShare: { text: 'Residents within a 5-minute ({len:400}) walk of a chosen center, on the street network.' },
   transitShare: {
-    text: 'Residents within {len:400} of a bus stop.',
+    text: 'Residents within {len:400} of a bus stop: today\u2019s stops in sprawl repair, and in a new city the stops on the plan\u2019s own corridors, which also set where it builds more densely. The network designed in Step 4 is drawn on top and has its own figure there.',
     beginner: 'The share of people who live a short walk from a bus stop. Higher means more people can get around without a car.',
   },
   frequentShare: {
@@ -588,7 +588,7 @@ export const HELP = {
   mitigationCost: { text: 'A relative index, not money: one point is about {vol:1000} of fill. Channel, levee and stream restoration work are priced from the length of reach treated (restoration adds a small charge for the greenway land), detention from the storage area and fill from its volume. The unit costs are rough placeholders for comparing measures, not from a verified source, so treat the index as indicative.' },
   leveeAgainResidents: { text: 'Residents on land a levee protects, who are exposed again when it fails (the failure toggle in Step 6).' },
   fireResidents: {
-    text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes.',
+    text: 'Residents on land exposed to wildfire: the transmission zone of wildland vegetation near homes and, with the wider extent in Step 6, directly exposed land.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   fireBufferedResidents: {
@@ -677,13 +677,20 @@ export const SECTOR_HELP: Record<number, string> = {
   1: 'Preserved open: land protected now, such as preserves, floodways and view parks.',
   2: 'Reserved open: hazard land that should become open space, such as retreat areas and unbuilt setbacks.',
   3: 'Restricted growth: built land with no new floor area in this plan.',
-  4: 'Controlled growth: land zoned for more, but not built on in this plan.',
+  4: 'Controlled growth: land zoned for more, nearly all of it not built on in this plan.',
   5: 'Intended growth: new urban-center intensity away from the core and town centers.',
   6: 'Infill growth at the centers: new floor area near the core and town centers.',
   7: 'Sprawl repair: new floor area on strip malls, parking and cul-de-sac subdivisions.',
   8: 'Special district: nuisance buffers that keep their jobs but take no new homes.',
   9: 'Civic and institutional: schools, universities, hospitals and civic buildings (city hall, courthouse, library, fire and police stations, post office). They stay as they are in every plan: no new floor area, and no buildings, residents or jobs removed. A cell is civic when at least half of it is.',
 };
+
+/** What two sectors mean in a clean slate or a grown city, where all that is built is new. */
+const NEW_CITY_SECTOR_HELP: Record<number, string> = {
+  2: 'Reserved open: the greenbelt and other land the plan leaves unbuilt.',
+  4: 'Controlled growth: the new city\u2019s suburban and general-urban neighborhoods, up to 4 stories, away from the core and town centers.',
+};
+export const sectorHelp = (newCity: boolean): Record<number, string> => (newCity ? { ...SECTOR_HELP, ...NEW_CITY_SECTOR_HELP } : SECTOR_HELP);
 
 export const DOMAIN_HELP: Record<number, string> = {
   1: 'Parks, preserves, water and other open land.',

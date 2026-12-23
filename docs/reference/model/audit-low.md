@@ -30,20 +30,20 @@
 | F121: Residential share of floor differs by plan with only a partial reason | Unstated assumption | No | Fixed |
 | F122: Street share in T3 rises when any pattern other than the square is chosen, even at the same block size | Unstated assumption | No | Fixed |
 | F123: Clipped street blocks do not fill the built area | Inconsistency | No | Fixed |
-| F124: An average of whole counts is shown with decimals | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F124: An average of whole counts is shown with decimals | Error | No | Fixed |
 | F125: Growth's suitability map is scaled by a setting that only one growth model uses | Error | Yes | Fixed |
 | F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F127: The same rule is written two or three times across the plans | Duplication | No | Fixed |
 | F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Fixed |
 | F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Fixed |
-| F130: Short routes are left unfolded on the map | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F130: Short routes are left unfolded on the map | Error | No | Fixed |
 | F131: Limits described as "at most" are exceeded | Inconsistency | No | Fixed |
 | F132: Transit lines see no hazard outside the city | Inconsistency | Yes | Fixed |
 | F133: Three stop spacings, and stops only at grid points | Inconsistency | Yes | Fixed |
 | F134: Settings and thresholds for one idea repeated with different values | Duplication | No | Fixed |
 | F135: Three grid distance routines and two Gini formulas | Duplication | Yes | Fixed |
-| F136: Results that nothing shows | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F137: Storm capture has no effect near the top of its range | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F136: Results that nothing shows | Dead end | No | Fixed |
+| F137: Storm capture has no effect near the top of its range | Dead end | No | Fixed |
 | F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F139: Trips moved to border roads are the residents' own trips | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F140: Comments that no longer match the code | Inconsistency | No | Fixed |
@@ -53,7 +53,7 @@
 | F144: A residential tower cannot happen, but two texts describe it | Dead end | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F145: The "half or more is commercial" rule never fires | Dead end | No | Fixed |
 | F146: Floor area formula in the docs is a volume | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F147: Beginner level: "one slider", "three sliders", and at least four | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F147: Beginner level: "one slider", "three sliders", and at least four | Conflict | No | Fixed |
 | F148: Height limit placed in the wrong step | Error | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F149: Comments say floor area stays inside a neighborhood; it can move to the next one | Conflict | No | Fixed |
 | F150: Street filters are amber on the map; the page says red | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
@@ -62,11 +62,11 @@
 | F153: A comment says browser-built cities may lack a walk graph; they never do | Conflict | No | Fixed |
 | F154: `m2PerJob` is a number in the types and a table in the data | Inconsistency | No | Fixed |
 | F155: README offers "any US city"; the builder refuses large ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
-| F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F157: The 15-minute city switch changes no result in a new city | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Fixed |
+| F157: The 15-minute city switch changes no result in a new city | Dead end | No | Fixed |
 | F158: Five data fields are shipped but nothing reads them | Dead end | No | Closed: Left for the next data build. Dropping the five fields changes every committed city file and no result |
 | F159: Homes kept on civic land count as new homes on protected land | Error | Yes | Fixed |
-| F160: The open space that moving residents to centers frees is never shown | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
+| F160: The open space that moving residents to centers frees is never shown | Dead end | No | Fixed |
 
 ## Details
 
@@ -306,7 +306,7 @@ Inconsistency. Fixed. Confirmed by running the model.
 
 ### F124: An average of whole counts is shown with decimals
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Error. Fixed. Confirmed by running the model.
 
 - **What happens:** Centers that support transit is averaged over runs and printed without rounding, beside the median run's number of centers. Boulder annealing reads '7.75 of 8 centers reach 15 homes/acre'.
 - **Effect:** Odd text in the panel.
@@ -360,7 +360,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F130: Short routes are left unfolded on the map
 
-Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Error. Fixed. Confirmed by running the model.
 
 - **What happens:** Folding stops at the first route of 1.5 km or more. Routes are sorted by length once, but a route grows when a stub joins it, so a grown route early in the list stops the loop. When the loop skips it instead, the map draws fewer routes: Cambridge growth four-step 25 to 17, Madison growth four-step 34 to 28, Cambridge clean slate four-step 22 to 17, Boulder repair four-step 18 to 16.
 - **Effect:** The map shows up to 8 extra short routes, and route numbers and the docs' route counts follow. No metric changes.
@@ -414,7 +414,7 @@ Duplication. Fixed. Found by reading the code. Fixing it changes results.
 
 ### F136: Results that nothing shows
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** Not read by the app: filtered cells, added vehicle-kilometers, border road length and unrouted pairs of the street overlay; storage hectares, number of networks and outlets of the water overlay; frequentKm of the scaffold; routing fallbacks; the regions of a calm cell. Some are read by tests or analysis scripts. planTransport is called by tests only. The help for "Calm cells" promises how many have a through route that filters cut, and the panel does not show it. Fallbacks also count street pieces for the slime mold and grid links for the others.
 - **Effect:** A promised figure is missing. The rest is upkeep.
@@ -423,7 +423,7 @@ Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F137: Storm capture has no effect near the top of its range
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** Storage stops at 4% of the city or when no open low ground is left. Tempe holds 64% of the storm at every setting from 80% up, and Madison 61%. Boulder reaches 82% at a setting of 100%. The metrics report what is held, and the docs state the 4% limit.
 - **Effect:** The last fifth to third of the slider does nothing in these cities.
@@ -513,7 +513,7 @@ Error. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Found
 
 ### F147: Beginner level: "one slider", "three sliders", and at least four
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** Help: "Beginner has three scenarios and one slider". README and the tutorial: three sliders. levels.ts shows three main sliders at Beginner (new residents, outlying residents, hazard zones) and the clustering slider under Overlays.
 - **Effect:** The first help text a new user opens is out of date.
@@ -594,7 +594,7 @@ Conflict. Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187). Fo
 
 ### F156: Wildfire help names only one of the two kinds of land it can count
 
-Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code.
+Conflict. Fixed. Found by reading the code.
 
 - **What happens:** Help: "the transmission zone of wildland vegetation near homes". When the Step 6 extent is "exposed", the count also takes directly exposed land.
 - **Effect:** The text is wrong once the user widens the extent.
@@ -603,7 +603,7 @@ Conflict. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Fo
 
 ### F157: The 15-minute city switch changes no result in a new city
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confirmed by running the model.
+Dead end. Fixed. Confirmed by running the model.
 
 - **What happens:** The settings measurement (analysis/spec) found that turning the overlay on or off changes nothing on a clean slate or in growth, in Boulder, New Haven or Tempe. Those plans always assume a full mix of uses at every center, and hubs are added in repair only.
 - **Effect:** The switch looks like it does something in every plan.
@@ -630,7 +630,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F160: The open space that moving residents to centers frees is never shown
 
-Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Found by reading the code.
+Dead end. Fixed. Found by reading the code.
 
 - **What happens:** consolidatedOpenHa is worked out, but only a test reads it. The matching figure for retreat is in the Step 6 note. Split from F112.
 - **Effect:** People cannot see how much land consolidation opens.

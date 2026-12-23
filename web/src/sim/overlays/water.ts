@@ -336,6 +336,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   }
   for (let q = 0; q < used; q++) storage[cand[q]] = 1;
   const capture = totalRunoff > 0 ? held(used) / totalRunoff : 0;
+  const full = capture * totalRunoff < want * 0.99;
 
   const taken = new Float32Array(n);
   for (let i = 0; i < n; i++) taken[i] = storage[i] ? 1 : corridor[i];
@@ -386,7 +387,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   for (let i = 0; i < n; i++) depavedHa += (depaved[i] * cityArea(d, i)) / 10_000;
   return {
     flow, line, minor, corridor, taken, storage, halo, flowPath, pluvial, depaved, strength,
-    stats: { lineKm: (lineCells * cellSize) / 1000, corridorHa, storageHa, storageM3, components, outlets, reachOutlet: reach_ok, depavedHa, capture },
+    stats: { lineKm: (lineCells * cellSize) / 1000, corridorHa, storageHa, storageM3, components, outlets, reachOutlet: reach_ok, depavedHa, capture, full },
   };
 }
 

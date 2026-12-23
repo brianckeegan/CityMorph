@@ -15,7 +15,7 @@ Center
   A walkable focus of activity: a regional core, a town center or a neighborhood center, each with a walking shed.
 
 Clean slate
-  A plan that ignores everything built and lays out a new city on the same landform.
+  A plan that ignores everything built except civic land and lays out a new city on the same landform.
 
 Core, town center, neighborhood center
   The three tiers of centers, with decreasing reach and intensity.

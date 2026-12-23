@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { addCenter, editGround, locked, moveCenter, removeCenter, restore, restoreCenter, setTier, snapshot, type EditSnapshot } from '../sim/centerEdits';
 import { resolveSeeds, SNAP_RADIUS, seedGround, snapSeed, type ManualSeed } from '../sim/growth';
+import { MAX_ADDED } from '../sim/presets';
 import { SPACING } from '../sim/siting';
 import type { CellData, CenterTier, ChosenCenter, Params, SimResult } from '../types';
 import { el } from '../ui/dom';
@@ -16,6 +17,7 @@ const LONG_PRESS_MS = 500;
 const TOAST_MS = 8000;
 const MAX_UNDO = 30;
 const MAX_SEEDS = 16;
+const FULL = `A plan holds at most ${MAX_ADDED} centers placed by hand. Remove one first.`;
 
 type PopMode = 'view' | 'tier' | 'confirm';
 
@@ -259,7 +261,7 @@ export class CenterEditor {
     const id = addCenter(this.params, s.x, s.y, tier);
     if (!id) {
       this.undoStack.pop();
-      this.host.note('That plan holds at most 16 centers placed by hand. Remove one first.');
+      this.host.note(FULL);
       return false;
     }
     this.selected = id;
@@ -307,7 +309,14 @@ export class CenterEditor {
       if (k < 0 || !this.commitSeeds(list, k)) { this.undoStack.pop(); return false; }
       this.selected = null;
     } else {
-      this.selected = moveCenter(this.params, c, s.x, s.y);
+      const id = moveCenter(this.params, c, s.x, s.y);
+      if (!id) {
+        this.undoStack.pop();
+        this.host.note(FULL);
+        this.render();
+        return false;
+      }
+      this.selected = id;
     }
     this.edited(`Moved ${c.name}.`);
     return true;
@@ -525,7 +534,7 @@ export class CenterEditor {
     } else if (this.popMode === 'confirm') {
       div.append(el('div', { class: 'cp-ask' }, this.growth
         ? `Remove ${c.name}? Growth starts from the remaining seeds.`
-        : `Remove ${c.name}? Its homes and jobs move to the next-nearest centers.`));
+        : `Remove ${c.name}? The other centers stay as they are and take in its growth.`));
       row.append(
         this.button('Remove', `Remove ${c.name}`, () => this.remove(c.id), 'danger'),
         this.button('Keep', `Keep ${c.name}`, () => { this.popMode = 'view'; this.render(); }));

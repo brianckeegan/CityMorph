@@ -91,7 +91,9 @@ The note under the card (Intermediate and up) reports where the new floor went. 
 slider has a "today":
 
 - the number of **nodes**: groups of adjacent cells (8-connected) that each gain at least 0.3 of floor area
-  ratio, and the share of the new floor the largest holds;
+  ratio, the share of the new floor they hold together, and the share the largest holds. A plan spread thinly enough has few
+  nodes too, because few cells reach that much floor; the share they hold together tells the two apart (Tempe at -1: 1 node
+  with 0.2% of the new floor);
 - the share of **new homes within a 5-minute walk of frequent transit** (a quarter mile, in the active units): today's
   frequent stops in sprawl repair, and the plan's own stops in the other two plans (every bus stop where the bundle has
   no frequent data);

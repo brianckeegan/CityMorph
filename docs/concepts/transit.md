@@ -116,7 +116,7 @@ offset is in meters at the current zoom, so the map redraws it as you zoom (a ha
 |---|---|
 | Small white disc, dark ring | A **stop**: a place to board |
 | Larger disc, heavy ring | A **terminal**: where a line ends |
-| Largest disc, dark center | A **transfer**: two or more routes meet. Stops within 100 m of each other are one place |
+| Largest disc, dark center | A **transfer**: two or more routes meet. A stop also serves the lines of any junction within 100 m |
 | White disc, large dark center | The **core**: where crosstown trips through the center transfer (or, in the four-step model, the destination) |
 | Squares, sized by weight | What the generator was built from: zones, attractors or trip origins |
 
@@ -149,19 +149,20 @@ network, so lines follow arterials end to end. Walking distances and sheds still
   their length, footpaths are closed); older bundles with no street classes route on plain lengths.
 
 **Stops** sit only where the layer meets the walk graph, so every stop is on a street pedestrians can reach.
-Motorways carry lines but get no stops except at interchanges, where a ramp meets a thoroughfare.
+Motorways carry lines but get no stops except at interchanges, where a ramp meets a thoroughfare. The map draws exactly these
+stops, so an end or junction where people cannot board has no symbol, and the number on the map is the number in the panel.
 
 A clean slate or a grown city has no roads to follow, so its lines run on the planned grid.
 
 ## Stops and metrics
 
-All three share stops (at every end and junction, then evenly along the line, about every 500 m; on streets, at the nearest intersection people can reach on foot) and metrics:
+All three share stops (at ends and junctions, then evenly along the line, about every 500 m; on streets, at the nearest intersection people can reach on foot) and metrics:
 
 | Metric | Meaning |
 |---|---|
 | Line length, stops | The network's total length and number of stops |
 | Residents near a stop | Residents within a 400 m walk of a stop: on today's streets in sprawl repair, and by the plan's own street detour in the other plans |
-| Travel time | Mean door-to-door time between the main centers: walk to the line (4.8 km/h), ride at 22 km/h, walk off, or walk the whole way when that is quicker |
+| Travel time | Mean door-to-door time between the main centers: walk to the nearest stop (4.8 km/h), ride at 22 km/h, walk off, or walk the whole way when that is quicker |
 | Crosstown time | The same between hubs more than 1.5 km from the core |
 | Through core | The share of crosstown trips whose ride passes within 1 km of the core (each is a transfer there) |
 | Vulnerability | Kay et al.'s measure: the mean rise in center-to-center time when one link is cut |

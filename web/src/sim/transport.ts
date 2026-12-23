@@ -123,7 +123,8 @@ export interface TransitNetwork {
   /** What the generator was built from, for the map. */
   inputs: { x: number; y: number; kind: InputKind; weight: number }[];
   metrics: TransitMetrics;
-  /** How often routing fell back to a straight link where no street route existed (repaired cities only; issue #85). */
+  /** How often routing fell back to a straight link where no street route existed (repaired cities only; issue #85). Not shown in the app: a check
+   *  for tests. It counts street pieces for the slime mold and grid links for the other two. */
   fallbacks?: Fallbacks;
   /** The scaffold options (#160) were on: the length shared with today's frequent lines, and the length that is new. */
   scaffold?: ScaffoldNetwork;
@@ -1127,23 +1128,29 @@ const CORE_RADIUS = 1000;
 const CORE_LINKS = 12;
 
 /**
- * Door-to-door time between the main centers (walk to the nearest line node, ride, walk off;
+ * Door-to-door time between the main centers (walk to the nearest stop, ride, walk off;
  * or walk the whole way, if that is quicker or the network does not join them), the share of
  * center pairs the network joins, and the mean relative rise in that time when one link
  * fails (Kay et al.'s vulnerability; a pair cut off falls back to walking). Also, for the
  * topology (issue #29): the time between hubs away from the core, the share of those trips
  * whose ride passes through the core, and the vulnerability of the links at the core.
  */
-function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph>, loads: number[], core: { x: number; y: number } | null) {
+function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph>, stops: number[], loads: number[], core: { x: number; y: number } | null) {
   const { g, csr } = lg;
   const tiers = { core: 0, town: 1, neighborhood: 2 };
   const hubs = [...s.centers].sort((a, b) => tiers[a.tier] - tiers[b.tier]).slice(0, HUBS);
   const none = { travelMin: 0, vulnerability: 0, connected: 0, crosstownMin: 0, throughCore: 0, coreVulnerability: 0 };
-  if (hubs.length < 2 || g.n < 2) return none;
-  const attach = hubs.map((h) => {
+  if (hubs.length < 2 || g.n < 2 || !stops.length) return none;
+  // Each center boards at its nearest stop; `ride` is the stretch from there to the line node the ride is measured from.
+  const nearest = (x: number, y: number, n: number, at: (k: number) => [number, number]) => {
     let best = 0, bd = Infinity;
-    for (let v = 0; v < g.n; v++) { const dd = Math.hypot(g.x[v] - h.x, g.y[v] - h.y); if (dd < bd) { bd = dd; best = v; } }
-    return { node: best, walk: bd };
+    for (let k = 0; k < n; k++) { const [px, py] = at(k), dd = Math.hypot(px - x, py - y); if (dd < bd) { bd = dd; best = k; } }
+    return { k: best, m: bd };
+  };
+  const attach = hubs.map((h) => {
+    const stop = nearest(h.x, h.y, stops.length / 2, (k) => [stops[2 * k], stops[2 * k + 1]]);
+    const line = nearest(stops[2 * stop.k], stops[2 * stop.k + 1], g.n, (v) => [g.x[v], g.y[v]]);
+    return { node: line.k, walk: stop.m, ride: line.m };
   });
   const nearCore = (x: number, y: number) => !!core && Math.hypot(x - core.x, y - core.y) <= CORE_RADIUS;
   const atCore = Uint8Array.from({ length: g.n }, (_, v) => Number(nearCore(g.x[v], g.y[v])));
@@ -1168,7 +1175,7 @@ function travelAndVulnerability(s: PlanSnapshot, lg: ReturnType<typeof lineGraph
         }
       }
       for (let b = a + 1; b < hubs.length; b++) {
-        const ride = dist[attach[b].node];
+        const ride = attach[a].ride + dist[attach[b].node] + attach[b].ride;
         const walk = walkMin(WALK_DETOUR * Math.hypot(hubs[a].x - hubs[b].x, hubs[a].y - hubs[b].y));
         let t = walk, rode = false;
         if (Number.isFinite(ride)) {
@@ -1263,7 +1270,7 @@ function evaluate(d: CellData, s: PlanSnapshot, p: Params, generator: Generator,
   for (let v = 0; v < lg.g.n; v++) if (lg.degree[v]) { nodes++; if (lg.degree[v] >= 3) branch++; }
   const hub = hubCenter(d, s);
   const core = hub ? { x: hub.x, y: hub.y } : null;
-  const tv = travelAndVulnerability(s, lg, lines.load, core);
+  const tv = travelAndVulnerability(s, lg, stops, lines.load, core);
   const cov = coverage(d, s, p, stops, SHORT_WALK);
   return {
     generator, segs: lines.segs, load: lines.load, stops, inputs: lines.inputs, ring: ringLinks(lg, core), core,
@@ -1319,7 +1326,7 @@ export function planNetwork(d: CellData, s: PlanSnapshot, p: Params, generator: 
   return use && band ? { ...net, scaffold: scaffoldNetwork(d, use.src, band, net.segs, generated) } : net;
 }
 
-/** All three generators for a plan, the active one first. */
+/** All three generators for a plan, the active one first. For tests and analysis: the app designs the chosen one alone. */
 export function planTransport(d: CellData, s: PlanSnapshot, p: Params): TransitPlans {
   const grid = regionGrid(d, s);
   const active = p.network.generator;

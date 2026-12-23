@@ -109,7 +109,8 @@ export function movesNote(r: SimResult): string | null {
   const both = [hazard, outlying].filter(Boolean).join(', ');
   if (!both) return null;
   const fits = r.movedToCenters ?? 0, all = r.retreatedResidents + sliderConsolidated(r);
-  return `${both.replace(/^./, (c) => c.toUpperCase())}${fits >= all - 0.5 ? ', into the centers.' : `. The centers have room for ${fmt.int(fits)} of them; the rest go wherever homes fit.`}`;
+  return `${both.replace(/^./, (c) => c.toUpperCase())}${fits >= all - 0.5 ? ', into the centers.' : `. The centers have room for ${fmt.int(fits)} of them; the rest go wherever homes fit.`}${
+    !r.rightsize && r.consolidatedOpenHa >= 0.5 ? ` ${fmt.area(r.consolidatedOpenHa)} of the outlying land they leave become open space.` : ''}`;
 }
 
 /** Where a falling population leaves from, for the notes: "N hectares vacated, exposed and least central land first". */

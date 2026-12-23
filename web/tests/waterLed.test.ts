@@ -222,6 +222,8 @@ describe('the settings', { timeout: 120_000 }, () => {
     expect(rs[2].water!.stats.storageHa).toBeGreaterThan(rs[1].water!.stats.storageHa);
     for (const x of rs) expect(x.proposed.stormStorageM3).toBeCloseTo(x.water!.stats.storageM3, 3);
     expect(rs[1].water!.stats.capture).toBeGreaterThan(0.25);
+    expect(rs[1].water!.stats.full).toBe(false);
+    expect(run({ capture: 1, depave: 0 }).water!.stats.full).toBe(true); // storage runs out before it holds the whole storm (F137)
     expect(rs[2].proposed.runoffIndex!).toBeLessThan(rs[1].proposed.runoffIndex!);
   });
 
