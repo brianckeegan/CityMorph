@@ -6,12 +6,12 @@ import { reservedShare } from './hazards';
 import { clamp01 } from './math';
 import { Heap, UNREACHABLE } from './network';
 import { penalties } from './penalty';
-import { FLOOR_H, PENALTY_LIMITS, STREET_SHARE, WALK_LIMIT, ZONE_STANDARDS } from './standards';
+import { FLOOR_H, PENALTY_LIMITS, STREET_SHARE, WALK_LIMIT, WALKABLE, ZONE_STANDARDS } from './standards';
 import { buildNetwork, patternProfile, prevailingBearing, squareStats, terrainField, type TerrainField } from './streets';
 import { isCityCell } from './today';
 
-/** Walking detour over straight-line distance on a connected grid. */
-export const DETOUR = 1.15;
+/** A path that steps cell to cell in eight directions is this much longer than the straight line, on average over all directions. */
+const GRID_PATH = 1.055;
 
 /** Distance between stops on a planned corridor (m). */
 export const STOP_SPACING = 600;
@@ -29,7 +29,7 @@ export interface StreetLayout {
   terrain?: TerrainField;
   /** Street right-of-way share of each hectare, by zone. */
   shares: Record<number, number>;
-  /** Walking detour factor for the cell grid (1.15 for the square pattern). */
+  /** Walking distance over straight-line distance, as measured on the pattern (1.27 for the square grid). */
   detour: number;
 }
 
@@ -48,21 +48,20 @@ export function cityBearing(d: CellData): number {
 
 /**
  * Resolve the street pattern: street shares scale with the pattern's measured street length
- * per hectare (the square grid's own tables are used as they are), and walking detour with its
- * measured directness relative to the square grid's.
+ * per hectare (the square grid's own tables are used as they are), and walking detour is
+ * the one measured on it.
  */
 export function streetLayout(d: CellData, p: Params): StreetLayout {
   const { pattern, bearing, irregularity } = p.clean;
   const blockHa = Math.max(0.5, Math.min(2, p.clean.blockHa ?? 1)), arterial = Math.max(400, Math.min(800, p.clean.arterial ?? 600));
-  if (pattern === 'square') return { pattern, bearing: 0, irregularity, blockHa: 1, arterial, shares: STREET_SHARE, detour: DETOUR };
+  if (pattern === 'square') return { pattern, bearing: 0, irregularity, blockHa: 1, arterial, shares: STREET_SHARE, detour: patternProfile('square').detour };
   const rad = bearing == null ? cityBearing(d) : (bearing * Math.PI) / 180;
   const prof = patternProfile(pattern, irregularity, blockHa);
-  const square = patternProfile('square');
   const shares: Record<number, number> = {};
   for (const z of [Zone.T3, Zone.T4, Zone.T5, Zone.T6])
     shares[z] = Math.min(0.45, STREET_SHARE[z] * (prof.density / (z === Zone.T3 ? 0.015 : 0.02)));
   const terrain = pattern === 'terrain' ? cachedTerrain(d) : undefined;
-  return { pattern, bearing: rad, irregularity, blockHa, arterial, terrain, shares, detour: (DETOUR * prof.detour) / square.detour };
+  return { pattern, bearing: rad, irregularity, blockHa, arterial, terrain, shares, detour: prof.detour };
 }
 
 const terrainCache = new WeakMap<object, TerrainField>();
@@ -123,7 +122,7 @@ export function landform(d: CellData, p: Params) {
 }
 
 /** Stops along corridors about every STOP_SPACING, and each cell's walk to the nearest. */
-export function corridorStops(d: CellData, corridors: number[], detour = DETOUR): { stops: number[]; dStop: Float32Array } {
+export function corridorStops(d: CellData, corridors: number[], detour: number): { stops: number[]; dStop: Float32Array } {
   const stops: number[] = [];
   for (let s = 0; s < corridors.length; s += 4) {
     const [x1, y1, x2, y2] = corridors.slice(s, s + 4);
@@ -135,7 +134,7 @@ export function corridorStops(d: CellData, corridors: number[], detour = DETOUR)
 }
 
 /** Each city cell's walk to the nearest of `stops` (flat x, y), never more than `base` where given. */
-export function stopDistances(d: CellData, stops: number[], base?: Float32Array, detour = DETOUR): Float32Array {
+export function stopDistances(d: CellData, stops: number[], base: Float32Array | undefined, detour: number): Float32Array {
   const { nx, cellSize } = d.manifest;
   const dStop = base ? Float32Array.from(base) : new Float32Array(d.n).fill(1e9);
   for (let i = 0; i < d.n; i++) {
@@ -195,15 +194,16 @@ export function xyOf(cell: number, nx: number, size: number): [number, number] {
 
 /** Walkable for routing in a city laid out anew (including greenway trails): inside the limits, dry and not too steep. */
 export const isPassable = (f: CellData['fields'], i: number): boolean =>
-  isCityCell(f.city[i]) && clamp01(f.water[i]) < 0.5 && f.slope[i] < 22;
+  isCityCell(f.city[i]) && clamp01(f.water[i]) < WALKABLE.water && f.slope[i] < WALKABLE.slope;
 
 /** Walking meters over passable cells (8-neighbor grid with a street-grid detour factor), from one cell or the nearest of several. */
 export function gridDistances(
   passable: Uint8Array, nx: number, ny: number, size: number, src: number | readonly number[], row: Uint16Array, dist: Float32Array,
-  detour = DETOUR, reach = WALK_LIMIT,
+  detour: number, reach = WALK_LIMIT,
 ): void {
   dist.fill(Infinity);
   row.fill(UNREACHABLE);
+  const factor = Math.max(1, detour / GRID_PATH);
   const heap = new Heap();
   for (const s of typeof src === 'number' ? [src] : src) {
     dist[s] = 0;
@@ -222,7 +222,7 @@ export function gridDistances(
       if (!passable[v]) continue;
       // Work in float32, like `dist`: a float64 key that rounds on storage would look
       // stale when popped (du > dist[u]) and the cell would never be settled.
-      const dv = Math.fround(du + w * size * detour);
+      const dv = Math.fround(du + w * size * factor);
       if (dv < dist[v] && dv <= reach) {
         dist[v] = dv;
         heap.push(v, dv);

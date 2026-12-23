@@ -13,8 +13,8 @@
 | F104: Build-out skips land that scores 0.05 or less | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F105: Nuisance land under retreat: a comment says jobs may grow, the code stops all floor | Inconsistency | No | Fixed |
 | F106: Neighborhood centers do not count as centers in the sector map | Inconsistency | No | Fixed |
-| F107: One half is tested as "above" in some places and "at least" in others | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F108: "Unbuilt" has five different meanings | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F107: One half is tested as "above" in some places and "at least" in others | Inconsistency | Yes | Fixed |
+| F108: "Unbuilt" has five different meanings | Inconsistency | Yes | Fixed |
 | F109: Hilltop homes use a different household size for today | Inconsistency | Yes | Fixed |
 | F110: Terrain sensitivity above 1 turns the flood weight into a ban | Unstated assumption | No | Fixed |
 | F111: Settings that change nothing in sprawl repair | Dead end | No | Fixed |
@@ -38,10 +38,10 @@
 | F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Fixed |
 | F130: Short routes are left unfolded on the map | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F131: Limits described as "at most" are exceeded | Inconsistency | No | Fixed |
-| F132: Transit lines see no hazard outside the city | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F133: Three stop spacings, and stops only at grid points | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F134: Settings and thresholds for one idea repeated with different values | Duplication | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F135: Three grid distance routines and two Gini formulas | Duplication | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F132: Transit lines see no hazard outside the city | Inconsistency | Yes | Fixed |
+| F133: Three stop spacings, and stops only at grid points | Inconsistency | Yes | Fixed |
+| F134: Settings and thresholds for one idea repeated with different values | Duplication | No | Fixed |
+| F135: Three grid distance routines and two Gini formulas | Duplication | Yes | Fixed |
 | F136: Results that nothing shows | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F137: Storm capture has no effect near the top of its range | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F138: Hubs are placed for today's residents, not the plan's | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
@@ -153,7 +153,7 @@ Inconsistency. Fixed. Confirmed by running the model.
 
 ### F107: One half is tested as "above" in some places and "at least" in others
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** A city cell is one with a city share above 0.5. Penalties, relocation, mitigation, clean-slate exclusions and the school and hospital measures use at least 0.5. Ran: 70 cells are exactly 0.5 in Boulder, 103 in Madison, 46 in Tempe, 4 in Cambridge. Basins and relocation land can fall on cells the rest of the model treats as outside. Siting uses 0.9.
 - **Effect:** Very small differences in area totals.
@@ -162,7 +162,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F108: "Unbuilt" has five different meanings
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code. Fixing it changes results.
+Inconsistency. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** Building cover that counts as empty or unbuilt: below 0.03 with floor under 300 m2 (Vacant domain), below 0.08 (sector O-2), up to 0.12 (view park), below 0.05 with no residents or jobs (basins), and buildings plus pavement of 0.12 or less (not developed). No reason is given for the differences.
 - **Effect:** A cell can be vacant for one rule and built for another.
@@ -378,7 +378,7 @@ Inconsistency. Fixed. Confirmed by running the model.
 
 ### F132: Transit lines see no hazard outside the city
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Grid costs include the plan's hazard penalty, but the penalty is only worked out inside the city. It is 0 in all 7,310 cells of Boulder's outer band, of which 491 are in the floodplain. In Boulder 6.1 of 32 km of the optimal transport network run outside the city. Slope and water still count there. I did not measure how many lines the missing penalty moves.
 - **Effect:** Leaving the city is slightly cheaper than crossing the same hazard inside it.
@@ -387,7 +387,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F133: Three stop spacings, and stops only at grid points
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Designed networks aim for 500 m, plan corridors for 600 m and local buses for 400 m. Off the streets, stops can sit only at grid points. In a 400 m grid the 450 m minimum gap skips every other point, so a straight run gets a stop each 800 m. The median distance to the next stop is 800 m in Tempe's clean-slate optimal transport network.
 - **Effect:** The help says a stop comes about every 500 m. Coverage is lower on coarse grids for no planning reason.
@@ -396,7 +396,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F134: Settings and thresholds for one idea repeated with different values
 
-Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code.
+Duplication. Fixed. Found by reading the code.
 
 - **What happens:** Walking detour is 1.3 in three places, 1.25 between stops and 1.15 on a planned grid. Walkable planned land means water under 60% and slope under 20 degrees for transit lines, but under 50% and 22 degrees for walking. "Unreachable" is defined twice, and a third time as FAR. The 2,400 m reach is defined three times. The small clamp function is copied into most files.
 - **Effect:** No wrong figure found. A change in one place will miss the others.
@@ -405,7 +405,7 @@ Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186).
 
 ### F135: Three grid distance routines and two Gini formulas
 
-Duplication. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Found by reading the code. Fixing it changes results.
+Duplication. Fixed. Found by reading the code. Fixing it changes results.
 
 - **What happens:** greenDistance and gridDistances step 1.414 cells on a diagonal. distanceTransform uses 3-4 steps, a diagonal of 1.333, so distances to transit lines are up to 6% shorter. The Gini for line loads drops zeros, and the one for new floor keeps them.
 - **Effect:** Distances near lines differ slightly from the rest of the app. The two Gini figures are not on the same footing.

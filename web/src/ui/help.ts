@@ -494,7 +494,7 @@ export const HELP = {
     beginner: 'How many people live in the city after the plan, and how that compares with today.',
   },
   homes: {
-    text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home.',
+    text: 'Homes after the plan. Every new resident needs a share of a home: about 2.1 people per new home, against 2.3 in today\u2019s. A new city rehouses everyone, so it needs more homes for the same people.',
     beginner: 'How many homes the city has after the plan, compared with today.',
   },
   jobs: {
@@ -502,11 +502,11 @@ export const HELP = {
     beginner: 'How many jobs the city has after the plan, estimated from the size of its shops and offices.',
   },
   greenHa: {
-    text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks. Each piece of land counts once.',
+    text: 'Parks, preserves, farmland and any other dry land that is not developed, including land freed by managed retreat and new view parks. Each piece of land counts once.',
     beginner: 'The land kept as parks and open space, including land cleared of buildings in flood and fire zones.',
   },
   greenPerResident: { text: 'Green and open space per resident. It falls as population grows even when green space is added.' },
-  densityDuAc: { text: 'Homes per acre, gross, over land that can be built on. About 15 supports frequent bus service.', source: TACHIEVA },
+  densityDuAc: { text: 'Homes per acre of developed land, streets included. About 15 supports frequent bus service.', source: TACHIEVA },
   imperviousShare: { text: 'Share of land under roofs and pavement. Less impervious cover means less runoff and heat.' },
   developedHa: {
     text: 'Hectares in urban use: the city\u2019s footprint. Less land for the same people means less sprawl.',
@@ -541,11 +541,11 @@ export const HELP = {
     beginner: 'The share of people who live a short walk from a park or open space. Higher means more people have green space nearby.',
   },
   transitSupportive: {
-    text: 'Centers whose quarter-mile walk shed reaches 15 homes per acre, enough to support frequent bus service.',
+    text: 'Centers whose quarter-mile walk shed reaches 15 homes per acre of developed land, enough to support frequent bus service.',
     source: TACHIEVA,
   },
   'net.km': { text: 'Total length of line: the cost to build and run.' },
-  'net.stops': { text: 'Stops at every end and junction, then about every {len:500}.' },
+  'net.stops': { text: 'Stops at every end and junction, then evenly along the line, about every {len:500}.' },
   'net.coverage': { text: 'Share of residents within {len:400} of a stop.' },
   'net.travelMin': {
     text: 'Mean door-to-door time between the main centers: walk to the line, ride at {speed:22} with stops, walk off (or walk all the way when that is quicker).',
@@ -579,7 +579,7 @@ export const HELP = {
   fillExposedResidents: { text: 'Fill displaces flood storage, so a share of the nearest 500-year land joins the 100-year floodplain. These residents are newly exposed by the fill; compare with the residents protected.' },
   fillExposedHa: { text: 'Land fill pushed into the 100-year floodplain (shown on the hazards map as displaced by fill).' },
   greenwayHa: { text: 'Greenway gained by stream restoration: unbuilt land within {len:300} of the channel that is widened into the riparian corridor. It becomes open space (sector O-2) in every plan.' },
-  'compare.table': { text: 'The same flooding settings three ways: flood retreat alone, the chosen measure alone, and both. Each column is a model run with only flood retreat and the measure changed, so wildfire and nuisance retreat are left out. Protected residents are net of those fill newly exposes. Land given up is land retreat turns to open space plus detention basins; greenway gained is not counted as given up. The cost index is relative and has no entry for retreat. Residual risk counts residents on mitigated land, who are not safe.' },
+  'compare.table': { text: 'For sprawl repair and the clean slate. The same flooding settings three ways: flood retreat alone, the chosen measure alone, and both. Each column is a model run with only flood retreat and the measure changed, so wildfire and nuisance retreat are left out. Protected residents are net of those fill newly exposes. Land given up is land retreat turns to open space plus detention basins; greenway gained is not counted as given up. The cost index is relative and has no entry for retreat. Residual risk counts residents on mitigated land, who are not safe.' },
   mitigatedResidents: { text: 'Residents on land that flood mitigation took out of the mapped floodplain. This is residual risk, not safety: a channel can be overtopped and a levee can fail.' },
   mitigatedHa: { text: 'Land that flood mitigation took out of the mapped 100- and 500-year floodplains. It stays a residual risk.' },
   mitigationAchieved: { text: 'The share of the reduction you asked for that the measure delivers. Detention can fall short when too little unbuilt, unmapped land lies within {len:2000} of the channel; the reduction then scales down.' },

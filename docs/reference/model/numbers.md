@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 108 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 109 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -34,7 +34,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
-| `DETOUR` | `1.15` | ratio | How much longer a walk is than a straight line in a new city. | Assumption |
 | `STOP_SPACING` | `600` | m | Target distance between stops on trunk corridors in new cities. | Assumption |
 | `BOOSTS` | `[ { hi: 1, lo: 1 }, { hi: 1.25, lo: 1 }, { hi: 1.5, lo: 1 }, { hi: 2, lo: 1 }, { hi: 2.5, lo: 1 }, { hi: 3, lo: 1 }, { hi: 3, lo: 1.5 }, { hi: 3, lo: 2 }, ]` | multiplier | Steps by which planned intensity is raised when everyone does not fit: first T4-T6, then T3. | Assumption: Centers and transit first, suburban edge last (code comment). |
 | `NEW_CITY_FLOODWAY_SHARE` | `0.1` | share of cell | Floodway share above which a new city leaves a cell natural. | Assumption |
@@ -55,6 +54,9 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `MAX_INTENSITY` | `1.6` | multiple of FAR | Intensity used to price the intensity limit. It should be the slider top but is not (1.3). | Assumption: Comment: the intensity slider's top (out of date) |
 | `WALK_DETOUR` | `1.3` | ratio | Walking distance over straight-line distance on today's streets, where there is no walk graph. | Assumption |
 | `REPLACED_PARKING` | `0.7` | share | Of a cell's parking, the most that new buildings stand on. | Assumption |
+| `UNBUILT` | `{ vacant: 0.03, basin: 0.05, reserve: 0.08, viewPark: 0.12 }` | share of cell | Share of a cell under buildings below which it counts as empty: for vacant land, a detention basin, hazard land that is open already, and a view park. | Assumption |
+| `DEVELOPED_COVER` | `0.12` | share of cell | Buildings and pavement over this share of a cell make it developed land. | Assumption |
+| `WALKABLE` | `{ water: 0.5, slope: 22 }` | share of cell; degrees | Ground people can walk over: the most open water and slope. | Assumption |
 | `TRANSIT_ZONE_REACH` | `220` | m | Walk to a stop within which land is at least T4, times the transit setting. | Assumption |
 | `TRANSIT_DENSITY` | `15` | homes per acre | Homes per acre around a center that support frequent transit. | Assumption |
 | `SHORT_WALK` | `400` | m | A 5-minute walk: what counts as near a center, a stop or green space. | Assumption |
@@ -359,12 +361,6 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `GREEN_TO_WALK_TO` | `0.25` | share of cell | A cell with more green space than this is somewhere to walk to. | Assumption |
-
-## `sim/sectors.ts`
-
-| Name | Value | Unit | Meaning | Basis |
-|---|---|---|---|---|
-| `UNBUILT` | `0.08` | share of cell | Hazard land with less than this under buildings counts as open space. | Assumption |
 
 ## Unnamed numbers
 

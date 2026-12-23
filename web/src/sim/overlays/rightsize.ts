@@ -19,6 +19,7 @@ import { civicExempt, civicShare, isCivic } from '../civic';
 import { Domain, RS_TIER, RS_USE, type CellData, type Params, type RightsizeResult } from '../../types';
 import { clamp01 } from '../math';
 import { lotShare } from '../domains';
+import { isCityCell } from '../today';
 
 /** Typical street right-of-way (m), between the 22, 15 and 11 m streets of the data. Street length = paved area / this. */
 export const AVG_ROW_M = 15;
@@ -74,7 +75,7 @@ export function designate(d: CellData, p: Params, domain: Uint8Array): Tiers {
   const f = d.fields, n = d.n;
   const built: number[] = [];
   for (let i = 0; i < n; i++) {
-    if (domain[i] === Domain.Outside || domain[i] === Domain.Preserve || f.city[i] < 0.5) continue;
+    if (domain[i] === Domain.Outside || domain[i] === Domain.Preserve || !isCityCell(f.city[i])) continue;
     if (isCivic(f, i)) continue; // civic and institutional land (#135) stays as it is: never ranked, never emptied
     if (f.pop0[i] > 0 || f.bldg_cov[i] > 0.03 || f.floor_res[i] + f.floor_nonres[i] > 0) built.push(i);
   }

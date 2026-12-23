@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { civicExempt } from '../src/sim/civic';
+import { floodComparison } from '../src/sim/compare';
 import { cleanExclusions } from '../src/sim/hazards';
 import { runSimulation } from '../src/sim/model';
 import { defaultParams } from '../src/sim/presets';
+import { planTransport, snapshot } from '../src/sim/transport';
 import { type CellData, type Params, type PlanMode, Sector } from '../src/types';
 import { movesNote, planFitNote } from '../src/ui/fit';
 import { realCity } from './realCity';
@@ -70,7 +72,7 @@ describe('a new city', () => {
     const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
     const ex = cleanExclusions(d, p, true), r = run(d, 'clean');
     let cells = 0;
-    for (let i = 0; i < d.n; i++) if (ex.infrastructure[i] && r.sector[i] !== Sector.CI) { cells++; expect(r.sector[i]).toBe(Sector.SD); expect(r.landCover.green[i]).toBeLessThan(0.01); }
+    for (let i = 0; i < d.n; i++) if (ex.infrastructure[i] && r.sector[i] !== Sector.CI) { cells++; expect(r.sector[i]).toBe(Sector.SD); expect(r.landCover.green[i]).toBeLessThanOrEqual(Math.max(d.fields.open[i], d.fields.park[i]) + 1e-6); }
     expect(cells).toBeGreaterThan(500);
   }, 60_000);
 
@@ -108,10 +110,14 @@ describe('a new city', () => {
 });
 
 describe('land cover', () => {
-  it('counts parks once: today no more than open space or parks, whichever is larger (F92)', () => {
+  it('counts parks once, and land with next to nothing on it as open, by the same rule in every plan (F92, F13)', () => {
     const d = realCity('cambridge'), f = d.fields, ha = d.manifest.cellSize ** 2 / 10_000;
     let green = 0;
-    for (let i = 0; i < d.n; i++) if (f.city[i] >= 0.5) green += Math.min(1, Math.max(f.open[i], f.park[i])) * f.city[i] * ha;
+    for (let i = 0; i < d.n; i++) if (f.city[i] >= 0.5) {
+      const mapped = Math.min(1, Math.max(f.open[i], f.park[i])), paved = f.bldg_cov[i] + f.road[i] + f.parking[i];
+      const urban = (paved > 0.12 && f.open[i] < 0.5) || (f.d_airport_min[i] <= 0) || (f.d_port_min[i] <= 0);
+      green += (urban ? mapped : Math.max(mapped, 1 - f.water[i] - Math.min(1, paved))) * f.city[i] * ha;
+    }
     expect(run(d, 'repair').baseline.greenHa / green).toBeCloseTo(1, 2);
   }, 60_000);
 
@@ -128,5 +134,71 @@ describe('land cover', () => {
     for (let i = 0; i < d.n; i++) if (d.fields.city[i] >= 0.5 && !(r.newFloor[i] > 0)) onOpen += r.water!.corridor[i];
     expect(onOpen).toBeGreaterThan(150);
     for (let i = 0; i < d.n; i++) expect(r.landCover.green[i] + r.landCover.paved[i]).toBeLessThan(1 + 1e-9);
+  }, 60_000);
+});
+
+describe('one definition for every plan', () => {
+  it('counts homes per acre over developed land, for the city and for each center (F10, F11)', () => {
+    const d = realCity('boulder'), ha = d.manifest.cellSize ** 2 / 10_000;
+    for (const plan of PLANS) {
+      const r = run(d, plan), m = r.proposed;
+      expect(m.densityDuAc).toBeCloseTo(m.homes / (m.developedHa * 2.4710538), 1);
+      // A center's walk shed can hold no more homes per acre than its densest block, and its acres are the city's developed land.
+      let shed = 0, all = 0;
+      for (let i = 0; i < d.n; i++) {
+        const a = r.landCover.developed[i] * d.fields.city[i] * ha;
+        all += a;
+        if (r.centerDist[r.centers[0].index * d.n + i] <= 400) shed += a;
+      }
+      expect(all).toBeCloseTo(m.developedHa, 0);
+      expect(shed).toBeGreaterThan(0);
+    }
+  }, 60_000);
+
+  it('fills no block of a grown city past the planned intensity it needed, offices included (F12)', () => {
+    const r = run(realCity('boulder'), 'growth');
+    const { hi, lo } = r.growth!.intensity;
+    const planned = { 3: 0.15, 4: 0.5, 5: 1.1, 6: 2.2 } as Record<number, number>;
+    for (let i = 0; i < r.newFloor.length; i++) if (r.newFloor[i] > 0) expect(r.newFloor[i]).toBeLessThanOrEqual(planned[r.zone[i]] * (r.zone[i] >= 4 ? hi : lo) * 10_000 * defaultParams(null, 1).profile.intensity * 1.001);
+  }, 60_000);
+
+  it('gives an unchanged city no more homes for the people who stay put (F57)', () => {
+    const d = realCity('tempe'), r = run(d, 'clean');
+    let kept = 0;
+    for (let i = 0; i < d.n; i++) if (d.fields.city[i] > 0.5) kept += d.fields.pop0[i] * civicExempt(d.fields, i);
+    expect(r.proposed.homes).toBeCloseTo((r.proposed.population - kept) / 2.1 + kept / 2.3, -1);
+  }, 60_000);
+
+  it('means the same by a sector in every plan (F56)', () => {
+    const d = realCity('boulder');
+    for (const plan of PLANS) {
+      const r = run(d, plan);
+      for (let i = 0; i < d.n; i++) {
+        if (r.sector[i] === Sector.G3) expect(r.zone[i]).toBeGreaterThanOrEqual(5);
+        if (r.sector[i] === Sector.G4 || r.sector[i] === Sector.G3) expect(r.newFloor[i]).toBeGreaterThan(0);
+      }
+    }
+  }, 60_000);
+
+  it('keeps a relocated airport in the Today column (F33)', () => {
+    const d = realCity('boulder');
+    for (const plan of PLANS) expect(run(d, plan, (p) => { p.relocate.airport = true; }).baseline).toEqual(run(d, plan).baseline);
+  }, 60_000);
+
+  it('compares retreat with flood works only where a plan can retreat (F58)', async () => {
+    const d = realCity('boulder');
+    const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+    p.mitigation.reduction = 0.5;
+    p.plan = 'growth';
+    expect(await floodComparison(d, p, runSimulation(d, p))).toBeNull();
+  }, 60_000);
+
+  it('puts a stop about every 500 m along every line (F133)', () => {
+    const d = realCity('tempe'), p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
+    p.plan = 'clean';
+    const net = planTransport(d, snapshot(runSimulation(d, p)), p).networks.ot!;
+    const per = (net.metrics.km * 1000) / net.metrics.stops;
+    expect(per).toBeGreaterThan(300);
+    expect(per).toBeLessThan(700);
   }, 60_000);
 });

@@ -58,7 +58,7 @@ import {
   transitNetwork, withKept, xyOf,
 } from './newCity';
 import { CIVIC_GREEN, GREEN_SHARE, PER_RESIDENT, PLANNED_FAR, RES_SHARE } from './standards';
-import { densityNear, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
+import { densityNear, developedShareNew, newCityHomes, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
 import { HOUSING, ZONE_STANDARDS } from './standards';
 import { civicKept } from './civic';
 import { terrainScore } from './siting';
@@ -66,9 +66,9 @@ import { rightSizeGrown } from './overlays/rightsize';
 import { clusterOn, clusterStats, densityTilt, flatten } from './overlays/cluster';
 import { plannedSource, transitAnchor } from './transitAnchor';
 import { clamp01 } from './math';
-import { sumTodayJobs, sumTodayPop } from './today';
+import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
 import { capZone } from './zones';
-import { newCitySectors } from './sectors';
+import { sectors } from './sectors';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
 export const SEED_SPACING = 2400;
@@ -244,11 +244,11 @@ export function runGrowth(d: CellData, p: Params): SimResult {
 
   const stories = new Uint8Array(n);
   const flags = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (f.city[i] >= 0.5 && naturalLand(i)) flags[i] |= FLAG_NATURAL;
+  for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && naturalLand(i)) flags[i] |= FLAG_NATURAL;
   // Buildable (a view corridor that closes a cell entirely leaves it unbuildable), and
   // crossable: protected land within the city limits that is not open water.
   const open = (i: number) => domain[i] === Domain.Vacant && land[i] > 0.02 && viewStories[i] > 0;
-  const crossable = (i: number) => f.city[i] >= 0.5 && f.water[i] < 0.6 && !open(i);
+  const crossable = (i: number) => isCityCell(f.city[i]) && f.water[i] < 0.6 && !open(i);
 
   // ---- the site lattice: 2 x 2 cells per site ----------------------------------------------
   const bx = Math.ceil(nx / BLOCK), by = Math.ceil(ny / BLOCK), nb = bx * by;
@@ -278,8 +278,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   let sites = 0;
   let seedBlocks = seeds.map(blockOf);
   // Room for residents and for jobs at the planned intensity: growth stops once both fit.
-  // Jobs fit in each cell's non-residential share and, close to a seed (T4-T6),
-  // in offices up to the zone's built form.
+  // Jobs fit in each cell's non-residential share.
   let resRoom = 0, jobRoom = 0;
 
   // Overlay (#163): the transit anchor of the corridors between the seeds tilts where sites grow and how dense each block is.
@@ -346,8 +345,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       }
       form[i] = stories[i] * std.coverage * net * land[i] * cellArea;
       order.push(i);
-      resRoom += (base[i] * RES_SHARE[z]) / PER_RESIDENT;
-      jobRoom += (z >= Zone.T4 ? form[i] - base[i] * RES_SHARE[z] : base[i] * (1 - RES_SHARE[z])) / HOUSING.m2PerJob;
+      const room = Math.min(base[i], form[i]); // the height limit or a view can hold a block below its planned intensity
+      resRoom += (room * RES_SHARE[z]) / PER_RESIDENT;
+      jobRoom += (room * (1 - RES_SHARE[z])) / HOUSING.m2PerJob;
     }
   };
   if (!seedless) for (const b of new Set(seedBlocks)) settle(b, -1);
@@ -705,8 +705,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
 
   // ---- homes and workplaces, in the order the city grew --------------------------------
   // Homes go in the order the city grew, each cell mixed use at its zone's planned intensity.
-  // Then the rest of today's jobs: offices close to a seed (T4-T6), busiest
-  // zones first, up to each zone's built form; then employment districts on the newest land.
+  // Then the rest of today's jobs, up to the same planned intensity as on the clean slate: offices close to a seed (T4-T6), busiest
+  // zones first, then employment districts on the newest land.
   // If the land growth could reach ran out first, intensify in steps, as the clean slate
   // does: near the seeds first (T4-T6), then the suburban edge (T3).
   const newFloor = new Float32Array(n);
@@ -733,7 +733,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       newFloor[i] = take * PER_RESIDENT;
       addJobs(i, floor - newFloor[i]);
     }
-    for (const i of offices) if (newFloor[i] > 0 && jobs < jobsTarget) addJobs(i, form[i] - newFloor[i]);
+    for (const i of offices) if (newFloor[i] > 0 && jobs < jobsTarget) addJobs(i, planned(i) - newFloor[i]);
     for (const i of order) if (!newFloor[i] && jobs < jobsTarget) addJobs(i, planned(i));
   };
   let boost = BOOSTS[0];
@@ -764,13 +764,15 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     const [x, y] = xyOf(s, nx, cellSize);
     return {
       id: `g${s}`, index: k, name: k === 0 ? 'Core seed' : `Town seed ${k}`, tier: k === 0 ? 'core' : 'town', x, y,
-      duPerAcre: densityNear(centerDist, k, n, (i) => f.city[i] >= 0.5, (i) => residents[i] / HOUSING.householdSize, (i) => cellArea * land[i]), duPerAcreBefore: 0,
+      duPerAcre: densityNear(centerDist, k, n, (i) => isCityCell(f.city[i]), newCityHomes(residents, kept), (i) => cellArea * f.city[i] * developedShareNew(f, i, p, { newFloor, kept })), duPerAcreBefore: 0,
     };
   });
   const corridors = transitNetwork(centers.map((c) => [c.x, c.y] as [number, number]));
   const { stops, dStop } = corridorStops(d, corridors, layout.detour);
 
-  const sector = newCitySectors(d, domain, zone, newFloor, (i) => zone[i] >= Zone.T5);
+  // Near a seed by the same measure as the zones: straight-line distance.
+  const nearSeed = (i: number) => seeds.some((s, k) => Math.hypot((i % nx) - (s % nx), Math.floor(i / nx) - Math.floor(s / nx)) * cellSize <= GROWTH_RINGS[k === 0 ? 0 : 1].t5);
+  const sector = sectors(d, p, { domain, zone, newFloor, nearMain: nearSeed });
   const suitability = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && open(i)) suitability[i] = 0.8 * stick * (1 - penalty[i]);
 

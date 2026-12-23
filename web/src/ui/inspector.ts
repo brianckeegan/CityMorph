@@ -16,6 +16,7 @@ import { headwayLabel, routeName } from '../sim/frequent';
 import type { FrequentRoute } from '../types';
 import { el, fmt } from './dom';
 import { onUnits, tpl } from './units';
+import { isCityCell } from '../sim/today';
 
 const HAZARD_ROW: Record<ExposureLine['hazard'], string> = { flood: 'Flood', fire: 'Wildfire', nuisance: 'Nuisance', noise: 'Noise', quasi: 'Neighbor', school: 'School or park' };
 
@@ -76,7 +77,7 @@ export class Inspector {
   show(i: number, r: SimResult, sx: number, sy: number, params: Params): void {
     this.last = { i, r, sx, sy, params };
     const f = this.city.cells.fields;
-    if (i < 0 || f.city[i] < 0.5) return this.hide();
+    if (i < 0 || !isCityCell(f.city[i])) return this.hide();
     const rows: [string, string][] = [];
     rows.push(['Today', `${DOMAIN_LABELS[r.domain[i]] ?? '\u2014'}`]);
     const moved = r.lostResidents[i];

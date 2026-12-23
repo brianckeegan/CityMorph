@@ -255,7 +255,7 @@ export class MetricsPanel {
     this.paintRelocated(r);
     this.paintStreetSpace(r);
     // The retreat versus mitigation table comes from extra runs that follow this result.
-    const comparing = mitigating(p);
+    const comparing = mitigating(p) && r.plan !== 'growth';
     this.compare.hidden = !comparing;
     if (comparing && !this.lastCompare) this.compare.replaceChildren(el('div', { class: 'section-label' }, 'Retreat vs. mitigation'), el('p', { class: 'muted' }, 'Comparing\u2026'));
     else if (comparing) this.compare.classList.add('stale');

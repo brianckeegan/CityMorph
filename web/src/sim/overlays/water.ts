@@ -20,12 +20,12 @@
  * depth. It compares plans; it does not size a basin or map a flood.
  */
 import type { CellData, LandCover, Metrics, Params, PlanMode, SimResult, WaterParams, WaterResult } from '../../types';
-import { Domain } from '../../types';
 import { REPLACED_PARKING, typicalStories } from '../standards';
 import { ratio } from '../ratio';
 import { WATER_DEFAULTS, WATER_RANGE } from './waterSettings';
 import { clamp01 } from '../math';
 import { GREEN_TO_WALK_TO, nearParks } from '../metrics';
+import { isCityCell } from '../today';
 
 export { WATER_DEFAULTS, WATER_RANGE };
 
@@ -222,7 +222,7 @@ export function routeRunoff(flow: Flow, generated: ArrayLike<number>, capacity: 
 }
 
 /** Share of a cell's runoff-making land: the city share in city cells, else 0. */
-const cityArea = (d: CellData, i: number) => (d.fields.city[i] > 0.5 ? d.manifest.cellSize ** 2 * d.fields.city[i] : 0);
+const cityArea = (d: CellData, i: number) => (isCityCell(d.fields.city[i]) ? d.manifest.cellSize ** 2 * d.fields.city[i] : 0);
 
 /** Detention basins and greenway already placed by Step 6: storage the network can count (m3 per cell). */
 function mitigationStorage(d: CellData, out: Float32Array | Float64Array): void {
@@ -288,7 +288,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   // Depaving along the network: all the parking and a quarter of the street right-of-way, at the setting.
   const depaved = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    if (!halo[i] || !(f.city[i] > 0.5)) continue;
+    if (!halo[i] || !isCityCell(f.city[i])) continue;
     const paved = (plan === 'repair' ? f.parking[i] : 0) + STREET_SWALE_SHARE * f.road[i];
     depaved[i] = clamp01(w.depave) * Math.min(paved, impervious(f, i));
   }
@@ -309,9 +309,9 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   }
   const basin = d.mitigation?.basin;
   const cand: number[] = [];
-  const cityCells = (() => { let c = 0; for (let i = 0; i < n; i++) if (f.city[i] > 0.5) c++; return c; })();
+  const cityCells = (() => { let c = 0; for (let i = 0; i < n; i++) if (isCityCell(f.city[i])) c++; return c; })();
   for (let i = 0; i < n; i++) {
-    if (!(f.city[i] > 0.5) || !(line[i] || flow.depth[i] >= PONDING_M)) continue;
+    if (!isCityCell(f.city[i]) || !(line[i] || flow.depth[i] >= PONDING_M)) continue;
     if (f.water[i] >= 0.5 || f.bldg_cov[i] + f.parking[i] > 0.15 || f.pop0[i] > 3 || (basin && basin[i] > 0)) continue;
     cand.push(i);
   }
@@ -354,7 +354,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   const stack: number[] = [];
   for (let i = 0; i < n; i++) {
     if (!line[i]) continue;
-    if (f.city[i] > 0.5) lineCells++;
+    if (isCityCell(f.city[i])) lineCells++;
     if (comp[i] >= 0) continue;
     let out = false;
     comp[i] = components;
@@ -429,7 +429,7 @@ export function withWater(d: CellData, p: Params, r: SimResult): SimResult {
   const net = waterNetwork(d, w, r.plan);
   const f = d.fields, n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
-  const inCity = (i: number) => (r.plan === 'repair' ? r.domain[i] !== Domain.Outside : f.city[i] >= 0.5); // as metrics.ts counts them
+  const inCity = (i: number) => isCityCell(f.city[i]);
   const depave = clamp01(w.depave), repair = r.plan === 'repair';
   const cover: LandCover = { ...r.landCover, green: Float64Array.from(r.landCover.green), paved: Float64Array.from(r.landCover.paved), parks: Uint8Array.from(r.landCover.parks) };
   const generatedToday = new Float64Array(n), generated = new Float64Array(n), capacity = new Float64Array(n);

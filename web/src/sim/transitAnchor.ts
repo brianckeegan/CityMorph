@@ -19,7 +19,8 @@
 
 import type { CellData, ClusterParams } from '../types';
 import { Heap, UNREACHABLE } from './network';
-import { clamp01 } from './math';
+import { clamp01, nearestDistance } from './math';
+import { WALK_DETOUR } from './standards';
 
 export type AnchorBasis = 'frequent' | 'stops' | 'planned';
 
@@ -103,40 +104,6 @@ export function plannedSource(corridors: number[], stops: number[], dStop?: Floa
   return { basis: 'planned', lines, stops, dStop };
 }
 
-/** Chamfer (3-4) distance transform on the grid: meters from each cell to the nearest seed cell. */
-function distanceTransform(nx: number, ny: number, cellSize: number, seeds: Uint8Array): Float32Array {
-  const out = new Float32Array(nx * ny);
-  const INF = 1e9, A = 3, B = 4;
-  for (let i = 0; i < out.length; i++) out[i] = seeds[i] ? 0 : INF;
-  for (let r = 0; r < ny; r++)
-    for (let c = 0; c < nx; c++) {
-      const i = r * nx + c;
-      let v = out[i];
-      if (c > 0) v = Math.min(v, out[i - 1] + A);
-      if (r > 0) {
-        v = Math.min(v, out[i - nx] + A);
-        if (c > 0) v = Math.min(v, out[i - nx - 1] + B);
-        if (c < nx - 1) v = Math.min(v, out[i - nx + 1] + B);
-      }
-      out[i] = v;
-    }
-  for (let r = ny - 1; r >= 0; r--)
-    for (let c = nx - 1; c >= 0; c--) {
-      const i = r * nx + c;
-      let v = out[i];
-      if (c < nx - 1) v = Math.min(v, out[i + 1] + A);
-      if (r < ny - 1) {
-        v = Math.min(v, out[i + nx] + A);
-        if (c < nx - 1) v = Math.min(v, out[i + nx + 1] + B);
-        if (c > 0) v = Math.min(v, out[i + nx - 1] + B);
-      }
-      out[i] = v;
-    }
-  const k = cellSize / A;
-  for (let i = 0; i < out.length; i++) out[i] = out[i] >= INF ? Infinity : out[i] * k;
-  return out;
-}
-
 /** Mark the cells a polyline passes through (sampled every half cell). */
 function rasterLines(lines: [number, number][][], nx: number, ny: number, cellSize: number, into: Uint8Array): void {
   for (const line of lines)
@@ -160,7 +127,7 @@ export function lineDistance(d: CellData, src: TransitSource): Float32Array {
   const { nx, ny, cellSize } = d.manifest;
   const seeds = new Uint8Array(d.n);
   rasterLines(src.lines, nx, ny, cellSize, seeds);
-  const out = src.lines.length ? distanceTransform(nx, ny, cellSize, seeds) : new Float32Array(d.n).fill(Infinity);
+  const out = src.lines.length ? nearestDistance(seeds, nx, ny, cellSize) : new Float32Array(d.n).fill(Infinity);
   lineCache.set(src, out);
   return out;
 }
@@ -176,7 +143,7 @@ export function stopDistance(d: CellData, src: TransitSource): Float32Array {
     const c = Math.floor(src.stops[s] / cellSize), r = Math.floor(src.stops[s + 1] / cellSize);
     if (c >= 0 && r >= 0 && c < nx && r < ny) seeds[r * nx + c] = 1;
   }
-  const out = src.stops.length ? distanceTransform(nx, ny, cellSize, seeds) : new Float32Array(d.n).fill(Infinity);
+  const out = src.stops.length ? nearestDistance(seeds, nx, ny, cellSize) : new Float32Array(d.n).fill(Infinity);
   stopCache.set(src, out);
   return out;
 }
@@ -282,7 +249,7 @@ export function routeNet(d: CellData, src: TransitSource): RouteNet {
         for (let dy = -1; dy <= 1; dy++)
           for (const j of g.get(key(cx + dx, cy + dy)) ?? []) if (j !== i) near.push([Math.hypot(px[i] - px[j], py[i] - py[j]), j]);
       near.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      for (const [dd, j] of near.slice(0, STOP_NEIGHBORS)) edges.push([Math.min(i, j), Math.max(i, j), dd * 1.25]);
+      for (const [dd, j] of near.slice(0, STOP_NEIGHBORS)) edges.push([Math.min(i, j), Math.max(i, j), dd * WALK_DETOUR]);
     }
   }
   const m = px.length;

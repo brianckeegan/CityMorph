@@ -66,7 +66,8 @@ describe('from spread out to clustered', () => {
       const d = town(40);
       const lo = at(d, plan, -1, {}, synthPlan).cluster!, hi = at(d, plan, 1, {}, synthPlan).cluster!;
       expect(hi.gini).toBeGreaterThan(lo.gini);
-      if (plan === 'clean') expect(hi.nodes).toBeLessThanOrEqual(lo.nodes);
+      // A new town this small has only three to five nodes, so their count can tie; the concentration above is the finer measure.
+      if (plan !== 'repair') expect(hi.nodes).toBeLessThanOrEqual(lo.nodes);
       else expect(hi.nodes).toBeLessThan(lo.nodes);
     });
 

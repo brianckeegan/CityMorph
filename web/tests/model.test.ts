@@ -474,10 +474,10 @@ describe('routing', () => {
   it('grid router reaches every cell in range with exact 8-neighbor distances', () => {
     const nx = 30, ny = 30, n = nx * ny;
     const row = new Uint16Array(n);
-    gridDistances(new Uint8Array(n).fill(1), nx, ny, 100, 14 * nx + 16, row, new Float32Array(n));
+    gridDistances(new Uint8Array(n).fill(1), nx, ny, 100, 14 * nx + 16, row, new Float32Array(n), 1.27);
     for (let i = 0; i < n; i++) {
       const dx = Math.abs((i % nx) - 16), dy = Math.abs(Math.floor(i / nx) - 14);
-      const exact = (Math.min(dx, dy) * Math.SQRT2 + Math.abs(dx - dy)) * 100 * 1.15;
+      const exact = (Math.min(dx, dy) * Math.SQRT2 + Math.abs(dx - dy)) * 100 * (1.27 / 1.055); // the cell path is 5.5% longer than a straight line already
       if (exact <= 2400) expect(Math.abs(row[i] - exact)).toBeLessThanOrEqual(1);
       else expect(row[i]).toBe(65535);
     }

@@ -28,7 +28,7 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
 6. **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and seaports"): their
    footprints stay as they are (developed land in a special district, not green space) and their buffers keep homes out. Turn the toggle off and they are ordinary land.
 
-Walking distances follow the clean slate's own idealized grid (straight-line distance times a 1.15 detour,
+Walking distances follow the clean slate's own idealized grid (straight-line distance times the detour measured on the chosen street pattern, 1.27 for the square grid,
 around water and steep ground), not today's street network.
 
 ## Street patterns

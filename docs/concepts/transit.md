@@ -155,7 +155,7 @@ A clean slate or a grown city has no roads to follow, so its lines run on the pl
 
 ## Stops and metrics
 
-All three share stops (at every end and junction, then about every 500 m) and metrics:
+All three share stops (at every end and junction, then evenly along the line, about every 500 m; on streets, at the nearest intersection people can reach on foot) and metrics:
 
 | Metric | Meaning |
 |---|---|

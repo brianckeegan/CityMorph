@@ -10,7 +10,10 @@ import { FLOOR_H } from './standards';
 export const viewStoriesOf = (cap: number, weight: number): number =>
   weight > 0 && cap < 900 ? Math.max(0, Math.floor(cap / FLOOR_H) + Math.round((1 - weight) * 8)) : 99;
 
-/** Combined development penalty in [0, 1] from hazards and landscape features. */
+/**
+ * Combined development penalty in [0, 1] from hazards and landscape features. Worked out past the city limits too: no plan builds there,
+ * but transit lines may cross.
+ */
 export function penalties(d: CellData, p: Params, out: Float32Array, viewStories: Float32Array): void {
   const f = d.fields;
   const s = p.profile.terrainSensitivity;
@@ -22,7 +25,6 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
   const wn = p.water?.on ? waterNetwork(d, p.water, p.plan) : null;
   const flowRelax = p.plan === 'repair' ? 1 - clamp01(p.hazardInto ?? 0) : 1;
   for (let i = 0; i < d.n; i++) {
-    if (f.city[i] < 0.5) continue;
     const fl = clamp01(
       f.flood_fw[i] + f.flood_100[i] + 0.45 * f.flood_500[i] +
         0.6 * withinShare(flood.buffer, f.d_flood_min[i], f.d_flood_max[i]) * (1 - f.flood_fw[i] - f.flood_100[i]),

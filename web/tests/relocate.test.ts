@@ -122,7 +122,7 @@ describe('relocate: each kind, on a synthetic bundle', () => {
         expect(off.proposed.nuisanceResidents).toBeCloseTo(0, 3); // a full retreat leaves no one in the buffer
         expect(on.retreat.nuisance).toBe(0);
         expect(on.proposed.nuisanceResidents).toBe(0);
-        expect(on.baseline.nuisanceResidents).toBe(0);
+        expect(on.baseline.nuisanceResidents).toBe(off.baseline.nuisanceResidents); // today it is still there
         expect(sum(on.lostResidents)).toBe(0);
       });
 

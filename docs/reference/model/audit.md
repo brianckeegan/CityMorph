@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 119 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 103 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -112,7 +112,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F10: Homes per acre is divided by different land in repair and today than in the two new-city plans
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Today and sprawl repair divide homes by all land outside preserved domains, less open space and water, so vacant land counts. Clean slate and growth divide by built cells only. The help text says 'over land that can be built on', which fits neither new-city plan. On the same basis (homes over developed land), Boulder today is 4.39 instead of 3.65 and repair is 5.50 instead of 4.58. Madison today is 3.78 instead of 2.92 and repair 4.83 instead of 3.73.
 - **Effect:** The tile compares unlike numbers. The growth.md table (4.6, 10.0, 14.1 homes per acre) overstates the gain over today and repair by about 20% in Boulder and 29% in Madison. No reason is given, so this looks accidental.
@@ -121,7 +121,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F11: Centers reach 15 homes per acre in the clean slate because constrained and civic land is left out of the acre count
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** In the new-city plans the shed's area is the 'buildable share' of each cell: land after water, the Step 2 penalty, and school, civic and hospital land are taken off. In repair the area is all land that is not open space or water. Using all dry land inside the clean slate's sheds, centers at 15 homes per acre fall from 34 to 15 of 36 in Boulder, from 75 to 0 of 81 in Tempe and from 73 to 59 of 90 in Madison. (Many centers sit just above the threshold.)
 - **Effect:** The published line '34 of 36 centers reach the 15 homes per acre transit threshold' depends on the choice of acre. It cannot be compared with the repair plan's count. No reason is given.
@@ -130,7 +130,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F12: Growth fills offices to the largest building the zone allows; the clean slate fills them only to planned intensity
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** After homes are placed, the clean slate adds jobs up to each block's planned floor area. Growth adds jobs up to the full height and coverage of T4-T6 cells, which is about 2.3 times planned in T4. The file header says growth is built 'at the clean slate's planned intensity'. With the clean slate's office rule (and growth's other rules unchanged), Boulder growth uses 2,832 ha instead of 1,823 ha, which is more than the clean slate's 2,559 ha. Tempe goes from 6,734 to 6,851 ha and Madison from 8,973 to 9,436 ha.
 - **Effect:** Part of growth's smaller footprint comes from a denser office rule, not from the shape of growth. A reader would credit the growth pattern. The office rule is stated in a comment but no reason is given for the difference.
@@ -139,7 +139,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F13: Green space counts all unbuilt land in a new city but only mapped open space today and in repair
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Today and repair count mapped open space plus half of parks. Clean slate and growth count every dry hectare with no new building (greenbelt, farmland, vacant land). Applied to today's undeveloped cells, the new-city rule gives Boulder 2,445 ha instead of the 1,529 ha shown, and Madison 8,763 instead of 4,795 ha. The test for a 'green' cell also differs: over 25% green in repair, fully unbuilt in the other two.
 - **Effect:** 'Green & open space' rises from 1,529 to 4,403 ha in the Boulder clean slate. About 900 ha of that 2,900 ha gain, and about 4,000 of 12,400 ha in Madison, comes from the change of rule. Green per resident and 'Near green space' are affected too. No reason is given.

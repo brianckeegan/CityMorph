@@ -10,6 +10,7 @@ import { ACCESS_RAMP, NEW_GREEN, STREET_CALM_RGB, STREET_RECLAIM_RGB, DOMAIN_COL
 import type { MapMode } from './overlays';
 import type { Terrain } from './terrain';
 import type { World } from './world';
+import { isCityCell } from '../sim/today';
 
 export type Epoch = 'today' | 'proposed';
 
@@ -56,7 +57,7 @@ export class CellPrisms {
     const f = this.city.cells.fields;
     let k = 0, g = 0;
     for (let i = 0; i < this.city.cells.n; i++) {
-      if (f.city[i] < 0.5) continue;
+      if (!isCityCell(f.city[i])) continue;
       const proposed = epoch === 'proposed' && result;
       const today = f.floor_res[i] + f.floor_nonres[i];
       let h = proposed ? result.height[i] : f.bldg_h[i];
