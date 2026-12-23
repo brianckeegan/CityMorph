@@ -182,12 +182,12 @@ describe('block-scale redevelopment never replaces civic blocks (#119)', () => {
     id: k, district: 0, area: 10_000, use: 'residential' as Site['use'], score: 1 - k * 0.1, floor: 8000, civic: k === 0 ? civic : 0,
   }));
 
-  it('a block in a cell with civic land is kept as built, where the same block is otherwise replaced', () => {
+  it('a block in a cell with civic land is kept as built, where the same block is otherwise redeveloped', () => {
     const plain = planSites(sites(0), 1)[0];
     const civic = planSites(sites(0.4), 1)[0];
-    expect(plain.kept && plain.replace).toBe(true);
+    expect(plain.kept && plain.redevelop).toBe(true);
     expect(civic.kept).toBe(true);
-    expect(civic.replace).toBe(false);
+    expect(civic.redevelop).toBe(false);
     expect(civic.form).not.toBe('block');
     expect(CIVIC_KEEP).toBeGreaterThan(0);
   });

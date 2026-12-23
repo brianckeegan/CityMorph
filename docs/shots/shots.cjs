@@ -376,6 +376,22 @@ const SHOTS = [
       await page.waitForTimeout(500);
     },
   },
+  {
+    name: 'building-replacement',
+    alt: 'Blocks near Pearl Street in Boulder: green new buildings along the streets, red ghosts of the houses they replace, and gray existing buildings that stay',
+    city: 'boulder', viewport: { width: 1200, height: 750 },
+    prepare: async (page, h) => {
+      await h.mapColors('Terrain only');
+      await mapOnly(page);
+      await page.evaluate(() => {
+        const app = window.citymorph;
+        const c = app.result.centers.find((x) => x.name === 'Pearl St');
+        if (!c) throw new Error('no Pearl St center');
+        app.lookAt(c.x - 150, c.y + 60, 480, 200, 45);
+      });
+      await page.waitForTimeout(3500);
+    },
+  },
   // ---- slide decks (docs/slides) ---------------------------------------------------------
   {
     name: 'slides-before',
@@ -385,7 +401,7 @@ const SHOTS = [
   },
   {
     name: 'slides-after',
-    alt: 'The same view repaired: new green buildings line the main streets, and a few homes in the floodway are tinted red',
+    alt: 'The same view repaired: new green buildings line the main streets, the buildings they replace are striped red, and a few homes in the floodway are tinted light red',
     city: 'boulder', units: 'imperial', viewport: { width: 1200, height: 750 }, quality: 70,
     prepare: southBroadway('proposed'),
   },

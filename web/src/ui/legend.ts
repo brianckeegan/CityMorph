@@ -100,12 +100,12 @@ function buildingKeyRows(k: BuildingKey): HTMLElement[] {
   const stripes = (c: [number, number, number]) =>
     `background:repeating-linear-gradient(135deg,${rgb(c)} 0 3px,rgba(255,255,255,0.7) 3px 6px)`;
   const out: HTMLElement[] = [el('div', { class: 'lg-sep' }), el('div', { class: 'lg-sub' }, 'Buildings (zoomed in)')];
-  if (k.removed) out.push(row(stripes(LOSS_RAMP[2]), 'Removed building (striped ghost)', 'An existing building the plan removes: managed retreat, consolidation or a population decline clears its whole cell, or a block-scale redevelopment replaces it. Drawn as a translucent red ghost at its old height.'));
+  if (k.removed) out.push(row(stripes(LOSS_RAMP[2]), 'Removed building (striped ghost)', 'An existing building the plan removes: managed retreat, consolidation or a population decline clears its whole cell, or a new building takes its place. Drawn as a translucent red ghost at its old height.'));
   if (k.partly) out.push(row(`background:${rgb(LOSS_RAMP[1])}`, 'Partly vacated building (light red)', 'An existing building in a cell where some, not nearly all, of the residents relocate by retreat, consolidation, decline or dispersal. It stays, tinted red.'));
   const green = (shade: number) => rgb(CHANGE_RAMP[2].map((v) => Math.min(255, Math.round(v * shade))) as [number, number, number]);
   if (k.uses.length === 0) out.push(row(`background:${rgb(CHANGE_RAMP[2])}`, 'New building (green)', 'An illustrative massing the plan adds, tinted green like the added floor area on the change map.'));
   for (const u of k.uses) out.push(row(`background:${green(USE_SHADE[u])}`, USE_ROW[u].label, USE_ROW[u].help));
-  if (k.uses.length > 0) out.push(el('div', { class: 'lg-note' }, 'New buildings are green; the shade gives the use. Block buildings that replace existing ones sit where the red ghosts are.'));
+  if (k.uses.length > 0) out.push(el('div', { class: 'lg-note' }, 'New buildings are green; the shade gives the use. Red ghosts beside or under them are the buildings they replace.'));
   return out;
 }
 

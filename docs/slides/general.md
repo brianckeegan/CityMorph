@@ -42,14 +42,16 @@ Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA Nati
 
 ::::: columns
 ::: {.column width="74%"}
-![The same view after repair: new green buildings stand along the two main roads, and a few houses in the flood channel are tinted red](../_static/shots/slides-after.jpg){width=100%}
+![The same view after repair: new green buildings stand along the two main roads, two small buildings they replace are striped red, and a few houses in the flood channel are tinted light red](../_static/shots/slides-after.jpg){width=100%}
 :::
 ::: {.column width="26%"}
 **Green:** new buildings.
 
-**Light red:** homes that some residents would leave because of flooding.
+**Striped red:** buildings they replace.
 
-**Blue:** mapped flood hazard. The default settings limit new building there but do not rule it out.
+**Light red:** homes some would leave over flooding.
+
+**Blue:** flood hazard. The default settings limit new building there but do not rule it out.
 :::
 :::::
 

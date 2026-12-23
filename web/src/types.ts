@@ -496,7 +496,7 @@ export interface Params {
   hazardInto: number;
   /** Step 5, "concentrate new building" (issue #119): 0-1. A drawing choice for the zoomed-in view only, so no model
    *  result reads it. 0 draws new buildings on every block that gains floor area; 1 puts the same floor area on the
-   *  fewest blocks in each neighborhood, redeveloped as block-scale buildings that replace what stands there. */
+   *  fewest blocks in each neighborhood, redeveloped as block-scale buildings. */
   concentration: number;
   /** Step 5, parking reform (issue #130): 0-1, how much of today's surface parking the plan may redevelop and how far
    *  parking minimums are relaxed (Shoup 2005; Gabbe et al. 2020). 0 = off. Sprawl repair only. */

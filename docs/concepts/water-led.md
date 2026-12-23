@@ -51,7 +51,7 @@ in proportion, and removes it at the end of the slider. The corridors stay.
 
 **Step 3: siting.** The siting score is zero in reserved cells and falls in partial ones. A center, a
 growth seed and a clean-slate center stay out of the network. On a **clean slate** and in **growth**, the reserved land is
-treated as protected land (more than 60% penalized), so the new city is laid out around the corridors, which come first. Block-scale redevelopment
+treated as protected land (more than 60% penalized), so the new city is laid out around the corridors, which come first. New building
 ([Building forms](building-forms.md)) never replaces a building on a corridor cell.
 
 **Step 5: impervious cover and depaving.** Beside the network (within one cell of a line), a repaired cell may

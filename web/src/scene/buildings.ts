@@ -7,7 +7,8 @@ import type { Terrain } from './terrain';
 import type { World } from './world';
 import { classifyUse, nativeForm, USES, USE_INDEX, USE_SHADE, type Use } from './landUse';
 import { civicShare, isCivic } from '../sim/civic';
-import { DISTRICT_CELLS, planSites, siteScore, type Site } from './redevelop';
+import { CIVIC_KEEP, DISTRICT_CELLS, planSites, siteScore, type Site } from './redevelop';
+import { Footprints } from './footprints';
 import { edgeInsets, gridBlockRings, HALF_ROW, placeMassings, pointInRing, rectFrame, RoadIndex, type BlockInput } from './placement';
 
 const srgb = (c: [number, number, number]) => new THREE.Color().setRGB(c[0] / 255, c[1] / 255, c[2] / 255, THREE.SRGBColorSpace);
@@ -54,9 +55,6 @@ function patchFlags(mat: THREE.MeshStandardMaterial, key: string, uBlend: { valu
 /** Existing OSM building footprints, extruded and merged into one mesh. */
 export class ExistingBuildings {
   mesh: THREE.Mesh | null = null;
-  /** Bounding boxes on a 50 m hash, so new massings can avoid existing structures. */
-  readonly hash = new Map<number, number[]>();
-  private boxes: Float32Array = new Float32Array(0);
   /** Per building: its cell, and its vertex range in the merged mesh (for retreat fading). */
   private bCx = new Float32Array(0);
   private bCy = new Float32Array(0);
@@ -73,60 +71,17 @@ export class ExistingBuildings {
   private counts = { partly: 0, removed: 0 };
   private cellCount = new Map<number, number>();
   private loss: { r: SimResult; fields: CellData['fields']; nx: number; cellSize: number } | null = null;
-  /** Buildings the new block-scale redevelopment replaces (issue #119); flagged removed like retreat's. */
+  /** Buildings that new ones replace (issues #119, #183); flagged removed like retreat's. */
   private replaced = new Set<number>();
   private grid = { nx: 1, cellSize: 100 };
   /** A clean slate or grown city draws only today's buildings on civic land (#135): the rest is flattened out of sight. */
   private keepOnly: CellData['fields'] | null = null;
 
+  /** The footprints, indexed for placing new buildings among them. */
+  readonly footprints: Footprints;
+
   constructor(private world: World, private terrain: Terrain, private data: Buildings) {
-    this.indexBoxes();
-  }
-
-  private key(cx: number, cy: number) {
-    return cx * 100003 + cy;
-  }
-
-  private indexBoxes(): void {
-    const { coords, starts } = this.data;
-    const nb = starts.length;
-    this.boxes = new Float32Array(nb * 4);
-    for (let b = 0; b < nb; b++) {
-      const s = starts[b], e = b + 1 < nb ? starts[b + 1] : coords.length / 2;
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (let v = s; v < e; v++) {
-        const x = coords[v * 2], y = coords[v * 2 + 1];
-        x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
-      }
-      this.boxes.set([x0, y0, x1, y1], b * 4);
-      for (let cx = Math.floor(x0 / 50); cx <= Math.floor(x1 / 50); cx++)
-        for (let cy = Math.floor(y0 / 50); cy <= Math.floor(y1 / 50); cy++) {
-          const k = this.key(cx, cy);
-          const list = this.hash.get(k);
-          if (list) list.push(b);
-          else this.hash.set(k, [b]);
-        }
-    }
-  }
-
-  /**
-   * Visits every nearby existing footprint (bounding box first, then the polygon's vertex
-   * range in `coords`); true as soon as `hit` is.
-   */
-  anyFootprint(x0: number, y0: number, x1: number, y1: number, hit: (coords: ArrayLike<number>, from: number, to: number) => boolean): boolean {
-    const { coords, starts } = this.data;
-    const nb = starts.length;
-    for (let cx = Math.floor(x0 / 50); cx <= Math.floor(x1 / 50); cx++)
-      for (let cy = Math.floor(y0 / 50); cy <= Math.floor(y1 / 50); cy++) {
-        const list = this.hash.get(this.key(cx, cy));
-        if (!list) continue;
-        for (const b of list) {
-          const o = b * 4;
-          if (x0 >= this.boxes[o + 2] || x1 <= this.boxes[o] || y0 >= this.boxes[o + 3] || y1 <= this.boxes[o + 1]) continue;
-          if (hit(coords, starts[b], b + 1 < nb ? starts[b + 1] : coords.length / 2)) return true;
-        }
-      }
-    return false;
+    this.footprints = new Footprints(data);
   }
 
   build(): void {
@@ -216,29 +171,13 @@ export class ExistingBuildings {
     for (let v = 0; v < ring.length; v += 2) {
       x0 = Math.min(x0, ring[v]); x1 = Math.max(x1, ring[v]); y0 = Math.min(y0, ring[v + 1]); y1 = Math.max(y1, ring[v + 1]);
     }
-    const seen = new Set<number>();
-    const { coords, starts, heights } = this.data;
-    const nb = starts.length;
     let foot = 0, hs = 0;
-    for (let cx = Math.floor(x0 / 50); cx <= Math.floor(x1 / 50); cx++)
-      for (let cy = Math.floor(y0 / 50); cy <= Math.floor(y1 / 50); cy++) {
-        const list = this.hash.get(this.key(cx, cy));
-        if (!list) continue;
-        for (const b of list) {
-          if (seen.has(b)) continue;
-          seen.add(b);
-          if (this.bCount[b] === 0 || !pointInRing(this.bCx[b], this.bCy[b], ring)) continue;
-          ids.push(b);
-          hs += heights[b];
-          const s = starts[b], e = b + 1 < nb ? starts[b + 1] : coords.length / 2;
-          let a2 = 0;
-          for (let v = s; v < e; v++) {
-            const w = v + 1 < e ? v + 1 : s;
-            a2 += coords[v * 2] * coords[w * 2 + 1] - coords[w * 2] * coords[v * 2 + 1];
-          }
-          foot += Math.abs(a2) / 2;
-        }
-      }
+    for (const b of this.footprints.near(x0, y0, x1, y1)) {
+      if (this.bCount[b] === 0 || !pointInRing(this.bCx[b], this.bCy[b], ring)) continue;
+      ids.push(b);
+      hs += this.data.heights[b];
+      foot += this.footprints.area[b];
+    }
     return { ids, coverage: area > 0 ? foot / area : 0, height: ids.length ? hs / ids.length : 0 };
   }
 
@@ -250,7 +189,7 @@ export class ExistingBuildings {
     this.applyLoss();
   }
 
-  /** Mark the buildings that block-scale redevelopment replaces (none clears them); rebuilds the flags only on a change. */
+  /** Mark the buildings that new ones replace (none clears them); rebuilds the flags only on a change. */
   setReplaced(ids: Iterable<number>): void {
     const next = new Set(ids);
     if (next.size === this.replaced.size && [...next].every((b) => this.replaced.has(b))) return;
@@ -376,9 +315,10 @@ export interface CellBuild { use: Use; liner: number; tower: number; block: numb
  * Illustrative block-scale massings for repaired cells (issues #119, #120). Each block gets the
  * form its land use calls for: courtyard-compatible liners along the edges (residential, and
  * mixed use with a taller ground floor), with towers at urban-core blocks; low, large buildings
- * for commercial and office land; low wide sheds for industrial land. With "concentrate new
- * building" above zero, fewer blocks take the floor area and the best of them are redeveloped as
- * one large building that replaces what stands there (the existing buildings turn into red ghosts).
+ * for commercial and office land; low wide sheds for industrial land. In sprawl repair they replace the
+ * existing buildings in their way, which turn into red ghosts (issue #183). With "gather new buildings
+ * on fewer blocks" above zero, fewer blocks take the floor area and the best of them are redeveloped as
+ * one large building.
  * Everything here is a drawing: the model's floor area, homes and jobs do not read it.
  */
 export class Massings {
@@ -394,9 +334,9 @@ export class Massings {
   /** Per grid cell: the use and forms drawn there; and the count and floor area (m2) of the whole drawing, by use. */
   readonly cells = new Map<number, CellBuild>();
   readonly counts: Record<Use, number> = { residential: 0, mixed: 0, commercial: 0, industrial: 0 };
-  /** How many blocks were redeveloped over existing buildings, and how many existing buildings that replaced. */
+  /** How many blocks have a new building in place of existing ones, and how many existing buildings that replaced. */
   redeveloped = { blocks: 0, buildings: 0 };
-  /** The existing buildings the drawn redevelopment replaces (indices). */
+  /** The existing buildings the drawn new ones replace (indices). */
   gone = new Set<number>();
   /** False when the shown view is not the repaired plan (Today, or a clean slate): nothing is replaced then. */
   active = true;
@@ -421,8 +361,8 @@ export class Massings {
   }
 
   /**
-   * Repair mode lines today's blocks and keeps existing structures, except where a block is
-   * redeveloped. A clean slate has no blocks or buildings yet, so its blocks are cut from the
+   * Repair mode builds on today's blocks, replaces the buildings in the way of the new ones and keeps
+   * the rest. A clean slate has no blocks or buildings yet, so its blocks are cut from the
    * new street grid. `concentration` (0-1) is the "concentrate new building" setting.
    */
   update(r: SimResult, concentration = 0): void {
@@ -486,29 +426,25 @@ export class Massings {
     for (const c of cands) {
       let p = plans.get(c.id)!;
       if (!p.kept) continue;
-      // Water overlay (#127): a block redevelopment never replaces what stands on a corridor cell.
-      if (p.replace && corridor && corridor[c.cell] > 0) { p = { ...p, replace: false, form: nativeForm(c.use) }; plans.set(c.id, p); }
+      // Water overlay (#127): a block on a corridor cell is never redeveloped.
+      if (p.redevelop && corridor && corridor[c.cell] > 0) { p = { ...p, redevelop: false, form: nativeForm(c.use) }; plans.set(c.id, p); }
       inputs.push({
         ring: c.ring, inset: c.inset, zone: c.zone, stories: c.stories, id: c.id, use: c.use, form: p.form,
-        replace: p.replace && !clean, storiesScale: p.scale, targetFloor: p.target,
+        storiesScale: p.scale, targetFloor: p.target,
       });
     }
-    const rects = placeMassings(inputs, clean ? null : this.existing, this.mesh.instanceMatrix.count);
-
-    // The existing buildings a redeveloped block replaces: red ghosts, like retreat's removals.
+    // The buildings in the way are replaced (red ghosts, like retreat's removals), but never on civic land (#135) or in a
+    // water corridor (#127).
     const gone = new Set<number>();
-    const blocksDone = new Set<number>();
-    if (!clean) {
-      for (const q of rects) {
-        const p = plans.get(q.block);
-        if (!p?.replace || q.form !== 'block' || blocksDone.has(q.block)) continue;
-        blocksDone.add(q.block);
-        for (const b of this.siteInfo(q.block, 0).ids) gone.add(b);
-      }
-    }
+    const today = this.existing.footprints;
+    today.keep = (b) => {
+      const i = Math.floor(today.cy[b] / cellSize) * nx + Math.floor(today.cx[b] / cellSize);
+      return civicShare(f, i) >= CIVIC_KEEP || (corridor?.[i] ?? 0) > 0;
+    };
+    const rects = placeMassings(inputs, clean ? null : today, this.mesh.instanceMatrix.count, gone);
     this.gone = gone;
     this.existing.setReplaced(this.active ? gone : []);
-    this.redeveloped = { blocks: blocksDone.size, buildings: gone.size };
+    this.redeveloped = { blocks: new Set(rects.filter((q) => q.replaces > 0).map((q) => q.block)).size, buildings: gone.size };
 
     this.cells.clear();
     for (const u of USES) this.counts[u] = 0;
@@ -536,7 +472,7 @@ export class Massings {
       cb[q.form]++;
       cb.floor += q.floor;
       cb.stories = Math.max(cb.stories, q.stories);
-      if (q.form === 'block' && plans.get(q.block)?.replace) cb.replaced++;
+      cb.replaced += q.replaces;
       k++;
     }
     this.mesh.count = k;
