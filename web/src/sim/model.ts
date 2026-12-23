@@ -28,11 +28,11 @@ import { classifyDomains } from './domains';
 import { runGrowth } from './growth';
 import { reservedShare } from './hazards';
 import { clamp01 } from './math';
-import { metrics, residentsAt, shedDensity, supportsTransit } from './metrics';
-import { mitigatedCells, withoutMitigation } from './mitigate';
+import { metrics, residentsAt, shedDensity, supportsTransit, todayMetrics } from './metrics';
+import { mitigatedCells } from './mitigate';
 import {
-  consolidate, decline, disperse, exposedLand, HAZARD_PULL, inReceivingArea, managedRetreat, peripheryOrder, placedIntoHazard,
-  relaxedHazards,
+  consolidate, decline, disperse, exposedAfter, exposedLand, HAZARD_PULL, inReceivingArea, managedRetreat, peripheryOrder,
+  placedIntoHazard, relaxedHazards,
 } from './moves';
 import { accessResult, withAccess, withHubs } from './overlays/access';
 import { clusterAllocate, clusterOn, clusterStats } from './overlays/cluster';
@@ -98,6 +98,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   // Overlay (#129, access): with it on, small mixed-use hubs join the centers where the most residents lack everyday functions.
   const plan = withHubs(d, p, chooseCenters(d, p, penalty), penalty);
   const centers = plan.centers;
+  const baseline = todayMetrics(d, p);
   // From here on, center rows index the per-run distance table.
   d = { ...d, centerDist: plan.dist };
   const zone = new Uint8Array(n);
@@ -163,7 +164,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     const st = Math.min(capped, viewStories[i]);
     if (st < capped) flags[i] |= FLAG_VIEW_CAPPED;
     const cap0 = st > 0 ? room(st, penalty[i]) : 0;
-    const cap = wn ? Math.min(cap0, waterCapRoom(wn, f, i, std.stories, cellArea)) : cap0;
+    const cap = wn ? Math.min(cap0, waterCapRoom(wn, f, i, st, cellArea)) : cap0;
     const toResidents = std.resShare / PER_RESIDENT;
     limits.height += (room(Math.min(std.stories, viewStories[i]), penalty[i]) - cap) * toResidents;
     limits.views += (room(capped, penalty[i]) - cap) * toResidents;
@@ -235,6 +236,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     }
   };
   if (moved > 0) fill(moved, (i) => inReceivingArea(d, centers, i));
+  const movedToCenters = placed; // the rest are housed wherever there is room
   // Dispersal: housed in new low-density development at the edge, vacant land first.
   let dispersedPlaced = 0;
   if (disp.moved > 0) {
@@ -290,14 +292,14 @@ function runPlan(d: CellData, p: Params): SimResult {
   }
 
   const sector = sectors(domain, zone, newFloor, penalty, flags, centers, d, p);
-  const baseline = metrics(withoutMitigation(d), p, centers, domain, null);
   // Right-sizing: the result record, and the use of each freed lot for the metrics.
   const rightsize = rsz ? summarizeRightsize(d, p, rsz, domain, p.growthMode !== 'buildout' && (p.targetResidents ?? 0) < 0 ? 'decline' : 'consolidate', [dec, ...(rsMove ? [rsMove] : [])], {
     removed: dec.moved, moved: rsMoved, stuck: Math.max(0, rsWant - rsMoved), placedInStabilize: rsPlaced,
     destCells: newFloor.reduce((a, v, i) => a + (v > 0 && rsz.tier[i] === RS_TIER.stabilize && rsMoved > 0 ? 1 : 0), 0),
   }) : undefined;
-  const prop = { newFloor, zone, flags, retreatPop, retreatLand, height, viewStories, parkGreen, reuse: rightsize?.reuse, reclaim: street?.reclaim };
-  const proposed = metrics(d, p, centers, domain, prop);
+  const exposed = exposedAfter(d, p, retreat, retreatPop, (i) => residentsAt(d, i, { newFloor, zone, flags, retreatPop }));
+  const prop = { newFloor, zone, flags, retreatPop, retreatLand, exposed, height, viewStories, parkGreen, reuse: rightsize?.reuse, reclaim: street?.reclaim };
+  const { metrics: proposed, cover: landCover } = metrics(d, p, centers, domain, prop);
   const residents = new Float32Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) residents[i] = residentsAt(d, i, prop);
   for (const c of centers) {
@@ -305,11 +307,10 @@ function runPlan(d: CellData, p: Params): SimResult {
     c.duPerAcre = shedDensity(d, c, prop);
   }
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
-  baseline.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcreBefore)).length;
   // Access to the six everyday functions (#129): reported with the overlay off too, since it only reads the plan.
   const accessOut = accessResult(d, p, centers, residents, plan.hubs.map((h) => ({ id: h.id, tier: h.tier, cell: h.cell })), { builtToday: true });
   // Who retreats (#153): the block-group demographics of the residents each retreat moves and of those left exposed.
-  const who = whoRetreats(d, p, domain, retreat.byHazard, residents);
+  const who = whoRetreats(d, p, domain, retreat.byHazard, residents, exposed);
 
   // Overlay (#163): where the new floor went, reported at a pull of 0 too.
   const clusterHomes = new Float32Array(n);
@@ -321,7 +322,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: placed - moved - disp.moved - rsMoved, shortfall: buildout ? 0 : Math.max(0, target - placed),
-    retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
+    landCover, movedToCenters, retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     consolidatedResidents: consol.moved + rsMoved, consolidatedPop: rsMove && rsMoved > 0 ? consol.pop.map((v, i) => v + rsMove.pop[i]) : consol.pop,
     consolidatedOpenHa: consol.openHa + (rsMove ? rsMove.land.reduce((a, v, i) => a + (v * cellArea * f.city[i]) / 10_000, 0) : 0),
@@ -336,7 +337,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     ...(into ? { intoHazard: placedIntoHazard(into, newFloor, zone) } : {}),
     ...(street ? { street: {
       mode: street.mode, calm: Uint8Array.from(street.cellOf, (c) => (c >= 0 ? 1 : 0)), reclaim: street.reclaim,
-      filters: street.filterPoints, stats: streetStats(street, residents),
+      filters: street.filterPoints, stats: streetStats(street, residents, d.walk!.lengths),
     } } : {}),
     ms: performance.now() - t0,
   });

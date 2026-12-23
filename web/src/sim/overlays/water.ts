@@ -19,12 +19,13 @@
  * runoff coefficient from impervious cover, a volume balance routed down the D8 tree, and storage as cell area times a
  * depth. It compares plans; it does not size a basin or map a flood.
  */
-import type { CellData, Metrics, Params, PlanMode, SimResult, WaterParams, WaterResult } from '../../types';
+import type { CellData, LandCover, Metrics, Params, PlanMode, SimResult, WaterParams, WaterResult } from '../../types';
 import { Domain } from '../../types';
-import { typicalStories, ZONE_STANDARDS } from '../standards';
+import { REPLACED_PARKING, typicalStories } from '../standards';
 import { ratio } from '../ratio';
 import { WATER_DEFAULTS, WATER_RANGE } from './waterSettings';
 import { clamp01 } from '../math';
+import { GREEN_TO_WALK_TO, nearParks } from '../metrics';
 
 export { WATER_DEFAULTS, WATER_RANGE };
 
@@ -411,7 +412,7 @@ export function waterSite(net: WaterNet, i: number, score: number): number {
 export function waterCapRoom(net: WaterNet, f: CellData['fields'], i: number, stories: number, cellArea: number): number {
   if (!net.halo[i]) return Infinity;
   const base = impervious(f, i) * cellArea;
-  const free = 0.7 * f.parking[i] * cellArea;
+  const free = REPLACED_PARKING * f.parking[i] * cellArea;
   const footprint = Math.max(free, IMPERVIOUS_CAP * cellArea - base + free);
   return footprint * typicalStories(stories);
 }
@@ -428,46 +429,33 @@ export function withWater(d: CellData, p: Params, r: SimResult): SimResult {
   const net = waterNetwork(d, w, r.plan);
   const f = d.fields, n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
-  const repair = r.plan === 'repair';
-  const inCity = (i: number) => r.domain[i] !== Domain.Outside;
-
-  // Impervious cover per cell after the plan, scaled to the reported share, less what depaving takes.
-  const raw = new Float32Array(n);
-  let rawSum = 0, land = 0;
+  const inCity = (i: number) => (r.plan === 'repair' ? r.domain[i] !== Domain.Outside : f.city[i] >= 0.5); // as metrics.ts counts them
+  const depave = clamp01(w.depave), repair = r.plan === 'repair';
+  const cover: LandCover = { ...r.landCover, green: Float64Array.from(r.landCover.green), paved: Float64Array.from(r.landCover.paved), parks: Uint8Array.from(r.landCover.parks) };
+  const generatedToday = new Float64Array(n), generated = new Float64Array(n), capacity = new Float64Array(n);
+  mitigationStorage(d, capacity);
+  let depavedM2 = 0, runoffToday = 0, runoffPlan = 0, rain = 0, storage = 0, newGreenM2 = 0, land = 0;
   for (let i = 0; i < n; i++) {
     if (!inCity(i)) continue;
     const a = cellArea * f.city[i];
     land += a;
-    let imp: number;
-    if (repair) {
-      const z = r.zone[i];
-      const fp = r.newFloor[i] > 0 ? r.newFloor[i] / typicalStories(ZONE_STANDARDS[z].stories) / a : 0;
-      imp = impervious(f, i) + Math.max(0, fp - f.parking[i] * 0.7);
-    } else imp = r.newFloor[i] > 0 ? Math.min(0.95, ZONE_STANDARDS[r.zone[i]].coverage + 0.25) : 0.02;
-    raw[i] = imp;
-    rawSum += Math.min(1, imp) * a;
-  }
-  const wasShare = r.proposed.imperviousShare;
-  const scale = rawSum > 0 && land > 0 ? (wasShare * land) / rawSum : 1;
-  const imp = new Float32Array(n), generatedToday = new Float64Array(n), generated = new Float64Array(n), capacity = new Float64Array(n);
-  mitigationStorage(d, capacity);
-  let depavedM2 = 0, runoffToday = 0, runoffPlan = 0, rain = 0, storage = 0, newGreenM2 = 0;
-  for (let i = 0; i < n; i++) {
-    if (!inCity(i)) continue;
-    const a = cellArea * f.city[i];
-    const dep = Math.min(net.depaved[i], clamp01(raw[i] * scale));
-    imp[i] = clamp01(raw[i] * scale) - dep;
+    // Depaving takes the pavement the plan leaves. A new city has its own streets, not today's.
+    const streets = cover.streets[i];
+    const dep = Math.min(repair ? net.depaved[i] : net.halo[i] ? depave * STREET_SWALE_SHARE * streets : 0, streets, cover.paved[i]);
+    cover.paved[i] -= dep;
+    // Corridor land that is neither built, paved nor green already is open space the plan did not count before.
+    const added = dep + (net.storage[i] ? 1 : net.corridor[i]) * Math.max(0, 1 - cover.green[i] - dep - cover.paved[i] - f.water[i]);
+    cover.green[i] += added;
+    if (added > 0 && cover.green[i] > GREEN_TO_WALK_TO) cover.parks[i] = 1;
+    newGreenM2 += added * a;
     depavedM2 += dep * a;
     generatedToday[i] = runoff(a, impervious(f, i));
-    generated[i] = runoff(a, imp[i]);
+    generated[i] = runoff(a, cover.paved[i]);
     runoffToday += generatedToday[i];
     runoffPlan += generated[i];
     rain += (a * DESIGN_STORM_MM) / 1000;
     capacity[i] += dep * a * SWALE_DEPTH + (net.storage[i] ? a * STORAGE_DEPTH : 0);
     storage += capacity[i];
-    // Corridor land that stays unbuilt is open space the plan did not count before.
-    const free = Math.max(0, 1 - f.bldg_cov[i] - f.road[i] - f.parking[i] - f.open[i] - 0.5 * f.park[i]);
-    newGreenM2 += (net.storage[i] ? 1 : net.corridor[i]) * a * free + dep * a;
   }
   const flow = net.flow;
   const retained = routeRunoff(flow, generated, capacity);
@@ -482,13 +470,14 @@ export function withWater(d: CellData, p: Params, r: SimResult): SimResult {
 
   const baseline: Metrics = { ...r.baseline, runoffIndex: rain > 0 ? runoffToday / rain : 0, stormStorageM3: 0, pluvialResidents: pluvToday };
   const proposed: Metrics = { ...r.proposed, runoffIndex: rain > 0 ? (runoffPlan - retained) / rain : 0, stormStorageM3: storage, pluvialResidents: pluvPlan * (1 - captured) };
-  proposed.imperviousShare = land > 0 ? Math.max(0, wasShare - depavedM2 / land) : wasShare;
+  proposed.imperviousShare = r.proposed.imperviousShare - (land > 0 ? depavedM2 / land : 0);
   const greenHa = proposed.greenHa + newGreenM2 / 10_000;
   proposed.greenHa = greenHa;
   proposed.greenPerResident = ratio(greenHa * 10_000, proposed.population);
+  proposed.nearGreenShare = nearParks(d, cover.parks, inCity, (i) => r.residents[i]);
   const water: WaterResult = {
     corridor: Float32Array.from(net.taken), line: net.line, storage: net.storage, flow: net.strength,
     stats: { ...net.stats, depavedHa: depavedM2 / 10_000, storageM3: storage, capture: captured },
   };
-  return { ...r, baseline, proposed, water };
+  return { ...r, baseline, proposed, landCover: cover, water };
 }

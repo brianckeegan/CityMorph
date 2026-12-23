@@ -21,6 +21,8 @@ export interface RetreatPlan {
   openHa: number;
   /** Residents relocated from each cell by each hazard (the cell's share split in proportion, as the totals above). */
   byHazard: { flood: Float32Array; fire: Float32Array; nuisance: Float32Array };
+  /** Share of each cell's residents (civic land aside) each hazard's retreat moves: the retreat share times the exposed share. */
+  cleared: { flood: Float32Array; fire: Float32Array; nuisance: Float32Array };
 }
 
 /**
@@ -38,6 +40,7 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
   const out: RetreatPlan = {
     retreatPop: new Float32Array(n), retreatLand: new Float32Array(n), flood: 0, fire: 0, nuisance: 0, openHa: 0,
     byHazard: { flood: new Float32Array(n), fire: new Float32Array(n), nuisance: new Float32Array(n) },
+    cleared: { flood: new Float32Array(n), fire: new Float32Array(n), nuisance: new Float32Array(n) },
   };
   if (!(R.flood > 0 || R.fire > 0 || R.nuisance > 0)) return out;
   const ex = exposureMaps(d, p);
@@ -54,6 +57,9 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     if (sum <= 0) continue;
     flags[i] |= FLAG_NO_HOMES | (sFl > 0 ? FLAG_FLOOD : 0) | (sFi > 0 ? FLAG_FIRE : 0) | (sNu > 0 ? FLAG_NUISANCE : 0);
     if (f.pop0[i] <= 0) continue;
+    out.cleared.flood[i] = sFl;
+    out.cleared.fire[i] = sFi;
+    out.cleared.nuisance[i] = sNu;
     const share = 1 - (1 - sFl) * (1 - sFi) * (1 - sNu);
     const movable = 1 - civicExempt(f, i); // a partly civic cell keeps its civic share
     const r = share * f.pop0[i] * movable;
@@ -69,6 +75,27 @@ export function managedRetreat(d: CellData, p: Params, domain: Uint8Array, flags
     flags[i] |= FLAG_RETREAT;
   }
   return out;
+}
+
+/** Residents of cell `i` on land with `hazard` that covers `share` of it. `cleared` false: land that hazard's retreat does not reach. */
+export type ExposedCount = (i: number, share: number, hazard: keyof RetreatPlan['cleared'], cleared?: boolean) => number;
+
+/**
+ * Residents still on exposed land in a repair plan. Retreat takes people off the exposed part of a cell only, so of those
+ * who stay, fewer live on it than the cell's exposed share says. With everyone evenly spread, a retreat share r and an
+ * exposed share e, (e - re) / (1 - re) of them do. Kept civic land and new homes are not part of a retreat: they count at the
+ * cell's share. `residents` is everyone in the cell after the plan and `lost` those who left it by any move.
+ */
+export function exposedAfter(d: CellData, p: Params, retreat: RetreatPlan, lost: Float32Array, residents: (i: number) => number): ExposedCount {
+  const f = d.fields;
+  return (i, share, hazard, cleared = true) => {
+    const s = retreat.cleared[hazard][i];
+    if (!(s > 0)) return residents(i) * share;
+    const stay = Math.max(0, f.pop0[i] - lost[i]);
+    const kept = Math.min(stay, f.pop0[i] * civicExempt(f, i));
+    const left = s < 1 ? (share - (cleared ? Math.min(p.retreat[hazard] * share, s) : 0)) / (1 - s) : 0;
+    return (residents(i) - stay + kept) * share + (stay - kept) * Math.min(1, left);
+  };
 }
 
 export interface ConsolidationPlan {

@@ -10,6 +10,7 @@
 import type { CellData, Params, WhoGroup, WhoRetreats } from '../types';
 import { counted, exposureMaps, floodExposure } from './hazards';
 import { Domain } from '../types';
+import { type ExposedCount } from './moves';
 
 /** Fewer residents than this in a group and its shares are not reported. */
 const MIN_RESIDENTS = 5;
@@ -68,12 +69,12 @@ export function incomeBand(items: { v: number; w: number }[]): Pick<WhoGroup, 'i
 /**
  * The demographics of the city today, the residents each retreat moves and the residents left exposed after it.
  * `moved` is the per-cell residents each hazard moved (`managedRetreat`'s `byHazard`) and `after` the residents
- * the plan leaves in each cell. Left-exposed counts a cell's residents by its exposure to each Step 6 extent, with
- * the same sliver rule as the exposure metrics. Null for a bundle without the ACS fields.
+ * the plan leaves in each cell. Left-exposed counts the residents still on each Step 6 extent (`exposedAfter`), by the same rules as
+ * the exposure figures: slivers count for flood and not for the others. Null for a bundle without the ACS fields.
  */
 export function whoRetreats(
   d: CellData, p: Params, domain: Uint8Array,
-  moved: { flood: Float32Array; fire: Float32Array; nuisance: Float32Array }, after: ArrayLike<number>,
+  moved: { flood: Float32Array; fire: Float32Array; nuisance: Float32Array }, after: ArrayLike<number>, exposed: ExposedCount,
 ): WhoRetreats | null {
   const f = d.fields;
   if (!hasDemographics(f)) return null;
@@ -86,11 +87,12 @@ export function whoRetreats(
     city[i] = f.pop0[i];
     any[i] = moved.flood[i] + moved.fire[i] + moved.nuisance[i];
     const r = after[i];
-    const fl = counted(floodExposure(f, i, p)), fi = counted(ex.fire[i]), nu = counted(ex.nuisance[i]);
-    left.flood[i] = r * fl;
-    left.fire[i] = r * fi;
-    left.nuisance[i] = r * nu;
-    left.any[i] = r * (1 - (1 - fl) * (1 - fi) * (1 - nu));
+    if (!(r > 0)) continue;
+    const fl = exposed(i, floodExposure(f, i, p), 'flood'), fi = exposed(i, counted(ex.fire[i]), 'fire'), nu = exposed(i, counted(ex.nuisance[i]), 'nuisance');
+    left.flood[i] = fl;
+    left.fire[i] = fi;
+    left.nuisance[i] = nu;
+    left.any[i] = r * (1 - (1 - fl / r) * (1 - fi / r) * (1 - nu / r));
   }
   return {
     city: groupDemographics(f, city),

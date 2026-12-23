@@ -281,6 +281,29 @@ export function landCenter(land: Float32Array, nx: number, ny: number): [number,
   return sw ? [sx / sw, sy / sw] : [nx / 2, ny / 2];
 }
 
+/** Floor area and height with the buildings that stay on civic land: the new city's own, plus today's. */
+export function standing(d: CellData, newFloor: Float32Array, height: Float32Array, kept: CivicKept | null): { totalFloor: Float32Array; height: Float32Array } {
+  if (!kept) return { totalFloor: newFloor, height };
+  const f = d.fields, share = kept.share;
+  return {
+    totalFloor: newFloor.map((v, i) => v + share[i] * (f.floor_res[i] + f.floor_nonres[i])),
+    height: height.map((v, i) => (share[i] > 0 ? Math.max(v, f.bldg_h[i]) : v)),
+  };
+}
+
+/**
+ * How many people a new city holds. `placed` and `today` leave out residents on kept civic land (`kept`), and `today` + `growth` is
+ * the goal (none in a build-out; `growth` below 0 is a smaller city). When the land cannot even hold today's residents, no new ones
+ * are placed and the shortfall is the growth target: those left out are `displaced` (#100).
+ */
+export const populationFit = (placed: number, today: number, kept: number, growth: number, buildout = false) => {
+  const goal = buildout ? 0 : growth, stay = today + Math.min(0, goal);
+  return {
+    placedResidents: Math.max(stay, placed) - today, shortfall: Math.max(0, today + Math.max(0, goal) - Math.max(placed, today)),
+    displaced: Math.max(0, stay - placed), todayResidents: today + kept,
+  };
+};
+
 /** The result fields of a plan nobody moves in: it is laid out on bare land. */
 export const noMoves = (n: number) => ({
   retreatedResidents: 0, lostResidents: new Float32Array(n), lostFloor: new Float32Array(n),

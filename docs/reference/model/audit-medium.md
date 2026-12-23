@@ -16,7 +16,7 @@
 | F34: Retreated land is counted as new open space even where it is street, water or already open | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F35: Flood and fire retreat clears buildings but keeps their jobs and offices | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F36: A cell turns to "reserved open" as soon as any retreat starts, though most residents stay | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F37: Paved cover ignores the height limit | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F37: Paved cover ignores the height limit | Error | Yes | Fixed |
 | F38: Parks are taken off buildable land twice | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F39: Developed land never shrinks | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F40: Freed airport land stays open space and takes no homes in Madison | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -27,25 +27,25 @@
 | F45: With several growth runs, fractal dimension, pieces, footprint and intensity are the median run's, but are reported as means | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F46: Growth reports all land it reached, not the land it built, and its job test makes it claim every reachable site in Madison | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F47: Annealing and gravity do not build the pattern they work out | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F48: Airports and seaports are counted as green space on the clean slate | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F49: Clearing airports on the clean slate still counts residents as living near them | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F48: Airports and seaports are counted as green space on the clean slate | Error | Yes | Fixed |
+| F49: Clearing airports on the clean slate still counts residents as living near them | Error | Yes | Fixed |
 | F50: Growth has no rule for airports; only the 0.60 cutoff keeps homes off runways | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F51: The clean slate says 0 centers support transit today, whatever the city has | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F52: The figure for 'today' depends on the plan once center settings change | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F53: On a clean slate that cannot hold today's residents, the plan reports negative new residents and a shortfall above the target | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F51: The clean slate says 0 centers support transit today, whatever the city has | Error | Yes | Fixed |
+| F52: The figure for 'today' depends on the plan once center settings change | Inconsistency | Yes | Fixed |
+| F53: On a clean slate that cannot hold today's residents, the plan reports negative new residents and a shortfall above the target | Inconsistency | Yes | Fixed |
 | F54: The clean slate can put centers, even the civic core, on land that cannot be built | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F55: New cities walk at a detour of 1.15, but the app measures its own square grid at 1.27 | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F56: Each plan has its own rule for the sector map | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F57: New cities count today's residents in smaller households, so homes rise 9.5% with no growth | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F58: The retreat versus mitigation table mixes single growth runs with an average | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F59: Every built hectare is counted as fully developed, though part of it is set aside as unbuildable | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F60: Buildings and jobs on kept civic land are missing from the new-city results' floor area | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F60: Buildings and jobs on kept civic land are missing from the new-city results' floor area | Inconsistency | Yes | Fixed |
 | F61: Optimal transport "path length per trip" is about half its true value at the default topology | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F62: Networks for a clean slate and growth leave out jobs on kept civic land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F63: "Follow transit" at full, when spreading out, puts more homes far from transit | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F64: Clustering adds building capacity on a clean slate | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F65: Corridor widths from 50 to 100 m give the same plan, but report more green space | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F66: Overlays that give back land add their green space without checking for overlap | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F66: Overlays that give back land add their green space without checking for overlap | Conflict | Yes | Fixed |
 | F67: Access hubs are placed in cells that right-sizing then empties | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F68: Right-sizing overstates the room in the stabilize tier when other moves are on | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F69: Right-sizing counts land under workplaces that stay as freed | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -54,9 +54,9 @@
 | F72: Without a core center, the slime mold and the metrics use different cores | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F73: The map draws stops where the rules allow none, and trips board between stops | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F74: With default siting, a center can sit inside the water network | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F75: A quarter of the reclaimed street disappears where nothing is built | Error | Yes | Fixed |
 | F76: The node count can read "1 node" for the most spread-out plan | Inconsistency | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F77: Border roads shared by two calm cells are counted twice | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F77: Border roads shared by two calm cells are counted twice | Error | Yes | Fixed |
 | F78: "Living" is met by definition, so "all six" is really five | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F79: The clustering slider does nothing in a build-out repair | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F80: Superblock plans report street given back that no other figure includes | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -71,7 +71,7 @@
 | F89: A full pipeline build counts fewer clinics and food halls than the add-on step or the browser | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F90: Canals and ditches cover two to four times more of a cell in browser-built cities | Inconsistency | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F91: The model has Census households in its data but estimates homes another way | Unstated assumption | Yes | Closed: work on today's population and home estimates has ended. The figure is an estimate and is labeled as one |
-| F92: Parks are counted one and a half times as green space | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F92: Parks are counted one and a half times as green space | Error | Yes | Fixed |
 | F93: Sector G-2 is described as unbuilt, but in two plans it is all built | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F94: The growth and clean-slate cards say every building and land use is ignored; civic land is kept | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F95: Pages disagree on whether new buildings replace existing ones | Conflict | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
@@ -190,7 +190,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F37: Paved cover ignores the height limit
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The footprint of new floor is floor / (zone stories x 0.8), with the zone standard (up to 10 stories), not the stories allowed. The same function is told the real height but does not use it. Ran, new footprint used against the footprint at the allowed height: Boulder at 5 stories 20.4 and 26.9 ha, at 2 stories 23.7 and 61.1 ha; Madison at 2 stories 33.4 and 106.2 ha. In Madison and Cambridge the measured paved share is lower at 2 stories than at 5. overlays/water.ts:444 repeats the formula.
 - **Effect:** Lowering the height limit does not raise paved cover, and can lower it, which is the reverse of the trade-off the control is meant to show. The size is small against the city total (0.06 percentage points in Boulder at the default).
@@ -289,7 +289,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F48: Airports and seaports are counted as green space on the clean slate
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Kept airport and seaport footprints are marked as unbuilt, and all unbuilt dry land counts as green and as not developed. In Madison 604 ha of airport counts as green (117 ha of it is built up today); in Boulder 54 ha. The land is drawn as preserved natural land (T1, O-1). It adds nothing to paved cover or developed land.
 - **Effect:** Green space is overstated by about 3.5% in Madison and 1.2% in Boulder, and runways are drawn as preserved land. 'Near green space' treats them as parks.
@@ -298,7 +298,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F49: Clearing airports on the clean slate still counts residents as living near them
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With 'Keep airports and seaports' off, the plan sets the airport, seaport and noise buffers to zero for building, but the metrics still use the original buffers. In Boulder, residents 'near nuisances' rises from 1,584 to 2,002 when the airport is cleared.
 - **Effect:** The panel reports people exposed to an airport the plan has removed. The code comment says a cleared airport is 'no longer a nuisance'.
@@ -316,7 +316,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F51: The clean slate says 0 centers support transit today, whatever the city has
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The metric function always returns 0 for this count, and the repair plan fills it in afterward. The function the new-city plans use for 'today' never does. Madison shows 1 today in repair and 0 today in clean slate and growth. Boulder and Tempe are 0 in all plans.
 - **Effect:** The line '... centers reach 15 homes/acre (0 today)' is wrong in any city that has one.
@@ -325,7 +325,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F52: The figure for 'today' depends on the plan once center settings change
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Repair measures today's walk-to-a-center share against the centers the plan proposes. Clean slate and growth measure it against today's activity centers. With terrain siting and one added center in Boulder, 'today' is 3.1% in repair and 5.8% in the other two. The code comment for the new-city plans says what it does but not why repair differs.
 - **Effect:** The same city's 'today' value changes between plans and when a slider moves, so the change shown is not a change from today.
@@ -334,7 +334,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F53: On a clean slate that cannot hold today's residents, the plan reports negative new residents and a shortfall above the target
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Growth limits placed residents to 0 or more and the shortfall to the growth target, and reports displaced residents (issue #100). The clean slate does not. Boulder with wildfire set to 'exposed' and prohibited: target +25,000, placed -91,540, shortfall 116,540.
 - **Effect:** The clean slate note says '116,540 residents ... do not fit' for a target of 25,000 and never says that today's residents are the ones left out. The two plans report the same event differently.
@@ -397,7 +397,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F60: Buildings and jobs on kept civic land are missing from the new-city results' floor area
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Residents on civic land are added to the resident map, but total floor and height hold only new buildings. In Boulder 10,767 residents sit on cells with zero floor area, in Tempe 9,755 and in Madison 16,070. In repair, total floor includes existing buildings.
 - **Effect:** The result says people live where there is no building. Anything that divides residents by floor, or colors by floor or height, is wrong on those cells.
@@ -451,7 +451,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F66: Overlays that give back land add their green space without checking for overlap
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** metrics() caps green at the area of each cell. withWater then adds corridor and depaved land on top, using today's land cover, so land another setting already freed is added again. Full parking reform and full depaving take the same parking lots: 51 ha is counted twice in Boulder, 28 in Tempe, 8 in Cambridge. Right-sizing (30%) with water: about 28 ha in Boulder and 26 ha in Tempe. Superblocks with full reclaim and depaving take the same street: about 11 and 15 ha. With parking reform, right-sizing or street space, green with both on is within 3 ha of the sum of each alone. Impervious cover is lowered twice the same way.
 - **Effect:** Green space is overstated and impervious cover understated when these are combined. The parking case is close to exact. The other two are estimates.
@@ -532,7 +532,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F75: A quarter of the reclaimed street disappears where nothing is built
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** All reclaimed street is taken off impervious cover. Three quarters count as green and a quarter is meant to be built on. In cells with no new floor that quarter is neither. In superblock mode at full reclaim: 30 ha in Boulder, 43 ha in Tempe and 58 ha in Madison.
 - **Effect:** Impervious cover falls by land that is assigned to buildings the plan never places.
@@ -550,7 +550,7 @@ Inconsistency. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188
 
 ### F77: Border roads shared by two calm cells are counted twice
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Each cell adds the length of the roads around it, and neighbors share them. Superblock mode, summed length against each road once: Boulder 93 and 77 km, Tempe 383 and 293 km, Madison 477 and 386 km. Extra trips per kilometer are then too low: Boulder 70 against 84, Tempe 29 against 37.
 - **Effect:** The cost shown for border roads is 17% to 23% too low in superblock mode.
@@ -685,7 +685,7 @@ Unstated assumption. Closed: work on today's population and home estimates has e
 
 ### F92: Parks are counted one and a half times as green space
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The metric adds `open + 0.5 x park`. But `open` already holds the parks: both fields take `leisure=park|common|garden` and `landuse=recreation_ground`. Only playgrounds are new in `park`. Ran, green hectares today against the area without double counting: Cambridge +19%, Tempe +18%, Berkeley +14%, Ann Arbor +8%, Boulder +5% (1,529 and 1,460).
 - **Effect:** Green space and green space per resident are 4% to 19% too high, today and in repair. A clean slate counts green another way, so the comparison between plans is off too.

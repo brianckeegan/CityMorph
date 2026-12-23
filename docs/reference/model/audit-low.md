@@ -5,7 +5,7 @@
 | Finding | Kind | Changes results | Status |
 |---|---|---|---|
 | F98: Rehousing creates jobs and homes with no growth | Unstated assumption | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F99: Two counts of people left in the floodplain differ in one panel | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F99: Two counts of people left in the floodplain differ in one panel | Inconsistency | Yes | Fixed |
 | F100: Today never has view conflicts | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F101: Decline treats reserved and park cells as remote | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F102: An emptied cell keeps part of its buildings as paved cover | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -15,7 +15,7 @@
 | F106: Neighborhood centers do not count as centers in the sector map | Inconsistency | No | Fixed |
 | F107: One half is tested as "above" in some places and "at least" in others | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F108: "Unbuilt" has five different meanings | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F109: Hilltop homes use a different household size for today | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F109: Hilltop homes use a different household size for today | Inconsistency | Yes | Fixed |
 | F110: Terrain sensitivity above 1 turns the flood weight into a ban | Unstated assumption | No | Fixed |
 | F111: Settings that change nothing in sprawl repair | Dead end | No | Fixed |
 | F112: Result fields that nothing reads | Dead end | No | Fixed |
@@ -35,7 +35,7 @@
 | F126: 'Near frequent transit' in a new city is measured to today's lines | Unstated assumption | No | Open, [#187](https://github.com/brianckeegan/CityMorph/issues/187) |
 | F127: The same rule is written two or three times across the plans | Duplication | No | Fixed |
 | F128: Result field comments say 'clean slate only' for fields growth also fills | Inconsistency | No | Fixed |
-| F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F129: Overlay green space leaves "near green" unchanged | Inconsistency | Yes | Fixed |
 | F130: Short routes are left unfolded on the map | Error | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F131: Limits described as "at most" are exceeded | Inconsistency | No | Fixed |
 | F132: Transit lines see no hazard outside the city | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -65,7 +65,7 @@
 | F156: Wildfire help names only one of the two kinds of land it can count | Conflict | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F157: The 15-minute city switch changes no result in a new city | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F158: Five data fields are shipped but nothing reads them | Dead end | No | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F159: Homes kept on civic land count as new homes on protected land | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F159: Homes kept on civic land count as new homes on protected land | Error | Yes | Fixed |
 | F160: The open space that moving residents to centers frees is never shown | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 
 ## Details
@@ -81,7 +81,7 @@ Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issu
 
 ### F99: Two counts of people left in the floodplain differ in one panel
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** floodResidents counts every share of the 100-year zone. Wildfire, nuisance, noise and Who retreats drop shares under 15%. The comment on counted() says it is used so the exposed-residents metrics agree with retreat; flood does not use it. Ran after a full 100-year retreat in Boulder: 5,621 in the metric and 5,007 in Who retreats. The metric also stays on the 100-year zone when the extent is set to floodway or 500-year.
 - **Effect:** Two numbers for the same thing. Slivers can never be moved but always count.
@@ -171,7 +171,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F109: Hilltop homes use a different household size for today
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** hilltopHomes divides all residents by 2.1. The homes metric divides today's residents by 2.3. The clean slate is all new homes, so 2.1 is right there, but the Today column and existing homes in sprawl repair are not. Ran: Boulder 287 hilltop homes today; at 2.3 it would be 262.
 - **Effect:** Homes on hilltops today are overstated by 9.5%.
@@ -351,7 +351,7 @@ Inconsistency. Fixed. Found by reading the code.
 
 ### F129: Overlay green space leaves "near green" unchanged
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** withWater raises green space and green per resident but not the share of residents near green, which was worked out before. In Boulder repair the overlay adds 276 ha and the share goes from 86.2% to 86.3%.
 - **Effect:** New corridors and swales appear in two of the three green figures.
@@ -621,7 +621,7 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Fo
 
 ### F159: Homes kept on civic land count as new homes on protected land
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With flood works on, a new city's count of new homes on land the works protect includes homes that stay on kept civic land. A repair plan counts only new ones. Ran the clean slate in Boulder with half the floodplain filled: 1,435 homes, of which 599 were kept, not new. Baton Rouge: 3,894, of which 2,355 were kept.
 - **Effect:** The Step 6 note on new homes behind flood works is too high in both new-city plans.

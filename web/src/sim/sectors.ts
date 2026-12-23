@@ -49,12 +49,13 @@ export function sectors(
 
 /** Sectors of a plan laid out on bare land. `infill` marks the blocks close to its main centers (G-4). */
 export function newCitySectors(
-  d: CellData, domain: Uint8Array, zone: Uint8Array, newFloor: Float32Array, infill: (i: number) => boolean, noHomes?: Uint8Array,
+  d: CellData, domain: Uint8Array, zone: Uint8Array, newFloor: Float32Array, infill: (i: number) => boolean, noHomes?: Uint8Array, infrastructure?: Uint8Array,
 ): Uint8Array {
   const out = new Uint8Array(d.n);
   for (let i = 0; i < d.n; i++) {
     if (domain[i] === Domain.Outside) continue;
     if (isCivic(d.fields, i)) out[i] = Sector.CI; // kept as it is
+    else if (infrastructure?.[i]) out[i] = Sector.SD; // an airport or seaport that stays
     else if (d.mitigation && d.mitigation.basin[i] > 0) out[i] = Sector.O2;
     else if (zone[i] === Zone.T1) out[i] = Sector.O1;
     else if (!(newFloor[i] > 0)) out[i] = Sector.O2;

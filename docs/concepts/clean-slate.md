@@ -26,7 +26,7 @@ sliders. Code: `web/src/sim/cleanSlate.ts`, street layouts in `streets.ts`.
    buffers may still hold jobs (a special district). The retreat share does not matter here, only whether it
    is above 0.
 6. **Kept infrastructure.** Airports and seaports are kept by default ("Keep airports and seaports"): their
-   footprints stay unbuilt and their buffers keep homes out. Turn the toggle off and they are ordinary land.
+   footprints stay as they are (developed land in a special district, not green space) and their buffers keep homes out. Turn the toggle off and they are ordinary land.
 
 Walking distances follow the clean slate's own idealized grid (straight-line distance times a 1.15 detour,
 around water and steep ground), not today's street network.

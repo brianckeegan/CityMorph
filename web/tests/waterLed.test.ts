@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadCity } from '../../analysis/sensitivity/lib/load';
 import { runSimulation } from '../src/sim/model';
@@ -81,12 +79,7 @@ describe('D8 flow accumulation', () => {
 });
 
 describe('the overlay is off by default, and then nothing changes (#127)', () => {
-  // Digests of the default plans on Boulder, Tempe and Madison from the model before the overlay existed (the commit before it),
-  // re-recorded when the bundles gained the civic and institutional layer (#135) and again when the occupancy defaults
-  // changed (#157) and when residents came from the Census (#175), which the off state must match too:
-  // population, homes, jobs, green hectares, impervious share now and today, developed hectares, new floor area, summed
-  // penalty, a weighted sum of the zones, and the residents placed.
-  const GOLDEN = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/golden/waterOff.json'), 'utf8')) as Record<string, number[]>;
+  // The default figures themselves are pinned in defaults.test.ts.
   const digest = (r: SimResult) => {
     let nf = 0, pen = 0, zone = 0;
     for (let i = 0; i < r.newFloor.length; i++) { nf += r.newFloor[i]; pen += r.penalty[i]; zone += r.zone[i] * ((i % 7) + 1); }
@@ -102,7 +95,7 @@ describe('the overlay is off by default, and then nothing changes (#127)', () =>
 
   for (const slug of ['boulder', 'tempe', 'madison']) {
     for (const plan of ['repair', 'clean', 'growth'] as PlanMode[]) {
-      it(`gives ${slug}'s ${plan} plan the same results as before the overlay, and no water result`, () => {
+      it(`gives ${slug}'s ${plan} plan no water result, and the same plan whatever the other water settings`, () => {
         const d = loadCity(slug);
         const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
         p.plan = plan;
@@ -111,8 +104,6 @@ describe('the overlay is off by default, and then nothing changes (#127)', () =>
         expect(r.water).toBeUndefined();
         expect(r.proposed.runoffIndex).toBeUndefined();
         expect(r.baseline.pluvialResidents).toBeUndefined();
-        const want = GOLDEN[`${slug}/${plan}`];
-        digest(r).forEach((v, k) => expect(v, `${slug} ${plan} digest ${k}`).toBeCloseTo(want[k], 6));
         // An older saved or shared setting set has no `water` at all: the same run.
         const q = { ...p } as Partial<Params>;
         delete q.water;

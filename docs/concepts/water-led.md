@@ -59,7 +59,7 @@ not take new floor area that would carry its impervious cover past 70%. **Depave
 share of the parking, and a quarter of the street area, in the cells beside the network into swales. That lowers
 the impervious cover and adds green space, and the swales add 15 cm of storage. Depaving changes the area
 counted, not the streets. The 70% cap acts in a sprawl repair; on a clean slate and in growth the city is new,
-so the corridors do the work.
+so the corridors do the work, and depaving acts on the new city's own streets.
 
 **Step 6: mitigation.** The detention logic is reused, not replaced. A basin placed by the Step 6
 *Detention* or *Stream restoration* measure is storage the network counts, and a storage zone never takes a
@@ -76,7 +76,7 @@ A **Water** group in the metrics panel, today beside the plan:
 | Residents on flow paths and low points | Residents on a drainage line, in a ponding cell, or half of those on a minor line, less the share of the storm the storage holds. |
 
 The impervious cover and the green space in the other metrics change with depaving and with the corridor
-land that stays open. The **Blue-green network** map color shows the corridors, the lines (deeper where more water gathers)
+land that stays open, unless it was green already (as open land in a new city is). The **Blue-green network** map color shows the corridors, the lines (deeper where more water gathers)
 and the storage zones, and the legend says it is a screening view.
 
 ## Settings

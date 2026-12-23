@@ -10,7 +10,6 @@ import type { CellData, ClusterParams, Params, PlanMode, SimResult } from '../sr
 import { clusterNote, pullLabel } from '../src/ui/clusterOverlay';
 import { fmt } from '../src/ui/dom';
 import { params as townParams, town } from './fixtures';
-import { BOULDER } from './golden/boulder';
 import { realCity } from './realCity';
 
 const PLANS: PlanMode[] = ['repair', 'clean', 'growth'];
@@ -56,20 +55,6 @@ describe('with a pull of 0, results are as before, in every plan', () => {
       expect(fingerprint(runSimulation(d, synth(plan, { transit: 0.2, reach: 400 })))).toBe(fingerprint(plain));
       expect(fingerprint(runSimulation(d, synth(plan, { pull: 1 })))).not.toBe(fingerprint(plain));
     });
-
-  it('Boulder defaults match main: repair, clean slate (the growth plan is averaged in the app)', () => {
-    const d = realCity('boulder');
-    const repair = runSimulation(d, real(d, 'repair')).proposed;
-    expect(repair.homes).toBeCloseTo(BOULDER.repair.homes, 0);
-    expect(repair.developedHa).toBeCloseTo(BOULDER.repair.devHa, 0);
-    expect(repair.greenHa).toBeCloseTo(BOULDER.repair.greenHa, 0);
-    expect(repair.jobs).toBeCloseTo(BOULDER.repair.jobs, 0);
-    const clean = runSimulation(d, real(d, 'clean')).proposed;
-    expect(clean.homes).toBeCloseTo(BOULDER.clean.homes, 0);
-    expect(clean.developedHa).toBeCloseTo(BOULDER.clean.devHa, 0);
-    expect(clean.greenHa).toBeCloseTo(BOULDER.clean.greenHa, 0);
-    expect(clean.jobs).toBeCloseTo(BOULDER.clean.jobs, 0);
-  });
 });
 
 describe('from spread out to clustered', () => {

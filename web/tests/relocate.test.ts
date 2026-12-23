@@ -118,7 +118,8 @@ describe('relocate: each kind, on a synthetic bundle', () => {
 
       it('lifts the buffer from the exposure, the retreat and the metrics', () => {
         expect(off.retreat.nuisance).toBeGreaterThan(0);
-        expect(off.proposed.nuisanceResidents).toBeGreaterThan(0);
+        expect(off.baseline.nuisanceResidents).toBeGreaterThan(0);
+        expect(off.proposed.nuisanceResidents).toBeCloseTo(0, 3); // a full retreat leaves no one in the buffer
         expect(on.retreat.nuisance).toBe(0);
         expect(on.proposed.nuisanceResidents).toBe(0);
         expect(on.baseline.nuisanceResidents).toBe(0);

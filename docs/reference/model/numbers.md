@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 106 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 108 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -54,6 +54,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `FLOOR_H` | `3.3` | m | Height of one story. | Assumption: Same value as the pipeline (manifest floorHeight) |
 | `MAX_INTENSITY` | `1.6` | multiple of FAR | Intensity used to price the intensity limit. It should be the slider top but is not (1.3). | Assumption: Comment: the intensity slider's top (out of date) |
 | `WALK_DETOUR` | `1.3` | ratio | Walking distance over straight-line distance on today's streets, where there is no walk graph. | Assumption |
+| `REPLACED_PARKING` | `0.7` | share | Of a cell's parking, the most that new buildings stand on. | Assumption |
 | `TRANSIT_ZONE_REACH` | `220` | m | Walk to a stop within which land is at least T4, times the transit setting. | Assumption |
 | `TRANSIT_DENSITY` | `15` | homes per acre | Homes per acre around a center that support frequent transit. | Assumption |
 | `SHORT_WALK` | `400` | m | A 5-minute walk: what counts as near a center, a stop or green space. | Assumption |
@@ -352,6 +353,12 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `GROWTH_DEFAULTS` | `{ stick: 0.8, directedness: 0.35, gravity: 0.6, spring: 0.3, coupling: 1, temperature: 0.3, runs: 4 } as const` | various | The starting settings of the growth models: sticking 0.8, directedness 0.35, gravity 0.6, spring 0.3, coupling 1, temperature 0.3, 4 runs averaged. | Assumption |
+
+## `sim/metrics.ts`
+
+| Name | Value | Unit | Meaning | Basis |
+|---|---|---|---|---|
+| `GREEN_TO_WALK_TO` | `0.25` | share of cell | A cell with more green space than this is somewhere to walk to. | Assumption |
 
 ## `sim/sectors.ts`
 

@@ -197,7 +197,8 @@ rules above and lie outside the T4 walk shed of every center. The share applies 
 (Step 6) leaves behind, so a cell that is both exposed and outlying loses each resident at most once. The movers'
 floor area comes out, their lots (the cell minus streets, open land and water, in proportion to the share who
 leave) become open space, and the cell takes no new homes. They join the placement goal next to the retreated
-residents and are housed first, in the T4 walk sheds of the core and town centers, before any new resident. The
+residents and are housed first, in the T4 walk sheds of the core and town centers, before any new resident. When those are
+full, the rest go wherever homes fit, and the note under the sliders says how many the centers had room for. The
 population is conserved: today's residents plus the new ones. The change map shows the cells they leave as it
 shows retreat, striped red.
 

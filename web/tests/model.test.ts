@@ -392,7 +392,8 @@ describe('managed retreat', () => {
     expect(e.flags[vacant] & (FLAG_NO_HOMES | FLAG_RETREAT)).toBe(FLAG_NO_HOMES);
     expect(e.newFloor[vacant]).toBe(0);
     expect(e.sector[vacant]).toBe(Sector.O2);
-    expect(r.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa + 20);
+    // Half of 53 ha opens; the streets and green space already on it are not new.
+    expect(r.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa + 18);
     expect(r.retreat.openHa).toBeCloseTo(53 * 0.5, 1);
     for (let i = 0; i < d.n; i++) if (wild(i)) {
       expect(r.flags[i] & (FLAG_RETREAT | FLAG_FIRE)).toBe(FLAG_RETREAT | FLAG_FIRE);

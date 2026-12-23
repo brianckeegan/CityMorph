@@ -200,9 +200,11 @@ describe('the overlay in the plan: benefits and costs', () => {
       // Benefits.
       expect(st.calmShare).toBeGreaterThan(0.05);
       expect(st.reclaimedHa).toBeGreaterThan(0);
-      // What is reclaimed (less its frontage share) is green; the quiet-street bonus also shifts a little new building, so allow a small drift.
+      // What is reclaimed is green, less the frontage share where the plan builds; the quiet-street bonus also shifts a little new building, so allow a small drift.
       const gain = on.proposed.greenHa - off.proposed.greenHa;
-      expect(Math.abs(gain - st.reclaimedHa * (1 - RECLAIM_FRONTAGE))).toBeLessThan(0.03 * st.reclaimedHa + 2);
+      const drift = 0.03 * st.reclaimedHa + 2;
+      expect(gain).toBeGreaterThan(st.reclaimedHa * (1 - RECLAIM_FRONTAGE) - drift);
+      expect(gain).toBeLessThan(st.reclaimedHa + drift);
       expect(on.proposed.imperviousShare).toBeLessThan(off.proposed.imperviousShare);
       expect(st.throughKm).toBeGreaterThan(0);
       // Costs, next to them.
@@ -256,13 +258,28 @@ describe('the overlay in the plan: benefits and costs', () => {
     expect(on.street!.stats.reclaimedHa).toBe(0);
   });
 
+  it('counts calm cells in the city only, and a border road two cells share once', () => {
+    const d = realCity('tempe'), m = d.manifest.cellSize, nx = d.manifest.nx;
+    const plan = streetCells(d, { on: true, mode: 'superblocks', cellSize: 400, reclaim: 0.5 })!;
+    const inCity = new Array(plan.cells.length).fill(0), all = new Array(plan.cells.length).fill(0);
+    plan.cellOfNode.forEach((c, u) => {
+      if (c < 0) return;
+      all[c]++;
+      if (d.fields.city[Math.floor(d.walk!.xy[2 * u + 1] / m) * nx + Math.floor(d.walk!.xy[2 * u] / m)] >= 0.5) inCity[c]++;
+    });
+    all.forEach((n, c) => expect(inCity[c]).toBeGreaterThan(n / 2));
+    const st = streetStats(plan, new Float32Array(d.n).fill(1), d.walk!.lengths);
+    const summed = plan.cells.filter((c) => c.pairs && c.displaced).reduce((a, c) => a + c.perimeterKm, 0);
+    expect(st.perimeterKm).toBeLessThan(0.95 * summed);
+  });
+
   it('streetStats shares and sums agree with the plan', () => {
     const d = realCity('boulder');
     const plan = streetCells(d, { on: true, mode: 'filters', cellSize: 400, reclaim: 0.5 })!;
     const none = new Float32Array(d.n);
-    expect(streetStats(plan, none).calmShare).toBe(0);
+    expect(streetStats(plan, none, d.walk!.lengths).calmShare).toBe(0);
     const all = new Float32Array(d.n).fill(1);
-    const st = streetStats(plan, all);
+    const st = streetStats(plan, all, d.walk!.lengths);
     expect(st.calmShare).toBeCloseTo(plan.cellOf.reduce((a, c) => a + (c >= 0 ? 1 : 0), 0) / d.n, 9);
     expect(st.cells).toBe(plan.cells.length);
     expect(st.filters).toBe(plan.filters);

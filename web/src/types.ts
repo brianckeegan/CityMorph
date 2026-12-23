@@ -814,6 +814,19 @@ export interface RightsizeResult {
   serviceHa: number;
 }
 
+/**
+ * What covers each cell's land after a plan, as shares of the cell. Every square meter is counted once: land one setting frees is
+ * not freed again by another, and new green space only takes land that is neither green nor paved.
+ */
+export interface LandCover {
+  green: Float64Array;
+  /** Roofs, streets and parking; `streets` is the part that is not roofs, which the water overlay may still depave. */
+  paved: Float64Array;
+  streets: Float64Array;
+  /** 1 where the cell is green space people can walk to. */
+  parks: Uint8Array;
+}
+
 export interface SimResult {
   plan: PlanMode;
   /** Clean slate and growth: per-cell street edges (1 south, 2 west, 4 east, 8 north). */
@@ -837,6 +850,8 @@ export interface SimResult {
   suitability: Float32Array;
   newFloor: Float32Array;
   totalFloor: Float32Array;
+  /** Green and paved shares of each cell after the plan (metrics.ts). */
+  landCover: LandCover;
   /** Mean built height (m) of the cell after repair, for extrusion. */
   height: Float32Array;
   stories: Uint8Array;
@@ -854,6 +869,8 @@ export interface SimResult {
   access?: AccessResult;
   placedResidents: number;
   shortfall: number;
+  /** Of the residents who retreat or consolidate, those housed in the walk sheds of the core and town centers. Sprawl repair only. */
+  movedToCenters?: number;
   retreatedResidents: number;
   /** Per cell: residents who relocate by retreat, consolidation, decline or dispersal (sums to retreatedResidents + consolidatedResidents + declinedResidents + dispersedResidents) and the residential floor area (m2) that comes out with them. Zero when retreat is off. */
   lostResidents: Float32Array;
@@ -902,6 +919,8 @@ export interface SimResult {
    *  still did not fit. */
   cleanFit?: {
     infillCenters: number; intensity: { hi: number; lo: number }; jobsShortfall: number;
+    /** Today's residents who no longer fit, and everyone who lives here today. */
+    displaced: number; todayResidents: number;
     /** Jobs the plan aimed for, and the jobs-per-home setting behind it (null: today's jobs); hectares of flood, wildfire and kept-infrastructure land left unbuilt; hectares of
      *  nuisance buffer open to jobs only; and whether airports and seaports were kept. */
     jobsTarget: number; jobsPerHomeTarget: number | null; withheldHa: number; bufferHa: number; keptInfrastructure: boolean;

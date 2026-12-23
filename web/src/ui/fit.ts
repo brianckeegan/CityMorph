@@ -1,6 +1,11 @@
 import type { SimResult } from '../types';
 import { fmt } from './dom';
 
+/** A new city too small for the people who live here today. Exclusions (wildfire, nuisance buffers, floodway) can close nearly all the land. */
+const displacedNote = (x: { displaced: number; todayResidents: number }): string => (x.displaced > 1
+  ? ` The exclusions leave almost no room: only ${fmt.int(x.todayResidents - x.displaced)} of today\u2019s ${fmt.int(x.todayResidents)} residents fit, so per-resident figures are not comparable with today\u2019s. Ease the wildfire and nuisance exposure settings or the Step 2 protections.`
+  : '');
+
 /**
  * Clean slate: what it took to fit everyone and today's jobs, in a sentence, or null when the first plan
  * fit. When even the most intensive plan falls short, says what binds and what to change.
@@ -20,7 +25,7 @@ export function cleanFitNote(r: SimResult): string | null {
   if (missing.length) {
     return `Even at the most the zone standards and the height limit allow, ${missing.join(' and ')} do not fit` +
       (steps.length ? ` (after the plan ${steps.join(', ')})` : '') +
-      '. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.';
+      '. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.' + displacedNote(fit);
   }
   const extras: string[] = [];
   if (fit.withheldHa >= 0.5 || fit.bufferHa >= 0.5) {
@@ -56,14 +61,10 @@ export function growthFitNote(r: SimResult): string | null {
   const missing: string[] = [];
   if (r.shortfall > 1) missing.push(`${fmt.int(r.shortfall)} residents`);
   if (g.jobsShortfall > 1) missing.push(`${fmt.int(g.jobsShortfall)} of today\u2019s jobs`);
-  // The exclusions (wildfire, nuisance buffers, floodway) can close nearly all the land: fewer people fit than live here.
-  const squeezed = g.displaced > 1
-    ? ` The exclusions leave almost no room: only ${fmt.int(g.todayResidents - g.displaced)} of today\u2019s ${fmt.int(g.todayResidents)} residents fit, so per-resident figures are not comparable with today\u2019s. Ease the wildfire and nuisance exposure settings or the Step 2 protections.`
-    : '';
   const tail = missing.length
     ? `. The city ran out of land: ${missing.join(' and ')} do not fit. Raise the height limit (Step 5), ease the Step 2 protections, or lower the growth target.`
     : '.';
-  return parts.join('; ') + tail + squeezed;
+  return parts.join('; ') + tail + displacedNote(g);
 }
 
 /** Rounds a count of residents for a sentence: 12,345 reads "about 12,000". */
@@ -105,7 +106,9 @@ export function movesNote(r: SimResult): string | null {
   const hazard = r.retreatedResidents >= 0.5 ? `${fmt.int(r.retreatedResidents)} move out of hazard zones` : '';
   const outlying = sliderConsolidated(r) >= 0.5 ? `${fmt.int(sliderConsolidated(r))} move from outlying areas` : '';
   const both = [hazard, outlying].filter(Boolean).join(', ');
-  return both ? `${both.replace(/^./, (c) => c.toUpperCase())}, into the centers.` : null;
+  if (!both) return null;
+  const fits = r.movedToCenters ?? 0, all = r.retreatedResidents + sliderConsolidated(r);
+  return `${both.replace(/^./, (c) => c.toUpperCase())}${fits >= all - 0.5 ? ', into the centers.' : `. The centers have room for ${fmt.int(fits)} of them; the rest go wherever homes fit.`}`;
 }
 
 /** Where a falling population leaves from, for the notes: "N hectares vacated, exposed and least central land first". */
@@ -147,7 +150,7 @@ export function retreatSummary(r: SimResult): string {
     .filter(([k]) => r.retreat[k] >= 0.5)
     .map(([k, where]) => `${fmt.int(r.retreat[k])} from ${where}`);
   const open = r.retreat.openHa >= 0.5 ? `; ${fmt.area(r.retreat.openHa)} become open space` : '';
-  return `${fmt.int(r.retreatedResidents)} residents relocated to the centers (${parts.join(', ')})${open}.`;
+  return `${fmt.int(r.retreatedResidents)} residents relocated (${parts.join(', ')})${open}.`;
 }
 
 /** Metrics panel line: residents retreated, with the total for each hazard that moved anyone. */

@@ -1,5 +1,6 @@
 import type { CellData, FillOrder, Mitigation, MitigationMeasure, Params } from '../types';
 import { isCivic } from './civic';
+import { type ExposedCount } from './moves';
 
 /**
  * Flood mitigation (issue #44). Engineered measures change the mapped 100- and 500-year
@@ -249,23 +250,22 @@ export interface MitigationNumbers {
 
 /** Residents on mitigated land, that land in ha, residents in the 100-year floodplain before mitigation, and the measure's cost and footprint. */
 export function mitigationMetrics(
-  d: CellData, residentsAt: (i: number) => number, inCity: (i: number) => boolean, newHomesAt: (i: number) => number = () => 0,
+  d: CellData, exposed: ExposedCount, inCity: (i: number) => boolean, newHomesAt: (i: number) => number,
 ): MitigationNumbers {
   const f = d.fields, m = d.mitigation;
   const area = d.manifest.cellSize ** 2;
-  let floodBefore = 0, residents = 0, ha = 0, again = 0, exposed = 0, exposedHa = 0, newHomes = 0, protectedRes = 0;
+  let floodBefore = 0, residents = 0, ha = 0, again = 0, newlyExposed = 0, exposedHa = 0, newHomes = 0, protectedRes = 0;
   for (let i = 0; i < d.n; i++) {
     if (!inCity(i)) continue;
-    const r = residentsAt(i);
-    const fw = f.flood_fw[i];
-    const rem = m ? m.removed100[i] - m.added100[i] : 0;
-    floodBefore += r * Math.min(1, fw + f.flood_100[i] + rem);
+    // The floodplain before the works: what is left of it, less what fill added, plus the protected land no retreat reaches.
+    const now = f.flood_fw[i] + f.flood_100[i];
+    floodBefore += m && !m.failed ? exposed(i, Math.min(1, now) - m.added100[i], 'flood') + exposed(i, Math.min(m.removed100[i], 1 - Math.min(1, now) + m.added100[i]), 'flood', false) : exposed(i, Math.min(1, now), 'flood');
     if (m) {
-      residents += r * m.residual[i];
+      residents += exposed(i, m.residual[i], 'flood', false);
       ha += (m.residual[i] * area * f.city[i]) / 10_000;
-      again += r * m.again[i];
-      protectedRes += r * Math.min(1, m.removed100[i]);
-      exposed += r * m.added100[i];
+      again += exposed(i, m.again[i], 'flood');
+      protectedRes += exposed(i, Math.min(1, m.removed100[i]), 'flood', false);
+      newlyExposed += exposed(i, m.added100[i], 'flood');
       exposedHa += (m.added100[i] * area * f.city[i]) / 10_000;
       newHomes += newHomesAt(i) * m.residual[i];
     }
@@ -273,6 +273,6 @@ export function mitigationMetrics(
   return {
     floodBefore, residents, ha, againResidents: again,
     achieved: m ? m.achieved : 0, cost: m ? m.cost : 0, detentionHa: m ? m.basinHa : 0, greenwayHa: m ? m.greenwayHa : 0, fillM3: m ? m.fillM3 : 0,
-    exposedResidents: exposed, exposedHa, newHomes, protectedResidents: protectedRes,
+    exposedResidents: newlyExposed, exposedHa, newHomes, protectedResidents: protectedRes,
   };
 }
