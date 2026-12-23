@@ -34,6 +34,7 @@ export interface FloodComparison {
 /** Flood retreat only (wildfire and nuisance retreat off), so the three columns differ in flooding alone. */
 const floodOnly = (p: Params, share: number, reduction: number): Params => ({
   ...p,
+  hazardInto: 0, // drawing people onto hazard land switches retreat off
   retreat: { flood: share, fire: 0, nuisance: 0 },
   mitigation: { ...p.mitigation, reduction },
 });

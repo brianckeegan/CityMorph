@@ -5,7 +5,7 @@ import { cleanExclusions, exposureMaps } from '../src/sim/hazards';
 import { classifyDomains } from '../src/sim/domains';
 import { runSimulation } from '../src/sim/model';
 import { RELOCATE_DEFAULTS, clampParams, defaultParams } from '../src/sim/presets';
-import { footprintCells, relocatedKinds, withRelocation } from '../src/sim/relocate';
+import { footprintCells, relocatedCells, relocatedKinds, withRelocation } from '../src/sim/relocate';
 import { Domain, type CellData, type FieldName, type Manifest, type Params, RELOCATABLE, type Relocatable, type SimResult } from '../src/types';
 import { params, town } from './fixtures';
 
@@ -130,9 +130,9 @@ describe('relocate: each kind, on a synthetic bundle', () => {
         const foot = footprintCells(d, withKind(kind, true));
         expect(sum(foot)).toBe(25);
         const keep = classifyDomains(d, withKind(kind, false));
-        const free = classifyDomains(d, withKind(kind, true));
+        const free = classifyDomains(relocatedCells(d, withKind(kind, true)), withKind(kind, true));
         for (let i = 0; i < d.n; i++) {
-          if (foot[i]) { expect(keep[i]).toBe(Domain.Preserve); expect(free[i]).toBe(Domain.Vacant); } else expect(free[i]).toBe(keep[i]);
+          if (foot[i]) { expect(keep[i]).toBe(Domain.Preserve); expect(free[i]).not.toBe(Domain.Preserve); } else expect(free[i]).toBe(keep[i]);
         }
       });
 
@@ -259,6 +259,7 @@ describe('relocate: Boulder and its airport', () => {
   it('growth: the buffers lift too', () => {
     const on = run('growth', true), off = run('growth', false);
     expect(on.relocated).toBeDefined();
-    expect(on.proposed.nuisanceResidents).toBeLessThanOrEqual(off.proposed.nuisanceResidents);
+    const near = (r: SimResult) => d.fields.d_airport_min.reduce((a, v, i) => a + (v <= 0 && d.fields.city[i] > 0.5 ? r.penalty[i] : 0), 0);
+    expect(near(on)).toBeLessThan(near(off));
   });
 });

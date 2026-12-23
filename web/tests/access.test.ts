@@ -434,8 +434,8 @@ describe('what a clean slate and a growth plan lay out', () => {
     const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
     const a = runSimulation(d, p).access!;
     // Recorded before the change (#178).
-    expect(Object.fromEntries(ACCESS_CATEGORIES.map((c) => [c, Number(a.proposed.byCategory[c].toFixed(4))]))).toEqual({ living: 1, working: 0.9989, commerce: 0.8446, health: 0.7174, education: 0.9316, recreation: 0.9996 });
-    expect(Number(a.proposed.all.toFixed(4))).toBe(0.6648);
+    expect(Object.fromEntries(ACCESS_CATEGORIES.map((c) => [c, Number(a.proposed.byCategory[c].toFixed(4))]))).toEqual({ living: 1, working: 0.9989, commerce: 0.8446, health: 0.7172, education: 0.9316, recreation: 0.9996 });
+    expect(Number(a.proposed.all.toFixed(4))).toBe(0.6646);
   });
 });
 

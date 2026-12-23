@@ -28,10 +28,11 @@ describe('growth mode: build out the zoning', () => {
       const wide = runSimulation(d, params((p) => { p.targetResidents = 1e9; }));
       for (let i = 0; i < d.n; i++) {
         if (forbidden(out, i)) expect(out.newFloor[i]).toBe(0);
-        if (wide.newFloor[i] === 0) expect(out.newFloor[i]).toBeCloseTo(0, 3);
+        // Only build-out uses poor sites: a target passes over them.
+        if (wide.newFloor[i] === 0 && out.suitability[i] > 0.05) expect(out.newFloor[i]).toBeCloseTo(0, 3);
       }
-      // Build-out equals target mode asked for more than fits.
-      expect(out.proposed.population).toBeCloseTo(wide.proposed.population, 3);
+      // Build-out holds what a target larger than the city can, and the poor sites a target passes over.
+      expect(out.proposed.population).toBeGreaterThanOrEqual(wide.proposed.population - 1e-3);
     });
 
     it(`clean slate on the ${name}: build-out holds at least any target result and keeps homes off barred land`, () => {

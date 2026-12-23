@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 103 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 80 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -49,7 +49,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F3: The shaded 500-year zone alone keeps every center at T4 or lower, so Tempe has no T5 or T6 at all
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** A cell wholly in the 500-year zone has flood exposure 0.45. At the default weight 0.9 its penalty is 0.405, just above the 0.35 line that caps a zone at T4. 95% of the city cells of Tempe are 500-year land in the FEMA data (which includes land behind levees). Ran: Tempe has 0 T5 and 0 T6 cells by default. With the flood weight at 0.77 (penalty 0.347) it has 70 T5 and 20 T6 cells and the walk-shed share goes from 8.1% to 11.5%. In Tempe, a height limit of 5, 6 or 10 stories gives the same plan. Baton Rouge: 67 of 103 center cells are held at T4 this way.
 - **Effect:** In Tempe the core, the towns and the height slider have no visible effect on zones, and nothing in the app says why. A move of the flood weight by 0.13 changes the whole plan.
@@ -58,7 +58,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F4: Moving 1% of residents to the edge stops all new building in the center walk sheds
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** disperse() sets FLAG_RETREAT on every cell in every T4 walk shed that has residents, whatever the share. The capacity loop skips cells with FLAG_RETREAT. Ran at the default target. Boulder, new floor in the walk sheds: 1,304,581 m2 at 0, 568,869 m2 at -1%, the same at -25%. Cambridge: 1,329,805 m2 falls to 137,331 m2 at -1%, and the plan ends 6,380 residents short (15,764 short at -25%) although it fits everyone at 0. The walk-shed share of residents goes from 18.3% to 11.5% in Boulder at -1%, but only to 10.4% at -25%.
 - **Effect:** Nearly all of the effect shown for the dispersal provocation comes from switching it on, not from the people who move (181 people in Boulder at -1%). The docs say only that the share leaves; they do not say that centers stop growing.
@@ -67,7 +67,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F5: Flood measures spend their effect, volume and cost outside the city
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** take(), takeBy() and total() sum floodplain over every map cell, also outside the city limits. Basins, reach length and all metrics count city cells only. Ran. A 50% channel project removes 31% of the floodplain inside Madison (47.8% Boulder, 46.2% Tempe); a 50% levee removes 36% in Tempe and 77% in Cambridge; mitigationAchieved still says 100%. Fill at 50% in Cambridge: 3,116,010 m3, of which 223,170 m3 is in the city (14 times too much); Boulder 3,676,920 against 2,676,900. Detention at 50% in Cambridge needs basins for 1,614 ha of floodplain when the city holds 372 ha, so it runs out of land.
 - **Effect:** Fill volume and its cost index are far too high for cities with a lot of mapped floodplain next door. The reduction the user sets is not the reduction the city gets. Detention looks infeasible where it may be only partly so.
@@ -76,7 +76,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F6: The shortfall message prices an intensity the slider cannot reach
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** MAX_INTENSITY is 1.6 and its comment calls it "the intensity slider's top". INTENSITY_RANGE.max is 1.3 and clampParams holds the setting there. limits.intensity therefore measures the room at 1.6. Ran at build-out. Tempe: the message would say about 163,000 more residents with intensity at its top; setting 1.3 really gives 68,908 more. Boulder: 112,665 against 48,402. Cambridge: 20,748 against 11,233.
 - **Effect:** When a plan runs short, the note "intensity (about N more with it at its top)" promises about 1.8 to 2.4 times what the slider can give, and can name intensity as the main limit when it is not.

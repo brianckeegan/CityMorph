@@ -32,7 +32,8 @@ describe('use classification (#120)', () => {
     expect(classifyUse(Domain.Commercial, 4, Sector.G5, 0)).toBe('commercial');
     expect(classifyUse(Domain.Commercial, 5, Sector.G5, 0)).toBe('mixed');
     expect(classifyUse(Domain.Commercial, 6, Sector.G5, 0)).toBe('mixed');
-    expect(classifyUse(Domain.Campus, 4, Sector.G5, 0)).toBe('commercial');
+    // Campuses are civic land, which takes no new building, so they have no use of their own (#186).
+    expect(classifyUse(Domain.Campus, 4, Sector.G5, 0)).toBe('residential');
     // Residential and walkable land follow the zone's non-residential share.
     expect(classifyUse(Domain.SprawlResidential, 3, Sector.G5, 0)).toBe('residential');
     expect(classifyUse(Domain.Walkable, 4, Sector.G5, 0)).toBe('residential');

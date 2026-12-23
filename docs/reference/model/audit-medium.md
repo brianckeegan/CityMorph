@@ -4,22 +4,22 @@
 
 | Finding | Kind | Changes results | Status |
 |---|---|---|---|
-| F25: Fully mitigated floodplain keeps a 54% flood penalty | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F26: The cell a town or neighborhood center sits in becomes T6 urban core | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F27: Movers who find no home vanish, and build-out does not report them | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F28: Terrain siting stops at the first tier that does not fit | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F25: Fully mitigated floodplain keeps a 54% flood penalty | Error | Yes | Fixed |
+| F26: The cell a town or neighborhood center sits in becomes T6 urban core | Error | Yes | Fixed |
+| F27: Movers who find no home vanish, and build-out does not report them | Error | Yes | Fixed |
+| F28: Terrain siting stops at the first tier that does not fit | Error | Yes | Fixed |
 | F29: Removing a center brings in another one and promotes the rest | Conflict | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F30: Moving a computed center deletes it when 16 centers are already placed by hand | Error | Yes | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F31: The retreat and mitigation table shows zero retreat while "into hazard zones" is on | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F32: Residents freed by relocating a facility include people outside the city | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F31: The retreat and mitigation table shows zero retreat while "into hazard zones" is on | Conflict | Yes | Fixed |
+| F32: Residents freed by relocating a facility include people outside the city | Error | Yes | Fixed |
 | F33: Relocating a facility also rewrites Today | Inconsistency | Yes | Fixed |
-| F34: Retreated land is counted as new open space even where it is street, water or already open | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F35: Flood and fire retreat clears buildings but keeps their jobs and offices | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F36: A cell turns to "reserved open" as soon as any retreat starts, though most residents stay | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F34: Retreated land is counted as new open space even where it is street, water or already open | Inconsistency | Yes | Fixed |
+| F35: Flood and fire retreat clears buildings but keeps their jobs and offices | Inconsistency | Yes | Fixed |
+| F36: A cell turns to "reserved open" as soon as any retreat starts, though most residents stay | Inconsistency | Yes | Fixed |
 | F37: Paved cover ignores the height limit | Error | Yes | Fixed |
-| F38: Parks are taken off buildable land twice | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F39: Developed land never shrinks | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F40: Freed airport land stays open space and takes no homes in Madison | Dead end | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F38: Parks are taken off buildable land twice | Error | Yes | Fixed |
+| F39: Developed land never shrinks | Dead end | Yes | Fixed |
+| F40: Freed airport land stays open space and takes no homes in Madison | Dead end | Yes | Fixed |
 | F41: View parks and view protection do nothing in cities without a mountain view | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
 | F42: The clean slate builds more jobs than 'today's jobs' in six cities; growth does not | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
 | F43: Build-out on a clean slate skips infill neighborhoods, so it leaves buildable pockets empty | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
@@ -82,7 +82,7 @@
 
 ### F25: Fully mitigated floodplain keeps a 54% flood penalty
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Mitigation lowers flood_100 and flood_500 but leaves d_flood_min and d_flood_max as mapped. On land taken out of the 100-year zone the distance is still 0, so the "within the offset" term gives 0.6 x weight 0.9 = 0.54. The residual-risk penalty (0.25) comes on top. Ran at 100% channel work and a target of 200%. Boulder: mean penalty on fully mitigated land away from creeks is 0.469, and 0.328 with the offset at 0; new homes on mitigated land 12,486 against 21,568. Cambridge: 1,167 against 1,494.
 - **Effect:** Mitigation opens much less land than its setting says. The mitigation penalty slider looks like the only brake but it is the smaller one. Center siting has the same leftover distance.
@@ -91,7 +91,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F26: The cell a town or neighborhood center sits in becomes T6 urban core
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Rings use t6: 0 to mean "no T6", but the test is dist <= r.t6, and the center's own cell always has distance 0. The docs table says "none" for both tiers. Ran at defaults: 5 such cells in Boulder hold 97,789 of 1,373,497 m2 of new floor (7%), 7 in Cambridge, 10 in Madison. cleanSlate.ts:285 has the same test.
 - **Effect:** Single T6 cells show in the middle of neighborhood centers that should top out at T5. With a taller height limit they become 10-story spots.
@@ -100,7 +100,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F27: Movers who find no home vanish, and build-out does not report them
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Retreat and consolidation are not limited by the room for the people who move (dispersal and right-sizing are). If room runs out, placedResidents goes negative. Ran with 2 stories, intensity 0.3, 50% consolidation. Tempe: placedResidents -12,954, population 180,283 falls to 167,329; Cambridge with full retreat as well: -2,904. With build-out on, shortfall is set to 0, so Tempe loses 12,954 residents with no message. This did not happen at 3 stories and intensity 0.5 or above.
 - **Effect:** Only at the bottom of the height and intensity sliders. The note then reads "Placed -12,954", and at build-out nothing is said. The docs state that population is conserved.
@@ -109,7 +109,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F28: Terrain siting stops at the first tier that does not fit
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** pickSites breaks out of the loop when no site meets the spacing of the current tier. Later tiers need less space (town 1,600 m, neighborhood 800 m) and are never tried. Ran in Cambridge with 2 cores, 6 towns and 16 neighborhoods: 7 centers, no neighborhood center, although 16 neighborhood sites would still fit. The Transit first profile asks for 16 centers there and gets 7 (terrain) or 6 (blend). With 0 cores and 6 towns the same city gets all 22.
 - **Effect:** Small cities lose all neighborhood centers. Asking for more towns can give fewer centers.
@@ -136,7 +136,7 @@ Error. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Confi
 
 ### F31: The retreat and mitigation table shows zero retreat while "into hazard zones" is on
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** With hazardInto above 0 all retreat shares are 0, so the comparison assumes a 50% retreat. Its runs keep hazardInto, and runPlan then sets every retreat share to 0. Ran with hazardInto 0.5 and a 50% channel project: residents relocated 0 in all four cities, with share 0.5 and shareAssumed true. With hazardInto 0: Boulder 1,082, Cambridge 203, Madison 145, Tempe 141.
 - **Effect:** The table heading says "Retreat 50%" and the row says 0 residents relocated.
@@ -145,7 +145,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F32: Residents freed by relocating a facility include people outside the city
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The land and jobs sums skip cells outside the city. The residents sum does not. Ran, reported against inside the city: Madison airport 3,792 and 2,475; Cambridge power plant 4,132 and 3,032; Boulder airport 798 and 696; Boulder wastewater 73 and 0; Tempe wastewater 1,153 and 924.
 - **Effect:** Residents no longer exposed is overstated by 15% in Boulder and 53% in Madison for the airport. It cannot be compared with the city totals in the same panel. The docs quote the Boulder figure (about 800).
@@ -163,7 +163,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F34: Retreated land is counted as new open space even where it is street, water or already open
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Consolidation and decline turn only the lots into open space: 1 minus streets, open land and water. Retreat turns the exposed share of the whole cell. Ran with a full 100-year and wildfire retreat: openHa is 369.8 in Boulder and 283.5 by the lot rule; Madison 253.2 and 152.2; Cambridge 18.2 and 8.1. The green metric adds the same share on top of the open land already there (capped at the cell).
 - **Effect:** Open space created, the "become open space" note, the "Land given up" row and total green space are overstated by about a third in Boulder and by more than double in Cambridge.
@@ -172,7 +172,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F35: Flood and fire retreat clears buildings but keeps their jobs and offices
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Retreat takes out residential floor only. The jobs metric keeps all jobs0 and total floor keeps all non-residential floor. Yet the land is counted as open space, the cell is sector O-2, and the impervious measure removes the footprint of all buildings on that share, offices included. Ran with a full 100-year and wildfire retreat: 4,799 jobs stay on land counted as open in Boulder, 400 in Cambridge, 252 in Madison. The docs say nuisance buffers keep their jobs; they do not say what happens to jobs on flood and fire land. Decline and consolidation have the same gap: a 25% decline empties 265 cells in Cambridge that still hold 9,581 jobs.
 - **Effect:** Jobs are counted on land that is shown and measured as open space.
@@ -181,7 +181,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F36: A cell turns to "reserved open" as soon as any retreat starts, though most residents stay
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** FLAG_RETREAT is set at any share above 0, and the sector rule reads the flag, not the share. The comment and docs say the land becomes open space once its residents leave. Ran at defaults (25% floodway retreat): 225 cells are O-2 in Boulder, while 541 residents move, 25 ha open up, and 5,822 residents still live in those cells. At a 1% retreat of all hazards the figures are 6,178 residents and 1 ha.
 - **Effect:** The sector map shows about nine times more retreat land than the plan opens. The same step closes these cells to all new floor.
@@ -199,7 +199,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F38: Parks are taken off buildable land twice
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Buildable land is (1 - open - water) x (1 - reserved). In the data nearly all park land is also open land (304 of 316 ha in Boulder, 1,692 of 1,764 ha in Madison). A cell that is 30% park gets 0.7 x 0.7 = 49% instead of 70%. Ran on partly park cells zoned T3 or higher: Boulder 204 ha used against 249 ha without the double count; Tempe 355 and 430; Madison 781 and 970; Cambridge 135 and 159.
 - **Effect:** Cells next to parks take about 15% to 20% less new floor than the land supports. It lowers build-out totals.
@@ -208,7 +208,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F39: Developed land never shrinks
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** A cell counts as developed if it is developed today or gains floor. Nothing takes a cell out. Ran with a 25% population loss: 916 cells are emptied in Boulder, developed land stays 4,338.7 ha before and after; Tempe 1,842 cells, 8,490.7 ha; Madison 2,571 cells and 1 ha more than today. Consolidation and retreat behave the same by reading.
 - **Effect:** The row "Developed land" (lower is better) can only stay or go up in sprawl repair. A plan that turns whole neighborhoods into open space gets no credit.
@@ -217,7 +217,7 @@ Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F40: Freed airport land stays open space and takes no homes in Madison
 
-Dead end. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Dead end. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Relocation turns the open grounds of a facility into Vacant land, but the open field stays. Capacity still takes the open share off, and the green metric still counts it. Ran at build-out with the airport gone. Madison: 334 grounds cells become vacant (74% open), 251 are zoned T3 or higher, none scores above 0.05, and they get 0 m2 of new floor (other penalties are high there: wildfire buffer on all of them, flood exposure 0.44 on average). With all penalties at 0 they get about 1,160 m2 per hectare, while 242 ha are still counted as green. Boulder has no such cells: its airport is not mapped as open.
 - **Effect:** The docs say these grounds become vacant land that can take new homes. In Madison they do not, and the land is both "freed" and still green.

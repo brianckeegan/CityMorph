@@ -1,6 +1,7 @@
 import type { CellData, FillOrder, Mitigation, MitigationMeasure, Params } from '../types';
 import { isCivic } from './civic';
 import { type ExposedCount } from './moves';
+import { nearestDistance } from './math';
 import { isCityCell } from './today';
 import { UNBUILT } from './standards';
 
@@ -35,6 +36,7 @@ import { UNBUILT } from './standards';
  *
  * The result is a copy of the city whose flood extents carry the mitigation, so the Step 2
  * penalties, retreat, the clean slate and the metrics all see the same extents.
+ * The works treat land inside the city limits only, so the reduction is of the city's own floodplain.
  * At zero reduction the input is returned untouched.
  */
 export function mitigatedCells(d: CellData, p: Pick<Params, 'mitigation'>): CellData {
@@ -95,7 +97,7 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
   } else if (measure === 'levee') {
     removed100 = take(d, f.flood_100, r, true);
   } else if (measure === 'detention') {
-    const t = total(f.flood_100) + total(f.flood_500);
+    const t = total(d, f.flood_100) + total(d, f.flood_500);
     const cand: number[] = [];
     for (let i = 0; i < n; i++) {
       if (!isCityCell(f.city[i]) || f.pop0[i] > 0 || f.jobs0[i] > 0 || f.bldg_cov[i] >= UNBUILT.basin || isCivic(f, i)) continue; // civic land is kept (#135)
@@ -131,12 +133,12 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
     greenwayHa = (used * cellArea) / 10_000;
   } else {
     removed100 = order === 'farthest' ? take(d, f.flood_100, r, false) : takeBy(d, f.flood_100, r, f.pop0);
-    const footprint = total(removed100);
+    const footprint = total(d, removed100);
     fillM3 = footprint * cellArea * FILL_DEPTH;
     // Displaced storage: the nearest 500-year land joins the 100-year extent.
     let left = FILL_DISPLACEMENT * footprint;
     const idx: number[] = [];
-    for (let i = 0; i < n; i++) if (f.flood_500[i] > 0 && removed100[i] <= 0) idx.push(i);
+    for (let i = 0; i < n; i++) if (f.flood_500[i] > 0 && removed100[i] <= 0 && isCityCell(f.city[i])) idx.push(i);
     idx.sort((a, b) => f.d_stream_min[a] - f.d_stream_min[b] || a - b);
     for (const i of idx) {
       if (left <= 0) break;
@@ -172,6 +174,7 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
       fields.flood_500[i] = f.flood_500[i] - removed500[i];
     }
   }
+  if (!failed) fields = { ...fields, ...floodDistance(d, fields) };
   if (basinHa > 0 || greenwayHa > 0) {
     const open = new Float32Array(f.open);
     for (let i = 0; i < n; i++) if (basin[i] > 0) open[i] = 1;
@@ -184,7 +187,21 @@ function build(d: CellData, measure: MitigationMeasure, r: number, failed: boole
   return { ...d, fields, mitigation };
 }
 
-const total = (a: Float32Array): number => a.reduce((s, v) => s + v, 0);
+/** Cells' worth of land in `a`, inside the city: the works stop at its limits. */
+const total = (d: CellData, a: Float32Array): number => a.reduce((s, v, i) => s + (isCityCell(d.fields.city[i]) ? v : 0), 0);
+
+/** Distance to the 100-year floodplain that is left. The bundle's distances are to the mapped one, whose edge has moved. */
+function floodDistance(d: CellData, fields: CellData['fields']): Pick<CellData['fields'], 'd_flood_min' | 'd_flood_max'> {
+  const { nx, ny, cellSize } = d.manifest, src = new Uint8Array(d.n);
+  for (let i = 0; i < d.n; i++) if (fields.flood_fw[i] + fields.flood_100[i] > 0) src[i] = 1;
+  const away = nearestDistance(src, nx, ny, cellSize), min = new Float32Array(d.fields.d_flood_min), max = new Float32Array(d.fields.d_flood_max);
+  for (let i = 0; i < d.n; i++) {
+    if (src[i]) { min[i] = 0; continue; } // land fill pushes into the floodplain is in it
+    min[i] = Math.max(min[i], away[i] - cellSize);
+    max[i] = Math.max(max[i], away[i]);
+  }
+  return { d_flood_min: min, d_flood_max: max };
+}
 
 /** Length (km) of channel with mapped floodplain along it; the reach a channel or levee measure at full reduction would treat. */
 function reachKm(d: CellData): number {
@@ -202,7 +219,7 @@ function take(d: CellData, share: Float32Array, reduction: number, nearest: bool
   const n = d.n;
   const idx: number[] = [];
   let sum = 0;
-  for (let i = 0; i < n; i++) if (share[i] > 0) { idx.push(i); sum += share[i]; }
+  for (let i = 0; i < n; i++) if (share[i] > 0 && isCityCell(d.fields.city[i])) { idx.push(i); sum += share[i]; }
   const dist = d.fields.d_stream_min;
   const sign = nearest ? 1 : -1;
   idx.sort((a, b) => sign * (dist[a] - dist[b]) || a - b);
@@ -222,7 +239,7 @@ function takeBy(d: CellData, share: Float32Array, reduction: number, weight: Flo
   const n = d.n;
   const idx: number[] = [];
   let sum = 0;
-  for (let i = 0; i < n; i++) if (share[i] > 0) { idx.push(i); sum += share[i]; }
+  for (let i = 0; i < n; i++) if (share[i] > 0 && isCityCell(d.fields.city[i])) { idx.push(i); sum += share[i]; }
   const dist = d.fields.d_stream_min;
   idx.sort((a, b) => weight[b] - weight[a] || dist[b] - dist[a] || a - b);
   const out = new Float32Array(n);

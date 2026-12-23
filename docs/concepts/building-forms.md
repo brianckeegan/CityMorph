@@ -18,7 +18,7 @@ residential share (`ZONE_STANDARDS[zone].resShare`):
 | Use | Where |
 | --- | --- |
 | Industrial | Industrial land, and special-district land (a nuisance buffer: jobs but no homes) |
-| Commercial or office | Commercial strips, malls, office parks and parking in the sub-urban and general urban zones (T3, T4); campuses; any zone where half or more of the floor is non-residential |
+| Commercial or office | Commercial strips, malls, office parks and parking in the sub-urban and general urban zones (T3, T4); any zone where half or more of the floor is non-residential |
 | Mixed use | Commercial land in urban centers and cores (T5, T6); any zone where a fifth or more of the floor is non-residential |
 | Residential | Everything else |
 

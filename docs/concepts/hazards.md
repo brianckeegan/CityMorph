@@ -41,7 +41,8 @@ $1-\prod_h(1-s_h e_h)$ of its residents, split among the hazards in proportion.
 - Residents who move are rehoused first, in the T4 walk sheds of the core and town centers (the receiving
   areas), through transfer of development rights.
 - Exposed land takes no new homes while that hazard's retreat is on, whether or not anyone lives there today.
-- Flood and fire land becomes open space (sector O-2) once its residents leave. Nuisance buffers become a special
+- Flood and fire land becomes open space where homes come out: their lots, not the streets, land that is open already, or workplaces, which stay
+  with their jobs. A cell is shown as reserved open land (sector O-2) once at least half of its residents leave, or if nothing is built on it. Nuisance buffers become a special
   district (SD) that keeps its jobs but takes no new homes.
 - Defaults: floodway retreat 25%; wildfire and nuisance retreat off.
 - Aviation-noise retreat is counted together with nuisance retreat.
@@ -143,7 +144,7 @@ With a kind on, the model reads the city as if that facility were gone:
   An airport takes its aviation noise contour with it. Other kinds keep their buffers. The *Today* column still has the
   facility, so the change shows.
 - The facility's own footprint becomes ordinary developable land. In sprawl repair, grounds the bundle calls open
-  space become vacant land that can take new homes; on a clean slate, an airport is no longer fixed regional
+  space become bare land that can take new homes and no longer counts as green space; on a clean slate, an airport is no longer fixed regional
   infrastructure (the default keeps airports and seaports as unbuilt footprints), and the footprint and buffer are
   built on like the rest. The growth plan lifts the buffers only.
 - No center is added by rule. Freed airport land does not get one automatically; the usual center scoring decides,
@@ -158,7 +159,7 @@ cells. Former buffer land is the rest of the cells at least 15% inside the buffe
 land that is no longer a nuisance), the residents no longer exposed (today's residents inside the counted buffers and
 the airport's noise contour, as retreat counts them), the jobs on the footprint cells (they would move with the
 facility), and the centers placed on freed land. In Boulder, relocating the airport frees about 54 ha of grounds and
-54 ha of buffer, and about 800 residents are no longer exposed, with about 420 jobs at the site.
+54 ha of buffer, and about 700 residents are no longer exposed, with about 420 jobs at the site.
 
 The model does not place the new facility. It has to go somewhere else in the region, and moving it moves its burden
 onto another community, often one with less say in the matter. The help text says so at every level. A landfill also
@@ -171,7 +172,8 @@ Mitigation is an alternative or complement to retreat: engineered measures chang
 floodplains so land can stay in use. The regulatory floodway never changes (building in it raises flood heights
 elsewhere). Mitigated land is **residual risk**, not safe ground: the map draws it striped teal, the inspector
 says "Mitigated: residual risk", and a Step 2-style penalty (default 0.25) still weighs on it. One measure is
-used at a time. A *reduction* slider sets the share of the extents the measure takes on. At zero reduction every
+used at a time. A *reduction* slider sets the share of the city's own floodplain the measure takes on; nothing is spent outside the city limits.
+The setback from the 100-year zone moves with its new edge. At zero reduction every
 result is unchanged.
 
 | Measure | What it does |

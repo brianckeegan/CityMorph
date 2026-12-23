@@ -1,7 +1,7 @@
 import type { CityBundle } from '../data/load';
 import type { Params, SimResult, StreetNetwork } from '../types';
 import { FLAG_RETREAT, FLAG_VIEW_PARK } from '../types';
-import { lossShare } from '../sim/loss';
+import { losing, lossShare } from '../sim/loss';
 import { mitigatedCells } from '../sim/mitigate';
 import { exposureMaps, hazardCell } from '../sim/hazards';
 import { withRelocation } from '../sim/relocate';
@@ -251,7 +251,7 @@ export class OverlayPainter {
             alpha = 0.75;
           }
           // Retreat: the red half of the key, deeper where more of the cell's residents leave.
-          if (r.flags[i] & FLAG_RETREAT) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; hatch = true; }
+          if (losing(r, i)) { const s = lossShare(f, r, i); rgb = lossColor(s); alpha = 0.6 + 0.3 * s; hatch = true; }
           // Right-sizing (issue #128): the three tiers, with new floor still green in a stabilize cell.
           if (r.rightsize?.tier[i] && !(r.rightsize.tier[i] === 1 && r.newFloor[i] > 0)) {
             const t = r.rightsize.tier[i];
@@ -265,7 +265,7 @@ export class OverlayPainter {
           break;
       }
       // Plan-coloring modes mark land under retreat with stripes and a red tint, so it reads without the change map.
-      if (r.flags[i] & FLAG_RETREAT && RETREAT_MARKED.has(mode)) {
+      if (losing(r, i) && RETREAT_MARKED.has(mode)) {
         const lc = lossColor(lossShare(f, r, i));
         rgb = rgb ? [rgb[0] * 0.6 + lc[0] * 0.4, rgb[1] * 0.6 + lc[1] * 0.4, rgb[2] * 0.6 + lc[2] * 0.4] : lc;
         alpha = Math.max(alpha, 0.5);

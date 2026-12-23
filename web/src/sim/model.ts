@@ -26,9 +26,9 @@ import { runCleanSlate } from './cleanSlate';
 import { whoRetreats } from './demographics';
 import { classifyDomains } from './domains';
 import { runGrowth } from './growth';
-import { reservedShare } from './hazards';
+import { reservedLots } from './hazards';
 import { clamp01 } from './math';
-import { metrics, residentsAt, shedDensity, supportsTransit, todayMetrics } from './metrics';
+import { metrics, newFootprint, residentsAt, shedDensity, supportsTransit, todayMetrics } from './metrics';
 import { mitigatedCells } from './mitigate';
 import {
   consolidate, decline, disperse, exposedAfter, exposedLand, HAZARD_PULL, inReceivingArea, managedRetreat, peripheryOrder,
@@ -40,9 +40,10 @@ import { fitMove, rightSize, summarize as summarizeRightsize } from './overlays/
 import { QUIET_BONUS, RECLAIM_FRONTAGE, streetCells, streetOnPlan, streetStats } from './overlays/street';
 import { waterCapRoom, waterNetwork, withWater } from './overlays/water';
 import { penalties } from './penalty';
-import { relocationSummary, withRelocation } from './relocate';
+import { INTENSITY_RANGE } from './presets';
+import { relocatedCells, relocationSummary, withRelocation } from './relocate';
 import { sectors } from './sectors';
-import { FLOOR_H, GREEN_SHARE, MAX_INTENSITY, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS } from './standards';
+import { FLOOR_H, GREEN_SHARE, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS } from './standards';
 import { todaySource } from './transitAnchor';
 import { assignZones, isNaturalByDefault, placeViewParks } from './zones';
 
@@ -60,7 +61,6 @@ const REPAIR_POTENTIAL: Record<number, number> = {
   [Domain.Commercial]: 1.0,
   [Domain.Industrial]: 0.75,
   [Domain.SprawlResidential]: 0.7,
-  [Domain.Campus]: 0.45, // civic land takes no new floor, so this only shades the suitability map
   [Domain.Walkable]: 0.35,
   [Domain.Vacant]: 0.3,
 };
@@ -78,7 +78,7 @@ export const growthRun = (d: CellData, p: Params): SimResult =>
   withAccess(streetOnPlan(withWater(d, p, runGrowth(d, p)), d, p), d, p);
 
 function runPlan(d: CellData, p: Params): SimResult {
-  d = mitigatedCells(d, p);
+  d = mitigatedCells(relocatedCells(d, p), p);
   if (p.plan === 'clean') return withAccess(streetOnPlan(withWater(d, p, runCleanSlate(d, p)), d, p), d, p);
   if (p.plan === 'growth') return growthRun(d, p);
   const t0 = performance.now();
@@ -91,7 +91,8 @@ function runPlan(d: CellData, p: Params): SimResult {
   const viewStories = new Float32Array(n);
   // Provocation (#121): "into hazard zones" relaxes the Step 2 exposure penalties (and lifts the natural floodway).
   const pe = relaxedHazards(p);
-  penalties(d, pe, penalty, viewStories);
+  const zoned = new Float32Array(n);
+  penalties(d, pe, penalty, viewStories, zoned);
   // Overlay, street space (#126): the calm cells, before the centers are chosen. Nothing changes while it is off.
   const street = p.street?.on ? streetCells(d, p.street) : null;
 
@@ -103,7 +104,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   d = { ...d, centerDist: plan.dist };
   const zone = new Uint8Array(n);
   const access = new Float32Array(n);
-  assignZones(d, pe, domain, penalty, centers, zone, access);
+  assignZones(d, pe, domain, penalty, zoned, centers, zone, access);
 
   const flags = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, pe)) flags[i] |= FLAG_NATURAL;
@@ -123,7 +124,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   // the city shrinks (negative target). Both leave only after retreat and consolidation have taken their share.
   const taken = new Float32Array(n);
   for (let i = 0; i < n; i++) taken[i] = retreat.retreatPop[i] + consol.pop[i];
-  const disp = disperse(d, p, domain, centers, taken, flags);
+  const disp = disperse(d, p, domain, centers, taken);
   for (let i = 0; i < n; i++) taken[i] += disp.pop[i];
   // Overlay (issue #128), Step 5b: right-sizing ranks cells by distress. Its ranking replaces the decline rule above,
   // and with a target of zero or more the transform tier consolidates into the stabilize tier.
@@ -151,7 +152,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     if (z < Zone.T3 || flags[i] & (FLAG_VIEW_PARK | FLAG_RETREAT | FLAG_NO_HOMES)) continue;
     const std = ZONE_STANDARDS[z];
     // School grounds and kept hospitals and emergency stations take no new floor; a partial cell loses its share.
-    const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedShare(f, i, p, true));
+    const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedLots(f, i, p));
     // Street space: interior street given back, a share of it as frontage the cell can build on.
     const netLand = clamp01(1 - f.road[i] - greenShare + (street ? RECLAIM_FRONTAGE * street.reclaim[i] : 0));
     // Fewer parking minimums: released parking land counts as buildable, and the FAR rises where parking was common.
@@ -169,9 +170,10 @@ function runPlan(d: CellData, p: Params): SimResult {
     limits.height += (room(Math.min(std.stories, viewStories[i]), penalty[i]) - cap) * toResidents;
     limits.views += (room(capped, penalty[i]) - cap) * toResidents;
     limits.protections += (st > 0 ? room(st, 0) - cap : 0) * toResidents;
-    limits.intensity += (st > 0 ? room(st, penalty[i], Math.max(MAX_INTENSITY, p.profile.intensity)) - cap : 0) * toResidents;
+    limits.intensity += (st > 0 ? room(st, penalty[i], Math.max(INTENSITY_RANGE.max, p.profile.intensity)) - cap : 0) * toResidents;
     if (st === 0) continue;
-    capacity[i] = cap;
+    // Dispersal: a center people are leaving takes fewer new homes, by the share who go.
+    capacity[i] = cap * (disp.pop[i] > 0 ? 1 - disp.pop[i] / f.pop0[i] : 1);
     const connectivity = clamp01(f.int_density[i] / 100);
     const transit = clamp01(1 - f.d_bus[i] / 800) * p.profile.transit;
     const newStreets = (p.profile.streetConversion - 1) * (1 - connectivity);
@@ -183,6 +185,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     if (street && street.cellOf[i] >= 0) suitability[i] += QUIET_BONUS;
   }
 
+  for (let i = 0; i < n; i++) if (disp.pop[i] > 0) flags[i] |= FLAG_RETREAT; // marks the cell on the map; its room is already counted
   // Dispersal only moves as many residents as the periphery has room for, so no one is lost.
   const edge = disp.moved > 0 ? peripheryOrder(d, domain, zone, capacity, centers, flags) : [];
   if (disp.moved > 0) {
@@ -209,18 +212,20 @@ function runPlan(d: CellData, p: Params): SimResult {
     if (!(part.moved > 0)) continue;
     const pop = retreatPop, land = retreatLand;
     retreatPop = pop.map((v, i) => v + part.pop[i]);
-    retreatLand = land.map((v, i) => 1 - (1 - v) * (1 - part.land[i]));
+    retreatLand = land.map((v, i) => v + part.land[i]); // different residents, so different lots
   }
 
   // Step 5c: target-driven allocation, best sites first. Residents who retreated or consolidated are
   // rehoused first, in the walk sheds of the core and town centers (the receiving areas). Cells
   // that lose residents carry FLAG_RETREAT, which keeps new homes off them.
   const order: number[] = [];
-  for (let i = 0; i < n; i++) if (capacity[i] > 50 && suitability[i] > 0.05) order.push(i);
-  order.sort((a, b) => suitability[b] - suitability[a]);
   const buildout = p.growthMode === 'buildout';
+  // Poor sites are passed over, except at build-out, which fills all the room there is.
+  for (let i = 0; i < n; i++) if (capacity[i] > 50 && (buildout || suitability[i] > 0.05)) order.push(i);
+  order.sort((a, b) => suitability[b] - suitability[a]);
   // A negative target only removes residents (dec); nothing is added beyond those who moved.
-  const target = buildout ? Infinity : Math.max(0, p.targetResidents) + moved + disp.moved + rsMoved;
+  const rehouse = moved + disp.moved + rsMoved;
+  const target = buildout ? Infinity : Math.max(0, p.targetResidents) + rehouse;
   const newFloor = new Float32Array(n);
   let placed = 0;
   const fill = (goal: number, pick: (i: number) => boolean, ranked: number[] = order) => {
@@ -265,7 +270,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   if (parkGreen) {
     for (let i = 0; i < n; i++) {
       if (parkRec[i] <= 0) continue;
-      const toBuild = newFloor[i] > 0 && capacity[i] > 0 ? parkRec[i] * PARKING_BUILT_SHARE : 0;
+      const toBuild = newFloor[i] > 0 ? Math.min(parkRec[i] * PARKING_BUILT_SHARE, newFootprint(newFloor[i], zone[i], viewStories[i], p) / (cellArea * f.city[i])) : 0;
       parkGreen[i] = parkRec[i] - toBuild;
       const ha = (cellArea * f.city[i]) / 10_000;
       parkBuiltHa += toBuild * ha;
@@ -292,7 +297,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   }
 
   const main = centers.filter((c) => c.tier !== 'neighborhood');
-  const sector = sectors(d, p, { domain, zone, newFloor, repair: { penalty, flags }, nearMain: (i) => main.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t5) });
+  const sector = sectors(d, p, { domain, zone, newFloor, repair: { penalty, flags, leaving: (i) => (f.pop0[i] > 0 ? retreatPop[i] / f.pop0[i] : 0) }, nearMain: (i) => main.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t5) });
   // Right-sizing: the result record, and the use of each freed lot for the metrics.
   const rightsize = rsz ? summarizeRightsize(d, p, rsz, domain, p.growthMode !== 'buildout' && (p.targetResidents ?? 0) < 0 ? 'decline' : 'consolidate', [dec, ...(rsMove ? [rsMove] : [])], {
     removed: dec.moved, moved: rsMoved, stuck: Math.max(0, rsWant - rsMoved), placedInStabilize: rsPlaced,
@@ -322,7 +327,7 @@ function runPlan(d: CellData, p: Params): SimResult {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
     zone, sector, domain, penalty, suitability, newFloor, totalFloor, height, stories, residents, flags, centers,
     centerDist: plan.dist, siting: plan.siting,
-    baseline, proposed, placedResidents: placed - moved - disp.moved - rsMoved, shortfall: buildout ? 0 : Math.max(0, target - placed),
+    baseline, proposed, placedResidents: Math.max(0, placed - rehouse), shortfall: Math.max(0, (buildout ? rehouse : target) - placed), // at build-out only those who had to move can be short
     landCover, movedToCenters, retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,
     retreat: { flood: retreat.flood, fire: retreat.fire, nuisance: retreat.nuisance, openHa: retreat.openHa },
     consolidatedResidents: consol.moved + rsMoved, consolidatedPop: rsMove && rsMoved > 0 ? consol.pop.map((v, i) => v + rsMove.pop[i]) : consol.pop,

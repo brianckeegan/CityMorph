@@ -23,6 +23,22 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Repair plans and hazards follow their own rules** (#186, 23 findings). Figures are at the defaults unless a setting is named.
+  - *Tempe has urban centers again.* The 500-year floodplain alone held every center there to four stories. It still lowers how much land holds, but no longer the
+    zone: Tempe goes from 0 to 97 cells of T5 and T6, and 10.7% of residents live near a center (was 8.1%). It affects Baton Rouge and new cities in both too. (F3)
+  - *Moving people to the edge* no longer stops all new homes in the centers: at 1%, 18.2% of Boulder's residents live near a center (was 11.5%), and Cambridge fits everyone (was
+    6,380 short). (F4)
+  - *Flood works* are sized to the city's own floodplain. Fill at 50% in Cambridge takes 0.4 million cubic meters, not 3.1 million. The setback moves with the
+    new edge of the floodplain, so protected land takes more homes. (F5, F25)
+  - *Land people leave* becomes open space where their homes stood, not where streets, parks or workplaces are: 15 ha in Boulder (was 25). Developed land shrinks when a
+    neighborhood empties, and a cell is marked reserved once half its residents go. (F34, F35, F36, F39, F102)
+  - *Build-out* uses poor sites too: 268,600 more residents in Boulder (was 236,900). Parks no longer count twice against the land around them. (F38, F104)
+  - *When a plan runs short*, the note prices intensity at the slider's real top (about half of what it said), and people who had to move but found no home are
+    reported at build-out too. (F6, F27)
+  - *Centers*: only a regional core has T6, and a tier with no room no longer blocks smaller ones. (F26, F28)
+  - *A relocated airport* leaves bare land rather than a park, and frees 696 people in Boulder (was 798, with some outside the city). (F32, F40)
+  - Also: parking built on is limited to what new buildings cover, a falling population empties the least central land first in every zone, the flood comparison works
+    with *Into hazard zones* on, view conflicts are labeled as new buildings, and help says why homes and jobs rise when people move. (F31, F98, F100, F101, F103, F143)
 - **One definition for every plan** (#186, 16 findings). Today, sprawl repair, the clean slate and growth used different rules for the same figure, so comparisons
   between them were partly comparisons of rules. Figures are at the defaults, before and after.
   - *Developed or open land*: one rule for every cell. All undeveloped dry land is now green and open space in every plan, not only in new cities: 2,472 ha in Boulder today (was 1,460), 8,822 ha in Madison (was 4,466). (F13)

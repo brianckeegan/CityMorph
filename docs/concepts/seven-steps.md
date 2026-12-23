@@ -149,7 +149,8 @@ Three further rules adjust that:
   and school grounds, are T2 reserved.
 - A cell within $220 \times$ the transit slider meters of a bus stop is at least T4, unless it is already
   walkable fabric (Step 4).
-- A penalty above 0.6 caps the zone at T3; above 0.35, at T4.
+- A penalty above 0.6 caps the zone at T3; above 0.35, at T4. The 500-year floodplain does not count toward the 0.35: such land holds
+  less, but flood rules do not regulate it and much of it lies behind levees, so it can still be an urban center.
 
 **Zone standards** (gross figures over a whole 1 ha cell, including streets):
 
@@ -160,8 +161,7 @@ Three further rules adjust that:
 | T5 Urban center | 2.20 | 6 | 0.55 | 75% |
 | T6 Urban core | 3.60 | 10 | 0.60 | 60% |
 
-**Capacity** is the new floor area a cell can take, after the intensity slider $k$ (0.3 to 1.3; it changes little above
-about 1.25), the height limit (2 to 10 stories) and
+**Capacity** is the new floor area a cell can take, after the intensity slider $k$ (0.3 to 1.3), the height limit (2 to 10 stories) and
 every protection:
 
 $$
@@ -181,22 +181,22 @@ where *access* is the best of $\text{tier weight} \times (1 - d/\text{reach})$ o
 walking meters, weights 1.0, 0.85 and 0.6 for core, town and neighborhood), *transit* is
 $1 - d_\text{bus}/800$ (floored at 0) times the transit slider, *potential* is the domain's repair potential
 plus 0.5 times the parking share plus street conversion, and *connectivity* is intersection density over 100.
-Repair potential is 1.0 for commercial strips, 0.75 industrial, 0.7 cul-de-sac residential, 0.45 campus,
+Repair potential is 1.0 for commercial strips, 0.75 industrial, 0.7 cul-de-sac residential,
 0.35 walkable fabric and 0.3 vacant. Cells with room above 50 m2 and suitability above 0.05 are filled
 in descending order until the target is met. New homes are 85 m2 gross with 2.1 people per household.
 If capacity runs out, the app reports the shortfall and the limits that held back the most room: the
 Step 2 protections, the height limit, view caps or intensity.
 
-Instead of a target, **Build out the zoning** fills every cell to its planned intensity and reports the
-resulting population.
+Instead of a target, **Build out the zoning** fills every cell with room to its planned intensity, sites with a low
+suitability too, and reports the resulting population.
 
 **Consolidation.** The slider under *New residents to welcome* moves people who already live in outlying,
 low-density areas into the centers, on top of the new residents (0 to 50%, default off; sprawl repair only).
 The sending areas are cells in the cul-de-sac residential domain (Step 1) that are still T3 sub-urban after the
 rules above and lie outside the T4 walk shed of every center. The share applies to the residents retreat
 (Step 6) leaves behind, so a cell that is both exposed and outlying loses each resident at most once. The movers'
-floor area comes out, their lots (the cell minus streets, open land and water, in proportion to the share who
-leave) become open space, and the cell takes no new homes. They join the placement goal next to the retreated
+homes come out, and the lots under them (the cell minus streets, open land, water and the part workplaces stand on, in proportion to the
+share who leave) become open space. Workplaces and their jobs stay, and the cell takes no new homes. They join the placement goal next to the retreated
 residents and are housed first, in the T4 walk sheds of the core and town centers, before any new resident. When those are
 full, the rest go wherever homes fit, and the note under the sliders says how many the centers had room for. The
 population is conserved: today's residents plus the new ones. The change map shows the cells they leave as it
@@ -215,7 +215,8 @@ unchanged.
   than a thin loss everywhere, and the vacated lots become open space. Retreat and consolidation take their share
   first, so no one leaves twice, and no one is rehoused: the city ends at today's residents minus the target.
 - **Dispersal to the edge.** *Move outlying residents to centers* goes down to -25%: that share of the residents
-  in the T4 walk sheds of every center leaves, each of those cells losing that share of its homes. They are housed in new
+  in the T4 walk sheds of every center leaves, each of those cells losing that share of its homes. The centers still take new residents, but
+  each cell has room for fewer, by the same share. They are housed in new
   low-density development (T3) outside every walk shed, on vacant land first, then on other T3 cells with room,
   the farthest from the city's center of population first. Only as many move as the edge has room for, so the
   population is conserved. Developed land and impervious cover rise, and the share of residents in a center's
@@ -228,8 +229,8 @@ al. 2020). At 0 nothing changes: results are identical to a plan without it. Eac
 share of its area that is surface parking. At the setting *s*:
 
 - **Land released.** *s* x 80% of each cell's parking share (the rest stays for access, accessible spaces and
-  loading) is redeveloped. The split is fixed, not a second setting: in a cell that takes new homes, 70% of the
-  released land is built on and 30% becomes green and stormwater land; in any other cell (it takes no homes, or
+  loading) is redeveloped. The split is fixed, not a second setting: in a cell that takes new homes, up to 70% of the
+  released land is built on, no more than the new buildings cover, and the rest becomes green and stormwater land; in any other cell (it takes no homes, or
   the target is met before it is used) all of it becomes green. The green land adds to the green space and
   nearby-green measures and takes the same area off impervious cover. A fixed split keeps the control to one
   slider; the Green budget (above) is the place to tune the green share of new building.

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RINGS } from '../src/sim/standards';
+import { withinShare } from '../src/sim/hazards';
 import { runSimulation } from '../src/sim/model';
 import { CONSOLIDATION_MIN, DECLINE_MAX, clampParams, defaultParams, targetFloor, targetStep } from '../src/sim/presets';
 import { FLAG_RETREAT, Domain, Zone } from '../src/types';
@@ -69,7 +70,7 @@ describe('a shrinking city: a negative "New residents to welcome"', () => {
   it('removes people from the most exposed land first, then the least central', () => {
     // Exposure: the floodway column 5 and the 100-year columns 4 and 6 (floodway extent by default), wildland, airport buffer.
     const r = run(-1500, (p) => { p.exposure.flood = '100yr'; });
-    const x = (i: number) => d.fields.flood_fw[i] + d.fields.flood_100[i] + d.fields.fire_wild[i];
+    const x = (i: number) => d.fields.flood_fw[i] + d.fields.flood_100[i] + d.fields.fire_wild[i] + withinShare(300, d.fields.d_airport_min[i], d.fields.d_airport_max[i]);
     const exposedLeft = total(r.declinedPop!, (i) => x(i) >= 0.15);
     // 1,500 residents is a few exposed cells' worth (30 per cell): all of it comes from exposed land.
     expect(exposedLeft).toBeCloseTo(1500, 0);

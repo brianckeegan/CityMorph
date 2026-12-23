@@ -149,6 +149,14 @@ export function parkReserve(f: Fields, i: number, p: Params): number {
  * Civic and institutional land (#135) is kept in every plan whatever the protection weight, and
  * includes the grounds and facilities: a civic cell takes none, a partly civic one loses its share.
  */
+/** Share of a cell's land (outside open space and water) that takes no new floor in a repair. Parks are open space too, so only what the open layer misses counts. */
+export function reservedLots(f: Fields, i: number, p: Params): number {
+  const all = reservedShare(f, i, p, true);
+  if (all >= 1) return 1;
+  const extra = Math.max(0, (f.park?.[i] ?? 0) - f.open[i]) * clamp01(p.penalties.school?.weight ?? 0);
+  return Math.max(reservedShare(f, i, p), clamp01(extra));
+}
+
 export function reservedShare(f: Fields, i: number, p: Params, parks = false): number {
   const civic = civicShare(f, i);
   if (civic >= CI_THRESHOLD) return 1;

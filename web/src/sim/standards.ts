@@ -27,9 +27,6 @@ export const PER_RESIDENT = HOUSING.unitSize / HOUSING.householdSize;
 /** Height of a story (m). */
 export const FLOOR_H = 3.3;
 
-/** The intensity slider's top (Step 5). */
-export const MAX_INTENSITY = 1.6;
-
 /** An acre in square meters. */
 export const ACRE = 4046.86;
 
@@ -80,3 +77,5 @@ export const UNBUILT = { vacant: 0.03, basin: 0.05, reserve: 0.08, viewPark: 0.1
 export const DEVELOPED_COVER = 0.12;
 /** Ground people can walk over: the most open water (share of a cell) and slope (degrees). */
 export const WALKABLE = { water: 0.5, slope: 22 };
+/** Hazard land reads as reserved open land once this share of its residents leaves. */
+export const RESERVED_WHEN_LEAVING = 0.5;
