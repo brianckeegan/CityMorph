@@ -23,6 +23,19 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The overlays agree with the plans they sit on** (#186, 11 findings). Nothing changes while an overlay is off.
+  - *Right-sizing* no longer builds in the tier it empties. The transform tier takes no new homes and no access hubs. Land no one lives on, such as parking lots and shopping
+    strips, has no tier and is still built on. At the defaults, Boulder used to place about 7,200 new residents in the tier while moving 3,300 out; it now moves 5,800 out and
+    places none. (F17, F67)
+  - It moves only as many residents as the stabilize tier has room for after retreat and consolidation are housed, so no one is left without a home. (F68)
+  - In a grown city it moves a cell's homes and workplaces together, so the land it frees is really open: 225 ha in Boulder, 669 ha in Tempe. Before, it reported freed land
+    that stayed built. (F19) Workplaces that stay keep their land. (F69)
+  - Lots it gives to stormwater hold water when the water overlay is on: 580,000 m³ more storage in Boulder. (F81)
+  - *15-minute city*: the results say that hubs are assumed to open, and how many get no new floor area. (F20)
+  - *Water-led*: a corridor takes its real share of each cell, so every width changes what sprawl repair can build. Widths of 50 to 100 m used to give the same plan. No center sits in
+    the network, whichever way centers are sited. (F65, F74)
+  - *Street space* splits streets by the widths in the city data, which raises the street given back by 26% to 63%: 4 ha in Boulder (was 3), or 78 ha with superblocks (was 62). In a new
+    city with superblocks, that street now counts as green space. (F71, F80)
 - **The clean slate and growth follow their own rules** (#186, 14 findings). Figures are at the defaults. Sprawl repair does not change.
   - *The clean slate builds outward from the core.* Past a half-hour walk it used to house every town center first, up to 8.5 km out in Boulder and 10.6 km in Madison. The
     farthest center is now 3.1 and 7.2 km out. Developed land rises 2% in Boulder and 10% in Madison, where nearer land holds less. (F9)

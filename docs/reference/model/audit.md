@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 65 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 54 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -175,7 +175,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F17: Right-sizing moves people out of the transform tier while the plan moves more people in
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Only cells that lose residents are closed to new homes. A transform cell with no residents (parking lots, thin commercial land) stays open, and Step 5 scores exactly that land highest. At the defaults with the overlay on: Boulder moves 3,309 residents out of the transform tier and places 6,548 new residents in it. Tempe moves 3,080 out and places 25,496 in, 53% of everyone placed. Madison: 7,826 out and 25,220 in.
 - **Effect:** The map paints a tier as land to empty while the plan builds there. The tier with the stated aim of emptying gains residents.
@@ -193,7 +193,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F19: Growth: right-sizing reports freed land and dropped streets, but every emptied cell stays built
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** A cell reverts to open land only when its floor falls below 1 m2. Growth puts a little workplace floor in every cell, and that floor stays. With the overlay on, all 242 emptied cells in Boulder, all 1,137 in Tempe and all 1,379 in Madison still hold floor. Boulder reports 178 ha freed and 34 km of street to drop, yet green space stays at 5,078 ha and developed land at 1,823 ha, the same as with the overlay off. Freed land and street length are also taken from today's street, open and water shares, which growth erases.
 - **Effect:** The panel lists land freed (178 ha in Boulder, 811 ha in Tempe, 1,000 ha in Madison) that no other figure or the map shows.
@@ -202,7 +202,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F20: Access hubs and centers supply services even when the plan builds nothing there
 
-Unstated assumption. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Unstated assumption. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** supplyOf gives a center or hub its services by tier alone. Nothing checks for new or existing floor. With zero new residents and the overlay on, no floor is built in Pasadena, Berkeley or Baton Rouge, and "reach all six" still rises from today to the plan: Pasadena 60% to 77%, Berkeley 91% to 99%, Baton Rouge 20% to 28%. With 12 units of land in Ann Arbor, 6 of the 7 hubs have no new floor in their cell or any cell beside it.
 - **Effect:** The headline figure of the overlay rises because the model assumes a clinic, school and shops appear. The clean-slate docs say this is an assumption. The sprawl-repair text does not.

@@ -392,7 +392,7 @@ export class MetricsPanel {
       row('ss.cells', 'Modal filters', fmt.int(st.filters)),
       row('ss.reclaimed', 'Street given back', fmt.area(st.reclaimedHa)),
       row('ss.reclaimed', 'Interior street area', fmt.area(st.interiorHa)),
-      row('ss.through', 'Through-route length removed', fmt.dist(st.throughKm)),
+      row('ss.through', r.plan === 'repair' ? 'Through-route length removed' : 'Local streets closed to through traffic', fmt.dist(st.throughKm)),
       group('Costs'),
       ...(st.carDetour !== undefined
         ? [row('street.carDetour', 'Route directness for cars', st.carDetour.toFixed(2), true)]

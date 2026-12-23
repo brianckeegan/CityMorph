@@ -19,7 +19,7 @@
  * runoff coefficient from impervious cover, a volume balance routed down the D8 tree, and storage as cell area times a
  * depth. It compares plans; it does not size a basin or map a flood.
  */
-import type { CellData, LandCover, Metrics, Params, PlanMode, SimResult, WaterParams, WaterResult } from '../../types';
+import { type CellData, type LandCover, type Metrics, type Params, type PlanMode, RS_USE, type SimResult, type WaterParams, type WaterResult } from '../../types';
 import { REPLACED_PARKING, typicalStories } from '../standards';
 import { ratio } from '../ratio';
 import { WATER_DEFAULTS, WATER_RANGE } from './waterSettings';
@@ -47,7 +47,7 @@ export const RUNOFF_OPEN = 0.1;
 export const RUNOFF_PAVED = 0.9;
 /** Weight of the flow-path term in the Step 2 penalty (with terrain sensitivity). */
 export const FLOW_WEIGHT = 0.6;
-/** Corridor share at which a cell is reserved whole. */
+/** Share of a cell the network takes from which no center or seed goes there. */
 export const RESERVE_SHARE = 0.5;
 /** Step 5: the most impervious cover a cell beside the network may carry after new building. */
 export const IMPERVIOUS_CAP = 0.7;
@@ -336,7 +336,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   const capture = totalRunoff > 0 ? held(used) / totalRunoff : 0;
 
   const taken = new Float32Array(n);
-  for (let i = 0; i < n; i++) taken[i] = storage[i] ? 1 : corridor[i] >= RESERVE_SHARE ? 1 : corridor[i];
+  for (let i = 0; i < n; i++) taken[i] = storage[i] ? 1 : corridor[i];
 
   const flowPath = new Float32Array(n), pluvial = new Float32Array(n), strength = new Float32Array(n);
   let top = 1;
@@ -377,7 +377,7 @@ function build(d: CellData, w: WaterParams, plan: PlanMode): WaterNet {
   let corridorHa = 0, storageHa = 0, storageM3 = 0;
   for (let i = 0; i < n; i++) {
     const a = cityArea(d, i);
-    corridorHa += ((storage[i] ? 1 : corridor[i]) * a) / 10_000; // the strip itself; a reserved cell is kept whole, but only the strip counts as open space
+    corridorHa += ((storage[i] ? 1 : corridor[i]) * a) / 10_000;
     if (storage[i]) { storageHa += a / 10_000; storageM3 += a * STORAGE_DEPTH; }
   }
   let depavedHa = 0;
@@ -399,9 +399,9 @@ export function waterKeep(net: WaterNet, i: number, keep: number, sensitivity: n
   return keep * (1 - net.taken[i]);
 }
 
-/** Step 3: a site score after the network (0 in reserved cells, scaled down by a partial corridor). */
+/** Step 3: a site score after the network (0 where it takes half the cell or more, scaled down by a narrower corridor). */
 export function waterSite(net: WaterNet, i: number, score: number): number {
-  return score * (1 - net.taken[i]);
+  return net.taken[i] >= RESERVE_SHARE ? 0 : score * (1 - net.taken[i]);
 }
 
 /**
@@ -455,6 +455,8 @@ export function withWater(d: CellData, p: Params, r: SimResult): SimResult {
     runoffPlan += generated[i];
     rain += (a * DESIGN_STORM_MM) / 1000;
     capacity[i] += dep * a * SWALE_DEPTH + (net.storage[i] ? a * STORAGE_DEPTH : 0);
+    // Overlay (#128): lots that right-sizing gives to stormwater hold water to the depth of a swale.
+    if (r.rightsize && r.rightsize.reuse[i] === RS_USE.water && !net.storage[i]) capacity[i] += r.rightsize.freed[i] * a * SWALE_DEPTH;
     storage += capacity[i];
   }
   const flow = net.flow;

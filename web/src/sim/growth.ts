@@ -773,7 +773,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   }
   // Overlay (issue #128), Step 5b: right-sizing moves the grown city's thinnest cells into its denser ones.
   const rightsize = p.rightsize?.on
-    ? rightSizeGrown(d, p, domain, { residents, newFloor, form, zone, perResident: PER_RESIDENT, resShare: (z) => RES_SHARE[z] })
+    ? rightSizeGrown(d, p, domain, { residents, newFloor, form, zone, perResident: PER_RESIDENT, resShare: (z) => RES_SHARE[z], streetShare: layout.shares })
     : undefined;
 
   // ---- zoning, massing, centers -----------------------------------------------------------

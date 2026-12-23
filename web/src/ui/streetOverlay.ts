@@ -7,6 +7,7 @@ import type { Params, StreetMode } from '../types';
 import { type Slider, el, fieldHead, fmt, slider, toggle } from './dom';
 import { HELP } from './help';
 import { lv } from './levels';
+import { onlyIn } from './plans';
 
 const MODES: [StreetMode, string][] = [['filters', 'Filters'], ['superblocks', 'Superblocks']];
 
@@ -35,6 +36,7 @@ export function streetCard(p: Params, change: () => void): StreetCard {
     kind: 'length', format: fmt.len, help: HELP['street.cellSize'], onInput: (v) => { p.street.cellSize = v; change(); } });
   const reclaim = slider({ label: 'Street space reclaimed', min: 0, max: 1, step: 0.05, value: p.street.reclaim, format: fmt.pct,
     help: HELP['street.reclaim'], onInput: (v) => { p.street.reclaim = v; change(); } });
+  onlyIn(size.root, 'repair'); // the superblock pattern sets the size in a new city
   sliders['street.cellSize'] = size;
   sliders['street.reclaim'] = reclaim;
   const more = [modeField, size.root, reclaim.root];

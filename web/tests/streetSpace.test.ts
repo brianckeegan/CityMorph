@@ -345,10 +345,13 @@ describe('a clean slate or a grown city reads the superblock pattern', () => {
     }
   });
 
-  it('leaves the plan itself as it was: the overlay only reports on the layout', () => {
+  it('leaves the layout as it was: only the street given back changes the ground', () => {
     const d = town();
     const mk = (on: boolean) => runSimulation(d, townParams((p) => { p.plan = 'clean'; p.clean.pattern = 'superblock'; p.street = { on, mode: 'superblocks', cellSize: 400, reclaim: 1 }; }));
-    expect(fingerprint(mk(true))).toBe(fingerprint(mk(false)));
+    const on = mk(true), off = mk(false);
+    for (const k of ['newFloor', 'residents', 'zone', 'height'] as const) expect(on[k]).toEqual(off[k]);
+    expect(on.centers).toEqual(off.centers);
+    expect(on.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa);
   });
 });
 

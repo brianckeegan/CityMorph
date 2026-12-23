@@ -8,6 +8,7 @@ import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote,
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
 import { BEGINNER_SCENARIOS, PROFILE_CARDS } from './scenarios';
+import { hubNote } from './accessMetrics';
 import { applyPlan, onlyIn } from './plans';
 import { hazardMove, setHazardMove } from '../sim/hazardMove';
 import { CONSOLIDATION_MAX, CONSOLIDATION_MIN, targetFloor } from '../sim/presets';
@@ -780,7 +781,7 @@ export class ControlPanel {
     const now = a.unplaced?.length ? `This plan does not place ${a.unplaced.map((c) => ACCESS_LABELS[c].toLowerCase()).join(' or ')}`
       : `${fmt.pct(a.proposed.all)} of residents reach ${all} within ${a.minutes} minutes`;
     this.accessNote.textContent = `${now} (${fmt.pct(a.today.all)} today).${
-      a.hubs.length ? ` ${a.hubs.length} access hub${a.hubs.length === 1 ? '' : 's'} added.` : ''}${
+      a.hubs.length ? ` ${hubNote(a.hubs)}` : ''}${
       r.plan === 'repair' ? '' : ' A new city\u2019s centers always hold their full mix of uses, so the switch changes nothing in this plan.'}`;
   }
 

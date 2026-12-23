@@ -188,15 +188,15 @@ export const HELP = {
     source: 'Shoup, The High Cost of Free Parking (2005); Gabbe et al. (2020)',
   },
   'overlay.rightsize': {
-    text: 'An overlay on the seven steps, in Step 5b. It scores each built cell for distress (few residents, little floor area, vacant land or parking, a lot of street per resident) and sorts the city into three tiers: stabilize, reinvent and transform. With a negative \u201cNew residents to welcome\u201d, the most distressed cells empty first, in place of the usual rule (most exposed, then least central). Otherwise the residents of the transform tier move into the stabilize tier. The freed lots take the use you choose, and the results report the street length and service area that could be decommissioned. Moving residents toward the edge (a negative \u201cMove outlying residents to centers\u201d) works against it. Fairness: planned shrinkage has a contested history. Plans that withdrew services from some neighborhoods, or moved their residents, often fell on poor and minority neighborhoods that had little say, and the evidence for the full program is thin (Hollander and N\u00e9meth 2011). This is a what-if, not a plan: it ranks land by physical measures, not by who lives there, and shows who moves and where they go. A real program needs the consent, fair compensation and right of return of the people it moves. It is off in a clean slate, and in growth it moves only the grown city\u2019s thinnest cells.',
+    text: 'An overlay on the seven steps, in Step 5b. It scores each cell people live in for distress (few residents, little floor area, vacant land or parking, a lot of street per resident) and sorts the city into three tiers: stabilize, reinvent and transform. With a negative \u201cNew residents to welcome\u201d, the most distressed cells empty first, in place of the usual rule (most exposed, then least central). Otherwise the residents of the transform tier move into the stabilize tier. The transform tier takes no new homes. Land no one lives on, such as parking lots and shopping strips, has no tier and can still be built on. The freed lots take the use you choose, and the results report the street length and service area that could be decommissioned. Moving residents toward the edge (a negative \u201cMove outlying residents to centers\u201d) works against it. Fairness: planned shrinkage has a contested history. Plans that withdrew services from some neighborhoods, or moved their residents, often fell on poor and minority neighborhoods that had little say, and the evidence for the full program is thin (Hollander and N\u00e9meth 2011). This is a what-if, not a plan: it ranks land by physical measures, not by who lives there, and shows who moves and where they go. A real program needs the consent, fair compensation and right of return of the people it moves. It is off in a clean slate, and in growth it moves only the grown city\u2019s thinnest cells, homes and workplaces together.',
     beginner: 'Decide which parts of a thin or shrinking city to keep, rebuild or empty. The emptiest, most spread-out blocks lose their residents first, and the land they free becomes green space or something else useful. This is a what-if: real programs like this have hurt the people they moved, so look at who moves and where they go.',
     source: 'Detroit Future City (2012); Hollander and N\u00e9meth, Housing Policy Debate (2011)',
   },
   'rightsize.threshold': {
-    text: 'The share of the city\u2019s built cells designated transform: the most distressed ones. The next band, up to as many again, is reinvent, and the rest is stabilize. Higher values empty more of the city.',
+    text: 'The share of the cells people live in that is designated transform: the most distressed ones. The next band, up to as many again, is reinvent, and the rest is stabilize. Higher values empty more of the city.',
   },
   'rightsize.reuse': {
-    text: 'What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it; with the water overlay on, a mix goes wholly to stormwater land. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space.',
+    text: 'What the freed lots become. Green space counts as open space. Stormwater land is open space that also lifts the parking on it. With the water overlay on, it holds storm water, and a mix goes wholly to it. Productive landscape (gardens, orchards, meadows) counts as half open space. A mix puts low and wet land to stormwater, large lots to production, and the rest to green space.',
   },
   // ---- overlay: clustering (#163) ----
   'overlay.cluster': {
@@ -223,7 +223,7 @@ export const HELP = {
     text: 'On foot, or by bicycle. A bicycle covers three times the ground in the same minutes on the same streets, so it is a faster speed, not a separate bike network.',
   },
   'access.hubs': {
-    text: 'Land the plan may give to new hubs, in units. A neighborhood hub (shops, work, a school or library, and a plaza or park) costs 1; a town hub, which also holds a clinic, costs 2. Each goes where the most residents lack the most functions, at least {len:500} from any other center. 0 only changes the mix of uses at the existing centers.',
+    text: 'Land the plan may give to new hubs, in units. A neighborhood hub (shops, work, a school or library, and a plaza or park) costs 1; a town hub, which also holds a clinic, costs 2. Each goes where the most residents lack the most functions, at least {len:500} from any other center. A hub is assumed to open: its services count even where the plan adds no floor area there, and the results say how many hubs that is. 0 only changes the mix of uses at the existing centers.',
   },
   'access.categories': {
     text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); bundles with the pipeline\u2019s amenity counts add shops, pharmacies, clinics and libraries. Civic cells of schools, universities, hospitals and clinics count as education and health care.',
@@ -240,7 +240,7 @@ export const HELP = {
     text: 'Where homes stand, colored by how many of the chosen functions are within the travel time: dark where all are, pale where few are.',
   },
   'overlay.street': {
-    text: 'An overlay on the seven steps. It turns the street network into a plan of its own: collectors and arterials form the perimeter, and the local streets between them become calm cells, closed to through traffic with modal filters (bollards or planters that let walkers, cyclists and emergency vehicles pass). Part of the interior street area is given back as green space or plaza. The costs are reported next to the benefits: through trips go around by the perimeter, so it carries more traffic. In sprawl repair it works on today\u2019s streets; on a clean slate or growth plan it reads the superblock street pattern. Off by default.',
+    text: 'An overlay on the seven steps. It turns the street network into a plan of its own: collectors and arterials form the perimeter, and the local streets between them become calm cells, closed to through traffic with modal filters (bollards or planters that let walkers, cyclists and emergency vehicles pass). Part of the interior street area is given back as green space or plaza. The costs are reported next to the benefits: through trips go around by the perimeter, so it carries more traffic. In sprawl repair it works on today\u2019s streets; on a clean slate or growth plan it reads the superblock street pattern, and only the share given back changes the plan. Off by default.',
     beginner: 'Quiet the side streets. Neighborhoods between the main roads keep their own streets for homes, walking and biking, and cut-through traffic stays on the main roads. Some street space becomes green space. The panel shows the benefit and the cost.',
     source: 'Rueda, Superblocks (Barcelona, 2018); Aldred and Goodman, low-traffic neighborhoods (2020)',
   },
@@ -251,7 +251,7 @@ export const HELP = {
     text: 'How wide a calm cell is meant to be. A piece of the local street network qualifies when it is between half this size and one and a half times it (twice in superblock mode), and opens onto a main road. Smaller cells mean more filters and shorter detours.',
   },
   'street.reclaim': {
-    text: 'The share of the interior street area given back. Of what is reclaimed, a quarter becomes frontage the cell can build on, and the rest is green space or plaza. It never exceeds the interior street area. In filters mode only a fifth of the interior street can be reached.',
+    text: 'The share of the interior street area given back. Of what is reclaimed, a quarter becomes frontage the cell can build on, and the rest is green space or plaza (all of it on a clean slate or in growth). It never exceeds the interior street area. In filters mode only a fifth of the interior street can be reached.',
   },
   'ss.calmShare': {
     text: 'The share of residents in the repaired city who live inside a calm cell.',
@@ -263,7 +263,7 @@ export const HELP = {
     text: 'Interior street area given back as green space, plaza or frontage, next to the interior street area in all cells. It cannot exceed it.',
   },
   'ss.through': {
-    text: 'Length of the local streets that were shortcuts between main roads and no longer are.',
+    text: 'Length of the local streets that were shortcuts between main roads and no longer are. On a clean slate or in growth, every local street inside the superblocks.',
   },
   'ss.detour': {
     text: 'A cost. How much farther, on average, a trip that used to cut through a cell now drives by going around it, and the share of cell-crossing routes that go around.',
@@ -473,7 +473,7 @@ export const HELP = {
     beginner: 'Plan the city around where rainwater flows: keep the creeks, drainage lines and low spots open as green corridors and ponds, and build on higher ground. A rough terrain-based guide, not a flood model.',
   },
   'water.corridorWidth': {
-    text: 'Width of the open corridor along each drainage line. Wider corridors keep more land open and cost more floor area. A cell whose corridor takes half or more of it is reserved whole; a narrower share takes that share of the cell.',
+    text: 'Width of the open corridor along each drainage line. Wider corridors keep more land open and cost more floor area. The corridor takes its share of each cell it crosses. No center goes where it takes half of the cell or more, and a new city leaves a cell alone where it takes 60%.',
   },
   'water.capture': {
     text: 'How much of a design storm\u2019s runoff the network\u2019s storage zones, basins and swales are sized to hold. Higher adds more storage zones at the low points on the drainage lines, up to a few percent of the city. The metrics report what is actually held.',

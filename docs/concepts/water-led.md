@@ -37,7 +37,7 @@ panel: a switch at Beginner, and three sliders from Intermediate.
    ditch with a quarter of that. Each line is followed downstream to its outlet, so **every line reaches an
    outlet**. Flow paths with a third of the area are *minor*: they get a penalty but no corridor.
 3. *Corridors.* Each line is widened to the **corridor width** setting. A cell's corridor share is the part of the cell the strip
-   covers. A cell the corridor covers half or more of is **reserved whole**: no new floor area. A narrower share takes that share of the cell. Only the strip itself counts as open space in the green-space figures.
+   covers, and the corridor takes that share of the cell's land. The rest can still be built on, less densely.
 4. *Storage zones.* Low points and line cells on unbuilt land become storage zones, the most-draining and ponding first, in
    as many cells as it takes for the network's storage to hold the **storm capture** share of the runoff of an
    illustrative design storm (never more than 4% of the city's cells). A zone holds its cell area times 1 m. The
@@ -49,9 +49,9 @@ themselves take their share of the land. The provocation *Move people out of haz
 *into hazard zones* ([#121](https://github.com/brianckeegan/CityMorph/issues/121)) relaxes the flow-path term
 in proportion, and removes it at the end of the slider. The corridors stay.
 
-**Step 3: siting.** The siting score is zero in reserved cells and falls in partial ones. A center, a
-growth seed and a clean-slate center stay out of the network. On a **clean slate** and in **growth**, the reserved land is
-treated as protected land (more than 60% penalized), so the new city is laid out around the corridors, which come first. New building
+**Step 3: siting.** The siting score is zero where the network takes half of a cell or more and falls where it takes less, whichever way centers are sited. A center, a
+growth seed and a clean-slate center stay out of the network. On a **clean slate** and in **growth**, a cell the network takes 60% of is
+treated as protected land, so the new city is laid out around the corridors, which come first. New building
 ([Building forms](building-forms.md)) never replaces a building on a corridor cell.
 
 **Step 5: impervious cover and depaving.** Beside the network (within one cell of a line), a repaired cell may
@@ -60,6 +60,8 @@ share of the parking, and a quarter of the street area, in the cells beside the 
 the impervious cover and adds green space, and the swales add 15 cm of storage. Depaving changes the area
 counted, not the streets. The 70% cap acts in a sprawl repair; on a clean slate and in growth the city is new,
 so the corridors do the work, and depaving acts on the new city's own streets.
+
+**Step 5b: right-sizing.** With [Right-sizing](right-sizing.md) on too, the lots it hands to stormwater store runoff at the depth of a swale (15 cm).
 
 **Step 6: mitigation.** The detention logic is reused, not replaced. A basin placed by the Step 6
 *Detention* or *Stream restoration* measure is storage the network counts, and a storage zone never takes a
@@ -72,7 +74,7 @@ A **Water** group in the metrics panel, today beside the plan:
 | Figure | What it is |
 | --- | --- |
 | Design-storm runoff (index) | The share of one design storm's rain (50 mm, illustrative) that leaves as runoff. Each cell sheds 0.10 of it on open ground to 0.90 on pavement, by its impervious cover; the volume is routed down the flow tree, where each storage cell holds what it can. |
-| Storm storage held | The capacity of the storage zones, Step 6 basins and greenway, and swales (m³). |
+| Storm storage held | The capacity of the storage zones, Step 6 basins and greenway, swales, and any lots right-sizing gives to stormwater (m³). |
 | Residents on flow paths and low points | Residents on a drainage line, in a ponding cell, or half of those on a minor line, less the share of the storm the storage holds. |
 
 The impervious cover and the green space in the other metrics change with depaving and with the corridor

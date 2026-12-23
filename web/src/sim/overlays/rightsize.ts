@@ -3,10 +3,12 @@
  * Hollander and Nemeth (2011): rank every built cell by distress, sort the city into three tiers, and decide
  * who leaves and what the freed land becomes.
  *
- *   - Distress (0-1, higher is worse) is the average of four percentile ranks among built cells: low residential
+ *   - Distress (0-1, higher is worse) is the average of four percentile ranks among the cells people live in: low residential
  *     density, low floor area, vacant land or a high parking share, and long street length per resident.
  *   - Tiers: the `threshold` share of the most distressed cells is *transform*; the next band (as large, up to
  *     half of what is left) is *reinvent*; the rest is *stabilize*.
+ *     Land no one lives on (parking lots, shopping strips, vacant lots) has no tier: it is what a repair builds on. No new homes go to
+ *     the transform tier.
  *   - A negative target (issue #121) removes residents in this order, a whole cell at a time, instead of the
  *     fixed exposure-then-centrality rule. With a target of zero or more, the transform tier's residents move
  *     into the stabilize tier: consolidation (issue #116) by a rule.
@@ -18,10 +20,10 @@
 import { civicExempt, civicShare, isCivic } from '../civic';
 import { Domain, RS_TIER, RS_USE, type CellData, type Params, type RightsizeResult } from '../../types';
 import { clamp01 } from '../math';
-import { freedLand, lotShare } from '../domains';
+import { freedLand } from '../domains';
 import { isCityCell } from '../today';
 
-/** Typical street right-of-way (m), between the 22, 15 and 11 m streets of the data. Street length = paved area / this. */
+/** Street area per meter of street (m), today: the data's road area over the length of its streets is 15 to 17 in the cities checked. */
 export const AVG_ROW_M = 15;
 /** A cell counts as emptied when this share of its residents has left. */
 const EMPTIED = 0.95;
@@ -77,7 +79,7 @@ export function designate(d: CellData, p: Params, domain: Uint8Array): Tiers {
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside || domain[i] === Domain.Preserve || !isCityCell(f.city[i])) continue;
     if (isCivic(f, i)) continue; // civic and institutional land (#135) stays as it is: never ranked, never emptied
-    if (f.pop0[i] > 0 || f.bldg_cov[i] > 0.03 || f.floor_res[i] + f.floor_nonres[i] > 0) built.push(i);
+    if (f.pop0[i] > 0) built.push(i);
   }
   const lowPop = new Float32Array(n), lowFloor = new Float32Array(n), vacancy = new Float32Array(n), perRes = new Float32Array(n);
   rankInto(lowPop, built, (i) => -f.pop0[i]);
@@ -112,16 +114,15 @@ export interface RightSizePlan extends Tiers {
 }
 
 /**
- * Step 5b on a repaired city. `taken` is what retreat, consolidation and dispersal already took per cell; a
+ * Step 5b on a repaired city, with the tiers `designate` gave. `taken` is what retreat, consolidation and dispersal already took per cell; a
  * resident never moves twice. A negative target removes `-target` residents, most distressed cell first, whole
  * cells at a time. Otherwise every resident of the transform tier moves (the rehousing step then fits them to the
  * room the stabilize tier has). Cells that lose residents get `flags |= flag`.
  */
 export function rightSize(
-  d: CellData, p: Params, domain: Uint8Array, taken: Float32Array, flags: Uint8Array, flag: number,
+  d: CellData, p: Params, t: Tiers, domain: Uint8Array, taken: Float32Array, flags: Uint8Array, flag: number,
 ): RightSizePlan {
   const f = d.fields, n = d.n;
-  const t = designate(d, p, domain);
   const decline = emptyMove(n), consolidate = emptyMove(n);
   const want = p.growthMode === 'buildout' ? 0 : -(p.targetResidents ?? 0);
   // Residents who may leave a cell: none on civic land, and only the non-civic share of a partly civic cell (#135).
@@ -167,10 +168,12 @@ export function fitMove(m: RsMove, room: number): void {
 export function summarize(
   d: CellData, p: Params, t: Tiers, domain: Uint8Array, mode: RightsizeResult['mode'], moves: RsMove[],
   extra: { removed: number; moved: number; stuck: number; placedInStabilize: number; destCells: number },
+  /** Length (km) of the street in cell `i`; from today's road area when omitted. */
+  street: (i: number) => number = (i) => (d.fields.road[i] * d.manifest.cellSize ** 2 * d.fields.city[i]) / AVG_ROW_M / 1000,
 ): RightsizeResult {
   const f = d.fields, n = d.n;
   const cellArea = d.manifest.cellSize ** 2;
-  const reuse = new Uint8Array(n);
+  const reuse = new Uint8Array(n), freed = new Float32Array(n);
   const freedHa = { green: 0, water: 0, productive: 0, total: 0 };
   let emptiedCells = 0, streetKm = 0, serviceHa = 0;
   for (let i = 0; i < n; i++) {
@@ -179,19 +182,20 @@ export function summarize(
     if (!(land > 0)) continue;
     const use = useOf(d, p, domain, i);
     reuse[i] = use;
+    freed[i] = land;
     const ha = (land * cellArea * f.city[i]) / 10_000;
     freedHa.total += ha;
     freedHa[use === RS_USE.water ? 'water' : use === RS_USE.productive ? 'productive' : 'green'] += ha;
     const base = mode === 'grown' ? gone : f.pop0[i];
     if (base > 0 && gone >= EMPTIED * base && (mode === 'grown' || f.floor_nonres[i] < 1)) { // workplaces that stay need their street
       emptiedCells++;
-      streetKm += (f.road[i] * cellArea * f.city[i]) / AVG_ROW_M / 1000;
+      streetKm += street(i);
       serviceHa += (cellArea * f.city[i]) / 10_000;
     }
   }
   const cells = { stabilize: 0, reinvent: 0, transform: 0 };
   for (const i of t.ranked) cells[t.tier[i] === RS_TIER.transform ? 'transform' : t.tier[i] === RS_TIER.reinvent ? 'reinvent' : 'stabilize']++;
-  return { tier: t.tier, score: t.score, reuse, cells, mode, ...extra, freedHa, emptiedCells, streetKm, serviceHa };
+  return { tier: t.tier, score: t.score, reuse, freed, cells, mode, ...extra, freedHa, emptiedCells, streetKm, serviceHa };
 }
 
 /** Raw arrays of a grown city that the overlay edits. */
@@ -203,17 +207,19 @@ export interface GrownCity {
   zone: Uint8Array;
   perResident: number;
   resShare: (zone: number) => number;
+  /** Street share of a built cell, by zone. */
+  streetShare: Record<number, number>;
 }
 
 /**
  * Step 5b on a grown city (growth plan): applies only to its thinnest cells. The transform tier is the thinnest
  * `threshold` share of the cells that hold residents (few residents, little floor, long streets per resident);
- * their residents move into the stabilize tier's remaining room, densest cells first, as many as fit. Cells left
- * with no floor revert to open land (the caller's zoning loop does that). Mutates `city`.
+ * their homes and workplaces move into the stabilize tier's remaining room, densest cells first, as many as fit. An
+ * emptied cell reverts to open land, streets and all (the caller's zoning loop does that). Mutates `city`.
  */
 export function rightSizeGrown(d: CellData, p: Params, domain: Uint8Array, city: GrownCity): RightsizeResult {
   const f = d.fields, n = d.n;
-  const { residents, newFloor, form, zone, perResident, resShare } = city;
+  const { residents, newFloor, form, zone, perResident, resShare, streetShare } = city;
   const built: number[] = [];
   // Cells with any civic land are left out: the growth plan keeps their civic residents as they are (#135), so they
   // could never be emptied whole.
@@ -221,52 +227,65 @@ export function rightSizeGrown(d: CellData, p: Params, domain: Uint8Array, city:
   const lowPop = new Float32Array(n), lowFloor = new Float32Array(n), perRes = new Float32Array(n), score = new Float32Array(n);
   rankInto(lowPop, built, (i) => -residents[i]);
   rankInto(lowFloor, built, (i) => -newFloor[i]);
-  rankInto(perRes, built, (i) => f.road[i] / Math.max(residents[i], 1));
+  rankInto(perRes, built, (i) => streetShare[zone[i]] / Math.max(residents[i], 1));
   for (const i of built) score[i] = 0.5 * lowPop[i] + 0.25 * lowFloor[i] + 0.25 * perRes[i];
   built.sort((a, b) => score[b] - score[a] || a - b);
   const t = assignTiers(n, built, score, p.rightsize.threshold);
 
-  // Room each stabilize cell has for more residents, fixed up front so a cell is never filled past its built form.
-  const cap = new Float32Array(n);
+  // Room each stabilize cell has: floor area up to its built form, and residents up to their share of it.
+  const floorRoom = new Float32Array(n), homeRoom = new Float32Array(n);
   for (const j of built) {
     if (t.tier[j] !== RS_TIER.stabilize) continue;
-    cap[j] = Math.max(0, Math.min((form[j] - newFloor[j]) / perResident, (form[j] * resShare(zone[j])) / perResident - residents[j]));
+    floorRoom[j] = Math.max(0, form[j] - newFloor[j]);
+    homeRoom[j] = Math.max(0, form[j] * resShare(zone[j]) - residents[j] * perResident);
   }
-  const dest = built.filter((j) => cap[j] > 1e-3).sort((a, b) => residents[b] - residents[a] || a - b);
-  let free = 0;
-  for (const j of dest) free += cap[j];
+  const dest = built.filter((j) => floorRoom[j] > 0.05).sort((a, b) => residents[b] - residents[a] || a - b);
   const gone = emptyMove(n);
-  const given = new Float64Array(n);
-  let moved = 0, stuck = 0, k = 0;
+  const received = new Uint8Array(n);
+  let moved = 0, stuck = 0, home = 0, work = 0;
+  // Takes `floor` m2 into the cells from `dest[at]` on, homes or workplaces. Returns where it stopped; `took` lists what went where.
+  const settle = (floor: number, at: number, homes: boolean, took: [number, number, boolean][]): number => {
+    while (floor > 0.05 && at < dest.length) {
+      const j = dest[at];
+      const room = homes ? Math.min(floorRoom[j], homeRoom[j]) : floorRoom[j];
+      if (room <= 0.05) { at++; continue; }
+      const take = Math.min(floor, room);
+      floorRoom[j] -= take;
+      if (homes) homeRoom[j] -= take;
+      took.push([j, take, homes]);
+      floor -= take;
+    }
+    return floor > 0.05 ? -1 : at;
+  };
   for (const i of built) {
     if (t.tier[i] !== RS_TIER.transform) break;
     // Whole cells only: a cell that does not fit entirely stays, so a cell is either emptied or untouched.
     const r = residents[i];
     if (!(r > 0)) continue;
-    if (r > free - moved + 1e-6) { stuck += r; continue; }
-    let left = r;
-    while (left > 1e-6 && k < dest.length) {
-      const j = dest[k];
-      const avail = cap[j] - given[j];
-      if (avail <= 1e-6) { k++; continue; }
-      const take = Math.min(left, avail);
-      given[j] += take;
-      left -= take;
+    const took: [number, number, boolean][] = [];
+    const h = settle(r * perResident, home, true, took);
+    const w = h < 0 ? -1 : settle(Math.max(0, newFloor[i] - r * perResident), work, false, took);
+    if (w < 0) {
+      for (const [j, floor, homes] of took) { floorRoom[j] += floor; if (homes) homeRoom[j] += floor; }
+      stuck += r;
+      continue;
+    }
+    home = h;
+    work = w;
+    for (const [j, floor, homes] of took) {
+      newFloor[j] += floor;
+      if (homes) residents[j] += floor / perResident;
+      received[j] = 1;
     }
     residents[i] = 0;
-    newFloor[i] = Math.max(0, newFloor[i] - r * perResident);
-    if (newFloor[i] < 1) newFloor[i] = 0;
+    newFloor[i] = 0;
     gone.pop[i] = r;
     gone.moved += r;
-    gone.land[i] = lotShare(f, i);
+    gone.land[i] = 1 - clamp01(f.water[i]);
     moved += r;
   }
-  let destCells = 0;
-  for (const j of dest) {
-    if (!(given[j] > 0)) continue;
-    residents[j] += given[j];
-    newFloor[j] += given[j] * perResident;
-    destCells++;
-  }
-  return summarize(d, p, t, domain, 'grown', [gone], { removed: 0, moved, stuck, placedInStabilize: moved, destCells });
+  const destCells = received.reduce((a, v) => a + v, 0);
+  // The grown city's own streets go with its cells.
+  const street = (i: number) => (streetShare[zone[i]] * gone.land[i] * d.manifest.cellSize ** 2 * f.city[i]) / AVG_ROW_M / 1000;
+  return summarize(d, p, t, domain, 'grown', [gone], { removed: 0, moved, stuck, placedInStabilize: moved, destCells }, street);
 }

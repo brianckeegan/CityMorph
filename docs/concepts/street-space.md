@@ -36,8 +36,8 @@ On today's street network (the walk graph, with a class for each arc: 0 path, 1 
    another: no through route is left. Filters are arcs of the walk graph that stay walkable, so a cell is
    walkable end to end and reachable from the perimeter. The tests prove both on real streets, for every cell
    of Boulder, Tempe and Madison.
-4. **Interior street area.** Each grid cell's road share is split by the width of its street arcs
-   (path 0.3, local 1, collector 1.6, arterial 2.4). The share that is local street inside a calm cell
+4. **Interior street area.** Each grid cell's road share is split by the width of its street arcs,
+   as the city data draws them (local 11 m, collector 15 m, arterial 22 m; paths take none). The share that is local street inside a calm cell
    is the cell's interior street. The *Street space reclaimed* setting gives that share back, so what is
    reclaimed never exceeds the interior street area.
 
@@ -67,15 +67,15 @@ At the default cell size (400 m) and half the interior street reclaimed, from th
 
 | City, mode | Cells (with filters) | Residents in a calm cell | Street given back | Through route removed | Detour per displaced trip | Trips moved to the perimeter |
 | --- | --- | --- | --- | --- | --- | --- |
-| Boulder, filters | 37 (75) | 10% | 3 of 36 ha | 21 km | 545 m | about 1,400 a day |
-| Boulder, superblocks | 96 (355) | 32% | 62 of 139 ha | 96 km | 445 m | about 6,500 a day |
-| Tempe, filters | 52 (100) | 8% | 4 of 39 ha | 29 km | 375 m | about 1,100 a day |
-| Tempe, superblocks | 159 (587) | 34% | 87 of 190 ha | 195 km | 518 m | about 10,900 a day |
-| Madison, filters | 85 (179) | 8% | 7 of 78 ha | 56 km | 415 m | about 2,200 a day |
-| Madison, superblocks | 265 (936) | 25% | 116 of 270 ha | 267 km | 482 m | about 12,600 a day |
+| Boulder, filters | 37 (75) | 10% | 4 of 47 ha | 21 km | 545 m | about 1,400 a day |
+| Boulder, superblocks | 95 (352) | 32% | 78 of 176 ha | 95 km | 437 m | about 6,500 a day |
+| Tempe, filters | 52 (100) | 8% | 6 of 62 ha | 29 km | 375 m | about 1,100 a day |
+| Tempe, superblocks | 159 (587) | 34% | 142 of 311 ha | 195 km | 518 m | about 10,900 a day |
+| Madison, filters | 85 (179) | 8% | 10 of 112 ha | 56 km | 415 m | about 2,200 a day |
+| Madison, superblocks | 265 (936) | 25% | 168 of 389 ha | 267 km | 482 m | about 12,600 a day |
 
 The map reaches past the city limits. Only calm cells with most of their intersections inside the city are counted.
-The overlay adds 3 to 115 hectares of green space and takes up to 0.9 percentage points off impervious cover,
+The overlay adds 4 to 167 hectares of green space and takes up to 1.4 percentage points off impervious cover,
 depending on the city and mode. The costs grow with the benefits: more filters and bigger
 cells mean more through trips pushed out onto the perimeter roads.
 
@@ -108,8 +108,9 @@ pattern. On the **superblock** street pattern (Step 5, Advanced) it uses the pat
 bound the superblocks, and every local street inside is closed to through traffic. The overlay then reports
 the number of superblocks, the share of residents inside them, the street given back (a local street is taken as
 14 m wide, `LOCAL_ROW`), and the pattern's own measure of how much longer a car trip is
-(*Route directness for cars*). It adds no change to the plan: the layout already is the plan. On any other
-pattern, nothing is reported. A growth plan averaged over several runs does not report the overlay.
+(*Route directness for cars*). The layout already is the plan, so no one moves. The street given back leaves the pavement and becomes
+green space, as in sprawl repair; all of it, since nothing new is built on it. *Calm cell size* is not used, because the street pattern sets the size. On any other
+pattern the overlay does nothing. A growth plan averaged over several runs shows this table for the median run.
 
 ## Stacking
 

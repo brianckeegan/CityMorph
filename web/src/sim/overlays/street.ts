@@ -26,8 +26,11 @@
  * residents of the cells, not a forecast.
  */
 
-import type { CellData, Params, SimResult, StreetMode, StreetOverlay, StreetSpaceStats, WalkGraph } from '../../types';
+import type { CellData, LandCover, Metrics, Params, SimResult, StreetMode, StreetOverlay, StreetSpaceStats, WalkGraph } from '../../types';
 import { Heap } from '../network';
+import { GREEN_TO_WALK_TO, nearParks } from '../metrics';
+import { ratio } from '../ratio';
+import { STREET_WIDTH } from '../standards';
 import { isCityCell } from '../today';
 
 /** Arc kinds in `StreetPlan.arcKind`. */
@@ -49,8 +52,8 @@ export const RECLAIM_REACH: Record<StreetMode, number> = { filters: 0.2, superbl
 export const RECLAIM_FRONTAGE = 0.25;
 /** Suitability bonus for a cell inside a calm cell: access to a quiet street. */
 export const QUIET_BONUS = 0.04;
-/** Street width weight by arc class [path, local, collector, arterial], to split a cell's road area. */
-export const WIDTH_WEIGHT: readonly number[] = [0.3, 1, 1.6, 2.4];
+/** Street width (m) by arc class [path, local, collector, arterial], to split a cell's road area. Paths are not in it. */
+export const ARC_WIDTH: readonly number[] = [0, STREET_WIDTH.local, STREET_WIDTH.collector, STREET_WIDTH.arterial];
 /** Gates examined per cell for the through routes and the detour (the nearest to the cell's middle if it has more). */
 const GATE_CAP = 10;
 /** Vehicle trips per resident per day, and the share of a local street's trips that pass through (assumptions). */
@@ -429,7 +432,7 @@ export function streetCells(d: CellData, s: StreetOverlay): StreetPlan | null {
       const gx = Math.floor((g.xy[2 * u] + g.xy[2 * v]) / 2 / m), gy = Math.floor((g.xy[2 * u + 1] + g.xy[2 * v + 1]) / 2 / m);
       if (gx < 0 || gy < 0 || gx >= nx || gy >= ny) continue;
       const i = gy * nx + gx;
-      const w = g.lengths[k] * WIDTH_WEIGHT[cls[k]];
+      const w = g.lengths[k] * ARC_WIDTH[cls[k]];
       totalW[i] += w;
       if (arcKind[k] === ARC_OPEN || arcKind[k] === ARC_FILTER) interiorW[i] += w;
     }
@@ -570,8 +573,8 @@ export const LOCAL_ROW = 14;
 /**
  * Clean slate and growth (issue #126): the plan has no street classes to analyze, so the overlay reads the
  * superblock pattern's own hierarchy (`network.arterial` and `network.closed`). Every closed street is interior to
- * a superblock; the arterials bound it. A plan on another pattern is returned as it was. Only the report is
- * added: the layout is already the plan, so Step 5 does not change.
+ * a superblock; the arterials bound it. A plan on another pattern is returned as it was. The layout is
+ * already the plan, so Step 5 does not change: the street given back leaves the pavement and becomes green space.
  */
 export function streetOnPlan(r: SimResult, d: CellData, p: Params): SimResult {
   const net = r.network;
@@ -608,8 +611,25 @@ export function streetOnPlan(r: SimResult, d: CellData, p: Params): SimResult {
     // Reclaimed share of the cell: the interior street length times its right of way, over the cell's area.
     reclaim[i] = Math.min(1, (interiorLen[i] * LOCAL_ROW * reach) / (m * m));
   }
-  let reclaimedHa = 0;
-  for (let i = 0; i < d.n; i++) reclaimedHa += (reclaim[i] * m * m) / 10_000;
+  const cover: LandCover = { ...r.landCover, green: Float64Array.from(r.landCover.green), paved: Float64Array.from(r.landCover.paved), streets: Float64Array.from(r.landCover.streets), parks: Uint8Array.from(r.landCover.parks) };
+  let reclaimedHa = 0, cityM2 = 0;
+  for (let i = 0; i < d.n; i++) {
+    if (!isCityCell(d.fields.city[i])) { reclaim[i] = 0; continue; }
+    const share = (reclaim[i] = Math.min(reclaim[i], cover.streets[i], cover.paved[i]));
+    cityM2 += m * m * d.fields.city[i];
+    if (!(share > 0)) continue;
+    reclaimedHa += (share * m * m * d.fields.city[i]) / 10_000;
+    cover.paved[i] -= share;
+    cover.streets[i] -= share;
+    cover.green[i] += share;
+    if (cover.green[i] > GREEN_TO_WALK_TO) cover.parks[i] = 1;
+  }
+  const greenHa = r.proposed.greenHa + reclaimedHa;
+  const proposed: Metrics = {
+    ...r.proposed, greenHa, greenPerResident: ratio(greenHa * 10_000, r.proposed.population),
+    imperviousShare: r.proposed.imperviousShare - ratio(reclaimedHa * 10_000, cityM2),
+    nearGreenShare: nearParks(d, cover.parks, (i) => isCityCell(d.fields.city[i]), (i) => r.residents[i]),
+  };
   const trips = calmRes * TRIPS_PER_RESIDENT * THROUGH_SHARE;
   const stats: StreetSpaceStats = {
     cells: pieces.size, filteredCells: pieces.size, filters, calmShare: allRes > 0 ? calmRes / allRes : 0,
@@ -618,5 +638,5 @@ export function streetOnPlan(r: SimResult, d: CellData, p: Params): SimResult {
     perimeterTripsPerKm: arterialKm > 0 ? trips / arterialKm : 0, unrouted: 0,
     ...(r.streetStats?.carDetour ? { carDetour: r.streetStats.carDetour } : {}),
   };
-  return { ...r, street: { mode: p.street.mode, calm, reclaim, filters: filterPoints, stats } };
+  return { ...r, proposed, landCover: cover, street: { mode: p.street.mode, calm, reclaim, filters: filterPoints, stats } };
 }

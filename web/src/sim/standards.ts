@@ -30,6 +30,9 @@ export const FLOOR_H = 3.3;
 /** An acre in square meters. */
 export const ACRE = 4046.86;
 
+/** Width (m) of today's streets by class, as the city data draws them. Paths have none. */
+export const STREET_WIDTH = { arterial: 22, collector: 15, local: 11 } as const;
+
 /** Street right-of-way as a share of each hectare, by zone (grid of 100 m or 200 m blocks). */
 export const STREET_SHARE: Record<number, number> = { [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 };
 
