@@ -273,7 +273,7 @@ describe('right-sizing overlay: what the freed land becomes', () => {
   it('counts productive landscape as half green space, and stormwater land as green that also lifts parking', () => {
     const g = run('green').proposed, pr = run('productive').proposed, w = run('water').proposed;
     expect(pr.greenHa).toBeLessThan(g.greenHa);
-    expect(w.greenHa).toBeCloseTo(g.greenHa, 6);
+    expect(w.greenHa).toBeGreaterThanOrEqual(g.greenHa); // the parking it lifts is green too
     expect(w.imperviousShare).toBeLessThanOrEqual(g.imperviousShare);
   });
 

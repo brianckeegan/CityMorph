@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 139 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 119 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -31,7 +31,7 @@ Numbers are for the version that was audited, at the default settings unless a f
 
 ### F1: After a retreat, residents who live off the hazard are still counted as exposed
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Retreat assumes homes are spread evenly, so a share s of residents on the exposed part e of a cell moves (s x e of the cell). At s = 1 everyone left in the cell lives on the part that is not exposed. The metrics then multiply the people who are left by e again, so e x (1 - e) of the cell is counted as exposed after a full retreat. Ran with a 100% retreat and no new residents. Boulder, 100-year extent: 12,487 residents today, 10,473 move, 5,621 reported still in the floodplain; 3,703 of these are this double count (1,305 are on civic land and 614 are in slivers under 15%). Tempe: 363 of 483. Cambridge: 442 of 477. Madison, nuisance: 1,118 of 3,640. A separate check of the Boulder case, counting only people whose homes are on the floodplain, gives about 2,030 left behind where the panel says 5,621.
 - **Effect:** The residents-in-floodplain, wildfire and nuisance rows, the "Still in 100-yr floodplain" row of the comparison table and the "Left in ..." rows of Who retreats all make retreat look much weaker than the model assumes. In Boulder two thirds of the people shown as left behind are an artifact.
@@ -40,7 +40,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F2: Today's walk-shed share is measured against the wrong centers when flood mitigation is on
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** metrics(withoutMitigation(d), ...) returns mitigation.base, the original city. Its centerDist is the bundle's table of candidate clusters, not this run's table of chosen centers (set at model.ts:362). Center row k then reads candidate cluster k. Ran with a 5% channel project, which picks the same centers: Boulder today 5.79% becomes 5.17%; Cambridge 15.91% becomes 13.79%. With terrain siting: Boulder 2.95% becomes 5.17%, Madison 0.97% becomes 4.34%. The clean slate code (cleanSlate.ts:716) puts the right table back; sprawl repair does not.
 - **Effect:** The Today column and the change shown for "Residents within a 5-minute walk of a center" are wrong as soon as any mitigation is set. With terrain siting today is overstated by up to 4.5 times.
@@ -85,7 +85,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F7: Residents said to move "into the centers" often do not
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model.
+Error. Fixed. Confirmed by running the model.
 
 - **What happens:** Movers fill the T4 walk sheds of the core and towns first. When these are full, the rest join the general queue, with no count kept of how many. movesNote always ends "into the centers". Ran at default height and intensity with 50% consolidation and no new residents: Tempe moves 47,301 people and only 17,195 are housed in the receiving areas; 30,106 (64%) go elsewhere. Madison: 2,333 of 51,705 go elsewhere, and 18,590 at 3 stories. Boulder and Cambridge: none.
 - **Effect:** In Tempe the app says 47,301 residents move into the centers when most are rehoused outside them. The docs say the same.
@@ -166,7 +166,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F16: The water overlay counts corridor land as green twice on a clean slate and in growth
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** cleanMetrics already counts every unbuilt dry cell as green in full. withWater then adds corridor share x free land again, plus the depaved area. Its free-land formula reads today's buildings, streets and parking, which these plans erase. Boulder clean slate: green rises from 4,403 to 4,680 ha (+278). Of that, 209 ha is corridor on unbuilt cells, which was already counted, and 20 ha is depaving of streets that no longer exist. Green (4,680) plus developed land (2,506) is then 7,186 ha in a city of 7,064 ha.
 - **Effect:** Green space and green space per resident are overstated by about 200 to 230 ha in Boulder, Tempe and Madison in both plans. The panel also reports about 20 ha "depaved" on bare land.
@@ -184,7 +184,7 @@ Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Co
 
 ### F18: Street space counts calm cells far outside the city
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** streetCells works on the whole map extent. Cells, filters, through-route length and detour are totals for the map, while residents and hectares count the city only. With the filters mode, calm cells whose intersections are mostly outside the city: Boulder 25 of 62, Tempe 87 of 139, Madison 63 of 148, Cambridge 56 of 59. Tempe's through-route length removed is 95 km, of which 66 km is outside. Cambridge shows 59 cells and 0 displaced trips.
 - **Effect:** The panel and the results table in the docs credit a city with streets in its neighbors. The figures are up to 20 times too high.

@@ -94,7 +94,7 @@ describe('who retreats: the figures', () => {
 
   it('reports nothing for a group with too few residents, and nothing without the fields', () => {
     expect(groupDemographics(d.fields, new Float32Array(d.n))).toBeNull();
-    const out = whoRetreats(hazardTown(), p, r.domain, r.retreat as never, r.residents);
+    const out = whoRetreats(hazardTown(), p, r.domain, r.retreat as never, r.residents, () => 0);
     expect(out).toBeNull();
   });
 

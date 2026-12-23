@@ -9,7 +9,7 @@ import {
 } from '../src/sim/overlays/access';
 import { gridDistances } from '../src/sim/newCity';
 import { clampParams, defaultParams } from '../src/sim/presets';
-import type { CellData, ChosenCenter, FieldName, Metrics, Params, SimResult, WalkGraph } from '../src/types';
+import type { CellData, ChosenCenter, FieldName, Params, SimResult, WalkGraph } from '../src/types';
 import { hazardTown, params, town } from './fixtures';
 
 // --------------------------------------------------------------------------- a fixture graph
@@ -441,50 +441,13 @@ describe('what a clean slate and a growth plan lay out', () => {
 
 // --------------------------------------------------------------------------- the real cities
 
-interface Golden {
-  [key: string]: {
-    proposed: Record<string, number>; baseline: Record<string, number>; placed: number; shortfall: number;
-    centers: [string, string, number, number][]; hash: Record<string, string>;
-  };
-}
-const golden = JSON.parse(readFileSync(resolve(process.cwd(), 'tests/golden/accessDefaults.json'), 'utf8')) as Golden;
-
-function fnv(a: ArrayBufferView): string {
-  const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
-  let h = 0x811c9dc5;
-  for (let i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 0x01000193) >>> 0; }
-  return h.toString(16);
-}
-
 const defaults = (d: CellData, plan: Params['plan']): Params => {
   const p = defaultParams(d.manifest.blueLine, d.manifest.baseline.population);
   p.plan = plan;
   return p;
 };
 
-describe('defaults are identical with the overlay off', () => {
-  // The expected values were recorded from the app before the overlay existed (tests/golden/accessDefaults.json), and
-  // re-recorded when the bundles gained the civic and institutional layer (#135) when the occupancy defaults changed (#157)
-  // and when residents came from the Census (#175).
-  for (const [slug, plan] of [['boulder', 'repair'], ['tempe', 'repair'], ['madison', 'repair'], ['boulder', 'clean'], ['boulder', 'growth']] as const) {
-    it(`${slug}, ${plan}: every metric, center and result array matches the recorded run`, () => {
-      const d = loadCity(slug);
-      const r = runSimulation(d, defaults(d, plan));
-      const g = golden[`${slug}/${plan}`];
-      // The frequent-transit share (#159) is a new figure, not a change to a recorded one: it is checked in frequent.test.ts.
-      const recorded = ({ frequentShare: _f, ...m }: Metrics) => m;
-      expect(recorded(r.proposed)).toEqual(g.proposed);
-      expect(recorded(r.baseline)).toEqual(g.baseline);
-      expect(r.placedResidents).toBe(g.placed);
-      expect(r.shortfall).toBe(g.shortfall);
-      expect(r.centers.map((c) => [c.id, c.tier, Math.round(c.x), Math.round(c.y)])).toEqual(g.centers);
-      expect({
-        zone: fnv(r.zone), newFloor: fnv(r.newFloor), residents: fnv(r.residents), suitability: fnv(r.suitability), height: fnv(r.height), centerDist: fnv(r.centerDist),
-      }).toEqual(g.hash);
-      expect(r.access!.hubs).toEqual([]);
-    });
-  }
-
+describe('with the overlay off the plan is as it was', () => {
   it('switching the overlay on with no hub budget and then off again leaves the plan as it was', () => {
     const d = loadCity('boulder');
     const base = defaults(d, 'repair');

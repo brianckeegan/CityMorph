@@ -22,9 +22,15 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 | Near frequent transit | Share of residents within 400 m of walking from a stop served every 20 minutes or better today (Intermediate and up; [Transit](transit.md#todays-frequent-transit)) |
 | Reach all six | Share of residents who reach all six everyday functions within 15 minutes ([15-minute city](fifteen-minute.md)) |
 | Near green space | Share of residents within 400 m (grid distance) of a cell that is more than a quarter green |
-| Green and open space; per resident | Open space plus half of park area, plus the green share of new floor area, view parks and land opened by retreat, in hectares and per resident |
+| Green and open space; per resident | Mapped open space or parks (the larger in each cell), plus the green share of new floor area, view parks, land opened by retreat, parking and streets turned green, and water corridors, in hectares and per resident |
 | Transit-supportive centers | Centers whose quarter-mile walk shed reaches the manual's 15 homes per acre |
 | Homes within 800 m of a school | Where the city has school grounds in OSM |
+
+**Land is counted once.** For every cell the model keeps one record of what is green and what is paved. Land that one setting frees
+is not freed again by another, and new green space only takes land that is neither green nor paved.
+
+**Today is the same in every plan.** The *Today* column measures the city as it is mapped: before any flood works, and with walk sheds
+drawn around its busiest activity centers, as many as the plan asks for. Protections, terrain siting and centers you add do not move it.
 
 ## Risk and protection
 
@@ -32,6 +38,10 @@ Residents in the 100-year floodplain (before and after mitigation), on mitigated
 (with and without the fire buffer), inside nuisance buffers and on land above the aviation noise level; new floor
 area inside setbacks; view-corridor conflicts; homes on hilltops; new homes next to hospitals and emergency
 stations; and the residents retreated from each hazard.
+
+Residents count by the share of their cell that is exposed. After a retreat, those who stay count by the part of that share the
+retreat did not clear: with everyone moving, only civic land, which stays, and slivers under 15% of a cell, which retreat skips,
+are left. *Who retreats* counts the people left behind the same way.
 
 ## Growth and clean-slate extras
 

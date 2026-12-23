@@ -55,10 +55,10 @@ describe('parking reform (#130)', () => {
     expect(sum(half.newFloor)).toBeGreaterThanOrEqual(sum(off.newFloor));
     expect(sum(full.newFloor)).toBeGreaterThanOrEqual(sum(half.newFloor));
     expect(full.proposed.greenHa).toBeGreaterThan(off.proposed.greenHa);
-    expect(full.proposed.imperviousShare ?? 0).toBeLessThanOrEqual(off.proposed.imperviousShare ?? 1);
     // The same people are housed in a fixed-target plan; parking just changes where.
     const t = (v: number) => runSimulation(d, params((p) => { p.targetResidents = 2000; p.parkingReform = v; }));
     expect(t(1).placedResidents).toBeGreaterThanOrEqual(t(0).placedResidents);
+    expect(t(1).proposed.imperviousShare).toBeLessThan(t(0).proposed.imperviousShare);
   });
 
   it('marks recovered parking per cell and ranks parking sites higher in the block-scale score', () => {

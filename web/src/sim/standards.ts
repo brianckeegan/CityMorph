@@ -66,3 +66,6 @@ export const WALK_LIMIT = 2400;
 export const SHORT_WALK = 400;
 /** Walking distance over straight-line distance on today's streets, where no walk graph is available. */
 export const WALK_DETOUR = 1.3;
+
+/** Of a cell's parking, the most that new buildings stand on (the rest still serves them). */
+export const REPLACED_PARKING = 0.7;

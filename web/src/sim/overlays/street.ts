@@ -79,6 +79,8 @@ export interface CalmCell {
   unrouted: number;
   /** Perimeter road length (km) bounding the cell. */
   perimeterKm: number;
+  /** The same roads as arcs of the walk graph, so a road two cells share is counted once in the totals. */
+  perimeterArcs: number[];
 }
 
 export interface StreetPlan {
@@ -265,6 +267,10 @@ export function streetCells(d: CellData, s: StreetOverlay): StreetPlan | null {
   const gatesOf: number[][] = [];
   const cellOfNode = new Int32Array(N).fill(-1);
   const maxExtent = MAX_EXTENT[mode] * cellSize;
+  const inCity = (x: number, y: number) => {
+    const gx = Math.floor(x / m), gy = Math.floor(y / m);
+    return gx >= 0 && gy >= 0 && gx < nx && gy < ny && d.fields.city[gy * nx + gx] >= 0.5;
+  };
   for (const list of byRoot.values()) {
     if (list.length < MIN_NODES) continue;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -278,13 +284,15 @@ export function streetCells(d: CellData, s: StreetOverlay): StreetPlan | null {
     for (const u of list)
       for (let k = g.offsets[u]; k < g.offsets[u + 1]; k++) if (cls[k] === 1 && blocked[g.targets[k]]) gates.add(g.targets[k]);
     if (gates.size === 0) continue;
+    // The map reaches past the city: a calm cell counts when most of its intersections are in it.
+    if (2 * list.filter((u) => inCity(g.xy[2 * u], g.xy[2 * u + 1])).length <= list.length) continue;
     const id = cells.length;
     for (const u of list) cellOfNode[u] = id;
     nodesOf.push(list);
     gatesOf.push([...gates]);
     cells.push({
       nodes: list.length, gates: gates.size, regions: 0, filters: 0, localKm: 0, throughKm: 0, box: [x0, y0, x1, y1],
-      pairs: 0, displaced: 0, added: 0, perimeter: 0, unrouted: 0, perimeterKm: 0,
+      pairs: 0, displaced: 0, added: 0, perimeter: 0, unrouted: 0, perimeterKm: 0, perimeterArcs: [],
     });
   }
 
@@ -405,7 +413,8 @@ export function streetCells(d: CellData, s: StreetOverlay): StreetPlan | null {
     cell.throughKm = km;
     throughKm += km;
     // The perimeter roads around the cell: those with a midpoint within 60 m of its bounding box.
-    cell.perimeterKm = perimeterKmNear(g, bucket, cell.box, nx, ny, m);
+    cell.perimeterArcs = perimeterNear(bucket, cell.box, nx, ny, m);
+    for (const k of cell.perimeterArcs) cell.perimeterKm += g.lengths[k] / 1000;
   }
 
   // 6. Per grid cell: calm or not (the nearest street intersection within reach is inside a calm cell), how much
@@ -469,21 +478,22 @@ function perimeterIndex(g: WalkGraph, kind: Uint8Array, nx: number, ny: number, 
   return out;
 }
 
-function perimeterKmNear(g: WalkGraph, bucket: Map<number, number[]>, box: [number, number, number, number], nx: number, ny: number, m: number): number {
+function perimeterNear(bucket: Map<number, number[]>, box: [number, number, number, number], nx: number, ny: number, m: number): number[] {
   const pad = 60;
   const gx0 = Math.max(0, Math.floor((box[0] - pad) / m)), gx1 = Math.min(nx - 1, Math.floor((box[2] + pad) / m));
   const gy0 = Math.max(0, Math.floor((box[1] - pad) / m)), gy1 = Math.min(ny - 1, Math.floor((box[3] + pad) / m));
-  let km = 0;
+  const out: number[] = [];
   for (let gy = gy0; gy <= gy1; gy++)
     for (let gx = gx0; gx <= gx1; gx++) {
       const list = bucket.get(gy * nx + gx);
-      if (list) for (const k of list) km += g.lengths[k] / 1000;
+      if (list) out.push(...list);
     }
-  return km;
+  return out;
 }
 
 /** The overlay's results for a run: reads the proposed residents per grid cell. */
-export function streetStats(plan: StreetPlan, residents: ArrayLike<number>): StreetSpaceStats {
+export function streetStats(plan: StreetPlan, residents: ArrayLike<number>, lengths: ArrayLike<number>): StreetSpaceStats {
+  const borders = new Set<number>();
   const inCell = new Float64Array(plan.cells.length);
   let calm = 0, all = 0;
   for (let i = 0; i < plan.cellOf.length; i++) {
@@ -502,8 +512,9 @@ export function streetStats(plan: StreetPlan, residents: ArrayLike<number>): Str
     const trips = inCell[c] * TRIPS_PER_RESIDENT * THROUGH_SHARE * (cell.displaced / cell.pairs);
     displacedTrips += trips;
     vkm += (trips * (cell.added / cell.displaced)) / 1000;
-    perimeterKm += cell.perimeterKm;
+    for (const k of cell.perimeterArcs) borders.add(k); // neighbors share the roads between them
   }
+  for (const k of borders) perimeterKm += lengths[k] / 1000;
   return {
     cells: plan.cells.length, filteredCells: filtered, filters: plan.filters,
     calmShare: all > 0 ? calm / all : 0,

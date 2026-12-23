@@ -54,7 +54,8 @@ import {
   type SimResult, Zone,
 } from '../types';
 import {
-  BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, streetLayout, transitNetwork, withKept, xyOf,
+  BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, populationFit, standing, streetLayout,
+  transitNetwork, withKept, xyOf,
 } from './newCity';
 import { CIVIC_GREEN, GREEN_SHARE, PER_RESIDENT, PLANNED_FAR, RES_SHARE } from './standards';
 import { densityNear, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
@@ -774,22 +775,20 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && open(i)) suitability[i] = 0.8 * stick * (1 - penalty[i]);
 
   const clusterOut = clusterStats({ d, newFloor, homes: residents, src: plannedSource(corridors, stops, dStop) });
-  const proposed = newCityMetrics(d, p, {
+  const { metrics: proposed, cover: landCover } = newCityMetrics(d, p, {
     residents, newFloor, zone, stories, height, civic: new Set(seeds), dist: centerDist, centers, dStop, shares: layout.shares, kept,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
+  const fit = populationFit(placed, baselinePop, kept?.totalPop ?? 0, p.targetResidents);
   return {
     plan: 'growth', cluster: clusterOut, streets, network, streetStats, corridors, stops,
-    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
-    centers, centerDist, siting: terrain, baseline: todayMetrics(d, p, penalty), proposed,
-    // The land can hold fewer residents than live here today (a wildfire or nuisance exclusion closes most
-    // of it): the new residents placed are then none, not a negative count, and the shortfall is at most the
-    // growth target. What does not fit of today's residents is `displaced` (issue #100).
-    placedResidents: Math.max(0, placed - baselinePop), shortfall: Math.min(Math.max(0, p.targetResidents), Math.max(0, target - placed)), ...noMoves(n),
+    zone, sector, domain, penalty, suitability, newFloor, landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
+    centers, centerDist, siting: terrain, baseline: todayMetrics(d, p), proposed,
+    placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     growth: {
       model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK,
       intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
-      displaced: Math.max(0, baselinePop - placed), todayResidents: baselinePop + (kept?.totalPop ?? 0),
+      displaced: fit.displaced, todayResidents: fit.todayResidents,
       clusters, largestShare: sites ? largest / sites : 0,
     },
     ...(rightsize ? { rightsize } : {}),

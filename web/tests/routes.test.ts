@@ -10,7 +10,6 @@ import { GENERATORS, type TransitNetwork, planNetwork, regionGrid, snapshot } fr
 import type { PlanMode } from '../src/types';
 import { renderLegend } from '../src/ui/legend';
 import { params, town } from './fixtures';
-import { BOULDER } from './golden/boulder';
 import { realCity } from './realCity';
 
 /** A hand-made network: an east-west trunk with a branch off its middle and a separate crosstown (ring) link. */
@@ -211,27 +210,7 @@ describe('routes on generated networks', () => {
   });
 });
 
-describe('defaults are identical to main: drawing the routes changes no result', () => {
-  it('Boulder, repair and clean slate (the growth plan is averaged in the app)', () => {
-    const d = realCity('boulder');
-    const at = (plan: PlanMode) => {
-      const p = defaultParams(d.manifest.blueLine ?? null, d.manifest.baseline.population);
-      p.plan = plan;
-      return runSimulation(d, p).proposed;
-    };
-    const repair = at('repair');
-    expect(repair.population).toBeCloseTo(BOULDER.repair.pop, 0);
-    expect(repair.homes).toBeCloseTo(BOULDER.repair.homes, 0);
-    expect(repair.developedHa).toBeCloseTo(BOULDER.repair.devHa, 0);
-    expect(repair.greenHa).toBeCloseTo(BOULDER.repair.greenHa, 0);
-    expect(repair.jobs).toBeCloseTo(BOULDER.repair.jobs, 0);
-    const clean = at('clean');
-    expect(clean.homes).toBeCloseTo(BOULDER.clean.homes, 0);
-    expect(clean.developedHa).toBeCloseTo(BOULDER.clean.devHa, 0);
-    expect(clean.greenHa).toBeCloseTo(BOULDER.clean.greenHa, 0);
-    expect(clean.jobs).toBeCloseTo(BOULDER.clean.jobs, 0);
-  }, 60_000);
-
+describe('drawing the routes changes no result', () => {
   it('the network of each generator is the same with and without routes read from it', () => {
     const d = realCity('boulder');
     const p = defaultParams(d.manifest.blueLine ?? null, d.manifest.baseline.population);

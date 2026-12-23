@@ -175,6 +175,8 @@ One value per 100 m cell. For the file format, see [Manifest and bundle fields](
 | `suitability` | Order in which cells are filled. | score per cell |
 | `newFloor` | New floor area. | m2 per cell |
 | `totalFloor` | Floor area after the plan. | m2 per cell |
+| `landCover` | What is green and what is paved in each cell after the plan, each piece of land counted once. | share of cell |
+| `movedToCenters` | Of the residents who retreat or consolidate, those housed around the core and town centers. | people |
 | `height` | Mean building height. | m per cell |
 | `stories` | Stories. | stories per cell |
 | `residents` | Residents after the plan. | people per cell |

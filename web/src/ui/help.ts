@@ -502,7 +502,7 @@ export const HELP = {
     beginner: 'How many jobs the city has after the plan, estimated from the size of its shops and offices.',
   },
   greenHa: {
-    text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks.',
+    text: 'Parks, preserves and other open land, including land freed by managed retreat and new view parks. Each piece of land counts once.',
     beginner: 'The land kept as parks and open space, including land cleared of buildings in flood and fire zones.',
   },
   greenPerResident: { text: 'Green and open space per resident. It falls as population grows even when green space is added.' },

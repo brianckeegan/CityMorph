@@ -3,7 +3,7 @@
  * Every prebuilt city, all three plans, at the defaults and with settings that reach the rest of the code.
  *
  *   npx tsx analysis/spec/fingerprint.ts save before.json     on the old code
- *   npx tsx analysis/spec/fingerprint.ts compare before.json  on the new code: prints what differs, and fails if anything does
+ *   npx tsx analysis/spec/fingerprint.ts compare before.json  on the new code: prints what differs (the first 60, or SHOW=n), and fails if anything does
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -87,7 +87,7 @@ async function main(): Promise<void> {
     const all = JSON.parse(readFileSync(file, 'utf8')) as Record<string, string | number>;
     const before = only ? Object.fromEntries(Object.entries(all).filter(([k]) => cities.includes(k.split('|')[0]))) : all;
     const moved = [...new Set([...Object.keys(before), ...Object.keys(now)])].filter((k) => before[k] !== now[k]);
-    for (const k of moved.slice(0, 60)) console.log(`${k}: ${before[k]} -> ${now[k]}`);
+    for (const k of moved.slice(0, Number(process.env.SHOW ?? 60))) console.log(`${k}: ${before[k]} -> ${now[k]}`);
     console.log(`${moved.length} of ${Object.keys(before).length} results differ`);
     if (moved.length) process.exitCode = 1;
   }

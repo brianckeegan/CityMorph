@@ -583,7 +583,7 @@ Limits new floor area beside the blue-green network by its paved share.
 - **Sets:** capacity
 - **Caps:** capacity
 - **Data:** `bldg_cov`, `parking`, `road`
-- **Fixed values:** `IMPERVIOUS_CAP`
+- **Fixed values:** `IMPERVIOUS_CAP`, `REPLACED_PARKING`
 - **Code:** [`waterCapRoom`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts)
 
 ### Cluster the density of new blocks
@@ -709,10 +709,10 @@ Works out the results panel for today and the plan.
 - **Plans:** Sprawl repair
 - **Needs:** residents after the plan, new floor area, transect zone, protected land marks, hazard exposure, residents who move, calm street cells, right-sizing tiers, centers
 - **Sets:** plan figures
-- **Settings:** `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`, `profile.green`
-- **Data:** `bldg_cov`, `city`, `d_airport_max`, `d_airport_min`, `d_bus`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `jobs0`, `open`, `park`, `parking`, `road`, `school`, `tpi`, `view_cap`, `water`
-- **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `PRODUCTIVE_GREEN`, `RECLAIM_FRONTAGE`, `MIN_HOMES`, `HOUSING`, `SHORT_WALK`, `TRANSIT_DENSITY`, `ZONE_STANDARDS`
-- **Code:** [`metrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`isDeveloped`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`shedDensity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
+- **Settings:** `maxStories`, `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`, `profile.green`, `retreat.fire`, `retreat.flood`, `retreat.nuisance`
+- **Data:** `bldg_cov`, `city`, `d_airport_max`, `d_airport_min`, `d_bus`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `jobs0`, `open`, `park`, `parking`, `pop0`, `road`, `school`, `tpi`, `view_cap`, `water`
+- **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `GREEN_TO_WALK_TO`, `PRODUCTIVE_GREEN`, `RECLAIM_FRONTAGE`, `MIN_HOMES`, `HOUSING`, `REPLACED_PARKING`, `SHORT_WALK`, `TRANSIT_DENSITY`, `ZONE_STANDARDS`
+- **Code:** [`metrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`exposedAfter`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/moves.ts), [`nearParks`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`isDeveloped`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`shedDensity`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
 
 ### Figures, new city
 
@@ -722,9 +722,9 @@ Works out the same figures for a new city, and today's for comparison.
 - **Needs:** residents after the plan, new floor area, transect zone, planned corridors, hazard exposure, protected land marks
 - **Sets:** plan figures
 - **Settings:** `penalties.hilltop.buffer`, `penalties.lake.buffer`, `penalties.quasi.buffer`, `penalties.stream.buffer`, `profile.green`
-- **Data:** `bldg_cov`, `city`, `d_airport_max`, `d_airport_min`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `parking`, `road`, `school`, `tpi`, `view_cap`, `water`
+- **Data:** `bldg_cov`, `bldg_h`, `city`, `d_airport_max`, `d_airport_min`, `d_fire_station_max`, `d_fire_station_min`, `d_flood_max`, `d_flood_min`, `d_freq`, `d_helipad_max`, `d_helipad_min`, `d_hospital_max`, `d_hospital_min`, `d_industry_max`, `d_industry_min`, `d_lake_max`, `d_lake_min`, `d_landfill_max`, `d_landfill_min`, `d_police_max`, `d_police_min`, `d_port_max`, `d_port_min`, `d_power_max`, `d_power_min`, `d_stream_max`, `d_stream_min`, `d_wastewater_max`, `d_wastewater_min`, `flood_100`, `flood_fw`, `floor_nonres`, `floor_res`, `parking`, `road`, `school`, `tpi`, `view_cap`, `water`
 - **Fixed values:** `FREQUENT_REACH`, `QUASI_RATIO`, `RETREAT_MIN_EXPOSURE`, `MIN_HOMES`, `CIVIC_GREEN`, `HOUSING`, `SHORT_WALK`, `TRANSIT_DENSITY`
-- **Code:** [`newCityMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`todayMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
+- **Code:** [`newCityMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`populationFit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`standing`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts), [`nearParks`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`todayMetrics`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`measure`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`densityNear`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts), [`supportsTransit`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/metrics.ts)
 
 ### Flood mitigation figures
 
@@ -757,9 +757,9 @@ Works out storm runoff and storage for the finished plan.
 - **Plans:** All
 - **Needs:** blue-green network, new floor area, residents after the plan
 - **Sets:** blue-green network, plan figures
-- **Settings:** `water.on`
-- **Data:** `bldg_cov`, `city`, `open`, `park`, `parking`, `pop0`, `road`
-- **Fixed values:** `DESIGN_STORM_MM`, `GREENWAY_DEPTH`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `SWALE_DEPTH`, `ZONE_STANDARDS`
+- **Settings:** `water.depave`, `water.on`
+- **Data:** `bldg_cov`, `city`, `parking`, `pop0`, `road`, `water`
+- **Fixed values:** `GREEN_TO_WALK_TO`, `DESIGN_STORM_MM`, `GREENWAY_DEPTH`, `RUNOFF_OPEN`, `RUNOFF_PAVED`, `STORAGE_DEPTH`, `STREET_SWALE_SHARE`, `SWALE_DEPTH`
 - **Code:** [`withWater`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts), [`routeRunoff`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/water.ts)
 
 ### Street space figures

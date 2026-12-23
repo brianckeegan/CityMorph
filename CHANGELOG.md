@@ -22,6 +22,24 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   section with the rules, 39 decision trees, where each fixed number comes from, what each setting was measured to change, and a lookup that shows what
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
+### Fixed
+- **Figures that were measured wrongly** (#186, 20 of the audit's findings). The plans themselves are the same at the defaults; what is reported about them is not.
+  Boulder's figures below are at the defaults unless a setting is named.
+  - *Residents left on hazard land after a retreat* no longer include people whose homes are off the hazard. With everyone moving out
+    of the 100-year floodplain, 2,036 residents are left, not 5,621. *Who retreats* and the exposure figures now agree. (F1, F99)
+  - *Green space* counts each piece of land once. Parks were counted one and a half times: today's green space is 1,460 ha, not 1,529, and 15% lower
+    in Tempe. Corridors, depaving, parking reform, right-sizing and street space no longer add land another setting had already turned green, and *near
+    green space* includes what the water overlay adds. (F16, F66, F75, F92, F129)
+  - *Today* is the same in every plan, whatever the flood works, protections and center settings. The share who live within a 5-minute walk of a center today is
+    5.2% (was 5.8%), and centers that support transit today are no longer 0 in new cities. (F2, F51, F52, F109)
+  - *Residents who move into the centers*: the note says how many the centers had room for. In Tempe at 50% consolidation that is 17,195 of 47,301. (F7)
+  - *Paved cover* follows the height limit: lower buildings need more ground. (F37)
+  - *Street space* counts calm cells in the city only (37 in Boulder, was 62), and a road two cells share once. (F18, F77)
+  - *Clean slate*: airports and seaports that stay are developed land, not green space or preserve; a cleared airport is no longer a nuisance; and a city too small for
+    today's residents says how many fit instead of reporting negative newcomers. Civic buildings that stay count in floor area and height, and their homes are not
+    new homes behind flood works. (F48, F49, F53, F60, F159)
+  - New tests check that residents, floor area and land add up in every plan.
+
 ### Changed
 - **Zoomed in, sprawl repair now draws at least 80% of the floor area it plans** (#189), over and above what it replaces, in all 12
   cities at the defaults: 95% in Boulder (was 25%) and 87% in Madison (was 16%). A cell's floor area is shared among the blocks it

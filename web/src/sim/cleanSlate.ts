@@ -31,8 +31,8 @@ import { clamp01 } from './math';
 import { densityNear, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
 import { UNREACHABLE } from './network';
 import {
-  BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, stopDistances, streetLayout, transitNetwork,
-  withKept, xyOf,
+  BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, populationFit, standing, stopDistances, streetLayout,
+  transitNetwork, withKept, xyOf,
 } from './newCity';
 import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';
 import { terrainScore } from './siting';
@@ -410,7 +410,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   // ---- 7. Sector map --------------------------------------------------------------------
   const nearHub = (i: number) => sites.some((s, slot) => s.tier !== 'neighborhood' && dist[slot * n + i] <= RINGS[s.tier].t5);
-  const sector = newCitySectors(d, domain, zone, newFloor, nearHub, noHomes);
+  const sector = newCitySectors(d, domain, zone, newFloor, nearHub, noHomes, excl.infrastructure);
 
   // ---- metrics -------------------------------------------------------------------------
   // Neighborhood bus routes feed the trunk corridors; they count toward bus access but
@@ -419,18 +419,20 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     ? localRoutes(sites.map((s) => ({ ...s, xy: xyOf(s.cell, nx, cellSize) })), p.clean.localStopSpacing)
     : { routes: [] as number[], stops: [] as number[] };
   const dBus = local.stops.length ? stopDistances(d, local.stops, dStop, sl.detour) : dStop;
-  const proposed = newCityMetrics(d, p, { residents, newFloor, zone, stories, height, civic, dist, centers, dStop: dBus, shares: sl.shares, kept });
+  const { metrics: proposed, cover: landCover } = newCityMetrics(d, cleared, { residents, newFloor, zone, stories, height, civic, dist, centers, dStop: dBus, shares: sl.shares, kept, infrastructure: excl.infrastructure });
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
-  const baseline = todayMetrics(d, p, penalty);
+  const fit = populationFit(placed, baselinePop, keptPop, p.targetResidents, buildout);
+  const baseline = todayMetrics(d, p);
   // Overlay (#163): where the new floor went, against the planned stops.
   const clusterOut = clusterStats({ d, newFloor, homes: residents, src: plannedSource(corridors, stops, dBus) });
 
   return {
     plan: 'clean', cluster: clusterOut, streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
-    zone, sector, domain, penalty, suitability, newFloor, totalFloor: newFloor, height, stories, residents: withKept(residents, kept), flags,
+    zone, sector, domain, penalty, suitability, newFloor, landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
     centers, centerDist: dist, siting: terrain, baseline, proposed,
-    placedResidents: placed - baselinePop, shortfall: buildout ? 0 : Math.max(0, target - placed), ...noMoves(n),
+    placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     cleanFit: {
+      displaced: fit.displaced, todayResidents: fit.todayResidents,
       infillCenters, intensity: boost, jobsShortfall: Math.max(0, jobsTarget - jobs),
       jobsTarget, jobsPerHomeTarget: p.clean.jobsPerHome, withheldHa, bufferHa, keptInfrastructure: p.clean.keepInfrastructure,
     },

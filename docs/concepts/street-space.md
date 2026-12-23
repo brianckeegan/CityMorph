@@ -56,7 +56,7 @@ The two **modes**:
 | 4, transit | None needed. Vehicle lines already run on collectors and arterials only (the vehicle layer, `roadgraph.bin`; older bundles route on the walk graph's classed arcs), and a filter closes only a local street. Buses are allowed through filters by default, so no line changes. |
 | 5, capacity | Net land gains a quarter of the reclaimed street as frontage the cell can build on. |
 | 5, suitability | A small bonus (+0.04, on a scale where the best sites are near 0.8) for cells in a calm cell: access to a quiet street. |
-| Metrics | The rest of the reclaimed street is green space or plaza: *Green & open space* rises and *Impervious cover* falls. |
+| Metrics | The rest of the reclaimed street (all of it where nothing is built) is green space or plaza: *Green & open space* rises and *Impervious cover* falls. |
 
 The plan houses the same residents. The overlay changes where a few of them go and how much green space there
 is, not how many there are.
@@ -67,14 +67,15 @@ At the default cell size (400 m) and half the interior street reclaimed, from th
 
 | City, mode | Cells (with filters) | Residents in a calm cell | Street given back | Through route removed | Detour per displaced trip | Trips moved to the perimeter |
 | --- | --- | --- | --- | --- | --- | --- |
-| Boulder, filters | 62 (100) | 10% | 3 of 36 ha | 29 km | 561 m | about 1,400 a day |
-| Boulder, superblocks | 154 (450) | 32% | 62 of 140 ha | 138 km | 445 m | about 6,500 a day |
-| Tempe, filters | 139 (311) | 8% | 4 of 39 ha | 95 km | 385 m | about 1,100 a day |
-| Tempe, superblocks | 360 (1,283) | 34% | 88 of 193 ha | 430 km | 473 m | about 10,900 a day |
-| Madison, filters | 148 (286) | 8% | 7 of 78 ha | 89 km | 411 m | about 2,200 a day |
-| Madison, superblocks | 456 (1,478) | 25% | 117 of 273 ha | 440 km | 502 m | about 12,600 a day |
+| Boulder, filters | 37 (75) | 10% | 3 of 36 ha | 21 km | 545 m | about 1,400 a day |
+| Boulder, superblocks | 96 (355) | 32% | 62 of 139 ha | 96 km | 445 m | about 6,500 a day |
+| Tempe, filters | 52 (100) | 8% | 4 of 39 ha | 29 km | 375 m | about 1,100 a day |
+| Tempe, superblocks | 159 (587) | 34% | 87 of 190 ha | 195 km | 518 m | about 10,900 a day |
+| Madison, filters | 85 (179) | 8% | 7 of 78 ha | 56 km | 415 m | about 2,200 a day |
+| Madison, superblocks | 265 (936) | 25% | 116 of 270 ha | 267 km | 482 m | about 12,600 a day |
 
-The overlay adds 2 to 90 hectares of green space and takes up to 0.9 percentage points off impervious cover,
+The map reaches past the city limits. Only calm cells with most of their intersections inside the city are counted.
+The overlay adds 3 to 115 hectares of green space and takes up to 0.9 percentage points off impervious cover,
 depending on the city and mode. The costs grow with the benefits: more filters and bigger
 cells mean more through trips pushed out onto the perimeter roads.
 

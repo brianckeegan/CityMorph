@@ -224,6 +224,8 @@ export interface CleanExclusions {
   noBuild: Uint8Array;
   /** Cells that take jobs but no homes: nuisance buffers whose retreat is on, and the buffers of kept infrastructure. */
   noHomes: Uint8Array;
+  /** Cells under an airport or seaport that stays. */
+  infrastructure: Uint8Array;
   /** Which hazard covers each cell (FLAG_FLOOD, FLAG_FIRE, FLAG_NUISANCE bits), for the map and inspector. */
   why: Uint8Array;
 }
@@ -239,7 +241,7 @@ export interface CleanExclusions {
 export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: boolean): CleanExclusions {
   const f = d.fields;
   const n = d.n;
-  const out: CleanExclusions = { noBuild: new Uint8Array(n), noHomes: new Uint8Array(n), why: new Uint8Array(n) };
+  const out: CleanExclusions = { noBuild: new Uint8Array(n), noHomes: new Uint8Array(n), infrastructure: new Uint8Array(n), why: new Uint8Array(n) };
   const R = p.retreat;
   const ex = exposureMaps(d, p);
   for (let i = 0; i < n; i++) {
@@ -257,7 +259,7 @@ export function cleanExclusions(d: CellData, p: Params, keepInfrastructure: bool
     if (!retreating && !kept) continue;
     for (let i = 0; i < n; i++) {
       if (f.city[i] < 0.5) continue;
-      if (kept && dmin[i] <= 0) { out.noBuild[i] = 1; out.why[i] |= 64; continue; }
+      if (kept && dmin[i] <= 0) { out.noBuild[i] = out.infrastructure[i] = 1; out.why[i] |= 64; continue; }
       if (buffer > 0 && withinShare(buffer, dmin[i], dmax[i]) >= RETREAT_MIN_EXPOSURE) { out.noHomes[i] = 1; out.why[i] |= 64; }
     }
   }
