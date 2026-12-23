@@ -15,11 +15,13 @@
  *     around the next stops: beads on a string. A static anchor (closeness to a stop or a line) adds to it.
  *   - pull < 0: a cell loses suitability near new floor, strongest at a soft minimum spacing (0.4 reach), and a cell takes at
  *     most a part of its capacity per batch so the floor spreads thin; whatever is left over after the last batch fills in
- *     anywhere. With `transit` above 0 the anchor still counts, so dispersal spreads across the network.
+ *     anywhere. With `transit` above 0 the anchor still counts, and a cell off the network is as crowded as its surroundings, so
+ *     dispersal spreads across the network and not into car-only land.
  *   - pull = 0: the single pass that was always there, untouched.
  * Clean slate and growth have no greedy pass to iterate; the same anchor reshapes what they build. Clean slate: the planned
  * density of each block is tilted toward the corridor stops (or flattened toward the mean when dispersed). Growth: the lattice
- * sites grow toward the corridors between the seeds, or evenly between them, and the planned density of each block is tilted.
+ * sites grow toward the corridors between the seeds, or evenly between them, and the blocks of the grown city are then tilted the
+ * same way. In both, the blocks together house as many residents as before.
  *
  * Stats (nodes, share near transit, Gini of the new floor) are reported with the overlay off too, so the slider has a "today".
  *
@@ -124,7 +126,9 @@ class Crowding {
     let close: Float32Array | null = null;
     if (cl.pull < 0) { blur(v, nx, ny, cellSize, SPACING_SHARE * cl.reach, this.close, tmp); close = this.close; }
     for (let i = 0; i < d.n; i++) {
-      let s = (1 - t) * rad[i] + (route ? t * route[i] : 0);
+      // Spreading out, a cell off the network is as crowded as its surroundings: following transit must not make car-only land look empty.
+      const off = cl.pull < 0 && !(route && route[i] > 0);
+      let s = off ? rad[i] : (1 - t) * rad[i] + (route ? t * route[i] : 0);
       if (close) s += close[i];
       into[i] = 1 - Math.exp(-s);
     }
@@ -188,7 +192,8 @@ export function clusterAllocate(a: ClusterAllocation): number {
 
 /**
  * How the pull tilts a planned block's density, 1 for no change. Clustered: e^(2.2 pull (a - a0)), where `a` is the cell's anchor
- * (0 to 1) and `a0` its average over the plan (so the plan's total capacity stays about the same), so blocks at the stops build denser and the rest lighter. Dispersed: the density moves toward `ref` (the
+ * (0 to 1) and `a0` its average over the plan, so blocks at the stops build denser and the rest lighter (`reshapePlanned` then keeps the plan's
+ * room for residents the same). Dispersed: the density moves toward `ref` (the
  * plan's typical density) by 0.7 of the push, so the gradient flattens, and an anchor still counts a little (the stops keep the
  * denser blocks).
  */
@@ -204,22 +209,30 @@ export function flatten(cl: ClusterParams, v: number, ref: number): number {
 }
 
 /**
- * Clean slate: reshape the planned floor of the blocks in `cells`. `anchor` is the transit anchor of the plan's corridors and
- * stops, `access` the cell's closeness to its center (0 to 1); `transit` mixes them. Planned floor never exceeds `cap`.
+ * Clean slate and growth: reshape the planned floor of the blocks in `cells`. `anchor` is the transit anchor of the plan's corridors and
+ * stops, `access` the cell's closeness to its center (0 to 1); `transit` mixes them. Planned floor never exceeds `cap`, and the blocks
+ * together house as many residents as before (`resShare` is the share of a block that is homes): what a cap holds back goes to the others.
  */
-export function reshapePlanned(cl: ClusterParams, planned: Float32Array, cap: Float32Array, cells: number[], anchor: Float32Array, access: Float32Array): void {
+export function reshapePlanned(
+  cl: ClusterParams, planned: Float32Array, cap: Float32Array, cells: number[], anchor: Float32Array, access: Float32Array, resShare: (i: number) => number,
+): void {
   if (!clusterOn({ cluster: cl })) return;
-  let sum = 0, count = 0;
-  for (const i of cells) if (planned[i] > 0) { sum += planned[i]; count++; }
-  const ref = count ? sum / count : 0;
+  const used = cells.filter((i) => planned[i] > 0);
+  if (!used.length) return;
   const blend = (i: number) => (1 - cl.transit) * access[i] + cl.transit * anchor[i];
-  let a0 = 0;
-  for (const i of cells) if (planned[i] > 0) a0 += blend(i);
-  a0 = count ? a0 / count : 0;
-  for (const i of cells) {
-    if (!(planned[i] > 0)) continue;
-    planned[i] = Math.min(cap[i], flatten(cl, planned[i], ref) * densityTilt(cl, blend(i), a0));
+  let floor = 0, a0 = 0, homes = 0;
+  for (const i of used) { floor += planned[i]; a0 += blend(i); homes += Math.min(planned[i], cap[i]) * resShare(i); }
+  const ref = floor / used.length;
+  a0 /= used.length;
+  const tilted = used.map((i) => flatten(cl, planned[i], ref) * densityTilt(cl, blend(i), a0));
+  const held = (k: number) => used.reduce((t, i, q) => t + Math.min(cap[i], k * tilted[q]) * resShare(i), 0);
+  let k = 1;
+  for (let step = 0; step < 30; step++) {
+    const now = held(k);
+    if (!(now > 0) || Math.abs(now - homes) <= 1e-4 * homes) break;
+    k *= homes / now;
   }
+  used.forEach((i, q) => { planned[i] = Math.min(cap[i], k * tilted[q]); });
 }
 
 // ------------------------------------------------------------------------------------ stats

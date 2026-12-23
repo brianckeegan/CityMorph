@@ -160,7 +160,7 @@ All three share stops (at every end and junction, then evenly along the line, ab
 | Metric | Meaning |
 |---|---|
 | Line length, stops | The network's total length and number of stops |
-| Residents near a stop | Residents within 400 m of a stop |
+| Residents near a stop | Residents within a 400 m walk of a stop: on today's streets in sprawl repair, and by the plan's own street detour in the other plans |
 | Travel time | Mean door-to-door time between the main centers: walk to the line (4.8 km/h), ride at 22 km/h, walk off, or walk the whole way when that is quicker |
 | Crosstown time | The same between hubs more than 1.5 km from the core |
 | Through core | The share of crosstown trips whose ride passes within 1 km of the core (each is a transfer there) |

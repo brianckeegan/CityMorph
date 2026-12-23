@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 54 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 47 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -157,7 +157,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F15: "Residents near a stop" measures 400 m in a straight line, not a walk
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The transit table counts a resident when a stop is within 400 m on a straight-line grid distance (greenDistance). The two meters beside it, "Near a bus stop" (d_bus) and "Near frequent transit" (d_freq), use walking distance on the street network with the same 400 m. I measured the walk from the same stops on the walk graph. Sprawl repair at defaults, shown against walked: Boulder four-step 58% and 35%, slime mold 48% and 31%, optimal transport 45% and 25%; Tempe four-step 59% and 37%; Madison four-step 62% and 39%; Cambridge four-step 96% and 81%.
 - **Effect:** The designed networks look 11 to 23 points better than they are on the measure the app uses for today's stops. A user who compares the two numbers is misled.

@@ -139,19 +139,23 @@ flowchart TD
   n4{{"Do any residents leave it, by retreat, consolidation, dispersal, right-sizing or decline (at any share above 0)?"}}
   n5(["No new floor"])
   n4 -- yes --> n5
-  n6{{"Is at least 15% of it exposed to a hazard whose retreat is on, and is it not civic land?"}}
-  n7(["No new floor, also where nobody lives"])
+  n6{{"Is right-sizing on, and is the cell in its transform tier?"}}
+  n7(["No new floor"])
   n6 -- yes --> n7
-  n8{{"Is at least half civic land, school or park (times the protection weight), or hospital or emergency station?"}}
-  n9(["No new floor: room is 0"])
+  n8{{"Is at least 15% of it exposed to a hazard whose retreat is on, and is it not civic land?"}}
+  n9(["No new floor, also where nobody lives"])
   n8 -- yes --> n9
-  n10{{"Does a view corridor allow no story at all?"}}
-  n11(["No new floor"])
+  n10{{"Is at least half civic land, school or park (times the protection weight), or hospital or emergency station?"}}
+  n11(["No new floor: room is 0"])
   n10 -- yes --> n11
-  n12{{"Does the floor there today already fill what the zone, height, net land and penalty allow?"}}
+  n12{{"Does a view corridor allow no story at all?"}}
   n13(["No new floor"])
   n12 -- yes --> n13
-  n14(["Room for new floor: the lower of FAR x intensity and stories x coverage x net land, times buildable land and (1 - penalty), less today's floor"])
+  n14{{"Does the floor there today already fill what the zone, height, net land and penalty allow?"}}
+  n15(["No new floor"])
+  n14 -- yes --> n15
+  n16(["Room for new floor: the lower of FAR x intensity and stories x coverage x net land, times buildable land and (1 - penalty), less today's floor"])
+  n14 -- no --> n16
   n12 -- no --> n14
   n10 -- no --> n12
   n8 -- no --> n10
@@ -531,7 +535,7 @@ Every step lays out the whole city again. No step may go over the zone's height 
 ```{mermaid}
 flowchart TD
   n0{{"Is the plan set to build out?"}}
-  n1(["Never counts as short: no infill and no higher intensity. All planned blocks are filled."])
+  n1(["Infill neighborhoods are always added, and intensity never rises. All planned blocks are filled."])
   n0 -- yes --> n1
   n2{{"Do some residents or jobs not fit in the first layout?"}}
   n3{{"Is there a pocket of at least 6 ha of buildable land more than 800 m from every center?"}}
@@ -1169,7 +1173,7 @@ flowchart TD
 
 **Plans:** Clean slate, Growth. **Code:** [`reshapePlanned`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/cluster.ts), [`densityTilt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/cluster.ts), [`flatten`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/cluster.ts), [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts).
 
-Closeness is to planned stops and lines, mixed with closeness to the center by 1 - transit.
+Closeness is to planned stops and lines, mixed with closeness to the center by 1 - transit. The blocks together keep their room for residents.
 
 ```{mermaid}
 flowchart TD
@@ -1179,7 +1183,7 @@ flowchart TD
   n2{{"Is the pull above 0?"}}
   n3(["Density rises where closeness is above the plan's average and falls where it is below, up to the built form. In growth, sites near the corridors also join first."])
   n2 -- yes --> n3
-  n4(["Density moves toward one typical value, by up to 70%, and still leans slightly to stops. In growth, sites away from the corridors join first."])
+  n4(["Density moves toward the plan's average, by up to 70%, and still leans slightly to stops. In growth, sites away from the corridors join first."])
   n2 -- no --> n4
   n0 -- no --> n2
 ```

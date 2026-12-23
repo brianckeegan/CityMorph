@@ -23,6 +23,17 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Transit figures and clustering do what they say** (#186, 7 findings). The lines themselves change in the four-step network of a new city, and in the slime
+  mold where a plan has no core center or follows population peaks.
+  - *Residents near a stop* now counts the walk along streets, as the app does for today's stops. The designed networks used to look much better than they are. In Boulder the
+    four-step network reaches 37% of residents, not 66%, and optimal transport 26%, not 46%. (F15)
+  - *Optimal transport* reports the real length of a trip: 4.4 km in Boulder, not 2.2. (F61)
+  - Networks for a clean slate or a grown city serve the jobs at universities, hospitals and other civic land the plan keeps, about a fifth of all jobs in Boulder. (F62)
+  - Without a core center, every design and figure uses the same hub. (F72)
+  - *Spread out or cluster*: following transit more closely now always leaves fewer new homes far from it. With *Follow transit* at 1 and full spreading, 16% of Boulder's new homes are far
+    from frequent transit (was 34%). (F63)
+  - On a clean slate and in growth the pull moves density without adding room for more people. Clustering used to raise Boulder's build-out population by 21%. It still saves land on a clean slate, but less: Tempe goes from 6,140 to 5,540 ha at full pull, not 4,850. (F64)
+  - In growth, spreading out no longer builds a denser, smaller city. In Madison it used 6,400 ha against 9,200 with no pull; it now uses 9,500. (F82)
 - **The overlays agree with the plans they sit on** (#186, 11 findings). Nothing changes while an overlay is off.
   - *Right-sizing* no longer builds in the tier it empties. The transform tier takes no new homes and no access hubs. Land no one lives on, such as parking lots and shopping
     strips, has no tier and is still built on. At the defaults, Boulder used to place about 7,200 new residents in the tier while moving 3,300 out; it now moves 5,800 out and
