@@ -47,7 +47,7 @@ mermaid_params = ["--theme", "neutral"]
 # --- HTML (Furo: the Read the Docs look, with a sidebar, search and light/dark) ----------------
 html_theme = "furo"
 html_title = f"City Morph {release}"
-html_static_path = ["_static"]
+html_static_path = ["_static", "../spec/graph.json"]  # graph.json: the model lookup (docs/reference/model/)
 html_css_files = ["custom.css"]
 html_theme_options = {
     "source_repository": "https://github.com/brianckeegan/CityMorph/",
