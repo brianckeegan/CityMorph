@@ -109,6 +109,10 @@ export function classifyDomains(d: CellData, p: Params): Uint8Array {
 }
 
 // --------------------------------------------------------------------------- step 2
+/** The most storeys a view corridor with height limit `cap` (m) allows, at the view protection's weight; 99 where there is none. */
+export const viewStoriesOf = (cap: number, weight: number): number =>
+  weight > 0 && cap < 900 ? Math.max(0, Math.floor(cap / FLOOR_H) + Math.round((1 - weight) * 8)) : 99;
+
 /** Combined development penalty in [0, 1] from hazards and landscape features. */
 export function penalties(d: CellData, p: Params, out: Float32Array, viewStories: Float32Array): void {
   const f = d.fields;
@@ -149,9 +153,7 @@ export function penalties(d: CellData, p: Params, out: Float32Array, viewStories
     // View corridors cap height rather than reduce land; weight 1 = strict.
     const cap = f.view_cap[i];
     // Strict (weight 1): no new floor may rise into a sightline, even one story.
-    viewStories[i] = views.weight > 0 && cap < 900
-      ? Math.max(0, Math.floor(cap / FLOOR_H) + Math.round((1 - views.weight) * 8))
-      : 99;
+    viewStories[i] = viewStoriesOf(cap, views.weight);
   }
 }
 

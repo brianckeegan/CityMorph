@@ -3,7 +3,7 @@
  * area that holds, and which buildings must stay (issue #183).
  */
 import type { Buildings } from '../data/load';
-import type { Existing } from './placement';
+import { pointInRing, type Existing } from './placement';
 
 const CELL = 50;
 /** Floor-to-floor height (m) used to read storeys from a building's height. */
@@ -78,6 +78,22 @@ export class Footprints implements Existing {
           if (x0 < this.boxes[o + 2] && x1 > this.boxes[o] && y0 < this.boxes[o + 3] && y1 > this.boxes[o + 1] && !out.includes(b)) out.push(b);
         }
     return out;
+  }
+
+  /** The share of `ring` (of `area` m2) that existing buildings cover, and their mean height (m), by building center. */
+  inRing(ring: number[], area: number): { coverage: number; height: number } {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (let v = 0; v < ring.length; v += 2) {
+      x0 = Math.min(x0, ring[v]); x1 = Math.max(x1, ring[v]); y0 = Math.min(y0, ring[v + 1]); y1 = Math.max(y1, ring[v + 1]);
+    }
+    let n = 0, foot = 0, hs = 0;
+    for (const b of this.near(x0, y0, x1, y1)) {
+      if (this.area[b] === 0 || !pointInRing(this.cx[b], this.cy[b], ring)) continue;
+      n++;
+      hs += this.data.heights[b];
+      foot += this.area[b];
+    }
+    return { coverage: area > 0 ? foot / area : 0, height: n ? hs / n : 0 };
   }
 
   anyFootprint(x0: number, y0: number, x1: number, y1: number, hit: (coords: ArrayLike<number>, from: number, to: number, b: number) => boolean): boolean {

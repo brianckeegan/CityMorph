@@ -364,7 +364,7 @@ class App {
     this.controls.showResult(r);
     this.repaint();
     this.prisms.update(r, this.epoch, this.overlay.mode, this.params);
-    if (this.blockScale) this.massings?.update(r, this.params.concentration);
+    if (this.blockScale) this.massings?.update(r, this.params);
     this.updateLabels(r);
     this.centerEditor.refresh();
   }
@@ -636,7 +636,7 @@ class App {
     if (this.result) {
       this.prisms.update(this.result, this.epoch, this.overlay.mode, this.params);
       this.updateLabels(this.result);
-      if (this.blockScale) this.massings?.update(this.result, this.params.concentration);
+      if (this.blockScale) this.massings?.update(this.result, this.params);
     }
     this.existing?.build();
     this.transitLayer.show(this.shownNetwork, true);
@@ -666,7 +666,7 @@ class App {
     this.prisms.mesh.visible = !want;
     this.prisms.ghost.visible = !want;
     this.syncBuildings();
-    if (want && this.result) this.massings.update(this.result, this.params.concentration);
+    if (want && this.result) this.massings.update(this.result, this.params);
     document.body.classList.toggle('block-scale', want);
     this.renderLegend();
     this.world.invalidate(true);

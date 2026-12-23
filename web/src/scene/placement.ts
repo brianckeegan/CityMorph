@@ -15,8 +15,10 @@ export const GAP: Record<number, number> = { 3: 10, 4: 5, 5: 3, 6: 2 };
 
 /** Clearance kept from the existing buildings that stay (fire separation); one closer than this is replaced. */
 export const EXISTING_CLEARANCE = 2;
-/** A new building replaces at most this share of its own floor area: past that the plan would tear down as much as it adds. */
-export const MAX_REPLACED = 0.5;
+/** New buildings replace at most this share of their own floor area, houses included: past that the plan would tear down nearly as much as it adds. */
+export const MAX_REPLACED = 0.75;
+/** How far (m) a block's simplified outline can be from the road along it. */
+export const OUTLINE = 2.5;
 const LINER_CLEARANCE = 0.5;
 const TOWER_CLEARANCE = 3;
 const TOWER_SIZE = 22;
@@ -45,6 +47,14 @@ export interface BlockInput {
    * existing buildings it is also how much is drawn, over and above the floor area replaced (default: all that fits).
    */
   targetFloor?: number;
+  /** Among existing buildings: blocks of one neighborhood, which take each other's floor area where one falls short. Keys are row * 4096 + column, so neighbors can be found. */
+  group?: number;
+  /** Among existing buildings: false where nothing may be built (protected land the block runs over). */
+  buildable?: (x: number, y: number) => boolean;
+  /** Among existing buildings: the most storeys the plan allows here (zone, scenario and view corridors). */
+  maxStories?: number;
+  /** Among existing buildings: every road, so that none is built over (a dead end does not divide a block). */
+  roads?: RoadIndex;
 }
 
 export interface Rect {
@@ -227,17 +237,22 @@ function clear(ids: number[], gone: Set<number>): number {
 }
 
 /** A place on the block for one new building, before it is known whether it is needed. */
-interface Slot { rect: Rect; ids: number[]; edge: number; at: number }
+export interface Slot { rect: Rect; ids: number[]; front: string; at: number; court: boolean }
 
 /** How much a slot next to a chosen one on the same street front is preferred, as a share of its floor area. */
 const NEIGHBOR_BONUS = 0.1;
+/** How much a street front is preferred to a courtyard building behind it, in the same terms. */
+const COURT_PENALTY = 0.15;
+/** Open space kept between a courtyard building and the ones around it (m). */
+const COURT = 10;
 
 /**
  * The slots to build on: those that lose the least of today's floor area first, neighbors on a street front ahead of
- * scattered ones, until they add `target` over and above what they replace.
+ * scattered ones, until they add `target` over and above what they replace. The chosen ones leave `left`; returns the
+ * floor area still short (negative: added beyond the target).
  */
-function chooseSlots(slots: Slot[], target: number, existing: Existing, gone: Set<number>, out: Rect[]): void {
-  const left = slots.slice(), chosen: Slot[] = [];
+function chooseSlots(left: Slot[], target: number, existing: Existing, gone: Set<number>, out: Rect[]): number {
+  const chosen: Slot[] = [];
   let need = target;
   while (need > 0 && left.length > 0) {
     let best = -1, bestScore = Infinity, bestLost = 0;
@@ -250,30 +265,61 @@ function chooseSlots(slots: Slot[], target: number, existing: Existing, gone: Se
         for (const o of left) if (o.ids.every((b) => gone.has(b) || s.ids.includes(b))) floor += o.rect.floor;
         if (lost > MAX_REPLACED * Math.min(floor, need + lost)) continue;
       }
-      const beside = chosen.some((c) => c.edge === s.edge && Math.abs(c.at - s.at) === 1);
-      const score = lost / floor - (beside ? NEIGHBOR_BONUS : 0);
+      const beside = chosen.some((c) => c.front === s.front && Math.abs(c.at - s.at) === 1);
+      const score = lost / floor - (beside ? NEIGHBOR_BONUS : 0) + (s.court ? COURT_PENALTY : 0);
       if (score < bestScore - 1e-9) { best = k; bestScore = score; bestLost = lost; }
     }
-    if (best < 0) return;
+    if (best < 0) break;
     const [s] = left.splice(best, 1);
     s.rect.replaces = clear(s.ids, gone);
     chosen.push(s);
     out.push(s.rect);
     need -= s.rect.floor - bestLost;
   }
+  return need;
 }
+
+interface Placed { left: () => Slot[]; short: number }
+const NONE = (): Slot[] => [];
 
 /**
  * Place liners along a block's edges, then a tower where one clears them; or, for the block form, large buildings.
  * On empty land (`existing` null) every slot is built. Among existing buildings only as many as the block's floor
- * area needs, and the buildings in their way are added to `gone`.
+ * area needs, with courtyard buildings behind the street fronts where those cannot hold it, and the buildings in
+ * their way are added to `gone`. Returns the slots left free (found only when asked
+ * for) and the floor area the block is short (negative: over).
  */
-export function placeBlock(b: BlockInput, existing: Existing | null, out: Rect[], gone: Set<number> = new Set()): void {
-  if ((b.form ?? nativeForm(b.use ?? 'residential')) === 'block') return placeBlockForm(b, existing, out, gone);
-  const { ring, inset, zone: z, stories } = b;
+export function placeBlock(b: BlockInput, existing: Existing | null, out: Rect[], gone: Set<number> = new Set()): Placed {
+  const use = b.use ?? 'residential';
+  let short = b.targetFloor ?? Infinity;
+  if ((b.form ?? nativeForm(use)) === 'block') {
+    const from = out.length;
+    const lost = placeBlockForm(b, existing, out, gone);
+    if (!existing || use === 'industrial') return { left: NONE, short: existing ? short : 0 };
+    const built = out.slice(from);
+    if (b.targetFloor == null) return { left: NONE, short: 0 };
+    short -= built.reduce((t, q) => t + q.floor, 0) - lost;
+    // What the large building cannot hold lines the street in front of it, as the manual lines a parking lot.
+    const frames = built.map(rectFrame);
+    if (short <= 0) return { left: () => linerSlots(b, existing, frames), short };
+    const left = linerSlots(b, existing, frames);
+    return { short: chooseSlots(left, short, existing, gone, out), left: () => left };
+  }
+  const left = linerSlots(b, existing, []);
+  if (existing) return { short: chooseSlots(left, short, existing, gone, out), left: () => left };
+  for (const s of left) out.push(s.rect);
+  return { left: NONE, short: 0 };
+}
+
+/** Every place on a block for a liner, a tower or (among existing buildings) a courtyard building, clear of `built`. */
+function linerSlots(b: BlockInput, existing: Existing | null, built: Frame[]): Slot[] {
+  const { ring, inset, zone: z } = b;
   const use = b.use ?? 'residential', mult = b.storiesScale ?? 1;
+  const stories = use === 'commercial' ? Math.min(b.stories, BLOCK_FORM[use].maxStories - 1) : b.stories;
+  const top = b.maxStories ?? Infinity;
   const m = ring.length / 2 - 1;
-  if (m < 3) return;
+  const slots: Slot[] = [];
+  if (m < 3) return slots;
   let cx = 0, cy = 0, area2 = 0;
   for (let v = 0; v < m; v++) {
     const x0 = ring[v * 2], y0 = ring[v * 2 + 1], x1 = ring[v * 2 + 2], y1 = ring[v * 2 + 3];
@@ -283,7 +329,6 @@ export function placeBlock(b: BlockInput, existing: Existing | null, out: Rect[]
   const ccw = area2 > 0;
   const depth = DEPTH[z], setback = SETBACK[z], width = WIDTH[z], gap = GAP[z];
   const placed: Frame[] = [];
-  const slots: Slot[] = [];
 
   // Longest edges first, so they own the block corners; shorter edges fill in around them.
   const order: number[] = [];
@@ -291,15 +336,15 @@ export function placeBlock(b: BlockInput, existing: Existing | null, out: Rect[]
   const len = (v: number) => Math.hypot(ring[v * 2 + 2] - ring[v * 2], ring[v * 2 + 3] - ring[v * 2 + 1]);
   order.sort((p, q) => len(q) - len(p) || p - q);
 
-  for (const v of order) {
+  const line = (v: number, court: boolean) => {
     const ax = ring[v * 2], ay = ring[v * 2 + 1], bx = ring[v * 2 + 2], by = ring[v * 2 + 3];
     const L = Math.hypot(bx - ax, by - ay);
-    if (L < width * 0.8) continue;
+    if (L < width * 0.8) return;
     const ux = (bx - ax) / L, uy = (by - ay) / L;
     const nxv = ccw ? -uy : uy, nyv = ccw ? ux : -ux; // inward normal
     const n = Math.max(1, Math.floor((L - depth) / (width + gap)));
     const step = (L - depth) / n;
-    const off = inset[v] + setback + depth / 2;
+    const off = inset[v] + setback + depth / 2 + (court ? depth + COURT : 0);
     for (let s = 0; s < n; s++) {
       const t = depth / 2 + step * (s + 0.5);
       const px = ax + ux * t + nxv * off, py = ay + uy * t + nyv * off;
@@ -310,33 +355,39 @@ export function placeBlock(b: BlockInput, existing: Existing | null, out: Rect[]
         if (w < MIN_WIDTH) break;
         const f = frame(px, py, ux, uy, w, depth);
         if (!fitsInBlock(f, ring, inset, setback)) continue;
-        if (placed.some((o) => rectsOverlap(f, o, LINER_CLEARANCE))) continue;
+        if (placed.some((o) => rectsOverlap(f, o, court ? COURT - 0.01 : LINER_CLEARANCE)) || (court && courts.some((o) => rectsOverlap(f, o, Math.abs(o.ux * uy - o.uy * ux) < 0.1 && Math.abs((o.cx - px) * nxv + (o.cy - py) * nyv) < 1 ? LINER_CLEARANCE : COURT - 0.01))) || built.some((o) => rectsOverlap(f, o, COURT / 2))) continue;
+        if (b.buildable && !b.buildable(px, py)) break;
+        if (b.roads && !b.roads.clear(f, setback - OUTLINE)) continue;
         const ids = inTheWay(f, existing);
         if (!ids) break; // a building that stays: leave the ground to it
         const variation = ((b.id * 31 + v * 7 + s * 13) % 3) - 1; // -1..1 stories, deterministic
-        const st = Math.max(2, Math.round((stories + (z >= 4 ? variation : 0)) * mult));
-        placed.push(f);
-        slots.push({ ids, edge: v, at: s, rect: { cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h: linerHeight(use, st), tower: false, block: b.id, use, form: 'liner', stories: st, floor: w * depth * st, replaces: 0 } });
+        const st = Math.max(2, Math.min(top, Math.round((stories + (z >= 4 ? variation : 0)) * mult)));
+        (court ? courts : placed).push(f);
+        slots.push({ ids, front: `${b.id}/${v}/${court}`, at: s, court, rect: { cx: px, cy: py, angle: Math.atan2(uy, ux), w, d: depth, h: linerHeight(use, st), tower: false, block: b.id, use, form: 'liner', stories: st, floor: w * depth * st, replaces: 0 } });
         break;
       }
     }
-  }
+  };
+  const courts: Frame[] = [];
+  for (const v of order) line(v, false);
 
   // Urban-core blocks get a slender tower over the podium, where it clears the liners.
-  if (z === 6 && Math.abs(area2) / 2 > 6000 && (use === 'residential' || use === 'mixed')) {
+  if (z === 6 && built.length === 0 && Math.abs(area2) / 2 > 6000 && (use === 'residential' || use === 'mixed')) {
     for (const [ox, oy] of [[0, 0], [15, 0], [-15, 0], [0, 15], [0, -15], [15, 15], [-15, -15], [15, -15], [-15, 15]]) {
       const f = frame(cx + ox, cy + oy, 1, 0, TOWER_SIZE, TOWER_SIZE);
       if (!fitsInBlock(f, ring, inset, setback)) continue;
       if (placed.some((o) => rectsOverlap(f, o, TOWER_CLEARANCE))) continue;
       const ids = inTheWay(f, existing);
       if (!ids) continue;
+      placed.push(f);
       const ts = stories * 1.25;
-      slots.push({ ids, edge: -1, at: 0, rect: { cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: ts * 3.3, tower: true, block: b.id, use, form: 'tower', stories: ts, floor: TOWER_SIZE * TOWER_SIZE * ts, replaces: 0 } });
+      slots.push({ ids, front: `${b.id}/tower`, at: 0, court: false, rect: { cx: f.cx, cy: f.cy, angle: 0, w: TOWER_SIZE, d: TOWER_SIZE, h: ts * 3.3, tower: true, block: b.id, use, form: 'tower', stories: ts, floor: TOWER_SIZE * TOWER_SIZE * ts, replaces: 0 } });
       break;
     }
   }
-  if (existing) chooseSlots(slots, b.targetFloor ?? Infinity, existing, gone, out);
-  else for (const s of slots) out.push(s.rect);
+  // Behind the fronts, a second row around a courtyard: neighbors in a row stand as close as liners do.
+  if (existing) for (const v of order) line(v, true);
+  return slots;
 }
 
 /** Where the block form may sit, as shares of the room left around it, nearest the block's center first. */
@@ -351,14 +402,15 @@ const OFFSETS: [number, number][] = (() => {
  * The block form (issues #119, #120): one large building, or a few in a row with fire gaps, set
  * back from the curb and filling at most the use's share of the block. On empty land (`existing` null)
  * it takes the largest footprint that fits. Among existing buildings it takes the size and place that
- * add the block's floor area while replacing the least, and what it replaces is added to `gone`.
+ * add the block's floor area while replacing the least, and what it replaces is added to `gone`. Returns the floor
+ * area replaced.
  */
-export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Rect[], gone: Set<number> = new Set()): void {
+export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Rect[], gone: Set<number> = new Set()): number {
   const { ring, inset, zone: z } = b;
   const use = b.use ?? 'residential';
   const form = BLOCK_FORM[use];
   const m = ring.length / 2 - 1;
-  if (m < 3) return;
+  if (m < 3) return 0;
   let area2 = 0, longest = -1, ux = 1, uy = 0;
   for (let v = 0; v < m; v++) {
     const x0 = ring[v * 2], y0 = ring[v * 2 + 1], x1 = ring[v * 2 + 2], y1 = ring[v * 2 + 3];
@@ -380,7 +432,7 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
   // Long axis first, so the footprint is wide and the split into a few buildings runs along it.
   if (e.n1 - e.n0 > e.u1 - e.u0) { [ux, uy] = [-uy, ux]; e = extents(); }
   const W = e.u1 - e.u0, D = e.n1 - e.n0, cu = (e.u0 + e.u1) / 2, cn = (e.n0 + e.n1) / 2;
-  if (W < 20 || D < 20) return;
+  if (W < 20 || D < 20) return 0;
   const setback = SETBACK[z] + form.extraSetback;
   const s0 = Math.min(1, Math.sqrt((form.coverage * area) / (W * D)));
   /** The building or row of buildings a footprint makes, with the storeys that hold the floor area asked of it. */
@@ -390,33 +442,41 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
     const partW = (w - form.gap * (parts - 1)) / parts;
     const footprint = partW * d * parts;
     const wanted = b.targetFloor != null && b.targetFloor > 0 ? (b.targetFloor + lost) / footprint : b.stories;
-    const stories = Math.max(form.minStories, Math.min(form.maxStories, Math.round(wanted)));
+    const stories = Math.max(form.minStories, Math.min(form.maxStories, b.maxStories ?? Infinity, Math.round(wanted)));
     return { f, w, d, parts, partW, stories, floor: footprint * stories, ids: [] as number[] };
   };
   let found: ReturnType<typeof massing> | null = null;
   let bestCost = Infinity;
+  // What it tears down, and how far what it adds is from what the plan asks: too little counts four times too much.
+  const costOf = (floor: number, lost: number) => {
+    const over = floor - lost - (b.targetFloor ?? floor);
+    return lost + (over < 0 ? -2 * over : 0.5 * over);
+  };
   search: for (let k = 0; k < 16; k += existing ? 3 : 1) {
     const s = s0 * (1 - 0.05 * k);
     const w = W * s, d = D * s;
     if (Math.min(w, d) < 14) break;
+    if (existing && costOf(massing(frame(0, 0, ux, uy, w, d), 0).floor, 0) >= bestCost) continue; // no better even on clear ground
     for (const [du, dn] of OFFSETS) {
       const pu = cu + (du * (W - w)) / 2, pn = cn + (dn * (D - d)) / 2;
       const f = frame(pu * ux - pn * uy, pu * uy + pn * ux, ux, uy, w, d);
       if (!fitsInBlock(f, ring, inset, setback)) continue;
       if (!existing) { found = massing(f, 0); break search; }
+      if (b.buildable && !b.buildable(f.cx, f.cy)) continue;
+      if (b.roads && !b.roads.clear(f, setback - OUTLINE)) continue;
       const ids = inTheWay(f, existing);
       if (!ids) continue;
       const lost = floorLost(ids, existing, gone);
       const c = massing(f, lost);
       if (lost > MAX_REPLACED * c.floor) continue;
-      // What it tears down, and how far what it adds is from what the plan asks: too little counts four times too much.
-      const over = c.floor - lost - (b.targetFloor ?? c.floor);
-      const cost = lost + (over < 0 ? -2 * over : 0.5 * over);
+      const cost = costOf(c.floor, lost);
       if (cost < bestCost - 1e-6) { bestCost = cost; found = { ...c, ids }; }
+      if (lost === 0) break; // clear ground: no other place for this size does better
     }
   }
-  if (!found) return;
+  if (!found) return 0;
   const { f: at, w, d, parts, partW, stories } = found;
+  const lost = floorLost(found.ids, existing, gone);
   const replaced = clear(found.ids, gone);
   const angle = Math.atan2(uy, ux);
   for (let p = 0; p < parts; p++) {
@@ -426,14 +486,67 @@ export function placeBlockForm(b: BlockInput, existing: Existing | null, out: Re
       block: b.id, use, form: 'block', stories, floor: partW * d * stories, replaces: p === 0 ? replaced : 0,
     });
   }
+  return lost;
 }
 
-/** Place massings for many blocks; stops once `cap` rectangles exist. The existing buildings they replace are added to `gone`. */
-export function placeMassings(blocks: BlockInput[], existing: Existing | null, cap = Infinity, gone: Set<number> = new Set()): Rect[] {
+/** Add storeys to a neighborhood's new liners, the lowest first, up to what the plan allows, until they hold `short` more. */
+function raise(rects: Rect[], short: number, tops: Map<number, number>): number {
+  const open = rects.filter((q) => q.form === 'liner');
+  while (short > 0) {
+    let low: Rect | null = null;
+    for (const q of open) if (q.stories + 1 <= tops.get(q.block)! && (!low || q.stories < low.stories)) low = q;
+    if (!low) return short;
+    low.stories++;
+    low.floor += low.w * low.d;
+    low.h = linerHeight(low.use, low.stories);
+    short -= low.w * low.d;
+  }
+  return short;
+}
+
+/**
+ * Place massings for many blocks; stops once `cap` rectangles exist. The existing buildings they replace are added to
+ * `gone`. Among existing buildings, what a block cannot hold goes to the free slots of the others in its `group`, then into
+ * more storeys, then to the groups around it.
+ */
+export function placeMassings(
+  blocks: BlockInput[], existing: Existing | null, cap = Infinity, gone: Set<number> = new Set(),
+): Rect[] {
   const out: Rect[] = [];
+  const groups = new Map<number, { open: (() => Slot[])[]; left: Slot[]; short: number; from: [number, number][] }>();
+  const free = (g: { open: (() => Slot[])[]; left: Slot[] }) => { for (const f of g.open.splice(0)) g.left.push(...f()); return g.left; };
   for (const b of blocks) {
     if (out.length >= cap) break;
-    placeBlock(b, existing, out, gone);
+    if (!existing || b.group == null || b.targetFloor == null) { placeBlock(b, existing, out, gone); continue; }
+    let g = groups.get(b.group);
+    if (!g) groups.set(b.group, g = { open: [], left: [], short: 0, from: [] });
+    // A building is never exactly the size asked: what one block has over, the next one needs less.
+    const targetFloor = b.targetFloor + Math.min(0, g.short);
+    if (targetFloor <= 0) { g.short += b.targetFloor; g.open.push(() => linerSlots(b, existing, [])); continue; }
+    const from = out.length;
+    const { left, short } = placeBlock({ ...b, targetFloor }, existing, out, gone);
+    g.open.push(left);
+    g.short = Math.max(0, g.short) + short;
+    g.from.push([from, out.length]);
+  }
+  const tops = new Map(blocks.map((b) => [b.id, b.maxStories ?? 0]));
+  if (existing) {
+    for (const g of groups.values()) {
+      if (g.short <= 0 || out.length >= cap) continue;
+      const from = out.length;
+      g.short = chooseSlots(free(g), g.short, existing, gone, out);
+      g.short = raise([...g.from.flatMap(([a, b]) => out.slice(a, b)), ...out.slice(from)], g.short, tops);
+    }
+    // What a neighborhood still cannot hold goes to the ones around it.
+    for (const [k, g] of groups) {
+      if (g.short <= 0 || out.length >= cap) continue;
+      const near = [-4097, -4096, -4095, -1, 1, 4095, 4096, 4097].flatMap((o) => { const n = groups.get(k + o); return n ? [n] : []; });
+      const slots = near.flatMap(free);
+      const had = new Set(slots);
+      g.short = chooseSlots(slots, g.short, existing, gone, out);
+      for (const s of slots) had.delete(s);
+      for (const n of near) n.left = n.left.filter((s) => !had.has(s));
+    }
   }
   if (out.length > cap) out.length = cap;
   return out;
@@ -477,6 +590,17 @@ export class RoadIndex {
         const l = this.cells.get(k);
         if (l) l.push(id); else this.cells.set(k, [id]);
       }
+  }
+  /** True if the rectangle keeps `setback` from the curb of every road. */
+  clear(f: Frame, setback: number): boolean {
+    const r = Math.hypot(f.hw, f.hd) + HALF_ROW.arterial + setback;
+    for (let i = Math.floor((f.cx - r) / 100); i <= Math.floor((f.cx + r) / 100); i++)
+      for (let j = Math.floor((f.cy - r) / 100); j <= Math.floor((f.cy + r) / 100); j++)
+        for (const id of this.cells.get(i * 100003 + j) ?? []) {
+          const o = id * 5;
+          if (segmentHitsRect(f, this.segs[o + 4] + setback, this.segs[o], this.segs[o + 1], this.segs[o + 2], this.segs[o + 3])) return false;
+        }
+    return true;
   }
   /** Half right-of-way of the road nearest (px, py) within `reach` m, or `fallback`. */
   halfRowAt(px: number, py: number, reach: number, fallback: number): number {
