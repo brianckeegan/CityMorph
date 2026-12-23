@@ -84,7 +84,7 @@ list the results for these settings.
 |---|---|
 | City, level | Boulder, Advanced |
 | Plan | Sprawl repair, Clean slate, Growth |
-| Profile, new residents | Courtyard city, +25,000 |
+| Scenario, new residents | Courtyard city, +25,000 |
 | Growth models | Directed aggregation (0.35, 0.80), simulated annealing (1.0, 0.30), gravity and springs (0.60, 0.30); 3 seeds; 4 runs to average |
 
 ## Where next

@@ -14,7 +14,7 @@ other floor area (a dormitory tagged as something else, for example), then its s
 edge of the study area cuts through gives only the share of its area inside. The result is `pop0`.
 
 **"Today's population" means one thing everywhere in the app:** the residents in cells whose city share is above
-one half (`isCityCell`). The metrics panel, the growth slider and the manifest all use it.
+one half (`isCityCell`). The metrics panel, the **New residents to welcome** slider and the manifest all use it.
 
 | City | 2020 Census count | Residents in the model | Old estimate from buildings |
 |---|---|---|---|
@@ -47,7 +47,7 @@ footprint, so the two need not match exactly. Madison is 1.7% over because its o
 Jobs are still estimated from OpenStreetMap building footprints and levels (`pipeline/citymorph_pipeline/build.py`):
 floor area divided by a per-job figure by building type (for example 28 m2 for offices, 55 m2 for retail, 110 m2 for
 industrial, 140 m2 for warehouses), and 70 m2 for untyped non-residential buildings. Floor area is footprint times
-levels (OSM `building:levels`, else a default by building type) times 3.3 m, summed by 100 m cell.
+levels (OSM `building:levels`, else a default by building type), summed by 100 m cell.
 
 ## Cities built in the browser
 
@@ -65,7 +65,7 @@ many there are. See the [CLI reference](../reference/cli.md).
 ## New residents
 
 New homes are 85 m2 gross with 2.1 people per household (`HOUSING` in `standards.ts`); existing homes are
-counted at 2.3 people per household. The growth slider runs from 20% to 200% of today's residents, shown as a
+counted at 2.3 people per household. **New residents to welcome** runs from 20% to 200% of today's residents, shown as a
 count and a share, with a *None* stop for today's people alone. The default target is about a quarter of the
 city's population, rounded to the slider's step.
 
@@ -75,7 +75,7 @@ Two settings move people who already live in the city, on top of the new residen
 T4 walk sheds of the core and town centers. *Managed retreat* ([Hazards](hazards.md); the **Move people out of hazard zones** slider sets all three
 shares) moves residents out of flood, wildfire and nuisance land. *Consolidation* (the **Move outlying residents to centers** slider, 0 to 50%,
 sprawl repair only) moves a share of the residents of outlying low-density cells: cul-de-sac residential land that
-is still sub-urban (T3) and outside every center's walk shed. Retreat comes first and consolidation takes its
+is still sub-urban (T3) and outside every center's T4 walk shed. Retreat comes first and consolidation takes its
 share of the residents left, so no one moves twice. The model reports the two counts separately
 (`retreatedResidents` and `consolidatedResidents`), and total population stays today's residents plus the new
 ones, unless capacity runs out and the plan reports a shortfall. The vacated lots become open space, and the
@@ -83,12 +83,12 @@ change map and the removed-building flags show where people leave. With the slid
 
 ## Provocations: fewer residents, residents out to the edge
 
-At the Intermediate and Advanced levels the growth slider and the two sliders under it also run below *None*, as
+At the Intermediate and Advanced levels **New residents to welcome** and the two sliders under it also run below *None*, as
 marked provocations. **A shrinking city** runs *New residents to welcome* down to -25% of today's residents (steps of
 1,000, 5,000 or 10,000 by city size); the model removes that many, most exposed and least central cells first (see
 [the seven steps](seven-steps.md#5-repair-targets)), and the population ends at today's minus the target, counted
 as `declinedResidents`. A negative target needs no new floor, so the shortfall is 0. **Dispersal** runs
-*Move outlying residents to centers* down to -25%, moving a share of the residents of every center's walk shed out
+*Move outlying residents to centers* down to -25%, moving a share of the residents of every center's T4 walk shed out
 to new low-density homes at the edge (`dispersedResidents`); only as many leave as the edge has room for.
 Hazard land runs the other way as well: [see Hazards](hazards.md#provocation-into-hazard-zones). Each keeps the
 population equal to today's plus the target. Shared links carry the negative values (`targetResidents`,

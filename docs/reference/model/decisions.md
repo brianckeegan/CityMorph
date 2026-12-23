@@ -8,7 +8,7 @@ Each tree tests things in the order the code does.
 
 **Plans:** Sprawl repair. **Code:** [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts).
 
-Step 1. The first test that fits decides. With a facility relocated, Preserve cells on its grounds turn into Vacant afterward, unless mostly water or above the Blue Line.
+Step 1. The first test that fits decides. With a facility relocated, open land on its grounds is read as bare land before these tests; mapped parks there stay open land.
 
 ```{mermaid}
 flowchart TD
@@ -16,38 +16,34 @@ flowchart TD
   n1(["Outside: not in the plan"])
   n0 -- yes --> n1
   n2{{"Is more than 60% open land or water, or is it above the Blue Line with under 500 m2 of floor?"}}
-  n3{{"Is a facility on this land relocated, with water at 60% or less and the cell not above the Blue Line?"}}
-  n4(["Vacant"])
-  n3 -- yes --> n4
-  n5(["Preserve"])
-  n3 -- no --> n5
+  n3(["Preserve"])
   n2 -- yes --> n3
-  n6{{"Is at least half civic or institutional land?"}}
-  n7(["Campus and institutional"])
+  n4{{"Is at least half civic or institutional land?"}}
+  n5(["Campus and institutional"])
+  n4 -- yes --> n5
+  n6{{"Is more than 40% industrial land?"}}
+  n7(["Industrial"])
   n6 -- yes --> n7
-  n8{{"Is more than 40% industrial land?"}}
-  n9(["Industrial"])
+  n8{{"Is commercial land plus parking over 35%, or is non-residential floor over 1,500 m2 and over 1.5 times the homes floor?"}}
+  n9(["Commercial strips and parking"])
   n8 -- yes --> n9
-  n10{{"Is commercial land plus parking over 35%, or is non-residential floor over 1,500 m2 and over 1.5 times the homes floor?"}}
-  n11(["Commercial strips and parking"])
+  n10{{"Is there almost nothing built (under 300 m2 of floor and under 3% building cover)?"}}
+  n11{{"Is more than 30% open land?"}}
+  n12(["Preserve"])
+  n11 -- yes --> n12
+  n13(["Vacant"])
+  n11 -- no --> n13
   n10 -- yes --> n11
-  n12{{"Is there almost nothing built (under 300 m2 of floor and under 3% building cover)?"}}
-  n13{{"Is more than 30% open land?"}}
-  n14(["Preserve (Vacant if on the grounds of a relocated facility)"])
-  n13 -- yes --> n14
-  n15(["Vacant"])
-  n13 -- no --> n15
-  n12 -- yes --> n13
-  n16{{"Are there at least 55 intersections per km2 and under 20% dead ends?"}}
-  n17(["Walkable, connected fabric"])
-  n16 -- yes --> n17
-  n18(["Cul-de-sac residential"])
-  n16 -- no --> n18
-  n12 -- no --> n16
-  n10 -- no --> n12
+  n14{{"Are there at least 55 intersections per km2 and under 20% dead ends?"}}
+  n15(["Walkable, connected fabric"])
+  n14 -- yes --> n15
+  n16(["Cul-de-sac residential"])
+  n14 -- no --> n16
+  n10 -- no --> n14
   n8 -- no --> n10
   n6 -- no --> n8
-  n2 -- no --> n6
+  n4 -- no --> n6
+  n2 -- no --> n4
   n0 -- no --> n2
 ```
 
@@ -55,7 +51,7 @@ flowchart TD
 
 **Plans:** Sprawl repair. **Code:** [`assignZones`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts), [`isNaturalByDefault`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/zones.ts).
 
-Step 5. A town or neighborhood center's own cell also gets T6, because its distance is 0 and the T6 ring is 0 (see findings). After this step a view park turns its cell into T1. "Into hazard zones" relaxes the penalty and lifts the floodway rule.
+Step 5. Only a core has a T6 ring, so the cell of a town or neighborhood center is T5 at most. The code looks at every center and keeps the highest zone any of them gives. The test at 0.35 leaves out the 500-year floodplain; the test at 0.6 counts it. After this step a view park turns its cell into T1. "Into hazard zones" relaxes the penalty and lifts the floodway rule.
 
 ```{mermaid}
 flowchart TD
@@ -74,14 +70,14 @@ flowchart TD
   n8{{"Is at least half school grounds or park, with the protection on?"}}
   n9(["T2 reserved"])
   n8 -- yes --> n9
-  n10{{"Is it within 300 m on foot of a core (or the very cell of any center)?"}}
+  n10{{"Is it within 300 m on foot of a core?"}}
   n11{{"Is the penalty above 0.6?"}}
   n12(["T3 sub-urban"])
   n11 -- yes --> n12
-  n13{{"Is the penalty above 0.35?"}}
-  n14(["The zone from its ring or bus stop, but T4 at most"])
+  n13{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
+  n14(["T4 general urban"])
   n13 -- yes --> n14
-  n15(["The highest zone from its rings or bus stop (T3 to T6)"])
+  n15(["T6 urban core"])
   n13 -- no --> n15
   n11 -- no --> n13
   n10 -- yes --> n11
@@ -89,10 +85,10 @@ flowchart TD
   n17{{"Is the penalty above 0.6?"}}
   n18(["T3 sub-urban"])
   n17 -- yes --> n18
-  n19{{"Is the penalty above 0.35?"}}
-  n20(["The zone from its ring or bus stop, but T4 at most"])
+  n19{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
+  n20(["T4 general urban"])
   n19 -- yes --> n20
-  n21(["The highest zone from its rings or bus stop (T3 to T6)"])
+  n21(["T5 urban center"])
   n19 -- no --> n21
   n17 -- no --> n19
   n16 -- yes --> n17
@@ -136,14 +132,14 @@ flowchart TD
   n2{{"Is it a view park?"}}
   n3(["No new floor"])
   n2 -- yes --> n3
-  n4{{"Do any residents leave it, by retreat, consolidation, dispersal, right-sizing or decline (at any share above 0)?"}}
+  n4{{"Do any residents leave it, by retreat, consolidation, right-sizing or decline (at any share above 0)?"}}
   n5(["No new floor"])
   n4 -- yes --> n5
-  n6{{"Is right-sizing on, and is the cell in its transform tier?"}}
-  n7(["No new floor"])
+  n6{{"Is at least 15% of it exposed to a hazard whose retreat is on, and is it not civic land?"}}
+  n7(["No new floor, also where nobody lives"])
   n6 -- yes --> n7
-  n8{{"Is at least 15% of it exposed to a hazard whose retreat is on, and is it not civic land?"}}
-  n9(["No new floor, also where nobody lives"])
+  n8{{"Is right-sizing on, and is the cell in its transform tier?"}}
+  n9(["No new floor"])
   n8 -- yes --> n9
   n10{{"Is at least half civic land, school or park (times the protection weight), or hospital or emergency station?"}}
   n11(["No new floor: room is 0"])
@@ -154,7 +150,7 @@ flowchart TD
   n14{{"Does the floor there today already fill what the zone, height, net land and penalty allow?"}}
   n15(["No new floor"])
   n14 -- yes --> n15
-  n16(["Room for new floor: the lower of FAR x intensity and stories x coverage x net land, times buildable land and (1 - penalty), less today's floor"])
+  n16(["Room for new floor: the lower of FAR x intensity and stories x coverage x net land, times buildable land and (1 - penalty), less today's floor. Where dispersal takes people from a center, the room falls by the share who leave. Next to the water network, the pavement cap can lower it more"])
   n14 -- no --> n16
   n12 -- no --> n14
   n10 -- no --> n12
@@ -173,7 +169,7 @@ Asked of one cell with room, in the order the groups are placed: movers, dispers
 
 ```{mermaid}
 flowchart TD
-  n0{{"Are there movers from retreat or consolidation still to house, and is the cell in the T4 walk shed of a core or town, with more than 50 m2 of room and suitability above 0.05?"}}
+  n0{{"Are there movers from retreat or consolidation still to house, and is the cell in the T4 walk shed of a core or town, with more than 50 m2 of room and suitability above 0.05 (any suitability at build-out)?"}}
   n1(["Movers are housed here first, best cell first"])
   n0 -- yes --> n1
   n2{{"Are there dispersed residents to house, and is the cell T3, outside every T4 walk shed, with more than 50 m2 of room?"}}
@@ -186,19 +182,23 @@ flowchart TD
   n6{{"Is right-sizing moving residents, and is the cell in the stabilize tier and in the queue?"}}
   n7(["Right-sized residents are housed here"])
   n6 -- yes --> n7
-  n8{{"Has the cell more than 50 m2 of room and suitability above 0.05?"}}
+  n8{{"Has the cell more than 50 m2 of room?"}}
   n9{{"Is build-out on?"}}
-  n10(["Filled to its capacity"])
+  n10(["Filled to its capacity, however low its suitability"])
   n9 -- yes --> n10
-  n11{{"Is the target still unmet when its turn comes? (Movers without a home count in it.)"}}
-  n12(["Filled, up to what is left of the target"])
+  n11{{"Is its suitability above 0.05?"}}
+  n12{{"Is the target still unmet when its turn comes? (Movers without a home count in it.)"}}
+  n13(["Filled, up to what is left of the target"])
+  n12 -- yes --> n13
+  n14(["No new floor: the target was met on better land"])
+  n12 -- no --> n14
   n11 -- yes --> n12
-  n13(["No new floor: the target was met on better land"])
-  n11 -- no --> n13
+  n15(["No new floor"])
+  n11 -- no --> n15
   n9 -- no --> n11
   n8 -- yes --> n9
-  n14(["No new floor"])
-  n8 -- no --> n14
+  n16(["No new floor"])
+  n8 -- no --> n16
   n6 -- no --> n8
   n2 -- no --> n6
   n0 -- no --> n2
@@ -237,7 +237,7 @@ flowchart TD
   n8 -- yes --> n9
   n14{{"Is the growth target below 0 (and build-out off)?"}}
   n15{{"Does its turn come before the loss is met? (Most exposed first, then least central; cul-de-sac land earlier.)"}}
-  n16(["The whole cell empties; residents leave the city"])
+  n16(["The cell empties (the last one only in part); residents leave the city"])
   n15 -- yes --> n16
   n17(["Stays"])
   n15 -- no --> n17
@@ -292,7 +292,7 @@ flowchart TD
   n18(["Not used for this place"])
   n16 -- no --> n18
   n15 -- yes --> n16
-  n19(["Not used for this place. If no cell fits a tier, siting stops for all later tiers too"])
+  n19(["Not used for this place. If no cell fits, the place stays empty; later tiers are still tried, since a smaller center needs less space"])
   n15 -- no --> n19
   n13 -- no --> n15
   n12 -- yes --> n13
@@ -325,7 +325,7 @@ flowchart TD
   n8{{"Is at least half school grounds or park, with the protection on?"}}
   n9(["O-2 reserved open"])
   n8 -- yes --> n9
-  n10{{"Is it flood or fire land under retreat, and does anyone leave it or is it under 8% built?"}}
+  n10{{"Is it flood or fire land under retreat, and do at least half of its residents leave or is it under 8% built?"}}
   n11(["O-2 reserved open"])
   n10 -- yes --> n11
   n12{{"Is it nuisance land under retreat?"}}
@@ -376,18 +376,18 @@ flowchart TD
   n0{{"Is the cell outside the city (half or less of it inside)?"}}
   n1(["No zone"])
   n0 -- yes --> n1
-  n2{{"Is it land the plan never builds: penalty 0.6 or more, over 60% water, floodway or prominence, enabled flood or wildfire land, or a kept airport or seaport?"}}
+  n2{{"Is it land the plan never builds: penalty 0.6 or more, over 60% water, floodway or prominence, land wholly in a wildfire or nuisance buffer, enabled flood or wildfire land, or a kept airport or seaport?"}}
   n3(["T1 natural"])
   n2 -- yes --> n3
-  n4{{"Is it within 300 m of the core, or is it the center cell of a town or neighborhood (0 m)?"}}
-  n5{{"Is the penalty above 0.35?"}}
+  n4{{"Is it within 300 m of the core?"}}
+  n5{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
   n6(["T4 general urban"])
   n5 -- yes --> n6
   n7(["T6 urban core"])
   n5 -- no --> n7
   n4 -- yes --> n5
   n8{{"Is it within 650 m of the core, 400 m of a town center or 120 m of a neighborhood center?"}}
-  n9{{"Is the penalty above 0.35?"}}
+  n9{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
   n10(["T4 general urban"])
   n9 -- yes --> n10
   n11(["T5 urban center"])
@@ -412,7 +412,7 @@ flowchart TD
 
 **Plans:** Growth. **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts), [`landform`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/newCity.ts).
 
-Distances are straight lines from the seed that the site belongs to, not walks. Transit does not count. A cell that ends with no floor area is changed at the end to T1 (preserved) or T2.
+Distances are straight lines from the seed that the site belongs to, not walks. Only the core seed has a T6 ring. Transit does not count. A cell that ends with no floor area is changed at the end to T1 (preserved) or T2.
 
 ```{mermaid}
 flowchart TD
@@ -422,14 +422,14 @@ flowchart TD
   n2{{"Did growth join this site, and is the cell open: not preserved, over 2% buildable, and not closed by a view limit?"}}
   n3{{"Does it belong to the core seed?"}}
   n4{{"Is it within 400 m of the core seed?"}}
-  n5{{"Is the penalty above 0.35?"}}
+  n5{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
   n6(["T4 general urban"])
   n5 -- yes --> n6
   n7(["T6 urban core"])
   n5 -- no --> n7
   n4 -- yes --> n5
   n8{{"Within 1,000 m?"}}
-  n9{{"Is the penalty above 0.35?"}}
+  n9{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
   n10(["T4 general urban"])
   n9 -- yes --> n10
   n11(["T5 urban center"])
@@ -443,35 +443,27 @@ flowchart TD
   n8 -- no --> n12
   n4 -- no --> n8
   n3 -- yes --> n4
-  n15{{"Is it exactly at the town seed (0 m)?"}}
-  n16{{"Is the penalty above 0.35?"}}
+  n15{{"Within 600 m of its town seed?"}}
+  n16{{"Is the penalty above 0.35, not counting the 500-year floodplain?"}}
   n17(["T4 general urban"])
   n16 -- yes --> n17
-  n18(["T6 urban core (the seed cell itself)"])
+  n18(["T5 urban center"])
   n16 -- no --> n18
   n15 -- yes --> n16
-  n19{{"Within 600 m of its town seed?"}}
-  n20{{"Is the penalty above 0.35?"}}
-  n21(["T4 general urban"])
-  n20 -- yes --> n21
-  n22(["T5 urban center"])
-  n20 -- no --> n22
+  n19{{"Within 1,600 m?"}}
+  n20(["T4 general urban"])
   n19 -- yes --> n20
-  n23{{"Within 1,600 m?"}}
-  n24(["T4 general urban"])
-  n23 -- yes --> n24
-  n25(["T3 sub-urban"])
-  n23 -- no --> n25
-  n19 -- no --> n23
+  n21(["T3 sub-urban"])
+  n19 -- no --> n21
   n15 -- no --> n19
   n3 -- no --> n15
   n2 -- yes --> n3
-  n26{{"Is it preserved land?"}}
-  n27(["T1 natural"])
-  n26 -- yes --> n27
-  n28(["T2 reserved (greenbelt)"])
-  n26 -- no --> n28
-  n2 -- no --> n26
+  n22{{"Is it preserved land?"}}
+  n23(["T1 natural"])
+  n22 -- yes --> n23
+  n24(["T2 reserved (greenbelt)"])
+  n22 -- no --> n24
+  n2 -- no --> n22
   n0 -- no --> n2
 ```
 
@@ -483,7 +475,7 @@ The last three tests follow the order in which neighborhoods are filled. School,
 
 ```{mermaid}
 flowchart TD
-  n0{{"Is the penalty 0.6 or more, is over 60% water, or is it floodway or a prominence that is kept natural?"}}
+  n0{{"Is the penalty 0.6 or more, is over 60% water, is it floodway or a prominence that is kept natural, or is it wholly in a wildfire or nuisance buffer?"}}
   n1(["Unbuilt: natural land (T1)"])
   n0 -- yes --> n1
   n2{{"Is it exposed flood or wildfire land whose Step 6 switch is on, or the footprint of a kept airport or seaport?"}}
@@ -530,7 +522,7 @@ flowchart TD
 
 **Plans:** Clean slate. **Code:** [`runCleanSlate`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/cleanSlate.ts).
 
-Every step lays out the whole city again. No step may go over the zone's height and coverage or the height limit.
+Every step lays out the whole city again. No step may go over the zone's height and coverage or the height limit. If some town centers get no homes, the transit lines are drawn again without them and the city is laid out once more; intensity can rise again then.
 
 ```{mermaid}
 flowchart TD
@@ -561,7 +553,7 @@ flowchart TD
 
 **Plans:** Growth. **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts).
 
-The stopping test and the placing step count room differently. So intensity is raised in most cities although open land remains (see findings).
+The stopping test and the placing step count the same room, so intensity is raised only when the land that growth can reach runs out. The clustering setting is the exception: it moves density after growth stops, so some jobs may then not fit although open land remains.
 
 ```{mermaid}
 flowchart TD
@@ -594,16 +586,16 @@ Land is added in sites of 2 by 2 cells. A site's chance is 1 less its average pe
 flowchart TD
   n0{{"Is the model simulated annealing?"}}
   n1{{"Are there any sites to choose from?"}}
-  n2(["Pick enough random sites for residents at T4 plus 15%. Swap built and open sites 300 rounds while cooling. Take the biggest pieces as centers. Settle chosen sites nearest a center first until everyone fits. If they still do not fit, extend at the edge, best land first."])
+  n2(["Pick enough random sites for all residents and jobs at T4. Swap built and open sites 300 rounds while cooling. Take the biggest pieces as centers. Settle chosen sites nearest a center first until everyone and all jobs fit. If they still do not fit, extend at the edge, best land first. If the number of sites used is more than 10% off, start again with that number, at most twice."])
   n1 -- yes --> n2
   n3(["Nothing is built"])
   n1 -- no --> n3
   n0 -- yes --> n1
   n4{{"Is the model gravity and springs?"}}
   n5{{"Are there any sites and seeds?"}}
-  n6(["Start up to 240 parcels around the seeds. Pull them together by gravity and push them apart by springs for 160 steps. Give each parcel the nearest free buildable sites. Settle them nearest a seed first until everyone fits. If they still do not fit, extend at the edge, best land first."])
+  n6(["Start up to 240 parcels around the seeds. Pull them together by gravity and push them apart by springs for 160 steps. Give each parcel the nearest free buildable sites. Settle them nearest a seed first until everyone and all jobs fit. If they still do not fit, extend at the edge, best land first. If the number of sites used is more than 10% off, start again with that number, at most twice."])
   n5 -- yes --> n6
-  n7(["Only the seeds are built"])
+  n7(["Nothing is built"])
   n5 -- no --> n7
   n4 -- yes --> n5
   n8{{"Does everyone fit?"}}
@@ -724,27 +716,31 @@ flowchart TD
 
 **Plans:** All. **Code:** [`placeStops`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/transport.ts), [`noStopPoints`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/thoroughfare.ts).
 
-Points are taken in order: ends and junctions first, then by load.
+Ends and junctions come first, busiest first. Then each line between them is cut into even parts of about 500 m, busiest line first. In a repaired city a stop sits at an intersection. In a new city it can sit anywhere on the line.
 
 ```{mermaid}
 flowchart TD
-  n0{{"Is the point barred to stops (a motorway, or off the walking network)?"}}
-  n1(["No stop."])
-  n0 -- yes --> n1
-  n2{{"Is it the end of a line or a junction?"}}
+  n0{{"Is it the end of a line or a junction?"}}
+  n1{{"Is it barred to stops (a motorway, or off the walking network)?"}}
+  n2(["No stop."])
+  n1 -- yes --> n2
   n3{{"Is another stop within 167 m?"}}
   n4(["No stop."])
   n3 -- yes --> n4
   n5(["Place a stop."])
   n3 -- no --> n5
-  n2 -- yes --> n3
-  n6{{"Is another stop within 450 m?"}}
-  n7(["No stop."])
+  n1 -- no --> n3
+  n0 -- yes --> n1
+  n6{{"Is it the best place for one of the even stops: the nearest allowed intersection within 250 m along the line, or in a new city the exact point?"}}
+  n7{{"Is another stop within 300 m?"}}
+  n8(["No stop."])
+  n7 -- yes --> n8
+  n9(["Place a stop."])
+  n7 -- no --> n9
   n6 -- yes --> n7
-  n8(["Place a stop."])
-  n6 -- no --> n8
-  n2 -- no --> n6
-  n0 -- no --> n2
+  n10(["No stop."])
+  n6 -- no --> n10
+  n0 -- no --> n6
 ```
 
 ## What happens to today's frequent lines
@@ -797,12 +793,12 @@ flowchart TD
 
 **Plans:** All. **Code:** [`buildRoutes`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/routes.ts).
 
-Routes are checked from shortest to longest. The loop stops for good at the first route of 1.5 km or more, even one that grew past it by folding.
+Routes are checked from shortest to longest. A route that grew past 1.5 km by folding is passed over, and the check goes on.
 
 ```{mermaid}
 flowchart TD
   n0{{"Is the route 1.5 km or longer?"}}
-  n1(["Stop. This route and all after it stay as they are."])
+  n1(["It stays a route of its own."])
   n0 -- yes --> n1
   n2{{"Does an end of it touch a route at least as long, later in the list?"}}
   n3(["It becomes a second branch of that route."])
@@ -875,12 +871,12 @@ Repeated until the budget is spent. The best cell and hub type by gain for each 
 ```{mermaid}
 flowchart TD
   n0{{"Is the overlay on, with a hub budget above 0?"}}
-  n1{{"Is the cell in the city, with a penalty under 0.5, not in the right-sizing transform tier, and not a hub the user dropped?"}}
+  n1{{"Is the cell in the city, with a penalty under 0.5, and not in the right-sizing transform tier?"}}
   n2{{"Is it on the street network, more than 12% built or paved, less than half open, and at most 20% hospital or station ground?"}}
   n3{{"Does the hub type fit the budget left (1 for a neighborhood hub, 2 for a town hub)?"}}
   n4{{"Is the gain at least 150 resident-needs, and the best yet for its cost?"}}
   n5{{"Is it at least 500 m from every center and hub?"}}
-  n6(["It leads. If no later cell beats it, a hub goes here and acts as a center in every later step."])
+  n6(["It leads. If no later cell beats it, a hub goes here and acts as a center in every later step. If the user dropped this hub, its place stays empty and its budget stays spent."])
   n5 -- yes --> n6
   n7(["No hub here."])
   n5 -- no --> n7
@@ -1007,7 +1003,7 @@ flowchart TD
 
 **Plans:** Sprawl repair. **Code:** [`streetCells`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts).
 
-A piece is a set of joined local streets between main roads. It is not limited to the city.
+A piece is a set of joined local streets between main roads. The streets reach past the city, but only a piece with most of its intersections in the city counts.
 
 ```{mermaid}
 flowchart TD
@@ -1018,27 +1014,31 @@ flowchart TD
   n3{{"Does it have at least 6 intersections?"}}
   n4{{"Is it at most 1.5 x the cell size across (2 x for superblocks), and at least half the cell size?"}}
   n5{{"Does a local street of it meet a main road or through street?"}}
-  n6(["It is a calm cell."])
-  n5 -- yes --> n6
-  n7(["Not calmed."])
-  n5 -- no --> n7
-  n4 -- yes --> n5
+  n6{{"Are more than half of its intersections in the city?"}}
+  n7(["It is a calm cell."])
+  n6 -- yes --> n7
   n8(["Not calmed."])
-  n4 -- no --> n8
-  n3 -- yes --> n4
+  n6 -- no --> n8
+  n5 -- yes --> n6
   n9(["Not calmed."])
-  n3 -- no --> n9
+  n5 -- no --> n9
+  n4 -- yes --> n5
+  n10(["Not calmed."])
+  n4 -- no --> n10
+  n3 -- yes --> n4
+  n11(["Not calmed."])
+  n3 -- no --> n11
   n1 -- no --> n3
   n0 -- yes --> n1
-  n10(["The overlay does nothing."])
-  n0 -- no --> n10
+  n12(["The overlay does nothing."])
+  n0 -- no --> n12
 ```
 
 ## What happens to a street in a calm cell
 
 **Plans:** Sprawl repair. **Code:** [`streetCells`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/overlays/street.ts).
 
-Each intersection belongs to its nearest entrance.
+Each intersection belongs to its nearest entrance. A street that leads to another entrance is closed there, so a street between two main roads is open from only one.
 
 ```{mermaid}
 flowchart TD
@@ -1126,14 +1126,14 @@ flowchart TD
   n3{{"Does it cover at least half?"}}
   n4(["That share is taken, and no center or seed goes here. A new city builds nothing from a share of 60%."])
   n3 -- yes --> n4
-  n5(["That share is taken. The rest can be built on, under the pavement cap."])
+  n5(["That share is taken. The rest can be built on. In sprawl repair the pavement cap applies."])
   n3 -- no --> n5
   n2 -- yes --> n3
   n6{{"Is it next to a drainage line?"}}
   n7{{"Is the plan sprawl repair?"}}
   n8(["Can be built on until 70% is hard surface. Some parking and street becomes swale."])
   n7 -- yes --> n8
-  n9(["Can be built on with no cap. A share of today's street area is counted as depaved."])
+  n9(["Can be built on with no cap. A share of the new city's own street area is counted as depaved."])
   n7 -- no --> n9
   n6 -- yes --> n7
   n10{{"Is it a minor path or a low spot?"}}
@@ -1181,9 +1181,9 @@ flowchart TD
   n1(["Unchanged."])
   n0 -- yes --> n1
   n2{{"Is the pull above 0?"}}
-  n3(["Density rises where closeness is above the plan's average and falls where it is below, up to the built form. In growth, sites near the corridors also join first."])
+  n3(["Density rises where closeness is above the plan's average and falls where it is below, up to the built form. In growth, sites near the corridors also join first. With directed aggregation, a pull that does not follow transit makes the city more compact."])
   n2 -- yes --> n3
-  n4(["Density moves toward the plan's average, by up to 70%, and still leans slightly to stops. In growth, sites away from the corridors join first."])
+  n4(["Density moves toward the plan's average, by up to 70%, and still leans slightly to stops. In growth, sites away from the corridors join first. With directed aggregation, a push that does not follow transit makes the city branch out more."])
   n2 -- no --> n4
   n0 -- no --> n2
 ```
@@ -1215,42 +1215,42 @@ flowchart TD
 
 **Plans:** All. **Code:** [`planSites`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`siteScore`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/redevelop.ts), [`nativeForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/landUse.ts), [`placeBlock`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`linerSlots`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlockForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts).
 
-"Gather" is the setting `concentration` (0 by default). Blocks are ranked in neighborhoods of 3 x 3 cells. In repair, courtyard buildings are added behind the street fronts when those are not enough.
+"Gather" is the setting `concentration` (0 by default). Blocks are ranked in neighborhoods of 3 x 3 cells. In every plan, courtyard buildings are added behind the street fronts when those are not enough. Buildings are added only until the block has its floor area.
 
 ```{mermaid}
 flowchart TD
   n0{{"With the gather setting, is the block among the best-ranked ones that are kept?"}}
   n1{{"Is the block in a water-led corridor?"}}
-  n2{{"Is the use commercial or industrial?"}}
-  n3(["One large building, or a few in a row"])
+  n2{{"Is the use commercial or industrial, or is this repair on a strip, mall, office park or industrial land in T3 or T4?"}}
+  n3(["One large building, or a few in a row. If that holds too little and the use is not industrial, smaller buildings line the street"])
   n2 -- yes --> n3
   n4{{"Is the zone T6, the use residential or mixed, the block over 6,000 m2, and is there room for a 22 m square?"}}
-  n5(["Buildings along the street, plus one tower of 1.25 times the stories"])
+  n5(["Buildings along the street, plus one tower of 1.25 times the stories, within the height limit"])
   n4 -- yes --> n5
-  n6(["Buildings along the street, 2 stories or more"])
+  n6(["Buildings along the street, 2 stories or more where the height limit allows"])
   n4 -- no --> n6
   n2 -- no --> n4
   n1 -- yes --> n2
   n7{{"Is it among the top share to rebuild, with less than 5% civic land?"}}
-  n8(["One large building, or a few in a row, whatever the use"])
+  n8(["One large building, or a few in a row, whatever the use. If that holds too little and the use is not industrial, smaller buildings line the street"])
   n7 -- yes --> n8
-  n9{{"Is the use commercial or industrial?"}}
-  n10{{"Is this repair, is the use commercial, and does the large building hold too little?"}}
-  n11(["One large building, with buildings of up to 3 stories along the street"])
+  n9{{"Is the use commercial or industrial, or is this repair on a strip, mall, office park or industrial land in T3 or T4?"}}
+  n10{{"Does the large building hold too little, and is the use not industrial?"}}
+  n11(["One large building, with smaller buildings along the street"])
   n10 -- yes --> n11
   n12(["One large building, or a few in a row"])
   n10 -- no --> n12
   n9 -- yes --> n10
   n13{{"Is the zone T6, the use residential or mixed, the block over 6,000 m2, and is there room for a 22 m square?"}}
-  n14(["Buildings along the street, plus one tower of 1.25 times the stories"])
+  n14(["Buildings along the street, plus one tower of 1.25 times the stories, within the height limit"])
   n13 -- yes --> n14
-  n15(["Buildings along the street, 2 stories or more"])
+  n15(["Buildings along the street, 2 stories or more where the height limit allows"])
   n13 -- no --> n15
   n9 -- no --> n13
   n7 -- no --> n9
   n1 -- no --> n7
   n0 -- yes --> n1
-  n16(["No new building here. Its floor area goes to the kept blocks of the neighborhood."])
+  n16(["No new building here at first. Its floor area goes to the kept blocks of the neighborhood. If they cannot hold it, this block is used after all."])
   n0 -- no --> n16
 ```
 
@@ -1258,7 +1258,7 @@ flowchart TD
 
 **Plans:** Sprawl repair. **Code:** [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts), [`inTheWay`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`chooseSlots`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`placeBlockForm`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/placement.ts), [`Footprints.keeps`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/footprints.ts).
 
-Only the drawing reads this. Homes, jobs and floor area do not. The order below is for one place on a block. Places that lose the least of today's floor area are used first. What a block cannot hold goes to free places in its neighborhood, then into more stories, then to the eight neighborhoods around it. In a clean slate and a grown city no building is replaced; civic buildings are shown as they are. Buildings emptied by a retreat or by consolidation follow another rule: they are flagged by the share of residents who leave.
+Only the drawing reads this. Homes, jobs and floor area do not. The order below is for one place on a block. Places that lose the least of today's floor area are used first. What a block cannot hold goes to free places in its neighborhood, then into more stories, then to the eight neighborhoods around it. In a clean slate and a grown city no building is replaced; civic buildings are shown as they are. Buildings emptied because residents leave, by any move, follow another rule: they are flagged by the share of residents who leave.
 
 ```{mermaid}
 flowchart TD
@@ -1301,7 +1301,7 @@ flowchart TD
 
 **Plans:** All. **Code:** [`civicShare`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`isCivic`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`civicExempt`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/civic.ts), [`classifyDomains`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/domains.ts), [`Drawer.plan`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/scene/drawing.ts).
 
-The civic share comes from the pipeline: mapped civic land, never less than the campus, school or facility share. In a browser-built city it is only the largest of those three. A bundle with no civic field has no civic land. Its cells that are over half campus are then the Campus domain and can be built on.
+The civic share comes from the city data: mapped civic land, never less than the campus, school or facility share. The pipeline and the browser builder use the same rules. A bundle with no civic field (a city saved in the browser before this layer) has no civic land. Its cells that are over half campus are then the Campus domain and can be built on.
 
 ```{mermaid}
 flowchart TD
@@ -1317,7 +1317,7 @@ flowchart TD
   n1 -- no --> n3
   n0 -- yes --> n1
   n6{{"Is more than half of the cell campus?"}}
-  n7(["Campus domain: ordinary land with a repair potential of 0.45"])
+  n7(["Campus domain: ordinary land with a repair potential of 0.3"])
   n6 -- yes --> n7
   n8(["Ordinary land"])
   n6 -- no --> n8
@@ -1328,7 +1328,7 @@ flowchart TD
 
 **Plans:** All. **Code:** .
 
-Runs in the pipeline, not in the app. The first match wins. Polygons are used as mapped. A point gets a disk: schools by level (0.5 to 10 ha), hospitals 30 m, clinics 20 m, others 25 m. A point inside a mapped civic polygon is dropped. The browser builder does not run this.
+Runs in the pipeline, and by the same rules when a city is built in the browser. The first match wins. Polygons are used as mapped. A point gets a disk: schools by level (0.5 to 10 ha), hospitals 30 m, clinics 20 m, others 25 m. A point inside a mapped civic polygon is dropped.
 
 ```{mermaid}
 flowchart TD

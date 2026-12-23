@@ -6,6 +6,9 @@ overlays ([alternatives](alternatives.md)). It sets **how new, denser developmen
 together into a few intense nodes), and it anchors the clustering on **transit routes**. The code is
 `web/src/sim/overlays/cluster.ts`, with the transit anchor in `web/src/sim/transitAnchor.ts`.
 
+**The exact rules** are in the model specification: [Transit anchor](../reference/model/rules.md#transit-anchor), [Spread out or cluster](../reference/model/rules.md#spread-out-or-cluster), [Cluster the density of new blocks](../reference/model/rules.md#cluster-the-density-of-new-blocks). Decision trees: [How clustering moves floor area in sprawl repair](../reference/model/decisions.md#how-clustering-moves-floor-area-in-sprawl-repair). Fixed values: [Numbers](../reference/model/numbers.md#simoverlaysclusterts). This page explains the
+reasons behind them.
+
 Unlike the other overlays it has no switch. One slider, at every level, runs from -1 (*Spread out*) through 0
 (*As today*, the overlay does nothing) to +1 (*Clustered on transit*). A pull of 0 gives exactly the plan the seven
 steps give, in every plan (`web/tests/cluster.test.ts` checks it on Boulder, Tempe and Madison).
@@ -52,12 +55,13 @@ with what the earlier batches changed:
   along the same line and around the next stops, so density forms nodes strung along corridors, "beads on a string",
   rather than blobs. A fixed anchor (closeness to a stop or a line) also counts, from the first batch.
 - **Spread out** (pull < 0). A cell loses suitability near new floor, most within a **soft minimum spacing** of 40% of
-  the reach, and no site takes more than part of its capacity in a batch (35% at -1), so the floor spreads thin. What
+  the reach, and no site takes more than part of its capacity (35% at -1) until the last batch is placed, so the floor spreads thin. What
   the caps leave over fills in wherever the last ranking puts it. With *Follow transit* above 0 the anchor still counts, and a cell off the
   network counts as crowded by the new floor around it, so following transit more closely always leaves fewer homes far from it.
 - **Zero**. The single pass that was always there. The code does not even run the batches.
 
-Every resident is placed either way: the overlay moves where the floor goes, not how much there is.
+Every resident is placed either way: the overlay moves where the floor goes, not how much there is. With *Build out the zoning*
+the slider has no effect in sprawl repair, because every site fills.
 
 ### The route network
 
@@ -81,9 +85,9 @@ from the plan's own corridors and stops (`transitNetwork`, `corridorStops`; in g
   before, so clustering saves land by putting homes nearer the stops, not by building more. The target is still met, with fewer or more neighborhoods.
 - **Growth.** The sites the city grows onto are weighted toward the corridors between the seeds (clustered: a linear or
   star city) or away from them (spread out: evenly between them), and once the city has grown, the density of its blocks is tilted as in the
-  clean slate, with the same total. At *Follow transit* 0, a pull makes growth compact (less branching toward open land) and a push makes it
-  branch out. This applies to the aggregation, gravity and annealing models alike (it works through site weights and
-  block density), though only the aggregation model weights its random draws.
+  clean slate, with the same total. At *Follow transit* 0, a pull makes directed aggregation compact (less branching toward open land) and a push makes it
+  branch out. In annealing and gravity the overlay mostly moves the density of the blocks, and weights sites only if the city must
+  still grow outward after it is laid out.
 
 ## What the note reports
 

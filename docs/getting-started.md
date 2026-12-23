@@ -28,7 +28,7 @@ To run it yourself, see [Contributing](contributing.md#development-setup).
 :class: screenshot
 ```
 
-- **Plan and settings (left).** Choose a plan, a profile and a growth target, then work down
+- **Plan and settings (left).** Choose a plan, a scenario and how many new residents to welcome, then work down
   the steps. Each setting has an *i* button that explains it in plain language.
 - **The map (center).** Regional prisms far out; real building footprints and illustrative new
   buildings below about 4 km. Switch what is painted with the map-mode menu and the

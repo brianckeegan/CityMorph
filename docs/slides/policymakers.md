@@ -21,6 +21,8 @@ The added residents are {{target_share}} of today's population. This is the mode
 Homes today is the model's count of dwellings, derived from residents. Jobs come from building floor area and type.
 :::
 
+{{include shared/how-it-works.md}}
+
 ## Repair adds homes near centers without using more land
 
 ::::: columns
@@ -65,9 +67,9 @@ Courtyard city is the default. Transit corridors favors homes along transit. Saf
 | Homes per acre | {{repair_density}} | {{clean_density}} | {{growth_density}} |
 | 5-minute walk to a center | {{repair_walk}} | {{clean_walk}} | {{growth_walk}} |
 | In the 100-year floodplain | {{repair_flood}} | {{clean_flood}} | {{growth_flood}} |
-| Who has to move | some | everyone | everyone |
+| Who has to move | some | nearly everyone | nearly everyone |
 
-**Clean slate** lays out a new city on the same land. **Growth** lets one take shape by a simple physical rule. Both are yardsticks, not options: they set aside today's buildings, owners and streets.
+**Clean slate** lays out a new city on the same land. **Growth** lets one take shape by a simple physical rule. Both are yardsticks, not options: they set aside today's buildings, owners and streets, and keep only civic land such as schools and hospitals.
 
 ::: source
 City Morph at default settings, same number of residents in every plan.

@@ -229,7 +229,7 @@ export const HELP = {
     text: 'Which of the six functions count toward \u201ceverything\u201d. Turn one off to see how much of the gap it explains. Every function has a proxy in the city data (parks for recreation, school grounds for education); bundles with the pipeline\u2019s amenity counts add shops, pharmacies, clinics and libraries. Civic cells of schools, universities, hospitals and clinics count as education and health care.',
   },
   accessAll: {
-    text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick. In a clean slate or growth plan it counts what the plan lays out, and assumes every center gets its full mix of uses.',
+    text: 'Share of residents who reach every chosen function (a home, a job, everyday shopping, health care, a school and a park or plaza) within the chosen travel time, on the street network. Today\u2019s figure is the tick. \u201cLiving\u201d is always met, because a resident\u2019s own home counts, so the other five decide the figure. In a clean slate or growth plan it counts what the plan lays out, and assumes every center gets its full mix of uses.',
     beginner: 'The share of people who can get to shops, work, health care, a school and a park without a long trip. Higher means fewer errands need a car.',
     source: 'Moreno et al., Smart Cities (2021)',
   },
@@ -532,7 +532,7 @@ export const HELP = {
     beginner: 'The share of people who live a short walk from a bus stop. Higher means more people can get around without a car.',
   },
   frequentShare: {
-    text: 'Residents within {len:400} of a stop on a line that runs every 20 minutes or better today (median midday headway on a weekday, from the agency\u2019s schedule), measured on the street network. Today\u2019s lines stay where they are in every plan, so the proposed figure shows how the plan moves people toward or away from them.',
+    text: 'Residents within {len:400} of a stop on a line that runs every 20 minutes or better today (median midday headway on a weekday, from the agency\u2019s schedule), measured on the street network. Today\u2019s lines stay where they are in every plan, so the proposed figure shows how the plan moves people toward or away from them. In a clean slate or growth plan it leaves out the plan\u2019s own lines, which \u201cNear a bus stop\u201d counts.',
     beginner: 'The share of people who live a short walk from a bus or train that comes every 20 minutes or better. Higher means more people can rely on transit without checking a timetable.',
     source: 'Agency GTFS feeds via the Mobility Database',
   },

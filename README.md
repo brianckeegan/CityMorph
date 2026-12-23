@@ -24,11 +24,11 @@ What you can do:
 
 - Repair today's city (**sprawl repair**), lay out a new one on the same land (**clean slate**), or let one
   **grow** by a simple physical rule, and compare the three.
-- Choose how much you see: **Beginner** (three scenario cards and three sliders), **Intermediate** (all ten
+- Choose how much you see: **Beginner** (three scenario cards, three main sliders, center editing and the overlay switches), **Intermediate** (all ten
   scenarios and the main settings) or **Advanced** (everything), each with a short guided tour.
 - Protect floodplains, creeks and views, move people out of hazards (managed retreat) or shrink the floodplain
   (flood mitigation), and design a transit network by three methods.
-- Switch among twelve prebuilt cities, or load any US city in your browser.
+- Switch among twelve prebuilt cities, or load another US city in your browser (up to about 20 km across).
 
 ## Quick start
 

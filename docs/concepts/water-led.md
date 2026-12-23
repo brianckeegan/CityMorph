@@ -7,6 +7,9 @@ With it off, every result is exactly what it was before it existed
 (`web/tests/waterLed.test.ts` compares Boulder, Tempe and Madison in all three plans against the numbers the
 model gave before).
 
+**The exact rules** are in the model specification: [Blue-green network](../reference/model/rules.md#blue-green-network), [Paving cap by the water network](../reference/model/rules.md#paving-cap-by-the-water-network), [Water figures](../reference/model/rules.md#water-figures). Decision trees: [Which land the water network takes](../reference/model/decisions.md#which-land-the-water-network-takes). Fixed values: [Numbers](../reference/model/numbers.md#simoverlayswaterts). This page explains the
+reasons behind them.
+
 The idea comes from sponge-city and blue-green infrastructure practice (see
 [Alternative frameworks](alternatives.md) and the
 [research report](https://github.com/brianckeegan/CityMorph/blob/main/analysis/frameworks/REPORT.md), section

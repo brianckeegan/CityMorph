@@ -45,9 +45,9 @@ sequenceDiagram
 
 ## Settings (`Params`)
 
-All settings live in one `Params` object (`types.ts`), with defaults and profiles in `sim/presets.ts`. The nested
+All settings live in one `Params` object (`types.ts`), with defaults and scenarios (`PROFILES`) in `sim/presets.ts`. The nested
 objects are updated in place (`assignInPlace`) so controls holding a reference keep writing to what the model reads.
-A **profile** names only what it changes; everything else returns to the defaults. The ten profiles are courtyard
+A **scenario** (a *profile* in the code) names only what it changes; everything else returns to the defaults. The ten scenarios are courtyard
 city, transit corridors, bike supergrid, green weave, park city, safe ground, transit first, 15-minute city, missing
 middle and compact and low-carbon.
 

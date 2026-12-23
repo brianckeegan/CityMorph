@@ -8,7 +8,7 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 | Metric | Meaning |
 |---|---|
 | Population, homes, jobs | Residents, dwelling units and estimated jobs after the plan. Homes use 2.3 people per household today and 2.1 for new homes. A new city rehouses everyone outside civic land in new homes, so it has up to 9.5% more homes for the same people |
-| Homes per acre | Dwelling units per acre of land that is not open space, water or a Preserve domain |
+| Homes per acre | Dwelling units per acre of developed land |
 | Developed land | Land in urban use (buildings, streets, yards), in hectares. A hectare counts as developed when buildings, streets and parking cover more than 12% of it and it is under 50% open space |
 | Impervious cover | Share of land covered by buildings, streets and parking, net of paved parking that new floor area replaces |
 | Jobs per home | Jobs divided by homes |
@@ -19,7 +19,7 @@ for the proposed plan against today's city. Each has an *i* button in the app th
 |---|---|
 | 5-minute walk to a center | Share of residents within 400 m of walking from a center |
 | Near a bus stop | Share of residents within 400 m of walking from a bus stop |
-| Near frequent transit | Share of residents within 400 m of walking from a stop served every 20 minutes or better today (Intermediate and up; [Transit](transit.md#todays-frequent-transit)) |
+| Near today's frequent transit | Share of residents within 400 m of walking, on today's streets, from a stop served every 20 minutes or better today. In a clean slate or growth plan too: it does not count the plan's own lines, which *Near a bus stop* does (Intermediate and up; [Transit](transit.md#todays-frequent-transit)) |
 | Reach all six | Share of residents who reach all six everyday functions within 15 minutes ([15-minute city](fifteen-minute.md)) |
 | Near green space | Share of residents within 400 m (grid distance) of a cell that is more than a quarter green |
 | Green and open space; per resident | Land that is not developed, mapped open space or parks (the larger in each cell), plus the green share of new floor area, view parks, land opened by retreat, parking and streets turned green, and water corridors, in hectares and per resident |
@@ -51,9 +51,12 @@ are left. *Who retreats* counts the people left behind the same way.
 
 ## Growth and clean-slate extras
 
-Growth adds the box-counting fractal dimension, the number of separate pieces, the largest piece's share and
-the infill share. The clean slate adds what it took to fit everyone (infill neighborhoods, intensity multipliers)
+Growth adds the box-counting fractal dimension, the number of separate pieces and the largest piece's share. The clean slate adds what it took to fit everyone (infill neighborhoods, intensity multipliers)
 and the street-pattern statistics. See those pages.
+
+
+Each overlay and the relocation provocation add a group of their own while they are on: see [Water-led](water-led.md),
+[Street space](street-space.md), [Right-sizing](right-sizing.md) and [Hazards](hazards.md#relocating-a-nuisance-provocation).
 
 ## Transit
 

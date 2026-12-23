@@ -1,13 +1,16 @@
 # Growth models
 
 *Growth* is the counterpoint to the two designed plans: what the same people on the same land look like
-when no one lays the city out. Like the [clean slate](clean-slate.md), it keeps only the landform, its
-hazards and the Step 2 settings, and it houses today's residents, today's jobs and the growth target. Every run
+when no one lays the city out. Like the [clean slate](clean-slate.md), it keeps the landform, its hazards, the Step 2 settings and civic and institutional land with its residents and jobs.
+Airports and seaports stay too, unless you relocate the airport. It houses the rest of today's residents and jobs, and the growth target. Every run
 is repeatable: the same settings and random seed always grow the same city. **Grow again** picks a new seed.
 By default the plan averages four runs, as [described below](#averaging-several-runs). Code:
 `web/src/sim/growth.ts` (the models) and `web/src/sim/ensemble.ts` (the average).
 
-There are three models, each with one or two settings. They are a deliberately small family of simple physical
+**The exact rules** are in the model specification: [Choose seeds](../reference/model/rules.md#choose-seeds), [Grow the city](../reference/model/rules.md#grow-the-city), [House the grown city](../reference/model/rules.md#house-the-grown-city), [Average the growth runs](../reference/model/rules.md#average-the-growth-runs). Decision trees: [How each growth model adds land](../reference/model/decisions.md#how-each-growth-model-adds-land), [What happens when everyone does not fit in growth](../reference/model/decisions.md#what-happens-when-everyone-does-not-fit-in-growth). Fixed values: [Numbers](../reference/model/numbers.md#simgrowthts). This page explains the
+reasons behind them.
+
+There are three models, each with two settings. They are a deliberately small family of simple physical
 rules, in the spirit of Batty and Longley's *Fractal Cities*, so that you can see how much of a city's form a
 single rule explains.
 
@@ -17,14 +20,13 @@ single rule explains.
 | **Simulated annealing** | Seedless | Agglomeration $J$ 0 to 2 (1.0); temperature $T$ 0.05 to 1.5 (0.30) |
 | **Gravity and springs** | Seeded | Gravity 0 to 1 (0.60); spring stiffness 0 to 1 (0.30) |
 
-The number of seeds (1 to 8, default 3) and the random seed apply to the seeded models. See the
+The number of seeds (1 to 8, default 3) applies to the seeded models. The random seed applies to all three. See the
 [settings reference](../reference/settings.md) for every control.
 
 ## Shared mechanics
 
 The city grows on a **200 m lattice** (2 by 2 model cells per site). A site takes growth with a *chance* of
-$1-\text{penalty}$, using the Step 2 penalty averaged over its cells. Water, the regulatory floodway, prominences
-land 60% penalized or more, land wholly exposed to wildfire or a nuisance, airports and seaports take none. The best viewpoints become
+$1-\text{penalty}$, using the Step 2 penalty averaged over its cells. Water, the regulatory floodway, prominences, land 60% penalized or more, land wholly exposed to wildfire or a nuisance, airports and seaports take none. The best viewpoints become
 view parks first, as in the other plans. Protected land inside the city limits (a park, a creek setback, a
 steep bank) can join, rarely (15% of the chance of open land), as an unbuilt crossing, so growth can reach the far
 side of a greenway; water and land outside the limits are never crossed.
@@ -33,8 +35,8 @@ Seeded models start from a **core** on the best central ground (as the clean sla
 the next-best flat, clear ground at least 2.4 km apart. Seeds can also be [placed by hand](#placing-seeds).
 Each built cell is then zoned by its distance from its seed: T6 within 400 m of the core, T5 within 1 km, T4
 within 2.4 km (for a town seed: T5 within 600 m, T4 within 1.6 km) and T3 beyond. It is built mixed use at the
-clean slate's planned intensity, in the order the city grew. Remaining jobs go into offices at centers and along
-corridors. Offices fill each block only to its planned intensity, as on the clean slate. Growth stops as soon as residents and today's jobs both fit in the blocks it has reached. If the land runs out first, intensity rises
+clean slate's planned intensity, in the order the city grew. Jobs fill the rest of each mixed-use cell as its homes are placed. The remaining jobs go into offices near the seeds (T4 to T6, the busiest
+zones first), then into employment districts on the blocks left over. Offices fill each block only to its planned intensity, as on the clean slate. Growth stops as soon as residents and today's jobs both fit in the blocks it has reached. If the land runs out first, intensity rises
 in steps, as on the clean slate.
 
 The metrics panel reports the city's box-counting **fractal dimension** (measured on the lattice over boxes up to
@@ -83,8 +85,8 @@ Built and open sites swap places by Metropolis moves in 300 sweeps while the tem
 to the final **temperature** $T$. Cold: a few large, compact districts. Warm: a scattered mix of small pieces. High
 $J$ lets built land clump even on poor ground; $J=0$ leaves only the penalties.
 
-The model is **seedless**: its biggest pieces become the seeds (the largest is the core, up to eight, at least 2.4
-km apart). Seeds therefore cannot be placed by hand.
+The model is **seedless**: its biggest pieces become the seeds (the largest is the core, up to eight). A large piece can get more seeds, at least 2.4 km
+from the others. Seeds therefore cannot be placed by hand.
 
 ## Gravity and springs
 

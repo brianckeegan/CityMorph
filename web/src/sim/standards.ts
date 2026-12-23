@@ -20,6 +20,9 @@ export const RINGS: Record<CenterTier, { t6: number; t5: number; t4: number; rea
   neighborhood: { t6: 0, t5: 120, t4: 400, reach: 600, weight: 0.6 },
 };
 
+/** What decides which sites fill first in sprawl repair: the weights of a cell's score, the last one taken off. Judgments, not fitted to data. */
+export const SITE_WEIGHTS = { access: 0.42, transit: 0.2, potential: 0.28, connectivity: 0.1, penalty: 0.5 };
+
 /** Home size (m2), people per new home and per home today, and floor area per job (m2). */
 export const HOUSING = { unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 };
 /** Floor area (m2) of homes per new resident. */

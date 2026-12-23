@@ -84,8 +84,8 @@ function waterKey(): HTMLElement[] {
 export interface BuildingKey { removed: boolean; partly: boolean; uses: Use[] }
 
 const USE_ROW: Record<Use, { label: string; help: string }> = {
-  residential: { label: 'New residential (green)', help: 'Homes, with under a fifth of the floor area for workplaces: courtyard-compatible liner buildings along the block edges, a slender tower at urban-core blocks, or, where new building is concentrated, one large mid-rise block.' },
-  mixed: { label: 'New mixed use (lighter green)', help: 'Homes over shops and offices: liners with a taller ground floor, or a podium block. Where a fifth to a half of the plan\u2019s new floor area is workplaces.' },
+  residential: { label: 'New residential (green)', help: 'Homes, with under a fifth of the floor area for workplaces: courtyard-compatible liner buildings along the block edges or, where new building is gathered on fewer blocks, one large mid-rise block.' },
+  mixed: { label: 'New mixed use (lighter green)', help: 'Homes over shops and offices: liners with a taller ground floor, a slender tower on large urban-core blocks, or a podium block. Where a fifth to a half of the plan\u2019s new floor area is workplaces.' },
   commercial: { label: 'New commercial or office (darker green)', help: 'Shops, offices and flex space: large two- to four-story buildings at a lower floor-area ratio, with parking set behind. Where half or more of the plan\u2019s new floor area is workplaces.' },
   industrial: { label: 'New industrial (darkest green)', help: 'Workplaces and light industry: low, wide sheds one or two tall stories high, with yard space. Where half or more of the new floor area is workplaces, on industrial land or in a nuisance buffer.' },
 };

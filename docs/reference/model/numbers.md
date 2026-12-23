@@ -44,6 +44,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | `PENALTY_LIMITS` | `{ midRise: 0.35, reserve: 0.6, banned: 0.95 }` | penalty (0-1) | Penalties at which a zone is capped: above midRise T4 at most, above reserve T3 at most. New cities build nothing at reserve or more; repair reserves land at banned. | Assumption |
 | `ZONE_STANDARDS` | `{ [Zone.T3]: { far: 0.45, stories: 3, coverage: 0.35, resShare: 1.0 }, [Zone.T4]: { far: 1.1, stories: 4, coverage: 0.45, resShare: 0.9 }, [Zone.T5]: { far: ...` | FAR; stories; share of cell; share of floor | Floor-area ratio, stories, coverage and residential share of zones T3 to T6. | Assumption: Comment: gross figures over a whole 1-ha cell including streets; no source for the values |
 | `RINGS` | `{ core: { t6: 300, t5: 650, t4: 1100, reach: 1600, weight: 1.0 }, town: { t6: 0, t5: 400, t4: 800, reach: 1200, weight: 0.85 }, neighborhood: { t6: 0, t5: 12...` | m on foot; weight 0-1 | Walking distances that set zones around each kind of center, and the weight of its access. | Assumption: Comment: pedestrian-shed reach; no source for the values |
+| `SITE_WEIGHTS` | `{ access: 0.42, transit: 0.2, potential: 0.28, connectivity: 0.1, penalty: 0.5 }` | weights | Weights of access, transit, repair potential, connectivity and penalty in the score that ranks sites. | Assumption: Judgments, not fitted to data (code comment). |
 | `HOUSING` | `{ unitSize: 85, householdSize: 2.1, baselineHouseholdSize: 2.3, m2PerJob: 45 }` | m2 per home; people per home; m2 per job | Size of a new home, people in new and in existing homes, and floor per new job. | Assumption: faq.md states the values; no source given |
 | `FLOOR_H` | `3.3` | m | Height of one story. | Assumption: Same value as the pipeline (manifest floorHeight) |
 | `WALK_DETOUR` | `1.3` | ratio | Walking distance over straight-line distance on today's streets, where there is no walk graph. | Assumption |
@@ -400,7 +401,6 @@ These are typed into a formula and have no name of their own.
 | `sim/model.ts runPlan` | `800` | m | Distance from a bus stop at which its pull reaches 0. | Assumption |
 | `sim/model.ts runPlan` | `0.5 and 0.25` | score per parking share | Weight of parking in repair potential, and what parking reform adds. | Assumption |
 | `sim/model.ts runPlan` | `0.3` | score | Weight of street conversion where streets are poorly connected; also the potential of an unlisted domain. | Assumption |
-| `sim/model.ts runPlan` | `0.42, 0.20, 0.28, 0.10, -0.5` | weights | Suitability weights for access, transit, repair potential, connectivity and penalty. | Assumption |
 | `sim/model.ts runPlan` | `50 and 0.05` | m2; score | A cell needs more room and suitability than this to take new floor. The room test is repeated when dispersal and right-sizing look for room. | Assumption |
 | `sim/model.ts runPlan` | `0.8` | share | Part of the standard coverage used as footprint when heights are drawn. | Assumption |
 | `sim/model.ts runPlan` | `30` | m2 | Below this much floor a cell is drawn with no height. | Technical |

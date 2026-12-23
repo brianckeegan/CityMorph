@@ -77,8 +77,7 @@ ineligible for development.
 No. It screens by distance to the creek, with no flood depth. Mitigated land stays a residual risk.
 
 **Does retreat work on a clean slate?**
-Not as a transfer, since a clean slate has nothing to move. A retreat slider above 0 keeps new homes off that
-hazard's land
+Not as a transfer, since a clean slate has nothing to move. A retreat switch that is on keeps new homes off that hazard's land
 ([#17](https://github.com/brianckeegan/CityMorph/issues/17) tracks the rest).
 
 ## Plans and models
@@ -99,8 +98,8 @@ No. They are sketches for comparing methods. Trips are estimated from where peop
 There are no frequencies, transfers or capacity limits. See [Transit networks](../concepts/transit.md).
 
 **Why does the clean slate walk differently?**
-Its walking distances follow its own idealized grid (straight-line distance plus a 15% detour, around water and steep
-ground), not today's street network.
+Its walking distances follow its own idealized grid (straight-line distance times the detour measured on the chosen street pattern, 1.27 for the square grid, around water and
+steep ground), not today's street network.
 
 ## Using the app
 

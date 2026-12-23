@@ -29,6 +29,8 @@ flowchart LR
 
 ## 1. Repair domains
 
+Exact rule: [Domain](../reference/model/rules.md#domain). As a decision tree: [What kind of land is this cell today?](../reference/model/decisions.md#what-kind-of-land-is-this-cell-today).
+
 Cells outside the city limits (city share at or below one half) are ignored. For each city cell,
 the first rule that applies sets the domain:
 
@@ -44,6 +46,8 @@ Each domain has a repair potential that feeds suitability in step 5.
 
 ## 2. Preservation and reservation areas
 
+Exact rules: [Land penalty](../reference/model/rules.md#land-penalty), [Land that takes no new building](../reference/model/rules.md#land-that-takes-no-new-building), [Natural by default](../reference/model/rules.md#natural-by-default). As a decision tree: [Which land takes no new building?](../reference/model/decisions.md#which-land-takes-no-new-building).
+
 Each feature gets a **weight** (0 to 1: how strongly it repels development; 1 prohibits) and an
 **offset or threshold**. The model multiplies what is left after each feature, so penalties compound:
 
@@ -52,7 +56,7 @@ $$
 \text{penalty} = 1 - \text{keep}
 $$
 
-where $w_f$ is the feature's weight, $s$ is the profile's terrain sensitivity and $e_f$ is the cell's
+where $w_f$ is the feature's weight, $s$ is the scenario's terrain sensitivity and $e_f$ is the cell's
 exposure to the feature, from 0 to 1. The features are:
 
 | Feature | Exposure $e_f$ | Offset or threshold |
@@ -81,9 +85,11 @@ set it (Green weave 10, Park city 20, the rest 4).
 
 ## 3. Centers
 
+Exact rules: [Score center sites](../reference/model/rules.md#score-center-sites), [Choose centers](../reference/model/rules.md#choose-centers). As a decision tree: [Where do centers go?](../reference/model/decisions.md#where-do-centers-go).
+
 Three tiers of centers each get a real walking shed on the street network: regional **cores**,
-**town centers** and **neighborhood centers**. One slider, **Number of centers**, sets how many; its top is the
-number of candidate centers the city's data holds (Boulder's data lists 18, and the model places up to 17 of them). At Advanced, a
+**town centers** and **neighborhood centers**. One slider, **Number of centers**, sets how many; its top is the number of candidate centers the city's data holds, or 24 if it holds more (Boulder's data lists 18, and the
+model places up to 17 of them). At Advanced, a
 **Tier mix** (downtown-led, balanced or neighborhood-led) says how that number splits among the three kinds. The
 three counts are still stored separately, so a scenario can set its own. Centers can be sited three
 ways:
@@ -91,7 +97,7 @@ ways:
 - **Existing activity**: clusters of shops, offices and services in OpenStreetMap, ranked by activity and
   downgraded if hazard-exposed. These are the pipeline's candidate centers, with walking distances
   precomputed by city2graph.
-- **Terrain only**: flat, even ground well clear of creeks, lakes, floodplains and knolls, using the Step 2
+- **Terrain only**: flat, even ground well clear of creeks, lakes, floodplains and hilltops, using the Step 2
   setbacks. Cores stay 2.4 km apart, town centers 1.6 km, neighborhood centers 800 m. Distances are routed
   in the browser with Dijkstra over the walk graph (`siting.ts`, `network.ts`).
 - **Blend** of the two.
@@ -108,9 +114,9 @@ works the same way: a row selects its center.
 Turn on **Edit centers on map** (Step 3, at every level, in all three plans) to change them:
 
 - **Add.** Click open land (on a touch screen, press and hold). A marker shows the spot, snapped to the nearest buildable
-  ground within 200 m, with a chooser (neighborhood, town or core) and **Add** or **Cancel**. In sprawl repair and the
-  clean slate the added centers come on top of **Number of centers**, and a computed center within the spacing of one
-  (2.4 km for a core, 1.6 km for a town, 800 m for a neighborhood; half a lattice step in a clean slate) gives way to it.
+  ground within 200 m, with a chooser (neighborhood, town or core) and **Add** or **Cancel**. In sprawl repair the added centers come on top of **Number of centers**, and a computed center too close to one gives way to it
+(within 2.4 km if the computed center is a core, 1.6 km for a town center, 800 m for a neighborhood center). In a clean slate they join
+the lattice, and a lattice center within half a lattice step gives way.
 - **Options.** Click a center for **Move**, **Change tier**, **Make core** and **Remove...**. Remove asks
   first, except for a center you placed. The other centers keep their place and tier, no new one is added, and they take in
   the growth the removed center would have had. Dragging a center moves it.
@@ -135,32 +141,30 @@ quarter-mile (400 m) walk shed. A transit network is then designed for the plan;
 
 ## 5. Repair targets
 
+Exact rules: [Transect zones, repair](../reference/model/rules.md#transect-zones-repair), [Room for new floor area](../reference/model/rules.md#room-for-new-floor-area), [Rank the sites](../reference/model/rules.md#rank-the-sites), [Fill the best sites](../reference/model/rules.md#fill-the-best-sites). As decision trees: [Which transect zone does a cell get?](../reference/model/decisions.md#which-transect-zone-does-a-cell-get), [Where does new floor go?](../reference/model/decisions.md#where-does-new-floor-go).
+
 **Transect zones.** Each cell's zone follows its walking distance to the nearest center, by tier:
 
-| Tier | T6 within | T5 within | T4 within | Reach |
-|---|---|---|---|---|
-| Core | 300 m | 650 m | 1,100 m | 1,600 m |
-| Town center | none | 400 m | 800 m | 1,200 m |
-| Neighborhood center | none | 120 m | 400 m | 600 m |
+```{include} ../reference/model/parts/rings.md
+```
+
+These distances are assumptions that follow the SmartCode's zones; they are not fitted to real cities.
 
 A cell takes the highest zone any center gives it. Beyond every center's rings it is T3 (sub-urban).
 Three further rules adjust that:
 
-- Land zoned natural by default, and Preserve domains, are T1 natural. Cells with a penalty of 0.95 or more,
-  and school grounds, are T2 reserved.
-- A cell within $220 \times$ the transit slider meters of a bus stop is at least T4, unless it is already
+- Land zoned natural by default, and Preserve domains, are T1 natural. Cells with a penalty of 0.95 or more, school grounds and existing parks are T2 reserved.
+- A cell within $220 \times$ **Transit emphasis** meters of a bus stop is at least T4, unless it is already
   walkable fabric (Step 4).
 - A penalty above 0.6 caps the zone at T3; above 0.35, at T4. The 500-year floodplain does not count toward the 0.35: such land holds
   less, but flood rules do not regulate it and much of it lies behind levees, so it can still be an urban center.
 
 **Zone standards** (gross figures over a whole 1 ha cell, including streets):
 
-| Zone | FAR | Stories | Coverage | Residential share |
-|---|---|---|---|---|
-| T3 Sub-urban | 0.45 | 3 | 0.35 | 100% |
-| T4 General urban | 1.10 | 4 | 0.45 | 90% |
-| T5 Urban center | 2.20 | 6 | 0.55 | 75% |
-| T6 Urban core | 3.60 | 10 | 0.60 | 60% |
+```{include} ../reference/model/parts/zones.md
+```
+
+They are assumptions too: no source gives these exact values.
 
 **Capacity** is the new floor area a cell can take, after the intensity slider $k$ (0.3 to 1.3), the height limit (2 to 10 stories) and
 every protection:
@@ -169,20 +173,19 @@ $$
 \text{room} = \max\Bigl(0,\; \min\bigl(\text{FAR}\cdot k,\; \text{stories}\cdot\text{coverage}\cdot\text{net land}\bigr)\cdot \text{buildable}\cdot(1-\text{penalty})\cdot A - \text{existing}\Bigr)
 $$
 
-with $A$ the cell area, net land = 1 minus streets minus the green share (6% times the green slider),
-and "stories" the least of the zone's, the Step 2 height slider and any view cap.
+with $A$ the cell area, net land = 1 minus streets minus the green share (6% times **Green budget**),
+and "stories" the least of the zone's, the height limit (Step 5) and any view cap (Step 2).
 
 **Suitability** orders cells for growth:
 
-$$
-\text{suit} = 0.42\,\text{access} + 0.20\,\text{transit} + 0.28\,\text{potential} + 0.10\,\text{connectivity} - 0.5\,\text{penalty}
-$$
+```{include} ../reference/model/parts/suitability.md
+```
 
 where *access* is the best of $\text{tier weight} \times (1 - d/\text{reach})$ over the centers (distance $d$ in
-walking meters, weights 1.0, 0.85 and 0.6 for core, town and neighborhood), *transit* is
-$1 - d_\text{bus}/800$ (floored at 0) times the transit slider, *potential* is the domain's repair potential
+walking meters; reach and tier weight are in the ring table above), *transit* is
+$1 - d_\text{bus}/800$ (floored at 0) times the transit emphasis, *potential* is the domain's repair potential
 plus 0.5 times the parking share plus street conversion, and *connectivity* is intersection density over 100.
-Repair potential is 1.0 for commercial strips, 0.75 industrial, 0.7 cul-de-sac residential,
+The weights are judgments, not fitted to data. Repair potential is 1.0 for commercial strips, 0.75 industrial, 0.7 cul-de-sac residential,
 0.35 walkable fabric and 0.3 vacant. Cells with room above 50 m2 and suitability above 0.05 are filled
 in descending order until the target is met. New homes are 85 m2 gross with 2.1 people per household.
 If capacity runs out, the app reports the shortfall and the limits that held back the most room: the
@@ -257,6 +260,8 @@ the switches and shares in this step are its per-hazard overrides.
 
 ## 7. Sectors
 
+Exact rule: [Sectors](../reference/model/rules.md#sectors). As a decision tree: [Which sector does a cell get?](../reference/model/decisions.md#which-sector-does-a-cell-get).
+
 Cells become SmartCode sectors:
 
 | Sector | Meaning |
@@ -264,11 +269,11 @@ Cells become SmartCode sectors:
 | O-1 | Preserved open |
 | O-2 | Reserved open (hazard land to become open, parks, detention basins, restored corridors) |
 | G-1 | Restricted growth: no new building, outside the T4 to T6 zones or on penalized land (sprawl repair) |
-| G-2 | Controlled growth: new building in T3 and T4 |
+| G-2 | Controlled growth: new building in T3 and T4, and T4 to T6 land with no new building (sprawl repair) |
 | G-3 | Intended growth: new building in T5 and T6 |
 | G-4 | Infill growth, inside the T5 ring of a core or town center (not neighborhood centers) |
 | G-5 | Sprawl repair: commercial and cul-de-sac cells that take new floor area |
-| SD | Special district: nuisance buffers, where jobs stay and homes are not added |
+| SD | Special district: nuisance buffers, where jobs stay and homes are not added, and the airports and seaports a new city keeps |
 | CI | Civic and institutional land: schools, universities, hospitals and civic buildings, kept as they are |
 
 The rules are the same in all three plans, so a color means the same when you switch. G-1, G-5 and the school and hazard reserves of O-2 need
@@ -282,8 +287,7 @@ education (`amenity=school`, `kindergarten`, `college`, `university`, `landuse=e
 (`hospital`, `clinic`), and civic and municipal sites (`townhall`, `courthouse`, `library`, `fire_station`,
 `police`, `post_office`, `community_centre`, `social_facility`, `office=government`, `building=civic`,
 `government` and `public`, `landuse=institutional`), plus military land (`landuse=military`). A point mapped
-without an outline gets a typical site (a school by its level, a hospital a 30 m radius, other
-buildings 25 m).
+without an outline gets a typical site (a school by its level, a hospital a 30 m radius, a clinic 20 m, other buildings 25 m).
 
 - **Places of worship are not civic land.** They are private, often sit beside the large parking lots that
   sprawl repair reuses, and are mapped as points by the thousand. The model treats them as ordinary land.
@@ -292,7 +296,9 @@ buildings 25 m).
   buildings, residents and jobs are never removed: no retreat, consolidation, dispersal, decline, block replacement
   or parking recovery, whatever the plan and the settings. It also takes no detention basin.
 - A **partly civic** cell exempts only its civic share: its capacity falls by that share, retreat and the
-  other moves apply to the rest of its residents, and block replacement is off in it.
+  other moves apply to the rest of its residents. In the zoomed-in view, where 5% or more of the cell is civic, buildings with a
+  footprint of 400 m² or more stay and its block is not rebuilt as one large building; smaller buildings there can be
+  replaced ([Building forms](building-forms.md#replacing-existing-buildings)).
 - In a **clean slate or growth plan**, the new city is built around the civic land. Its residents and jobs stay and
   count toward the totals, so the new city houses the rest; the zoomed-in view keeps its buildings.
 - Civic land no longer depends on the school protection weight (Step 2), which now governs existing parks and

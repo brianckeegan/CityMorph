@@ -59,7 +59,7 @@ City Morph documentation, "The seven regional steps", step 2.
 | Town center | none | {{ring_town_t5}} | {{ring_town_t4}} | {{ring_town_reach}} |
 | Neighborhood center | none | {{ring_neighborhood_t5}} | {{ring_neighborhood_t4}} | {{ring_neighborhood_reach}} |
 
-Beyond every ring a cell is T3. Natural and reserved land, strong penalties and bus stops adjust the result. The plan uses {{centers_count}} centers in {{city_name}} at default settings.
+A cell takes the highest zone any center gives it; beyond every ring it is T3. Natural and reserved land, strong penalties and bus stops adjust the result. The plan uses {{centers_count}} centers in {{city_name}} at default settings.
 
 ::: source
 Ring distances are model assumptions, following the SmartCode's transect zones.
@@ -115,6 +115,30 @@ All three serve trips inside city limits and, in repair, follow today's arterial
 
 ::: source
 Kay et al., *Scientific Reports* 12:1322, 2022; Leite and De Bacco, *Nature Communications* 15:7981, 2024.
+:::
+
+## Every result traces back through the same steps
+
+```graph plan="repair" title="How the quantities in sprawl repair feed each other" without="Blue-green network; Calm street cells; Access hubs; Right-sizing tiers; Transit anchor"
+```
+
+An arrow means one is used to work out the next. Overlays, hazard maps and links a longer path already implies are left out.
+
+::: source
+Drawn from the model specification: City Morph documentation, "Model specification".
+:::
+
+::: notes
+The same page has a lookup that lists what any setting, number, data field or figure depends on. The penalty touches almost everything: site choice, zones, room and rank. The transit network is drawn last, so it follows the plan and does not shape it; the bus stops of today do shape it, through rank and zones.
+:::
+
+## What stands on a cell today decides its domain
+
+```tree id="repair-domain" title="What kind of land is this cell today? The first test that fits decides"
+```
+
+::: source
+Drawn from the model specification: City Morph documentation, "Decision trees". The thresholds are assumptions.
 :::
 
 ## Clean slate and growth set today's city aside
@@ -188,7 +212,7 @@ Detail for questions.
 | In the 100-year floodplain | {{today_flood}} | {{repair_flood}} | {{clean_flood}} | {{growth_flood}} |
 
 ::: source
-"Today" distances are measured to the centers chosen for the repair plan.
+The walk today is measured to the city's busiest activity centers, as many as the repair plan has.
 :::
 
 ## Backup: moving people changes walk access only a little
@@ -208,7 +232,7 @@ City Morph documentation, "Hazards, retreat and mitigation".
 ## Backup: siting by transit raises access by construction
 
 - An experiment on the prebuilt cities let today's frequent transit guide where centers go and where new lines run. These options are off by default.
-- Placing centers near stops must raise "near frequent transit", so that rise is not evidence of a better plan.
+- Placing centers near stops must raise "near today's frequent transit", so that rise is not evidence of a better plan.
 - The informative measures are those that could get worse: walk access, green space, hazard exposure and travel time.
 
 ::: source

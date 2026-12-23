@@ -18,6 +18,7 @@ lib/
 !analysis/sensitivity/lib/
 lib64/
 parts/
+!docs/reference/model/parts/
 sdist/
 var/
 wheels/

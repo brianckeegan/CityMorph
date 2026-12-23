@@ -52,7 +52,7 @@ The left panel shows three cards and three sliders. Under them are **Edit center
 | **Transit corridors** | Homes and shops line frequent bus routes, so more people can get around without a car |
 | **Safe ground** | Moves homes out of floods and fire, and keeps creeks and open land green |
 
-Each card is one of the ten repair profiles. Picking one sets every detail for you (cores, towns, neighborhood
+Each card is one of the ten repair scenarios. Picking one sets every detail for you (cores, towns, neighborhood
 centers, height limit, protections, retreat), and the map and numbers update at once. The map shows the repaired
 Boulder: the **Where growth goes** map, which draws new floor area in green (and, with the retreat sliders, residents who leave in red), the regional core and town centers labeled, and the transit
 network drawn over it as named routes.

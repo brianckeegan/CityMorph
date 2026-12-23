@@ -27,6 +27,12 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The documentation, the slides and the app say the same thing** (#187). Every page was read against the code and the specification. 24 of the 39 decision trees
+  described older behavior or left a case out, and are corrected. So are the pages: a clean slate and a grown city keep civic land, airports and seaports;
+  the walking detour in a new city is the one its street pattern has (1.27 for the square grid, not 1.15); homes per acre divides by developed land; and two hazard sliders show from
+  Intermediate. This closes the audit's last 14 findings.
+- **One name for each idea** (#187). The ten presets are *scenarios* at every level (Intermediate and Advanced called them profiles; shared links still open). *Near frequent
+  transit* is now *Near today's frequent transit*, since a new city's own lines never counted. The legend puts towers under mixed use, where the model draws them. The glossary gains 24 terms.
 - **Street space says when it does nothing** (#188). In a clean slate or growth plan it acts only on the Superblocks street pattern; on any other, its switch
   looked live and changed nothing. A note under the card now says so.
 - **The legend no longer runs off the top of a small window** when the map is zoomed in: it scrolls instead (#188).
@@ -153,6 +159,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   - New tests check that residents, floor area and land add up in every plan.
 
 ### Changed
+- **Docs point to one source for rules and numbers** (#187). Each concept page explains the reasons and links to its exact rules, decision trees and fixed values. The tables of zones, walking
+  distances and site scores are generated from the specification.
+- **The slide decks are rebuilt from the cleaned model** (#187). The planners' deck adds the dependency graph and the decision tree for repair domains, drawn from the
+  specification when the deck is built. The other two decks add a six-step picture of how repair works.
 - **Zoomed in, sprawl repair now draws at least 80% of the floor area it plans** (#189), over and above what it replaces, in all 12
   cities at the defaults: 95% in Boulder (was 25%) and 87% in Madison (was 16%). A cell's floor area is shared among the blocks it
   overlaps, large blocks are built up as if new streets ran through them, courtyard buildings stand behind the street fronts,
