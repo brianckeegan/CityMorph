@@ -76,7 +76,7 @@ add up to eight stories of leeway). The pipeline finds the sightlines; see
 **Natural by default.** Cells mostly in the regulatory floodway, and prominences above the
 threshold, are zoned T1 natural (sector O-1) with no new growth. Existing homes stay. Each rule
 has its own switch. School grounds and, in sprawl repair, existing parks take no new floor area.
-**View parks** open the best vantage points on prominences to the public. The number is not a control; the scenarios
+**View parks** (in every plan) open the best vantage points on prominences to the public. The number is not a control; the scenarios
 set it (Green weave 10, Park city 20, the rest 4).
 
 ## 3. Centers

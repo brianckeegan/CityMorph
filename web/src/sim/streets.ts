@@ -5,7 +5,7 @@
  * equilateral triangles, or Voronoi cells around jittered points. Streets run on the block
  * edges (the street graph's edges), and every block is a face of that graph. Blocks are
  * clipped to a rectangle at the built-area edge and dropped when less than 30% is left, so they
- * never overlap but leave slivers there (they cover 91% to 98% of the built cells in the prebuilt cities). Each pattern is also measured on a sample patch: its
+ * never overlap but leave slivers there (they cover 91% to 98% of the built cells in the prebuilt cities). Figures per area count the built cells. Each pattern is also measured on a sample patch: its
  * street length per hectare (so each cell's street share) and its walking detour (network
  * distance over straight-line distance); the city's own graph is measured too.
  *
@@ -757,9 +757,11 @@ export function buildNetwork(
   const sources = sampleSources(g);
   const cityDetour = sources.length >= 4 ? measureDetour(g, sources) : prof.detour;
   const network: StreetNetwork = { nodes: Float32Array.from(g.xy), edges: Uint32Array.from(g.edges), blocks };
+  let builtArea = 0;
+  for (let i = 0; i < nx * ny; i++) if (built(i)) builtArea += cellSize * cellSize;
   const stats: StreetStats = {
     pattern,
-    intersectionsPerKm2: area ? (nodes / area) * 1e6 : 0,
+    intersectionsPerKm2: builtArea ? (nodes / builtArea) * 1e6 : 0,
     threeWay: nodes ? three / nodes : 0, fourWay: nodes ? four / nodes : 0,
     detour: prof.detour, blockHa: blocks.length ? area / blocks.length / 10_000 : 0, streetShare: 0,
     cityDetour, cityStreetShare: 0,
@@ -778,7 +780,7 @@ export function buildNetwork(
     const carSources = sampleSources(carG);
     stats.carDetour = carSources.length >= 4 ? measureDetour(carG, carSources) : prof.detour;
   }
-  return { network, graph: g, stats, density: area ? length / area : 0 };
+  return { network, graph: g, stats, density: builtArea ? length / builtArea : 0 };
 }
 
 /** The square pattern's stats, from the per-cell street edge bits (1 south, 2 west, 4 east, 8 north). */

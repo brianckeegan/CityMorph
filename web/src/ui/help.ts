@@ -23,7 +23,7 @@ export const HELP = {
     source: TACHIEVA,
   },
   growthMode: {
-    text: 'How much the city grows. \u201cBuild to a target\u201d places the number of new residents you choose on the best land first. \u201cBuild out the zoning\u201d ignores any target and fills every site that has room, up to the height and density its zone allows, still keeping homes off hazard land, protected views and retreat areas. The population is then whatever that adds up to. The Growth plan always builds to a target.',
+    text: 'How much the city grows. \u201cBuild to a target\u201d places the number of new residents you choose on the best land first. \u201cBuild out the zoning\u201d ignores any target and fills every site that has room, up to the height limit and the planned density of its zone, still keeping homes off hazard land, protected views and retreat areas. The population is then whatever that adds up to. The Growth plan always builds to a target.',
   },
   profile: {
     text: 'A starting mix of settings for one vision of the city. Picking one moves several sliders at once; you can still adjust each one afterward.',
@@ -333,11 +333,11 @@ export const HELP = {
     source: 'NIST and IBHS post-fire studies; USDA Forest Service, Wildfire Risk to Communities',
   },
   'penalty.fire': {
-    text: 'How strongly wildfire-exposed land (the extent and buffer above) repels new homes, whatever the retreat switch says. 0 ignores wildfire when siting growth; 100% keeps new homes off it. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+    text: 'How strongly wildfire-exposed land (the extent and buffer above) repels new homes, whatever the retreat switch says. 0 ignores wildfire when siting growth; 100% keeps new homes off it. The clean slate and growth leave such land unbuilt at any setting above 0. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
     source: 'USDA Forest Service, Wildfire Risk to Communities',
   },
   'penalty.nuisance': {
-    text: 'How strongly land inside the nuisance buffers and the aviation noise contour repels new homes, whatever the retreat switch says. 0 ignores them when siting growth; 100% keeps new homes out. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
+    text: 'How strongly land inside the nuisance buffers and the aviation noise contour repels new homes, whatever the retreat switch says. 0 ignores them when siting growth; 100% keeps new homes out. The clean slate and growth leave such land unbuilt at any setting above 0. Scenarios set this: most use 60%, and Safe ground uses 100%. It scales with Terrain sensitivity.',
   },
   bufferKind: {
     text: 'Which kind of nuisance the buffer below sets: industrial land, airports, ports, landfills, wastewater plants or power plants (only the kinds this city has). Industry carries most of the effect and starts off; the others keep their own distances until you pick them. The buffer and the retreat switch above act together: the buffer says how far, the switch says whether the people inside it move. A wide buffer leaves less land to build on, so if the target stops fitting, raise Intensity.',
@@ -364,13 +364,13 @@ export const HELP = {
     source: 'U.S. DOT National Transportation Noise Map',
   },
   keepInfrastructure: {
-    text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land.',
+    text: 'Clean slate: a new city would still need its airport and seaport. Keeping them leaves their footprints unbuilt and keeps homes out of their buffers (Step 2 nuisance distances), even with nuisance retreat at 0. Off, they are cleared and treated as ordinary land. Growth always keeps them.',
   },
   localBus: {
     text: 'Clean slate: add neighborhood bus routes. Each neighborhood center is linked to the nearest point on the network that already reaches a core or town center, so every center has a bus that connects to the trunk corridors. Their stops count toward "Near a bus stop". Off leaves only the trunk corridors.',
   },
   cleanJobs: {
-    text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
+    text: 'Clean slate: how many jobs to plan. "Today\u2019s jobs" keeps the city\u2019s current estimate, with fewer workplaces in mixed-use blocks where they would hold more. A target sets jobs per home instead; about 1.5 is a balanced community, and today\u2019s ratio is often higher where many people commute in.',
   },
 
   streetPattern: {

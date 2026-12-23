@@ -50,10 +50,11 @@ export function growthFitNote(r: SimResult): string | null {
     gravity: `Grew from ${n} seed${n > 1 ? 's' : ''} by gravity and springs`,
     annealing: `Settled into ${towns} by annealing`,
   }[g.model];
-  // Models whose pieces need not touch span no greenways to count.
-  const span = g.model === 'aggregation' ? ', counting the greenways and gaps it spans' : '';
+  // Growth that has to stay connected reaches across parks and creeks.
+  const spans = g.cells - g.builtHa;
+  const span = g.model === 'aggregation' && spans > 1 ? `, spanning ${fmt.area(spans)} of greenways and gaps` : '';
   const pieces = g.clusters > 1 ? ` in ${fmt.int(g.clusters)} pieces, the largest holding ${fmt.pct(g.largestShare)} of it,` : '';
-  const parts = [`${head} across ${fmt.area(g.cells)}${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
+  const parts = [`${head} across ${fmt.area(g.builtHa)}${span}${pieces} (fractal dimension ${g.fractalDim.toFixed(2)})`.replace(',, (', ', (').replace(', (', ' (')];
   if (g.ensemble) parts.push(`averaged over ${g.ensemble.runs} runs (the map and the transit network are the median run)`);
   const { hi, lo } = g.intensity;
   if (hi > 1) parts.push(`centers at ${hi.toFixed(2).replace(/\.?0+$/, '')}\u00d7 planned intensity`);

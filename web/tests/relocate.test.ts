@@ -194,8 +194,8 @@ describe('relocate: the airport on a clean slate', () => {
     expect(sum(kept.noBuild)).toBe(25);
     expect(sum(gone.noBuild)).toBe(0);
     expect(sum(gone.noHomes)).toBe(0);
-    const off = runSimulation(d, withKind('airport', false, (p) => { p.plan = 'clean'; p.retreat.nuisance = 0; }));
-    const on = runSimulation(d, withKind('airport', true, (p) => { p.plan = 'clean'; p.retreat.nuisance = 0; }));
+    const off = runSimulation(d, withKind('airport', false, (p) => { p.plan = 'clean'; p.growthMode = 'buildout'; p.retreat.nuisance = 0; }));
+    const on = runSimulation(d, withKind('airport', true, (p) => { p.plan = 'clean'; p.growthMode = 'buildout'; p.retreat.nuisance = 0; }));
     const foot = footprintCells(d, withKind('airport', true));
     const built = (r: SimResult) => { let s = 0; for (let i = 0; i < d.n; i++) if (foot[i]) s += r.newFloor[i]; return s; };
     expect(built(off)).toBe(0);

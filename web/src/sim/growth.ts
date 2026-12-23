@@ -50,10 +50,11 @@
  */
 
 import {
-  type CellData, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, GROWTH_DEFAULTS, growthModelOf, type Params,
+  type CellData, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, GROWTH_DEFAULTS, growthModelOf, type Params,
   type SimResult, Zone,
 } from '../types';
 import {
+  CENTER_LAND,
   BOOSTS, corridorStops, gridDistances, landCenter, landform, massing, noMoves, populationFit, standing, streetLayout,
   transitNetwork, withKept, xyOf,
 } from './newCity';
@@ -67,7 +68,8 @@ import { clusterOn, clusterStats, densityTilt, flatten } from './overlays/cluste
 import { plannedSource, transitAnchor } from './transitAnchor';
 import { clamp01 } from './math';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
-import { capZone, ringZone } from './zones';
+import { cleanExclusions } from './hazards';
+import { capZone, placeViewParks, ringZone } from './zones';
 import { sectors } from './sectors';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
@@ -94,6 +96,9 @@ const GRAVITY_GAIN = 0.005;
 const SEED_MASS = 0.3;
 /** Directed aggregation: the exponent eta at full directedness (eta 1 is DLA, so a third). */
 const ETA_MAX = 3;
+/** Models that lay the city out in one go: most times to try again at a better number of sites, and the miss (share) that is close enough. */
+const REFITS = 2;
+const REFIT_WITHIN = 0.1;
 /**
  * Chance, relative to settling, that a walker next to the city on protected land (a park,
  * a creek setback, a steep bank) joins it as an unbuilt crossing, the way streets cross a
@@ -127,7 +132,7 @@ export function pickSeeds(d: CellData, land: Float32Array, terrain: Float32Array
     const r = reach[seeds.length ? 1 : 0];
     let best = -1, bs = 0;
     for (let i = 0; i < d.n; i++) {
-      if (terrain[i] <= 0.05 || land[i] <= 0.3) continue;
+      if (terrain[i] <= 0.05 || land[i] <= CENTER_LAND) continue;
       const x = ((i % nx) + 0.5) * cellSize, y = (Math.floor(i / nx) + 0.5) * cellSize;
       if (seeds.some((s) => Math.hypot(((s % nx) + 0.5) * cellSize - x, (Math.floor(s / nx) + 0.5) * cellSize - y) < SEED_SPACING)) continue;
       const dist = Math.hypot((i % nx) + 0.5 - gx, Math.floor(i / nx) + 0.5 - gy) * cellSize;
@@ -156,7 +161,7 @@ export function seedGround(d: CellData, p: Params): Uint8Array {
 function groundOf(n: number, terrain: Float32Array, land: Float32Array, domain: Uint8Array, viewStories: Float32Array): Uint8Array {
   const ok = new Uint8Array(n);
   for (let i = 0; i < n; i++)
-    if (terrain[i] > 0.05 && land[i] > 0.3 && domain[i] === Domain.Vacant && viewStories[i] > 0) ok[i] = 1;
+    if (terrain[i] > 0.05 && land[i] > CENTER_LAND && domain[i] === Domain.Vacant && viewStories[i] > 0) ok[i] = 1;
   return ok;
 }
 
@@ -222,6 +227,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
 
   // ---- land and seeds -----------------------------------------------------------------
   const { penalty, zoned, viewStories, domain, land, passable, naturalLand } = landform(d, p);
+  // Airports and seaports stay where they are, unless they are moved away.
+  const infrastructure = cleanExclusions(d, { ...p, retreat: { flood: 0, fire: 0, nuisance: 0 } }, true).infrastructure;
+  for (let i = 0; i < n; i++) if (infrastructure[i]) { domain[i] = Domain.Preserve; land[i] = 0; }
   const terrain = terrainScore(d, p, true);
   let seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
   // Seeds placed by hand replace the automatic ones in the seeded models; the seedless models
@@ -245,6 +253,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const stories = new Uint8Array(n);
   const flags = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && naturalLand(i)) flags[i] |= FLAG_NATURAL;
+  // The best viewpoints become parks before anything is built, as in the other plans.
+  placeViewParks(d, p.viewParks, (i) => ((domain[i] === Domain.Vacant && land[i] > 0.02) || (flags[i] & FLAG_NATURAL) !== 0) && !seeds.includes(i), new Uint8Array(n), flags);
+  for (let i = 0; i < n; i++) if (flags[i] & FLAG_VIEW_PARK) { domain[i] = Domain.Preserve; land[i] = 0; }
   // Buildable (a view corridor that closes a cell entirely leaves it unbuildable), and
   // crossable: protected land within the city limits that is not open water.
   const open = (i: number) => domain[i] === Domain.Vacant && land[i] > 0.02 && viewStories[i] > 0;
@@ -278,8 +289,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   let sites = 0;
   let seedBlocks = seeds.map(blockOf);
   // Room for residents and for jobs at the planned intensity: growth stops once both fit.
-  // Jobs fit in each cell's non-residential share.
-  let resRoom = 0, jobRoom = 0;
+  // Homes take their share of each cell, and jobs any floor the homes leave (`allocate`).
+  let resRoom = 0, floorRoom = 0;
 
   // Overlay (#163): the transit anchor of the corridors between the seeds tilts where sites grow and how dense each block is.
   const cl = p.cluster;
@@ -347,12 +358,22 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       order.push(i);
       const room = Math.min(base[i], form[i]); // the height limit or a view can hold a block below its planned intensity
       resRoom += (room * RES_SHARE[z]) / PER_RESIDENT;
-      jobRoom += (room * (1 - RES_SHARE[z])) / HOUSING.m2PerJob;
+      floorRoom += room;
     }
   };
-  if (!seedless) for (const b of new Set(seedBlocks)) settle(b, -1);
+  const autoSeeds = seeds, autoBlocks = seedBlocks;
+  const start = () => { if (!seedless) for (const b of new Set(seedBlocks)) settle(b, -1); };
+  /** Back to bare land, to lay the city out again. */
+  const restart = () => {
+    occupied.fill(0); owner.fill(-1); zone.fill(0); base.fill(0); form.fill(0); stories.fill(0);
+    for (let i = 0; i < n; i++) flags[i] &= ~FLAG_VIEW_CAPPED;
+    order.length = sites = 0; resRoom = floorRoom = 0;
+    seeds = autoSeeds; seedBlocks = autoBlocks;
+    start();
+  };
+  start();
 
-  const done = () => resRoom >= target && jobRoom >= jobsTarget;
+  const done = () => resRoom >= target && floorRoom >= target * PER_RESIDENT + jobsTarget * HOUSING.m2PerJob;
 
   /** An occupied neighbor of site `b` (8-neighborhood), or -1. */
   const neighborOf = (b: number) => {
@@ -443,17 +464,28 @@ export function runGrowth(d: CellData, p: Params): SimResult {
       settle(b, -1, k);
     }
   };
-  /** Sites a seedless model should build: enough, at general-urban (T4) intensity, for everyone
-   *  and a margin. */
+  /** A first guess at the sites a city laid out in one go needs: enough, at general-urban (T4) intensity, for everyone and all jobs. */
   const sitesNeeded = (): number => {
     let room = 0, count = 0;
     for (let b = 0; b < nb; b++) {
       if (!buildable(b)) continue;
       count++;
       for (const i of members(b))
-        if (open(i)) room += (PLANNED_FAR[Zone.T4] * p.profile.intensity * land[i] * cellArea * RES_SHARE[Zone.T4]) / PER_RESIDENT;
+        if (open(i)) room += PLANNED_FAR[Zone.T4] * p.profile.intensity * land[i] * cellArea;
     }
-    return count ? Math.min(count, Math.ceil((1.15 * target * count) / Math.max(room, 1))) : 0;
+    return count ? Math.min(count, Math.ceil(((target * PER_RESIDENT + jobsTarget * HOUSING.m2PerJob) * count) / Math.max(room, 1))) : 0;
+  };
+  /** Lays the city out at a number of sites, and again at the number it turned out to need, until the pattern is built nearly whole. */
+  const buildableSites = chanceAt.reduce((k, v) => k + (v > CROSSING ? 1 : 0), 0);
+  const layOut = (model: (sites: number) => void) => {
+    let M = sitesNeeded();
+    for (let k = 0; M > 0; k++) {
+      model(M);
+      // A city that takes all the land there is has no pattern left to fit.
+      if (k >= REFITS || Math.abs(sites - M) <= REFIT_WITHIN * M || sites >= buildableSites) return;
+      M = sites;
+      restart();
+    }
   };
 
   /** Grow the city outward from its edge, best land first, until everyone fits (or nothing
@@ -535,11 +567,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   };
 
   /** Simulated annealing of a lattice gas at a fixed number of built sites (Kawasaki moves). */
-  function annealing(): void {
-    const M = sitesNeeded();
+  function annealing(M: number): void {
     const cand: number[] = [];
     for (let b = 0; b < nb; b++) if (buildable(b)) cand.push(b);
-    if (!M) return;
     const J = Math.max(0, p.growth.coupling ?? 1), T = Math.max(0.02, p.growth.temperature ?? 0.3);
     const field = (b: number) => 2 * (1 - chanceAt[b]); // the penalty, as an energy per built site
     const s = new Uint8Array(nb);
@@ -579,9 +609,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
    * start around the seeds. Each parcel then settles on its sites, the nearest buildable ones
    * to its position weighted by the site's penalty, centers first.
    */
-  function gravity(): void {
-    const M = sitesNeeded();
-    if (!M || !seedBlocks.length) return;
+  function gravity(M: number): void {
+    if (!seedBlocks.length) return;
     const gStr = clamp01(p.growth.gravity ?? GROWTH_DEFAULTS.gravity), kStr = clamp01(p.growth.spring ?? GROWTH_DEFAULTS.spring);
     const P = Math.min(PARTICLES, M);
     const per = M / P; // sites carried by each parcel
@@ -674,8 +703,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     extend();
   }
 
-  if (model === 'annealing') annealing();
-  else if (model === 'gravity') gravity();
+  if (model === 'annealing') layOut(annealing);
+  else if (model === 'gravity') layOut(gravity);
   else aggregation();
 
   // ---- pieces of the city (8-connected sites) ------------------------------------------------
@@ -706,7 +735,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   // ---- homes and workplaces, in the order the city grew --------------------------------
   // Homes go in the order the city grew, each cell mixed use at its zone's planned intensity.
   // Then the rest of today's jobs, up to the same planned intensity as on the clean slate: offices close to a seed (T4-T6), busiest
-  // zones first, then employment districts on the newest land.
+  // zones first, then employment districts on the land left over, nearest the first seeds.
   // If the land growth could reach ran out first, intensify in steps, as the clean slate
   // does: near the seeds first (T4-T6), then the suburban edge (T3).
   const newFloor = new Float32Array(n);
@@ -764,7 +793,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     const [x, y] = xyOf(s, nx, cellSize);
     return {
       id: `g${s}`, index: k, name: k === 0 ? 'Core seed' : `Town seed ${k}`, tier: k === 0 ? 'core' : 'town', x, y,
-      duPerAcre: densityNear(centerDist, k, n, (i) => isCityCell(f.city[i]), newCityHomes(residents, kept), (i) => cellArea * f.city[i] * developedShareNew(f, i, p, { newFloor, kept })), duPerAcreBefore: 0,
+      duPerAcre: densityNear(centerDist, k, n, (i) => isCityCell(f.city[i]), newCityHomes(residents, kept), (i) => cellArea * f.city[i] * developedShareNew(f, i, p, { newFloor, kept, infrastructure })), duPerAcreBefore: 0,
     };
   });
   const corridors = transitNetwork(centers.map((c) => [c.x, c.y] as [number, number]));
@@ -772,15 +801,17 @@ export function runGrowth(d: CellData, p: Params): SimResult {
 
   // Near a seed by the same measure as the zones: straight-line distance.
   const nearSeed = (i: number) => seeds.some((s, k) => Math.hypot((i % nx) - (s % nx), Math.floor(i / nx) - Math.floor(s / nx)) * cellSize <= GROWTH_RINGS[k === 0 ? 0 : 1].t5);
-  const sector = sectors(d, p, { domain, zone, newFloor, nearMain: nearSeed });
+  const sector = sectors(d, p, { domain, zone, newFloor, nearMain: nearSeed, infrastructure });
   const suitability = new Float32Array(n);
-  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && open(i)) suitability[i] = 0.8 * stick * (1 - penalty[i]);
+  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && open(i)) suitability[i] = 1 - penalty[i];
 
   const clusterOut = clusterStats({ d, newFloor, homes: residents, src: plannedSource(corridors, stops, dStop) });
   const { metrics: proposed, cover: landCover } = newCityMetrics(d, p, {
-    residents, newFloor, zone, stories, height, civic: new Set(seeds), dist: centerDist, centers, dStop, shares: layout.shares, kept,
+    residents, newFloor, zone, stories, height, civic: new Set(seeds), dist: centerDist, centers, dStop, shares: layout.shares, kept, infrastructure,
   });
   proposed.transitSupportiveCenters = centers.filter((c) => supportsTransit(c.duPerAcre)).length;
+  let builtHa = 0;
+  for (let i = 0; i < n; i++) if (newFloor[i] > 0) builtHa += (cellArea * f.city[i]) / 10_000;
   const fit = populationFit(placed, baselinePop, kept?.totalPop ?? 0, p.targetResidents);
   return {
     plan: 'growth', cluster: clusterOut, streets, network, streetStats, corridors, stops,
@@ -788,7 +819,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p), proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     growth: {
-      model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK,
+      model, fractalDim: fractalDimension(occupied, bx), cells: sites * BLOCK * BLOCK, builtHa,
       intensity: boost, droppedSeeds, jobsShortfall: Math.max(0, jobsTarget - jobs),
       displaced: fit.displaced, todayResidents: fit.todayResidents,
       clusters, largestShare: sites ? largest / sites : 0,

@@ -198,8 +198,9 @@ describe('runSimulation', () => {
     });
 
     it('ignores every built feature: same plan with or without today\'s buildings', () => {
+      // Today's residents and jobs are what the city has to hold, so they are not features: the residents move to the target here.
       const bare: CellData = { ...d, fields: { ...d.fields } };
-      for (const k of ['bldg_cov', 'floor_res', 'floor_nonres', 'pop0', 'jobs0', 'bldg_h', 'lu_com', 'parking', 'open', 'park', 'road', 'int_density', 'poi'] as const)
+      for (const k of ['bldg_cov', 'floor_res', 'floor_nonres', 'pop0', 'bldg_h', 'lu_com', 'parking', 'open', 'park', 'road', 'int_density', 'poi'] as const)
         bare.fields[k] = new Float32Array(d.n);
       const a = clean((p) => (p.targetResidents = 30000));
       const b = runSimulation(bare, params((p) => { p.plan = 'clean'; p.targetResidents = 30000 + basePop; }));
@@ -323,8 +324,8 @@ describe('runSimulation', () => {
         for (let i = 0; i < d.n; i++) if (all.newFloor[i] > 0 && nearLandfill(i)) expect(all.sector[i]).toBe(Sector.SD);
       });
 
-      it('leaves hazard land alone when its retreat is off', () => {
-        const r = run((p) => { p.retreat = { flood: 0, fire: 0, nuisance: 0 }; p.clean.keepInfrastructure = false; });
+      it('builds on hazard land when its retreat and its protection are both off', () => {
+        const r = run((p) => { p.retreat = { flood: 0, fire: 0, nuisance: 0 }; p.clean.keepInfrastructure = false; p.growthMode = 'buildout'; });
         expect(homesIn(r, (i) => exposed.fields.fire_wild[i] > 0)).toBeGreaterThan(0);
         expect(homesIn(r, nearLandfill)).toBeGreaterThan(0);
       });

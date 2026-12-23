@@ -932,7 +932,8 @@ export interface SimResult {
    *  on the clean slate). */
   growth?: {
     model: GrowthModel;
-    fractalDim: number; cells: number;
+    /** Land the city reaches (ha), with the parks and creeks it spans, and the part it builds on. */
+    fractalDim: number; cells: number; builtHa: number;
     /** Separate pieces of the grown city (8-connected sites), and the largest one's share of it. */
     clusters: number; largestShare: number;
     intensity: { hi: number; lo: number }; jobsShortfall: number;

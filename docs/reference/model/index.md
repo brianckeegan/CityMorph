@@ -20,9 +20,9 @@ audit
 | [Rules](rules.md) | What are the 67 rules, in order? What does each read, set, cap or override? |
 | [Decision trees](decisions.md) | How does the model choose a zone, a center, or who moves? |
 | [What each setting changes](settings-effects.md) | Which results move when a setting moves? |
-| [Numbers](numbers.md) | What are the 173 fixed values, and where do they come from? |
+| [Numbers](numbers.md) | What are the 174 fixed values, and where do they come from? |
 | [Data and figures](data-and-figures.md) | What are the 84 data fields and 110 outputs? |
-| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 80 findings are open. |
+| [Audit](audit.md) | What is wrong, inconsistent or unexplained? 65 findings are open. |
 
 ## Look something up
 
@@ -164,13 +164,13 @@ flowchart TD
   protected_flags["Protected land marks"]
   buildable["Buildable land"]
   water_network["Blue-green network"]
+  zone["Transect zone"]
   streets["Street pattern"]
   seeds["Seeds"]
   corridors["Planned corridors"]
   anchor["Transit anchor"]
   capacity["Capacity"]
   growth_form["Growth footprint"]
-  zone["Transect zone"]
   new_floor["New floor area"]
   residents["Residents after the plan"]
   tiers["Right-sizing tiers"]
@@ -182,6 +182,7 @@ flowchart TD
   lines["Transit lines"]
   domain --> buildable
   penalty --> buildable
+  penalty --> zone
   height_cap --> capacity
   height_cap --> new_floor
   height_cap --> residents
@@ -190,14 +191,16 @@ flowchart TD
   protected_flags --> metrics
   buildable --> seeds
   water_network --> metrics
+  zone --> capacity
+  zone --> new_floor
+  zone --> residents
   streets --> corridors
   seeds --> corridors
   corridors --> anchor
   anchor --> capacity
   anchor --> growth_form
-  growth_form --> zone
-  zone --> new_floor
-  zone --> residents
+  growth_form --> new_floor
+  growth_form --> residents
   new_floor --> tiers
   new_floor --> height
   new_floor --> sector

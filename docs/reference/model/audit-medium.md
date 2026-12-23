@@ -21,19 +21,19 @@
 | F39: Developed land never shrinks | Dead end | Yes | Fixed |
 | F40: Freed airport land stays open space and takes no homes in Madison | Dead end | Yes | Fixed |
 | F41: View parks and view protection do nothing in cities without a mountain view | Dead end | No | Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188) |
-| F42: The clean slate builds more jobs than 'today's jobs' in six cities; growth does not | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F43: Build-out on a clean slate skips infill neighborhoods, so it leaves buildable pockets empty | Inconsistency | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F44: The clean slate draws transit lines and stops to neighborhoods that were never built | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F45: With several growth runs, fractal dimension, pieces, footprint and intensity are the median run's, but are reported as means | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F46: Growth reports all land it reached, not the land it built, and its job test makes it claim every reachable site in Madison | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
-| F47: Annealing and gravity do not build the pattern they work out | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F42: The clean slate builds more jobs than 'today's jobs' in six cities; growth does not | Inconsistency | Yes | Fixed |
+| F43: Build-out on a clean slate skips infill neighborhoods, so it leaves buildable pockets empty | Inconsistency | Yes | Fixed |
+| F44: The clean slate draws transit lines and stops to neighborhoods that were never built | Error | Yes | Fixed |
+| F45: With several growth runs, fractal dimension, pieces, footprint and intensity are the median run's, but are reported as means | Error | Yes | Fixed |
+| F46: Growth reports all land it reached, not the land it built, and its job test makes it claim every reachable site in Madison | Error | Yes | Fixed |
+| F47: Annealing and gravity do not build the pattern they work out | Error | Yes | Fixed |
 | F48: Airports and seaports are counted as green space on the clean slate | Error | Yes | Fixed |
 | F49: Clearing airports on the clean slate still counts residents as living near them | Error | Yes | Fixed |
-| F50: Growth has no rule for airports; only the 0.60 cutoff keeps homes off runways | Conflict | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F50: Growth has no rule for airports; only the 0.60 cutoff keeps homes off runways | Conflict | Yes | Fixed |
 | F51: The clean slate says 0 centers support transit today, whatever the city has | Error | Yes | Fixed |
 | F52: The figure for 'today' depends on the plan once center settings change | Inconsistency | Yes | Fixed |
 | F53: On a clean slate that cannot hold today's residents, the plan reports negative new residents and a shortfall above the target | Inconsistency | Yes | Fixed |
-| F54: The clean slate can put centers, even the civic core, on land that cannot be built | Error | Yes | Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186) |
+| F54: The clean slate can put centers, even the civic core, on land that cannot be built | Error | Yes | Fixed |
 | F55: New cities walk at a detour of 1.15, but the app measures its own square grid at 1.27 | Conflict | Yes | Fixed |
 | F56: Each plan has its own rule for the sector map | Conflict | Yes | Fixed |
 | F57: New cities count today's residents in smaller households, so homes rise 9.5% with no growth | Unstated assumption | Yes | Fixed |
@@ -235,7 +235,7 @@ Dead end. Open, [#188](https://github.com/brianckeegan/CityMorph/issues/188). Co
 
 ### F42: The clean slate builds more jobs than 'today's jobs' in six cities; growth does not
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Mixed-use blocks bring a fixed job share. When that is more than the jobs goal, the clean slate thins it only if a jobs-per-home target is set. With 'Today's jobs' nothing is thinned. Default runs: Chapel Hill 54,644 jobs against 41,122 today (+33%), Fort Collins 119,416 against 91,673 (+30%), Ann Arbor +21%, New Haven +15%, Berkeley +13%, Pasadena +2%. Growth caps jobs at today's count.
 - **Effect:** The setting says it keeps the current estimate, but jobs and jobs per home are up to a third too high in some cities. Clean slate and growth then hold different numbers of jobs, so they are not like for like.
@@ -244,7 +244,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F43: Build-out on a clean slate skips infill neighborhoods, so it leaves buildable pockets empty
 
-Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Infill neighborhoods are added only when a target does not fit. In build-out the 'short' test is always false, so they are never tried. Adding them raises build-out population from 163,736 to 201,116 in Boulder (+23%), 182,237 to 246,976 in Chapel Hill (+36%), 434,638 to 521,112 in Eugene (+20%) and 780,045 to 820,328 in Madison (+5%).
 - **Effect:** Help text says build-out 'fills every site that has room, up to the height and density its zone allows'. It does not. It also stays at planned intensity, so target mode can house far more: Boulder build-out adds 55,594 residents, while a target of twice today's population is met in full (+216,284).
@@ -253,7 +253,7 @@ Inconsistency. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186
 
 ### F44: The clean slate draws transit lines and stops to neighborhoods that were never built
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Corridors and neighborhood bus routes are laid out for every lattice site. Sites with no homes are later dropped from the center list, but their lines stay. Length with nothing built within 400 m: Madison 44 of 106 km of neighborhood routes and 15 of 75 km of trunk; Fort Collins 50 of 90 km and 14 of 60 km; Ann Arbor 21 of 49 km and 9 of 44 km; Boulder 2 of 30 km and 5 of 25 km.
 - **Effect:** The map shows bus lines and stops in greenbelt. Trunk stops also raise nearby zones and block ranking before anyone knows if the town is built.
@@ -262,7 +262,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F45: With several growth runs, fractal dimension, pieces, footprint and intensity are the median run's, but are reported as means
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Only the metrics table, placed residents, shortfall and access are averaged. The growth record (fractal dimension, pieces, largest piece, cells, intensity, jobs that do not fit, displaced residents), the street table and the clustering figures come from the median run. Boulder annealing shows 12 pieces and a largest piece of 46%; the means are 10.75 and 60%. Madison annealing shows 7,108 ha and 82%; the means are 5,718 ha and 62%. The growth.md table is labeled 'mean of 4 runs' but its fractal dimensions (1.53, 1.33, 1.56) and pieces (1, 12, 4) match the median run; the means are 1.51, 1.36, 1.54 and 1, 10.75, 4.75.
 - **Effect:** The panel note reads '... across X in N pieces ... averaged over 4 runs'. The documentation says every figure in the panel is a mean. Both are wrong for these figures.
@@ -271,7 +271,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F46: Growth reports all land it reached, not the land it built, and its job test makes it claim every reachable site in Madison
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The stopping test counts only a small job share in T3 cells. The placing step may fill whole unused cells with offices. So the test says jobs do not fit when they do. In Madison (aggregation, gravity) growth takes every site it can reach (about 5,900). With aggregation it joins 23,600 cells but builds on 7,946, and 1,115 buildable cells it joined stay empty. Fractal dimension is measured on all joined sites (1.77); on built sites it is 1.57. Parkland crossings are counted in every city: Boulder joins 2,584 cells and builds 1,312.
 - **Effect:** The note says the Madison city spreads 'across 23,600 ha', while the panel shows 8,973 ha developed. Aggregation and gravity give the same reached area there, so the choice of model shows up less than it should. The comment 'employment districts on the newest land' is also wrong: unused cells are filled oldest first.
@@ -280,7 +280,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F47: Annealing and gravity do not build the pattern they work out
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Both models choose a number of sites from residents at T4 intensity plus 15%, ignoring jobs and the actual zones. Sites are then settled nearest a center first until everyone fits, or the city is extended by a different rule (best land at the edge). Boulder annealing settles 492 of 1,058 chosen sites, so 54% of the pattern is thrown away. Tempe annealing settles 1,038 of 1,388. Madison gravity chooses 2,486 sites and ends with 5,910, so 58% come from the extension rule.
 - **Effect:** The documentation says 'exactly as many sites are built as the city needs'. The map shows a trimmed or extended pattern, so temperature, coupling, gravity and spring settings matter less than described.
@@ -307,7 +307,7 @@ Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F50: Growth has no rule for airports; only the 0.60 cutoff keeps homes off runways
 
-Conflict. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The clean slate keeps airport and seaport footprints unbuilt. Growth never makes that check. Its airport land is closed at the defaults only because the nuisance weight equals the cutoff. In Boulder growth, weights of 0.59 for wildfire and nuisances put 501 residents and 9 built cells on airport land; a terrain sensitivity of 0.95 puts 347 residents there.
 - **Effect:** Two new-city plans on 'the same land' treat fixed infrastructure differently. The interface notes say the setting is for the clean slate only, but give no reason.
@@ -343,7 +343,7 @@ Inconsistency. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F54: The clean slate can put centers, even the civic core, on land that cannot be built
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Center sites are chosen by terrain score alone, which ignores civic land. Growth also requires at least 30% buildable land. In Cambridge and New Haven the clean slate's civic core lands on a civic cell with no buildable land; growth picks a different core 283 m and 100 m away. A center is kept if any home lies within its 400 m shed, including homes that belong to a neighbor. Listed centers whose own cell is unbuilt: Madison 20 of 90, Fort Collins 15 of 52, Ann Arbor 13 of 38, Boulder 0 of 36.
 - **Effect:** Some 'neighborhoods built' have no center building or civic green. Growth's comment that its core is 'as the clean slate picks it' is not true in two cities.

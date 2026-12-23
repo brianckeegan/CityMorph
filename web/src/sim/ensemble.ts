@@ -6,8 +6,8 @@
  *
  * What comes out:
  *  - for every cell, the share of runs that built on it (`growth.ensemble.probability`);
- *  - every metric as its mean over the runs (in `proposed`), with the least and most it took, and the mean access to
- *    everyday needs;
+ *  - every metric as its mean over the runs (in `proposed`), with the least and most it took, and the means of access to
+ *    everyday needs and of the shape of the city (area, pieces, fractal dimension, intensity);
  *  - the arrays, street pattern and centers of the median run: the run whose footprint disagrees
  *    with the consensus (cells built in at least half the runs) on the fewest cells. The transit
  *    network is built on that run: a coherent city, with real centers, residents and streets, where
@@ -37,13 +37,18 @@ export const ensembleSeeds = (p: Params): number[] => Array.from({ length: growt
 /** Parameters of the k-th run. */
 export const runParams = (p: Params, k: number): Params => ({ ...p, growth: { ...p.growth, seed: p.growth.seed + k * SEED_STRIDE } });
 
+/** Figures of the growth record that are averaged like the metrics. */
+const GROWTH_FIGURES = ['cells', 'builtHa', 'fractalDim', 'clusters', 'largestShare', 'jobsShortfall', 'displaced'] as const;
+
 /** The numbers of a run that are averaged, by name. */
 function figures(r: SimResult): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(r.proposed)) if (typeof v === 'number') out[k] = v;
   out.placedResidents = r.placedResidents;
   out.shortfall = r.shortfall;
-  out.cells = r.growth?.cells ?? 0;
+  const g = r.growth;
+  if (g) for (const k of GROWTH_FIGURES) out[k] = g[k];
+  if (g) { out.intensityHi = g.intensity.hi; out.intensityLo = g.intensity.lo; }
   return out;
 }
 
@@ -122,7 +127,10 @@ export function averaged(median: SimResult, acc: EnsembleAccumulator, runs: numb
   return {
     ...median, proposed, placedResidents: acc.mean('placedResidents'), shortfall: acc.mean('shortfall'), ms,
     ...(median.access ? { access: { ...median.access, proposed: acc.meanAccess() } } : {}),
-    growth: { ...median.growth!, ensemble: acc.summary(runs, seeds, acc.median()) },
+    growth: {
+      ...median.growth!, ...Object.fromEntries(GROWTH_FIGURES.map((k) => [k, acc.mean(k)])),
+      intensity: { hi: acc.mean('intensityHi'), lo: acc.mean('intensityLo') }, ensemble: acc.summary(runs, seeds, acc.median()),
+    },
   };
 }
 

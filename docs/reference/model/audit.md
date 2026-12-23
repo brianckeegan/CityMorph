@@ -2,7 +2,7 @@
 
 # Audit
 
-160 findings from reading the whole model against this specification, and running it where a number was in doubt. 80 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
+160 findings from reading the whole model against this specification, and running it where a number was in doubt. 65 are open. Fixing them is tracked in [#186](https://github.com/brianckeegan/CityMorph/issues/186) (model), [#187](https://github.com/brianckeegan/CityMorph/issues/187) (docs and slides) and [#188](https://github.com/brianckeegan/CityMorph/issues/188) (web tool).
 
 ```{toctree}
 :hidden:
@@ -94,7 +94,7 @@ Error. Fixed. Confirmed by running the model.
 
 ### F8: Growth counts more room in T6 than it can build, stops too early, then raises intensity by 25% with open land still beside it
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** The stopping rule adds up planned floor (base x residential share). The later placing step caps each cell at the most its height and coverage allow (the smaller of base and form). In T6 with the default 5-story limit and x1.1 intensity, planned FAR is 2.42 but the form allows about 2.03. Growth stops when the uncapped sum reaches the target, so Boulder is 0.4% short (true room 0.996 of target). The code then goes to the next step and multiplies T4-T6 by 1.25, although 440 sites at the city's edge were still open. With the cap in the sum, 5 more sites are added and no increase is needed. This happens at the defaults in 9 of the 12 shipped cities (Ann Arbor, Baton Rouge, Berkeley, Boulder, Chapel Hill, Eugene, Fort Collins, New Haven, Pasadena). All 4 averaged runs in Boulder show it, for all three growth models.
 - **Effect:** Developed land and homes per acre are wrong for growth. Boulder shows 1,823 ha; with the room counted correctly it is 2,279 ha (homes per acre 14.1 falls to 11.3). Other cities are 13% to 23% too low. In Ann Arbor, Eugene, Fort Collins, New Haven and Pasadena growth then uses more land than the clean slate, where today it shows less. The published table in growth.md is affected, and the panel note 'centers at 1.25x planned intensity' suggests land ran out when it did not. The growth documentation says intensity rises only if the land runs out first.
@@ -103,7 +103,7 @@ Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confi
 
 ### F9: The clean slate houses every town center before most neighborhoods, because walking distance from the core is cut off at 2,400 m
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Neighborhoods are meant to be built 'in order outward from the core'. The order uses the walk from the core, but walks longer than 2,400 m are all stored as unreachable (65535). All centers past that point tie, and the tie keeps the earlier list order: all town centers first, then neighborhoods. In Boulder 40 of 51 neighborhoods tie; in Madison 171 of 180. Boulder houses a town center 8.5 km from the core and skips 17 neighborhoods that are nearer. Madison fills all 23 town centers, out to 10.6 km, first and skips 100 nearer neighborhoods.
 - **Effect:** The map shows separate towns far from the core while nearer land stays empty. Breaking ties by straight distance moves the farthest housed center from 8.5 to 3.1 km in Boulder, 10.6 to 6.7 km in Madison and 6.5 to 2.9 km in Fort Collins. Developed land rises 1.5% in Boulder (2,559 to 2,597 ha) and 9% in Madison (4,574 to 5,006 ha).
@@ -148,7 +148,7 @@ Conflict. Fixed. Confirmed by running the model. Fixing it changes results.
 
 ### F14: Wildfire and nuisance land is kept out of new cities only because the default weight (0.60) exactly equals the cutoff
 
-Error. Open, [#186](https://github.com/brianckeegan/CityMorph/issues/186). Confirmed by running the model. Fixing it changes results.
+Error. Fixed. Confirmed by running the model. Fixing it changes results.
 
 - **What happens:** Cells at a penalty of 0.6 or more are never built in clean slate and growth. The default wildfire and nuisance weights are 0.6, so fully exposed land lands exactly on the cutoff: 6,433 cells in Madison, 4,162 in Fort Collins, 1,006 in Boulder. The documentation and code comments say 'more than 60%', which would leave this land open. Lowering the wildfire weight to 0.59 opens it: the Fort Collins clean slate goes from 0 to 9,122 residents on wildfire land, Madison from 0 to 5,954. A terrain sensitivity of 0.95 (used by the 'Transit corridors' profile) does the same: 8,606 and 7,958.
 - **Effect:** '0 residents on wildfire-exposed land' looks like a result of the plan but rests on two settings being equal. One slider step or a change of profile moves thousands of residents onto fire land.
