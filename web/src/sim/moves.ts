@@ -7,7 +7,7 @@ import {
 import { civicExempt, isCivic } from './civic';
 import { counted, exposureMaps, floodExposure, RETREAT_MIN_EXPOSURE } from './hazards';
 import { clamp01 } from './math';
-import { PER_RESIDENT, RINGS, ZONE_STANDARDS } from './standards';
+import { MIN_ROOM, PER_RESIDENT, RINGS, ZONE_STANDARDS } from './standards';
 import { freedLand } from './domains';
 
 export interface RetreatPlan {
@@ -242,7 +242,7 @@ export function peripheryOrder(
   const outside = (i: number) => !centers.some((c) => d.centerDist[c.index * n + i] <= RINGS[c.tier].t4);
   const vacant: number[] = [], other: number[] = [];
   for (let i = 0; i < n; i++) {
-    if (!(capacity[i] > 50) || zone[i] !== Zone.T3 || flags[i] & FLAG_RETREAT || !outside(i)) continue;
+    if (!(capacity[i] > MIN_ROOM) || zone[i] !== Zone.T3 || flags[i] & FLAG_RETREAT || !outside(i)) continue;
     (domain[i] === Domain.Vacant ? vacant : other).push(i);
   }
   const far = (a: number, b: number) => radius(b) - radius(a);

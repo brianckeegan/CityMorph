@@ -9,7 +9,7 @@ import { defaultParams } from '../../src/sim/presets';
 import { SETTINGS } from '../../../analysis/sensitivity/lib/inventory';
 import { extract, interfaceMembers, unionMembers, type Extract } from './extract';
 
-export const SPEC = '../spec', PAGES = '../docs/reference/model';
+export const SPEC = '../spec', PAGES = '../docs/reference/model', TRACE = 'src/ui/trace.json';
 const REPO = 'https://github.com/brianckeegan/CityMorph/blob/main/';
 const PLAN_NAMES: Record<string, string> = { repair: 'Sprawl repair', clean: 'Clean slate', growth: 'Growth' };
 
@@ -18,6 +18,8 @@ export interface Setting extends Entry { default: unknown; range?: string; contr
 export interface Field extends Entry { source: string; pipeline: string; live: string }
 export interface Constant extends Entry { value: string; role: 'parameter' | 'threshold' | 'technical' | 'label' | 'cache'; basis: string; source: string; file: string }
 export interface Literal { where: string; value: string; unit?: string; means: string; basis: string; source: string }
+/** A figure or map; `data` lists the fields a figure is measured from today, city limits aside. */
+export interface Output extends Entry { data?: string[] }
 export interface Quantity extends Entry { title: string; outputs: string[] }
 export interface Rule {
   id: string; title: string; step: string; plans: string[]; code: string[]; does: string; needs: string[]; gives: string[];
@@ -31,7 +33,7 @@ export interface Finding {
 }
 export interface Effects { cities: string[]; rows: { setting: string; plan: string; changes: string[] }[] }
 export interface Spec {
-  settings: Setting[]; fields: Field[]; constants: Constant[]; literals: Literal[]; quantities: Quantity[]; rules: Rule[]; outputs: Entry[];
+  settings: Setting[]; fields: Field[]; constants: Constant[]; literals: Literal[]; quantities: Quantity[]; rules: Rule[]; outputs: Output[];
   decisions: Decision[]; findings: Finding[]; audited: string; effects: Effects;
 }
 export interface Edge { from: string; to: string; type: string }
@@ -160,6 +162,8 @@ export function check(spec: Spec, x: Extract): string[] {
       if ((c && (c.role === 'parameter' || c.role === 'threshold') && !own.has(a)) || (a.startsWith('setting:') && !own.has(a) && !all.has(a))) bad.push(`\`${h}\` reads \`${a}\`, but no rule in it says so`);
     }
   }
+  for (const o of spec.outputs) for (const f of o.data ?? []) if (!fields.includes(f) || !DATA_NAMES[f]) bad.push(`output \`${o.id}\`: \`${f}\` is not a field with a plain name in DATA_NAMES`);
+  for (const o of spec.outputs) if (o.id.startsWith('metric:') && !o.data?.length) bad.push(`output \`${o.id}\` does not say what data it is measured from`);
   const outs = new Set(spec.outputs.map((o) => o.id));
   for (const v of spec.quantities) for (const o of v.outputs) if (!outs.has(`result:${o}`)) bad.push(`quantity \`${v.id}\`: output \`${o}\` does not exist`);
   for (const d of spec.decisions) for (const c of d.code) if (!fns.has(c)) bad.push(`decision \`${d.id}\`: function \`${c}\` does not exist`);
@@ -203,9 +207,9 @@ export function graph(spec: Spec, x: Extract): { nodes: { id: string; title: str
   // What was measured: a setting changed, and a result moved.
   const measured = new Map<string, Set<string>>();
   for (const r of spec.effects.rows) for (const c of r.changes) {
-    const [a, b] = c.split('.');
-    const to = a === 'proposed' && b ? `metric:${b}` : a === 'transit' && b === 'metrics' ? null : `result:${a}`;
-    if (!to || !ids.has(to)) continue;
+    const [a, b, v] = c.split('.');
+    const to = a === 'proposed' && b ? `metric:${b}` : a === 'transit' && b === 'metrics' ? `transit:${v}` : `result:${a}`;
+    if (!ids.has(to)) continue;
     const targets = Object.entries(CONTROL_OF).filter(([, v]) => v === r.setting).map(([k]) => k);
     for (const s of targets.length ? targets : [r.setting]) { const k = `setting:${s}|${to}`; if (!measured.has(k)) measured.set(k, new Set()); measured.get(k)!.add(r.plan); }
   }
@@ -257,6 +261,35 @@ function decisionChart(d: Decision): string {
   };
   go(d.root);
   return `\`\`\`{mermaid}\nflowchart TD\n${lines.join('\n')}\n\`\`\``;
+}
+
+/** The data in plain words, for the app's "what this depends on". */
+export const DATA_NAMES: Record<string, string> = {
+  pop0: 'residents by block', jobs0: 'jobs, from building floor area', bldg_cov: 'buildings', parking: 'parking lots', road: 'streets', open: 'parks and open land', park: 'parks and open land',
+  water: 'open water', flood_fw: 'flood zones', flood_100: 'flood zones', flood_500: 'flood zones', fire_wild: 'wildfire exposure', fire_direct: 'wildfire exposure', noise_av: 'aviation noise',
+  d_industry_min: 'industry', d_airport_min: 'airports', d_port_min: 'seaports', d_landfill_min: 'landfills', d_wastewater_min: 'wastewater plants', d_power_min: 'power plants',
+  d_hospital_min: 'hospitals', d_fire_station_min: 'emergency stations', d_police_min: 'emergency stations', school: 'school grounds', d_stream_min: 'creeks', d_lake_min: 'lakes',
+  elev: 'terrain', tpi: 'terrain', view_cap: 'view corridors', d_bus: 'bus stops', d_freq: 'frequent transit',
+};
+/** A control's label without its unit, and where the panel has it. */
+export const plainLabel = (s: string): string => s.replace(/ \((share[^)]*|drawing, share|m|km|count|minutes|stories|dB|land budget|all three hazards|-?\d[^)]*)\)(?=$|,)/g, '').replace(/ \(dB\)/, '');
+const placeOf = (id: string): string => {
+  const at = SETTINGS.find((s) => s.id === (CONTROL_OF[id] ?? id))!.panel;
+  return /^\d$/.test(at) ? `Step ${at}` : at === 'Growth' ? 'Growth model' : at === 'Network' ? 'Step 4' : at;
+};
+/** What the app needs to trace a figure: for each, the data it is measured from and the settings measured to change it, by plan. */
+export function traceJson(spec: Spec, x: Extract): string {
+  const { edges } = graph(spec, x);
+  const shown = spec.outputs.filter((o) => /^(metric|transit):|^result:access$/.test(o.id));
+  const used = new Set<string>(), rows = shown.map((o) => {
+    const by = (plan: string) => edges.filter((e) => e.to === o.id && e.type.startsWith('changes') && e.type.includes(plan)).map((e) => e.from.slice(8)).filter((s) => spec.settings.find((v) => v.id === s)?.control);
+    const row = { data: [...new Set((o.data ?? []).map((f) => DATA_NAMES[f]))], repair: by('repair'), clean: by('clean'), growth: by('growth') };
+    for (const s of [...row.repair, ...row.clean, ...row.growth]) used.add(s);
+    return [o.id, row] as const;
+  });
+  const ids = spec.settings.map((s) => s.id).filter((s) => used.has(s)), at = new Map(ids.map((s, k) => [s, k]));
+  const line = ([id, r]: (typeof rows)[number]) => `${JSON.stringify(id)}:${JSON.stringify({ data: r.data, ...Object.fromEntries((['repair', 'clean', 'growth'] as const).map((p) => [p, r[p].map((s) => at.get(s)!).sort((a, b) => a - b)])) })}`;
+  return `{"settings":[\n${ids.map((s) => JSON.stringify([s, plainLabel(spec.settings.find((v) => v.id === s)!.control!), placeOf(s)])).join(',\n')}\n],"figures":{\n${rows.map(line).join(',\n')}\n}}\n`;
 }
 
 const STEPS = ['Provocation', '1', '2', '2, 6', '2b, overlay', '3', '3, 5', '3, overlay', '4', '5', '5b', '5b, overlay', '5c', '5c, overlay', '5, overlay', '6', 'Overlay', '7', '7, overlay', 'Drawing'];

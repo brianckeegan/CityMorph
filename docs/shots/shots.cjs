@@ -152,22 +152,44 @@ const SHOTS = [
     alt: 'The inspector card on a cell in Boulder',
     city: 'boulder',
     prepare: async (page) => {
-      // Hover built-up cells until one with residents gives a card that fits on screen (some spots are labels or empty land).
+      await page.evaluate(() => {
+        const app = window.citymorph, c = app.result.centers.find((x) => x.name === 'Pearl St');
+        if (!c) throw new Error('no Pearl St center');
+        app.lookAt(c.x, c.y, 2200, 200, 45);
+      });
+      await page.waitForTimeout(3000);
+      // Hover built-up cells until one with residents and new building gives a card that fits on screen (some spots are labels or empty land).
       const fits = () => page.evaluate(() => {
         const card = document.querySelector('.inspector');
         if (!card || card.style.display === 'none') return false;
         const r = card.getBoundingClientRect();
-        return r.bottom <= window.innerHeight - 4 && /Residents\s*[1-9]/.test(card.innerText);
+        return r.bottom <= window.innerHeight - 4 && /Residents\s*[1-9]/.test(card.innerText) && /New use/.test(card.innerText);
       });
       let found = false;
-      for (let y = 0.2; y <= 0.6 && !found; y += 0.04) {
-        for (let x = 0.5; x <= 0.7 && !found; x += 0.03) {
+      for (let y = 0.2; y <= 0.6 && !found; y += 0.02) {
+        for (let x = 0.5; x <= 0.7 && !found; x += 0.01) {
           await page.mouse.move(VIEWPORT.width * x, VIEWPORT.height * y);
-          await page.waitForTimeout(150);
+          await page.waitForTimeout(60);
           found = await fits();
         }
       }
       if (!found) throw new Error('no cell for the inspector shot');
+      await page.waitForTimeout(300);
+    },
+  },
+
+  {
+    name: 'trace-figure',
+    alt: 'The explanation of a figure, with the data and settings behind it',
+    city: 'boulder', scale: PANEL_SCALE,
+    clip: async (page) => {
+      const a = await box(page)('.tip'), b = await box(page)('#panel-metrics');
+      const x = Math.min(a.x, b.x), y = 0;
+      return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: a.y + a.height + 12 - y };
+    },
+    prepare: async (page, h) => {
+      await h.params('p.profile.intensity = 0.9; p.maxStories = 5;');
+      await page.click('button.info[aria-label="About Developed land"]');
       await page.waitForTimeout(300);
     },
   },

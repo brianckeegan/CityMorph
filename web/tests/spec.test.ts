@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { PAGES, SPEC, check, extract, graph, graphJson, loadSpec, pages, ruleReads } from '../scripts/spec/build';
+import { PAGES, SPEC, TRACE, check, extract, graph, graphJson, loadSpec, pages, ruleReads, traceJson } from '../scripts/spec/build';
 
 /** The model specification (spec/, docs/reference/model/) against the code. `npm run docs:spec` sets WRITE_SPEC and rewrites the generated files. */
 const spec = loadSpec(), code = extract();
 const files = (): Record<string, string> => ({
   [`${SPEC}/graph.json`]: graphJson(graph(spec, code)),
+  [TRACE]: traceJson(spec, code),
   ...Object.fromEntries(Object.entries(pages(spec, code)).map(([f, text]) => [`${PAGES}/${f}`, text])),
 });
 

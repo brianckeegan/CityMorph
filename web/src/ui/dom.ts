@@ -196,14 +196,15 @@ function tipNode(): HTMLElement {
     const t = e.target as Node;
     if (owner && !owner.contains(t) && !tip!.contains(t)) hideTip();
   }, true);
-  document.addEventListener('scroll', () => { if (owner) hideTip(); }, true);
+  document.addEventListener('scroll', (e) => { if (owner && !tip!.contains(e.target as Node)) hideTip(); }, true);
   return tip;
 }
 
 /** Show the one shared tooltip next to `anchor`, kept on screen. */
-export function showTip(anchor: HTMLElement, help: Help): void {
+export function showTip(anchor: HTMLElement, help: Help, more: Node | null = null): void {
   const t = tipNode();
-  t.replaceChildren(el('div', {}, tpl(getLevel() === 'beginner' && help.beginner ? help.beginner : help.text)), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []));
+  t.replaceChildren(el('div', {}, tpl(getLevel() === 'beginner' && help.beginner ? help.beginner : help.text)), ...(help.source ? [el('div', { class: 'tip-source' }, help.source)] : []), ...(more ? [more] : []));
+  t.classList.toggle('tip-more', !!more);
   if (owner && owner !== anchor) owner.removeAttribute('aria-describedby');
   owner = anchor;
   anchor.setAttribute('aria-describedby', t.id);
@@ -235,8 +236,8 @@ export function attachTip(target: HTMLElement, help: HelpSource, anchor: HTMLEle
 }
 
 /** An "i" button that explains a setting or metric: on hover, on focus, and on tap or click (which pins it
- *  open until the next tap, click elsewhere, or Escape). */
-export function infoButton(help: HelpSource, label: string): HTMLButtonElement {
+ *  open until the next tap, click elsewhere, or Escape). `more` is added to the explanation once it is pinned, above Beginner. */
+export function infoButton(help: HelpSource, label: string, more?: () => Node | null): HTMLButtonElement {
   const b = el('button', { type: 'button', class: 'info', 'aria-label': `About ${label}` }, 'i');
   const get = () => (typeof help === 'function' ? help() : help);
   attachTip(b, help);
@@ -245,7 +246,7 @@ export function infoButton(help: HelpSource, label: string): HTMLButtonElement {
     e.stopPropagation();
     if (owner === b && pinned) hideTip();
     else {
-      showTip(b, get());
+      showTip(b, get(), getLevel() === 'beginner' ? null : more?.() ?? null);
       pinned = true;
     }
   });

@@ -98,14 +98,15 @@ else. If the protections leave too little room, the app reports a shortfall and 
 ## 3. Look at one spot: the inspector
 
 Hover over any spot on the map (tap it on a touch screen). A card describes that 100 m cell: its zone, residents,
-hazards and why the plan did what it did.
+hazards and, at the top, why the plan did what it did: what gave it its zone, and what limited the new floor area.
 
 ```{image} ../_static/shots/boulder-inspector.jpg
 :alt: The inspector card on a cell in Boulder
 :class: screenshot
 ```
 
-Use it on a cell near the floodplain before and after you raise the offset, to see the penalty change.
+Use it on a cell near the floodplain before and after you raise the offset, to see the penalty change. To go the other way, from a
+figure to the settings behind it, click the **i** beside the figure. See [See where a result comes from](../howto/trace-a-result.md).
 
 ## 4. Layers and colors
 

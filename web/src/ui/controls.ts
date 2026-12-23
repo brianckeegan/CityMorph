@@ -4,6 +4,7 @@ import type { Generator, TransitNetwork } from '../sim/transport';
 import { FLAG_VIEW_PARK, NUISANCES, type ChosenCenter, type Nuisance, RELOCATABLE, type Relocatable, RIGHTSIZE_REUSES, type RightsizeReuse, growthModelOf, type CenterSiting, type GrowthMode, type GrowthModel, type Manifest, type NetworkParams, type Params, type PlanMode, type SimResult, type StreetPattern, type PenaltySetting } from '../types';
 import { type Slider, el, explainBlock, fieldHead, fmt, infoButton, slider, toggle } from './dom';
 import { HELP, type Help, type HelpKey, PROFILE_HELP, targetHelp } from './help';
+import { overridden } from './overridden';
 import { declineWhere, intoHazardZones, movesNote, planFitNote, provocationNote, relocationNote, retreatSummary, rightsizeNote, sliderConsolidated } from './fit';
 import { type SliderKind, bindText, onUnits, tpl } from './units';
 import { type ControlId, getLevel, lv, lvMin, onLevel, tour } from './levels';
@@ -187,9 +188,31 @@ export class ControlPanel {
     this.editNote.classList.toggle('warn', text !== '');
   }
 
+  /** Say under a control when another setting switches it off or weakens it (overridden.ts). */
+  private idleNotes = new Map<string, HTMLElement>();
+  private idleHosts: Record<string, HTMLElement> = {};
+  private nuisanceKind: () => Nuisance = () => 'industry';
+  private paintIdle(): void {
+    const notes = overridden(this.params, this.nuisanceKind());
+    for (const key of new Set([...this.idleNotes.keys(), ...Object.keys(notes)])) {
+      const host = this.idleHosts[key] ?? this.sliders[key]?.root;
+      if (!host) continue; // a control this city does not have
+      let line = this.idleNotes.get(key);
+      if (!line) {
+        line = el('p', { class: 'hint idle-note', role: 'status' });
+        this.idleNotes.set(key, line);
+        host.append(line);
+      }
+      line.hidden = !notes[key];
+      line.textContent = notes[key]?.text ?? '';
+      host.classList.toggle('idle', !!notes[key]?.off);
+    }
+  }
+
   private change() {
     // A Step 6 retreat (a scenario's, or a switch turned on) and "into hazard zones" cannot both run: the later one wins.
     if (this.params.hazardInto > 0 && hazardMove(this.params.retreat).value > 0) this.params.hazardInto = 0;
+    this.paintIdle();
     this.paintMoves();
     this.paintLevelNote();
     this.onChange();
@@ -370,6 +393,7 @@ export class ControlPanel {
       }
       const plan = this.params.plan;
       applyPlan(this.root, plan);
+      this.paintIdle();
       this.root.classList.toggle('mode-buildout', plan !== 'growth' && this.params.growthMode === 'buildout');
       this.paintMode();
       this.cluster?.paint();
@@ -449,10 +473,12 @@ export class ControlPanel {
     const natProminence = toggle('Prominences above the threshold', p.natural.prominence,
       (v) => { p.natural.prominence = v; this.change(); });
     this.toggles.natFloodway = natFloodway;
+    const floodwayRow = el('div', {}, natFloodway.root);
+    this.idleHosts.natFloodway = floodwayRow;
     this.toggles.natProminence = natProminence;
     s2.body.append(lv('natural', el('div', { class: 'feature' },
       el('div', { class: 'feature-name label-with-info' }, 'Natural by default (T1)', infoButton(HELP.natural, 'Natural by default')),
-      explainBlock(HELP.natural), natFloodway.root, natProminence.root)));
+      explainBlock(HELP.natural), floodwayRow, natProminence.root)));
 
     // --- 3 centers ---------------------------------------------------------------------------
     const s3 = this.section('3', 'Commercial & employment nodes',
@@ -805,6 +831,7 @@ export class ControlPanel {
     Object.assign(this.sliders, street.sliders);
     Object.assign(this.toggles, street.toggles);
     this.paintStreet = street.paint;
+    this.idleHosts.street = street.root;
     host.append(street.root);
   }
 
@@ -984,6 +1011,7 @@ export class ControlPanel {
       kind = kindSelect.value as Nuisance;
       buffer.set(p.exposure.nuisance[kind]);
       buffer.setHelp(HELP[`buffer.${kind}`]);
+      this.paintIdle();
     });
     this.sliders['buffer.nuisance'] = buffer;
     if (kinds.length) nuis.append(lv('nuisance.buffer', el('div', { class: 'lvg' },
@@ -993,7 +1021,10 @@ export class ControlPanel {
     for (const b of NOISE_BANDS) noise.append(el('option', { value: String(b) }, b === 0 ? 'Off' : `${b} dB`));
     noise.value = String(snapNoise(p.exposure.noise));
     noise.addEventListener('change', () => { p.exposure.noise = Number(noise.value); this.change(); });
-    nuis.append(lv('noise', el('div', { class: 'lvg' }, fieldHead('Aviation noise at or above', HELP.noise, { for: 'noise-band' }), noise)));
+    const noiseRow = el('div', { class: 'lvg' }, fieldHead('Aviation noise at or above', HELP.noise, { for: 'noise-band' }), noise);
+    this.idleHosts.noise = noiseRow;
+    this.nuisanceKind = () => kind;
+    nuis.append(lv('noise', noiseRow));
     const nuisW = slider({ label: 'Avoid nuisance land', min: 0, max: 1, step: 0.05, value: p.penalties.nuisance.weight, format: fmt.weight,
       help: HELP['penalty.nuisance'], onInput: (v) => { p.penalties.nuisance.weight = v; this.change(); } });
     this.sliders['nuisance.w'] = nuisW;
@@ -1021,6 +1052,7 @@ export class ControlPanel {
       noise.value = String(snapNoise(p.exposure.noise));
       this.sliders['buffer.fire'].set(p.exposure.fireBuffer);
       for (const paint of paints) paint();
+      this.paintIdle();
     };
     this.paintRetreat();
     body.append(tour('retreat', flood), mitBox, fire, nuis);

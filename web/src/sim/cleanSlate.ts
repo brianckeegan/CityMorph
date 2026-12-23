@@ -22,7 +22,7 @@
  */
 
 import {
-  type CellData, type CenterTier, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_VIEW_CAPPED, type Params,
+  type CellData, type CenterTier, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_VIEW_CAPPED, FloorWhy, ZoneWhy, type Params,
   type SimResult, Zone,
 } from '../types';
 import { civicKept } from './civic';
@@ -37,10 +37,10 @@ import {
 } from './newCity';
 import { clusterOn, clusterStats, reshapePlanned } from './overlays/cluster';
 import { terrainScore } from './siting';
-import { CIVIC_GREEN, GREEN_SHARE, HOUSING, PER_RESIDENT, PLANNED_FAR, RES_SHARE, RINGS, ZONE_STANDARDS } from './standards';
+import { CIVIC_GREEN, GREEN_SHARE, HOUSING, PER_RESIDENT, PLANNED_FAR, RES_SHARE, MIN_ROOM, RINGS, ZONE_STANDARDS, usedRoom } from './standards';
 import { plannedSource, transitAnchor } from './transitAnchor';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
-import { capZone, placeViewParks, reachOf, transitZoneReach, type Reach } from './zones';
+import { capZone, placeViewParks, reachOf, transitZoneReach, zoneWhy, type Reach } from './zones';
 import { sectors } from './sectors';
 
 /** Lattice spacing (m): a half mile, so quarter-mile sheds touch. */
@@ -64,7 +64,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
   // Without kept infrastructure, airports, seaports and aviation noise are ordinary land: they carry no Step 2 penalty.
   const cleared = p.clean.keepInfrastructure ? p
     : { ...p, exposure: { ...p.exposure, noise: 0, nuisance: { ...p.exposure.nuisance, airport: 0, port: 0 } } };
-  const { penalty, zoned, viewStories, domain, land, passable, naturalLand } = landform(d, cleared);
+  const { penalty, zoned, viewStories, domain, land, passable, naturalLand, why: whyLand } = landform(d, cleared);
   // Exposed land (same extents as Step 6 retreat) and kept infrastructure.
   const excl = cleanExclusions(d, p, p.clean.keepInfrastructure);
   let withheldHa = 0, bufferHa = 0;
@@ -72,6 +72,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     if (!isCityCell(f.city[i])) continue;
     if (excl.noBuild[i]) {
       if (domain[i] !== Domain.Preserve) withheldHa += (cellArea * f.city[i]) / 10_000;
+      if (domain[i] !== Domain.Preserve) whyLand[i] = excl.infrastructure[i] ? ZoneWhy.Kept : ZoneWhy.Hazard;
       domain[i] = Domain.Preserve;
       land[i] = 0;
     } else if (excl.noHomes[i]) bufferHa += (cellArea * land[i]) / 10_000;
@@ -185,14 +186,17 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const { dStop, anchor: clAnchor } = lines;
     // ---- 5. Transect zones by walking distance -----------------------------------------
     const zone = new Uint8Array(n);
+    const whyZone = Uint8Array.from(whyLand), whyFloor = new Uint8Array(n);
     const access = new Float32Array(n);
     const at: Reach = { zone: Zone.T3, access: 0 };
     for (let i = 0; i < n; i++) {
       if (domain[i] === Domain.Outside) continue;
       if (domain[i] === Domain.Preserve) { zone[i] = Zone.T1; continue; }
       reachOf(sites, dist, n, i, at);
+      const ring = at.zone;
       if (dStop[i] <= stopReach) at.zone = Math.max(at.zone, Zone.T4);
       zone[i] = capZone(at.zone, penalty[i], zoned[i]);
+      whyZone[i] = zoneWhy(ring, at.zone, zone[i]);
       access[i] = at.access;
     }
 
@@ -200,7 +204,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const flags = new Uint8Array(n);
     for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && naturalLand(i)) flags[i] |= FLAG_NATURAL;
     const civic = new Set(sites.map((s) => s.cell));
-    placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (flags[i] & FLAG_NATURAL) !== 0) && !civic.has(i), zone, flags);
+    placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (flags[i] & FLAG_NATURAL) !== 0) && !civic.has(i), zone, flags, whyZone);
 
     // ---- complete neighborhoods, built outward from the core ------------------------------
     // Each cell belongs to its nearest center (within a 10-minute walk). Neighborhoods are
@@ -213,7 +217,9 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
     const clCap = clAnchor ? new Float32Array(n) : null;
     for (let i = 0; i < n; i++) {
       const z = zone[i];
-      if (z < Zone.T3 || land[i] <= 0.02) continue;
+      if (domain[i] === Domain.Outside) continue;
+      whyFloor[i] = z < Zone.T3 ? FloorWhy.Zone : land[i] <= 0.02 ? FloorWhy.NoLand : FloorWhy.Far;
+      if (whyFloor[i] !== FloorWhy.Far) continue;
       let bestD = 800;
       for (let slot = 0; slot < sites.length; slot++) {
         const dd = dist[slot * n + i];
@@ -225,12 +231,13 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       if (viewStories[i] < st) {
         st = viewStories[i];
         flags[i] |= FLAG_VIEW_CAPPED;
-        if (st === 0) continue;
+        if (st === 0) { whyFloor[i] = FloorWhy.ViewClosed; continue; }
       }
       stories[i] = st;
       const civicLand = civic.has(i) ? CIVIC_GREEN / cellArea : 0;
       const net = clamp01(1 - sl.shares[z] - greenShare - civicLand);
-      const far = Math.min(PLANNED_FAR[z] * p.profile.intensity * (z >= Zone.T4 ? boost.hi : boost.lo), st * std.coverage * net);
+      const plannedFar = PLANNED_FAR[z] * p.profile.intensity * (z >= Zone.T4 ? boost.hi : boost.lo), far = Math.min(plannedFar, st * std.coverage * net);
+      whyFloor[i] = plannedFar <= far ? FloorWhy.Intensity : flags[i] & FLAG_VIEW_CAPPED ? FloorWhy.View : p.maxStories < std.stories ? FloorWhy.Height : FloorWhy.Form;
       planned[i] = far * land[i] * cellArea;
       if (clCap) clCap[i] = st * std.coverage * net * land[i] * cellArea;
       suitability[i] = 0.5 * access[i] + 0.2 * terrain[i] + 0.15 * clamp01(1 - dStop[i] / 800) - 0.5 * penalty[i];
@@ -241,7 +248,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
       reshapePlanned(p.cluster, planned, clCap, cells, clAnchor, access, (i) => RES_SHARE[zone[i]]);
     }
     const members: number[][] = sites.map(() => []);
-    for (let i = 0; i < n; i++) if (owner[i] >= 0 && planned[i] > 50) members[owner[i]].push(i);
+    for (let i = 0; i < n; i++) if (owner[i] >= 0 && planned[i] > MIN_ROOM) members[owner[i]].push(i);
     const sequence = sites.map((_, slot) => slot)
       .filter((slot) => members[slot].length)
       .sort((a, b) => fromCore(sites[a].cell) - fromCore(sites[b].cell));
@@ -326,7 +333,8 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
         if (newFloor[i] <= 0) addJobs(i);
       }
     }
-    return { zone, flags, civic, owner, suitability, stories, newFloor, residents, placed, jobs };
+    for (let i = 0; i < n; i++) if (whyFloor[i] >= FloorWhy.Intensity && whyFloor[i] <= FloorWhy.Form) whyFloor[i] = usedRoom(newFloor[i], planned[i], false) || whyFloor[i];
+    return { zone, whyZone, whyFloor, flags, civic, owner, suitability, stories, newFloor, residents, placed, jobs };
   };
 
   // Plan, and if today's residents, the growth and today's jobs do not all fit: claim
@@ -408,7 +416,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   // Unbuilt land becomes greenbelt; zone it T2 (rural reserve).
   const built = (i: number) => newFloor[i] > 0;
-  for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && !built(i)) zone[i] = Zone.T2;
+  for (let i = 0; i < n; i++) if (zone[i] >= Zone.T3 && !built(i)) { zone[i] = Zone.T2; L.whyZone[i] = ZoneWhy.Unbuilt; }
   // Mark the hazard land that stays unbuilt (greenway, fuel break) and the buffers that take no homes.
   for (let i = 0; i < n; i++) if (excl.why[i]) flags[i] |= excl.why[i] | FLAG_NO_HOMES;
 
@@ -450,7 +458,7 @@ export function runCleanSlate(d: CellData, p: Params): SimResult {
 
   return {
     plan: 'clean', cluster: clusterOut, streets, network, streetStats, corridors, stops, localRoutes: local.routes, localStops: local.stops,
-    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags, why: { zone: L.whyZone, floor: L.whyFloor },
     centers, centerDist: dist, siting: ground, baseline, proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     cleanFit: {

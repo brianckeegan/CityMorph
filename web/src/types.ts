@@ -645,6 +645,44 @@ export const enum Sector {
   CI = 9, // civic and institutional land: schools, universities, hospitals, civic buildings; kept as they are
 }
 
+/** What gave a cell its zone (`SimResult.why.zone`), recorded as the plan decides it. */
+export const enum ZoneWhy {
+  None = 0,
+  Open = 1, // protected or open land today
+  Water = 2,
+  Natural = 3, // the regulatory floodway, or a prominence
+  Penalty = 4, // the land penalty is over the plan's limit
+  Hazard = 5, // hazard land a new city leaves open
+  Kept = 6, // school grounds, airports and seaports
+  ViewPark = 7,
+  Center = 8, // inside a center's ring
+  Stop = 9, // near a transit stop
+  Base = 10, // beyond every ring and stop: T3
+  Capped = 11, // a center or stop would allow more, but the penalty holds it down
+  Unbuilt = 12, // a new city: buildable, but nothing was built, so it is greenbelt
+}
+
+/** What decided how much new floor area a cell takes (`SimResult.why.floor`). */
+export const enum FloorWhy {
+  None = 0,
+  Zone = 1, // its zone takes no new building
+  Moving = 2, // residents are moving out
+  NoHomes = 3, // hazard land or a nuisance buffer under retreat
+  Transform = 4, // right-sizing empties it
+  ViewClosed = 5, // a protected view allows no building at all
+  NoRoom = 6, // today's buildings already use what the zone allows
+  PoorSite = 7, // ranked too low to build on
+  NotNeeded = 8, // everyone was housed on sites that come first
+  Part = 9, // the last site filled, or one that shares the growth
+  Intensity = 10, // full: at the floor area the zone allows
+  Height = 11, // full: at the height limit
+  View = 12, // full: at the height a protected view allows
+  Form = 13, // full: the zone's own stories and building cover
+  Runoff = 14, // full: at the paved-cover limit beside the blue-green network
+  NoLand = 15, // a new city: no buildable land
+  Far = 16, // a clean slate: over 800 m from every center
+}
+
 export type CenterTier = 'core' | 'town' | 'neighborhood';
 
 /** A center placed by hand (issue #162), in local meters. */
@@ -866,6 +904,8 @@ export interface SimResult {
   /** Residents per cell after repair. */
   residents: Float32Array;
   flags: Uint8Array; // FLAG_* bits
+  /** What decided each cell's zone (`ZoneWhy`) and new floor area (`FloorWhy`), for tracing. Absent in results from older code. */
+  why?: { zone: Uint8Array; floor: Uint8Array };
   centers: ChosenCenter[];
   /** Walking meters from each chosen center (row = ChosenCenter.index) to every cell. */
   centerDist: Uint16Array;

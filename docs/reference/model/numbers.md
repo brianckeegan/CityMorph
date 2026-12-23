@@ -2,7 +2,7 @@
 
 # Numbers
 
-The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 113 are assumptions with no reason written down.
+The fixed values that decide results. **Basis** says where each comes from: a cited source, the data, an assumption made for this model, or a technical choice such as a grid size. 114 are assumptions with no reason written down.
 
 ## `sim/civic.ts`
 
@@ -35,6 +35,7 @@ The fixed values that decide results. **Basis** says where each comes from: a ci
 | Name | Value | Unit | Meaning | Basis |
 |---|---|---|---|---|
 | `RESERVED_WHEN_LEAVING` | `0.5` | share of residents | Hazard land reads as reserved open land once this share of its residents leaves. | Assumption |
+| `MIN_ROOM` | `50` | m2 | A cell with less room than this for new floor area is passed over. | Assumption |
 | `STREET_SHARE` | `{ [Zone.T3]: 0.17, [Zone.T4]: 0.24, [Zone.T5]: 0.25, [Zone.T6]: 0.26 }` | share of land | Share of land taken by streets in T3 to T6. | Assumption: Grid of 100 m or 200 m blocks (code comment); no street widths or source given. |
 | `STREET_WIDTH` | `{ arterial: 22, collector: 15, local: 11 } as const` | m by street class | Width of today's streets by class, as the city data draws them. | Assumption: pipeline/citymorph_pipeline/build.py |
 | `PLANNED_FAR` | `{ [Zone.T3]: 0.15, [Zone.T4]: 0.5, [Zone.T5]: 1.1, [Zone.T6]: 2.2 }` | floor area per land area | Normal floor area planned in new blocks, T3 to T6, before the intensity setting. | Assumption: 'Typical, not maximum' intensity (code comment). |
@@ -464,7 +465,6 @@ These are typed into a formula and have no name of their own.
 | `sim/cleanSlate.ts runCleanSlate` | `800` | m | Farthest walk from a center at which land belongs to it. | Assumption: A 10-minute walk (code comment). |
 | `sim/cleanSlate.ts runCleanSlate` | `0.5, 0.2, 0.15, -0.5` | weights | Weights of center access, terrain, transit and penalty when ranking blocks in a neighborhood. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `800` | m | Walk to a stop at which the transit part of the ranking reaches zero. | Assumption |
-| `sim/cleanSlate.ts runCleanSlate` | `50` | m2 | Least planned floor area for a block to be used. | Assumption |
 | `sim/cleanSlate.ts runCleanSlate` | `0.2` | share of floor | Least share of a mixed-use block kept as homes when jobs are raised. | Assumption: At least a fifth stays homes (code comment). |
 | `sim/cleanSlate.ts runCleanSlate` | `14` | steps | Search steps to thin out jobs to a target. | Technical |
 | `sim/cleanSlate.ts runCleanSlate` | `16` | multiplier; steps | Most the job share is multiplied by in build-out; also the number of search steps. | Technical |

@@ -17,7 +17,7 @@
  */
 
 import {
-  type CellData, Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, type Params, RS_TIER,
+  type CellData, Domain, FLAG_NATURAL, FLAG_NO_HOMES, FLAG_RETREAT, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, FloorWhy, type Params, RS_TIER,
   type SimResult, Zone,
 } from '../types';
 import { chooseCenters } from './centers';
@@ -43,7 +43,7 @@ import { penalties } from './penalty';
 import { INTENSITY_RANGE } from './presets';
 import { relocatedCells, relocationSummary, withRelocation } from './relocate';
 import { sectors } from './sectors';
-import { FLOOR_H, GREEN_SHARE, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS } from './standards';
+import { FLOOR_H, GREEN_SHARE, MIN_ROOM, PER_RESIDENT, RINGS, UNBUILT, ZONE_STANDARDS, usedRoom } from './standards';
 import { todaySource } from './transitAnchor';
 import { assignZones, isNaturalByDefault, placeViewParks } from './zones';
 
@@ -106,12 +106,13 @@ function runPlan(d: CellData, p: Params): SimResult {
   d = { ...d, centerDist: plan.dist };
   const zone = new Uint8Array(n);
   const access = new Float32Array(n);
-  assignZones(d, pe, domain, penalty, zoned, centers, zone, access);
+  const whyZone = new Uint8Array(n), whyFloor = new Uint8Array(n);
+  assignZones(d, pe, domain, penalty, zoned, centers, zone, access, whyZone);
 
   const flags = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside && isNaturalByDefault(f, i, pe)) flags[i] |= FLAG_NATURAL;
   // Buildable land, or a natural-by-default prominence: T1 zoning keeps it unbuilt, a view park also opens it to the public.
-  placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (zone[i] === Zone.T1 && (flags[i] & FLAG_NATURAL) !== 0)) && f.bldg_cov[i] <= UNBUILT.viewPark, zone, flags);
+  placeViewParks(d, p.viewParks, (i) => (zone[i] >= Zone.T3 || (zone[i] === Zone.T1 && (flags[i] & FLAG_NATURAL) !== 0)) && f.bldg_cov[i] <= UNBUILT.viewPark, zone, flags, whyZone);
 
   // Step 6: managed retreat. A share of the residents on exposed land relocates to the
   // centers through transfer of development rights. Flood and fire land becomes open space;
@@ -151,7 +152,10 @@ function runPlan(d: CellData, p: Params): SimResult {
     const z = zone[i];
     const existing = f.floor_res[i] + f.floor_nonres[i];
     stories[i] = Math.max(1, Math.round(f.bldg_h[i] / FLOOR_H));
-    if (z < Zone.T3 || flags[i] & (FLAG_VIEW_PARK | FLAG_RETREAT | FLAG_NO_HOMES) || tiers?.tier[i] === RS_TIER.transform) continue;
+    if (domain[i] === Domain.Outside) continue;
+    whyFloor[i] = z < Zone.T3 || flags[i] & FLAG_VIEW_PARK ? FloorWhy.Zone : flags[i] & FLAG_RETREAT ? FloorWhy.Moving : flags[i] & FLAG_NO_HOMES ? FloorWhy.NoHomes
+      : tiers?.tier[i] === RS_TIER.transform ? FloorWhy.Transform : FloorWhy.None;
+    if (whyFloor[i]) continue;
     const std = ZONE_STANDARDS[z];
     // School grounds and kept hospitals and emergency stations take no new floor; a partial cell loses its share.
     const open = f.city[i] * clamp01(1 - f.open[i] - f.water[i]) * (1 - reservedLots(f, i, p));
@@ -173,7 +177,10 @@ function runPlan(d: CellData, p: Params): SimResult {
     limits.views += (room(capped, penalty[i]) - cap) * toResidents;
     limits.protections += (st > 0 ? room(st, 0) - cap : 0) * toResidents;
     limits.intensity += (st > 0 ? room(st, penalty[i], Math.max(INTENSITY_RANGE.max, p.profile.intensity)) - cap : 0) * toResidents;
-    if (st === 0) continue;
+    if (st === 0) { whyFloor[i] = FloorWhy.ViewClosed; continue; }
+    // Which limit the room stops at, if the plan fills it.
+    whyFloor[i] = cap < cap0 ? FloorWhy.Runoff : std.far * p.profile.intensity * relief < st * std.coverage * land ? FloorWhy.Intensity
+      : st < capped ? FloorWhy.View : capped < std.stories ? FloorWhy.Height : FloorWhy.Form;
     // Dispersal: a center people are leaving takes fewer new homes, by the share who go.
     capacity[i] = cap * (disp.pop[i] > 0 ? 1 - disp.pop[i] / f.pop0[i] : 1);
     const connectivity = clamp01(f.int_density[i] / 100);
@@ -205,7 +212,7 @@ function runPlan(d: CellData, p: Params): SimResult {
   const order: number[] = [];
   const buildout = p.growthMode === 'buildout';
   // Poor sites are passed over, except at build-out, which fills all the room there is.
-  for (let i = 0; i < n; i++) if (capacity[i] > 50 && (buildout || suitability[i] > 0.05)) order.push(i);
+  for (let i = 0; i < n; i++) if (capacity[i] > MIN_ROOM && (buildout || suitability[i] > 0.05)) order.push(i);
   order.sort((a, b) => suitability[b] - suitability[a]);
   const newFloor = new Float32Array(n);
   let placed = 0;
@@ -263,6 +270,9 @@ function runPlan(d: CellData, p: Params): SimResult {
       d, cl: p.cluster, order, suitability, capacity, newFloor, resShare: (i) => ZONE_STANDARDS[zone[i]].resShare, perResident: PER_RESIDENT, placed, target,
     });
   } else fill(target, () => true);
+
+  for (let i = 0; i < n; i++) if (whyFloor[i] >= FloorWhy.Intensity)
+    whyFloor[i] = usedRoom(newFloor[i], capacity[i], !buildout && suitability[i] <= 0.05) || whyFloor[i];
 
   // Parking reform: where a cell took new homes, its released parking is built on in part; anywhere else, or the rest,
   // becomes green and stormwater land.
@@ -325,7 +335,7 @@ function runPlan(d: CellData, p: Params): SimResult {
 
   return withWater(d, p, {
     plan: 'repair', access: accessOut, streets: new Uint8Array(0), corridors: [], stops: [],
-    zone, sector, domain, penalty, suitability, newFloor, homeFloor, totalFloor, height, stories, residents, flags, centers,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor, totalFloor, height, stories, residents, flags, why: { zone: whyZone, floor: whyFloor }, centers,
     centerDist: plan.dist, siting: plan.siting,
     baseline, proposed, placedResidents: Math.max(0, placed - rehouse), shortfall: Math.max(0, (buildout ? rehouse : target) - placed), // at build-out only those who had to move can be short
     landCover, movedToCenters, retreatedResidents: retreated, lostResidents: retreatPop, lostFloor, limits,

@@ -20,8 +20,8 @@ audit
 | [Rules](rules.md) | What are the 67 rules, in order? What does each read, set, cap or override? |
 | [Decision trees](decisions.md) | How does the model choose a zone, a center, or who moves? |
 | [What each setting changes](settings-effects.md) | Which results move when a setting moves? |
-| [Numbers](numbers.md) | What are the 178 fixed values, and where do they come from? |
-| [Data and figures](data-and-figures.md) | What are the 84 data fields and 111 outputs? |
+| [Numbers](numbers.md) | What are the 179 fixed values, and where do they come from? |
+| [Data and figures](data-and-figures.md) | What are the 84 data fields and 112 outputs? |
 | [Audit](audit.md) | What is wrong, inconsistent or unexplained? 14 findings are open. |
 
 ## Look something up

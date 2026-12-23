@@ -19,7 +19,7 @@ export interface StreetCard {
   paint: () => void;
 }
 
-/** `note` is shown while the plan on the map cannot use the overlay (a clean slate or growth plan off the superblock pattern). */
+/** A clean slate or growth plan uses the overlay only on the superblock pattern: overridden.ts says so under the card. */
 export function streetCard(p: Params, change: () => void): StreetCard {
   const sliders: Record<string, Slider> = {};
   const box = el('div', { class: 'feature overlay-card', 'data-overlay': 'street' }, el('div', { class: 'feature-name' }, 'Street space'));

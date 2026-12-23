@@ -50,7 +50,7 @@
  */
 
 import {
-  type CellData, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, GROWTH_DEFAULTS, growthModelOf, type Params,
+  type CellData, type ChosenCenter, Domain, FLAG_NATURAL, FLAG_VIEW_CAPPED, FLAG_VIEW_PARK, FloorWhy, GROWTH_DEFAULTS, RS_TIER, ZoneWhy, growthModelOf, type Params,
   type SimResult, Zone,
 } from '../types';
 import {
@@ -60,7 +60,7 @@ import {
 } from './newCity';
 import { CIVIC_GREEN, GREEN_SHARE, PER_RESIDENT, PLANNED_FAR, RES_SHARE } from './standards';
 import { densityNear, developedShareNew, newCityHomes, newCityMetrics, supportsTransit, todayMetrics } from './metrics';
-import { HOUSING, ZONE_STANDARDS } from './standards';
+import { HOUSING, ZONE_STANDARDS, usedRoom } from './standards';
 import { civicKept } from './civic';
 import { terrainScore } from './siting';
 import { rightSizeGrown } from './overlays/rightsize';
@@ -69,7 +69,7 @@ import { plannedSource, transitAnchor } from './transitAnchor';
 import { clamp01 } from './math';
 import { isCityCell, sumTodayJobs, sumTodayPop } from './today';
 import { cleanExclusions } from './hazards';
-import { capZone, placeViewParks, ringZone } from './zones';
+import { capZone, placeViewParks, ringZone, zoneWhy } from './zones';
 import { sectors } from './sectors';
 
 /** Least spacing (m) between seeds: the regional core spacing of Step 3. */
@@ -226,10 +226,11 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const rand = prng(p.growth.seed * 7919 + 17);
 
   // ---- land and seeds -----------------------------------------------------------------
-  const { penalty, zoned, viewStories, domain, land, passable, naturalLand } = landform(d, p);
+  const { penalty, zoned, viewStories, domain, land, passable, naturalLand, why: whyZone } = landform(d, p);
+  const whyFloor = new Uint8Array(n);
   // Airports and seaports stay where they are, unless they are moved away.
   const infrastructure = cleanExclusions(d, { ...p, retreat: { flood: 0, fire: 0, nuisance: 0 } }, true).infrastructure;
-  for (let i = 0; i < n; i++) if (infrastructure[i]) { domain[i] = Domain.Preserve; land[i] = 0; }
+  for (let i = 0; i < n; i++) if (infrastructure[i]) { whyZone[i] = ZoneWhy.Kept; domain[i] = Domain.Preserve; land[i] = 0; }
   const terrain = terrainScore(d, p, true);
   let seeds = pickSeeds(d, land, terrain, Math.max(1, Math.round(p.growth.seeds)));
   // Seeds placed by hand replace the automatic ones in the seeded models; the seedless models
@@ -254,7 +255,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const flags = new Uint8Array(n);
   for (let i = 0; i < n; i++) if (isCityCell(f.city[i]) && naturalLand(i)) flags[i] |= FLAG_NATURAL;
   // The best viewpoints become parks before anything is built, as in the other plans.
-  placeViewParks(d, p.viewParks, (i) => ((domain[i] === Domain.Vacant && land[i] > 0.02) || (flags[i] & FLAG_NATURAL) !== 0) && !seeds.includes(i), new Uint8Array(n), flags);
+  placeViewParks(d, p.viewParks, (i) => ((domain[i] === Domain.Vacant && land[i] > 0.02) || (flags[i] & FLAG_NATURAL) !== 0) && !seeds.includes(i), new Uint8Array(n), flags, whyZone);
   for (let i = 0; i < n; i++) if (flags[i] & FLAG_VIEW_PARK) { domain[i] = Domain.Preserve; land[i] = 0; }
   // Buildable (a view corridor that closes a cell entirely leaves it unbuildable), and
   // crossable: protected land within the city limits that is not open water.
@@ -340,8 +341,9 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     for (const i of members(b)) {
       if (!open(i)) continue; // part of the city's form (a crossing), but nothing is built
       const dist = Math.hypot((i % nx) - (s0 % nx), ((i / nx) | 0) - ((s0 / nx) | 0)) * cellSize;
-      const z = capZone(ringZone(ring, dist), penalty[i], zoned[i]);
+      const inRing = ringZone(ring, dist), z = capZone(inRing, penalty[i], zoned[i]);
       zone[i] = z;
+      whyZone[i] = zoneWhy(inRing, inRing, z);
       const std = ZONE_STANDARDS[z];
       let st = Math.min(std.stories, p.maxStories);
       if (viewStories[i] < st) { st = viewStories[i]; flags[i] |= FLAG_VIEW_CAPPED; }
@@ -745,6 +747,14 @@ export function runGrowth(d: CellData, p: Params): SimResult {
     allocate(bst);
     if (placed >= target - 0.5 && jobs >= jobsTarget - 0.5) break;
   }
+  for (let i = 0; i < n; i++) if (domain[i] !== Domain.Outside) {
+    whyFloor[i] = domain[i] === Domain.Preserve ? FloorWhy.Zone : land[i] <= 0.02 ? FloorWhy.NoLand : !(viewStories[i] > 0) ? FloorWhy.ViewClosed : FloorWhy.NotNeeded;
+  }
+  for (const i of order) {
+    const most = ZONE_STANDARDS[zone[i]].stories, full = base[i] * (zone[i] >= Zone.T4 ? boost.hi : boost.lo);
+    whyFloor[i] = usedRoom(newFloor[i], Math.min(full, form[i]), false)
+      || (full <= form[i] ? FloorWhy.Intensity : viewStories[i] < Math.min(most, p.maxStories) ? FloorWhy.View : p.maxStories < most ? FloorWhy.Height : FloorWhy.Form);
+  }
   // Overlay (issue #128), Step 5b: right-sizing moves the grown city's thinnest cells into its denser ones.
   const rightsize = p.rightsize?.on
     ? rightSizeGrown(d, p, domain, { residents, newFloor, form, zone, perResident: PER_RESIDENT, resShare: (z) => RES_SHARE[z], streetShare: layout.shares })
@@ -787,6 +797,8 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   for (let i = 0; i < n; i++) {
     if (domain[i] === Domain.Outside || newFloor[i] > 0) continue;
     zone[i] = domain[i] === Domain.Preserve ? Zone.T1 : Zone.T2; // greenbelt
+    if (zone[i] === Zone.T2) whyZone[i] = ZoneWhy.Unbuilt;
+    if (rightsize?.tier[i] === RS_TIER.transform) whyFloor[i] = FloorWhy.Transform;
   }
   const { height, streets, network, streetStats } = massing(d, zone, land, newFloor, stories, layout);
   const scratch = new Float32Array(n);
@@ -822,7 +834,7 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   const fit = populationFit(placed, baselinePop, kept?.totalPop ?? 0, p.targetResidents);
   return {
     plan: 'growth', cluster: clusterOut, streets, network, streetStats, corridors, stops,
-    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags,
+    zone, sector, domain, penalty, suitability, newFloor, homeFloor: residents.map((v) => v * PER_RESIDENT), landCover, ...standing(d, newFloor, height, kept), stories, residents: withKept(residents, kept), flags, why: { zone: whyZone, floor: whyFloor },
     centers, centerDist, siting: terrain, baseline: todayMetrics(d, p), proposed,
     placedResidents: fit.placedResidents, shortfall: fit.shortfall, ...noMoves(n),
     growth: {

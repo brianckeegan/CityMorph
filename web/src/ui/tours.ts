@@ -91,7 +91,7 @@ export const TOURS: Record<Level, TourStep[]> = {
     },
     {
       target: 'map', title: 'Look at one spot',
-      text: 'Hover over any spot on the map (or tap it on a touch screen) to see what is there today and what the plan puts there.',
+      text: 'Hover over any spot on the map (or tap it on a touch screen) to see what is there today, what the plan puts there and why. The i beside a figure lists the settings behind it.',
       advanceOn: { events: ['pointermove', 'pointerdown'], hint: 'Try it: point at the map.' },
     },
     {

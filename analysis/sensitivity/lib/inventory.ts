@@ -87,7 +87,7 @@ const hasFrequent = (d: CellData) => !!d.frequent?.routes.length;
 
 /** The retreat slider is 0.05-1 with an off switch, so the swept range runs from 0 (off) to 1. */
 const retreat = (k: 'flood' | 'fire' | 'nuisance', label: string, ctl: string): Setting =>
-  num(`retreat.${k}`, `Retreat share, ${label}`, '6', 0, 1, 0.05, ctl, { plans: ALL, hiddenIn: ['clean', 'growth'] });
+  num(`retreat.${k}`, `${label}: share who move`, '6', 0, 1, 0.05, ctl, { plans: ALL, hiddenIn: ['clean', 'growth'] });
 
 const onAccess = (p: Params) => { p.access.on = true; };
 const mitCtx = (measure?: string) => (p: Params) => { p.mitigation.reduction = 0.5; if (measure) p.mitigation.measure = measure as never; };
@@ -118,25 +118,25 @@ export const SETTINGS: Setting[] = [
 
   // --- 2 preservation ---------------------------------------------------------------------------------------
   num('penalties.flood.weight', 'Floodplains: weight', '2', 0, 1, 0.05, 'pair:flood.w'),
-  num('penalties.flood.buffer', 'Floodplains: offset', '2', 0, 200, 10, 'pair:flood.b', { beyond: [400] }),
+  num('penalties.flood.buffer', 'Floodplains: offset from 100-yr floodplain', '2', 0, 200, 10, 'pair:flood.b', { beyond: [400] }),
   num('penalties.stream.weight', 'Creeks: weight', '2', 0, 1, 0.05, 'pair:stream.w'),
-  num('penalties.stream.buffer', 'Creeks: setback', '2', 0, 200, 5, 'pair:stream.b', { beyond: [400] }),
+  num('penalties.stream.buffer', 'Creeks: riparian setback', '2', 0, 200, 5, 'pair:stream.b', { beyond: [400] }),
   num('penalties.lake.weight', 'Lakes: weight', '2', 0, 1, 0.05, 'pair:lake.w'),
-  num('penalties.lake.buffer', 'Lakes: setback', '2', 0, 250, 5, 'pair:lake.b', { beyond: [500] }),
+  num('penalties.lake.buffer', 'Lakes: shoreline setback', '2', 0, 250, 5, 'pair:lake.b', { beyond: [500] }),
   num('penalties.slope.weight', 'Steep slopes: weight', '2', 0, 1, 0.05, 'pair:slope.w'),
-  num('penalties.slope.buffer', 'Steep slopes: threshold', '2', 5, 30, 1, 'pair:slope.b', { beyond: [2, 45] }),
+  num('penalties.slope.buffer', 'Steep slopes: slope threshold', '2', 5, 30, 1, 'pair:slope.b', { beyond: [2, 45] }),
   num('penalties.hilltop.weight', 'Hilltops: weight (no control)', '2', 0, 1, 0.05, null, { hidden: true }),
   num('penalties.hilltop.buffer', 'Hilltops: prominence threshold', '2', 3, 40, 1, 'pair:hilltop.b', { beyond: [1, 80] }),
   num('penalties.quasi.weight', 'Hospitals and stations: weight', '2', 0, 1, 0.05, 'pair:quasi.w', { needs: hasQuasi }),
-  num('penalties.quasi.buffer', 'Hospitals and stations: buffer', '2', 0, 500, 25, 'pair:quasi.b', { needs: hasQuasi, beyond: [1000] }),
+  num('penalties.quasi.buffer', 'Hospitals and stations: hospital buffer', '2', 0, 500, 25, 'pair:quasi.b', { needs: hasQuasi, beyond: [1000] }),
   num('penalties.school.weight', 'School grounds: weight', '2', 0, 1, 0.05, 'pair:school.w', { needs: hasSchools }),
   num('penalties.views.weight', 'View corridors: weight', '2', 0, 1, 0.05, 'pair:views.w', { needs: hasViews }),
-  num('penalties.fire.weight', 'Wildfire land: weight', '6', 0, 1, 0.05, 'slider:Avoid wildfire land'),
-  num('penalties.nuisance.weight', 'Nuisance land: weight', '6', 0, 1, 0.05, 'slider:Avoid nuisance land'),
+  num('penalties.fire.weight', 'Avoid wildfire land', '6', 0, 1, 0.05, 'slider:Avoid wildfire land'),
+  num('penalties.nuisance.weight', 'Avoid nuisance land', '6', 0, 1, 0.05, 'slider:Avoid nuisance land'),
   bool('blueLine.enabled', 'Blue Line: no development above', '2', 'Blue Line (', { needs: hasBlue }),
   num('viewParks', 'Public view parks (no control)', '2', 0, 20, 1, null, { beyond: [40], hidden: true }),
-  bool('natural.floodway', 'Natural by default: floodways', '2', 'Regulatory floodways'),
-  bool('natural.prominence', 'Natural by default: prominences', '2', 'Prominences above the threshold'),
+  bool('natural.floodway', 'Natural by default: regulatory floodways', '2', 'Regulatory floodways'),
+  bool('natural.prominence', 'Natural by default: prominences above the threshold', '2', 'Prominences above the threshold'),
 
   // --- 3 centers ---------------------------------------------------------------------------------------------
   // One control sets the three counts through the balanced tier mix (web/src/sim/centerMix.ts). The three counts
@@ -146,7 +146,7 @@ export const SETTINGS: Setting[] = [
   cat('centerSiting', 'Site centers by', '3', ['activity', 'terrain', 'blend'], 'Site centers by', { needs: hasWalk, plans: repairOnly }),
   // Centers placed by hand (#162, "Edit centers on map"): swept as a count of town centers on a ring around the middle of the city.
   {
-    id: 'addedCenters', label: 'Centers placed by hand (count)', panel: '3', kind: 'num', min: 0, max: 4, step: 1, plans: ['repair', 'clean'],
+    id: 'addedCenters', label: 'Edit centers on map: centers placed by hand (count)', panel: '3', kind: 'num', min: 0, max: 4, step: 1, plans: ['repair', 'clean'],
     ctl: 'Edit centers on map', get: (p) => p.addedCenters.length,
     set: (p, v, _pop, d) => {
       const { nx, ny, cellSize } = d!.manifest;
@@ -163,15 +163,15 @@ export const SETTINGS: Setting[] = [
   num('clean.localStopSpacing', 'Local stop spacing (no control)', '4', 200, 800, 50, null, { plans: cleanOnly, beyond: [100, 1200], hidden: true }),
 
   // --- 5 targets and form -------------------------------------------------------------------------------
-  num('profile.intensity', 'Intensity', '5', 0.3, 1.3, 0.05, 'slider:Intensity', { beyond: [0.15, 2.2] }),
+  num('profile.intensity', 'Intensity', 'Plan', 0.3, 1.3, 0.05, 'slider:Intensity', { beyond: [0.15, 2.2] }),
   num('maxStories', 'Height limit (stories)', '5', 2, 10, 1, 'slider:Height limit', { beyond: [1, 16, 24] }),
   // A drawing choice for the zoomed-in view (#119): it changes no model result, so a sweep should find no effect.
   num('concentration', 'Gather new buildings on fewer blocks (drawing, share)', '5', 0, 1, 0.05, 'slider:Gather new buildings on fewer blocks (drawing)', { plans: ALL }),
   num('parkingReform', 'Parking reform (share)', '5', 0, 1, 0.05, 'slider:Parking reform', { hiddenIn: ['clean', 'growth'] }),
   // --- Overlays (stackable frameworks on the seven steps; off by default) ----------------------------------
   // Right-sizing (#128): Step 5b. A sweep of its settings turns it on first, since they do nothing while it is off.
-  bool('rightsize.on', 'Right-sizing overlay', 'Overlays', 'Right-size the city', { plans: ['repair', 'growth'], hiddenIn: ['clean'] }),
-  num('rightsize.threshold', 'Right-sizing: share of the city transformed', 'Overlays', 0.05, 0.6, 0.05, 'slider:Share transformed', {
+  bool('rightsize.on', 'Right-size the city (overlay)', 'Overlays', 'Right-size the city', { plans: ['repair', 'growth'], hiddenIn: ['clean'] }),
+  num('rightsize.threshold', 'Right-sizing: share transformed', 'Overlays', 0.05, 0.6, 0.05, 'slider:Share transformed', {
     plans: ['repair', 'growth'], hiddenIn: ['clean'], context: (p) => { p.rightsize.on = true; }, contextNote: 'right-sizing on',
   }),
   cat('rightsize.reuse', 'Right-sizing: what freed land becomes', 'Overlays', ['green', 'water', 'productive', 'mixed'], 'Freed land becomes', {
@@ -191,11 +191,11 @@ export const SETTINGS: Setting[] = [
   // The 15-minute city (#129). The overlay's switch and settings change the centers (hubs, use mix) and the access
   // report; the hub budget acts in sprawl repair only. The five thresholds and choices sweep with the overlay on.
   bool('access.on', '15-minute city overlay', 'Overlays', '15-minute city'),
-  num('access.minutes', 'Access threshold (minutes)', 'Overlays', 10, 20, 1, 'slider:Minutes to reach everything', { context: onAccess, contextNote: 'overlay on' }),
-  cat('access.mode', 'Access: travel mode', 'Overlays', ['walk', 'bike'], 'Travel by', { context: onAccess, contextNote: 'overlay on' }),
+  num('access.minutes', 'Minutes to reach everything', 'Overlays', 10, 20, 1, 'slider:Minutes to reach everything', { context: onAccess, contextNote: 'overlay on' }),
+  cat('access.mode', '15-minute city: travel by', 'Overlays', ['walk', 'bike'], 'Travel by', { context: onAccess, contextNote: 'overlay on' }),
   num('access.hubs', 'Access hubs (land budget)', 'Overlays', 0, 12, 1, 'slider:Access hubs', { plans: repairOnly, context: onAccess, contextNote: 'overlay on' }),
   ...(['living', 'working', 'commerce', 'health', 'education', 'recreation'] as const).map((c) =>
-    bool(`access.categories.${c}`, `Access counts: ${c}`, 'Overlays', 'ACCESS_CATEGORIES', { context: onAccess, contextNote: 'overlay on' })),
+    bool(`access.categories.${c}`, `Functions that count: ${c === 'health' ? 'health care' : c}`, 'Overlays', 'ACCESS_CATEGORIES', { context: onAccess, contextNote: 'overlay on' })),
   // --- Overlays (issue #127): the water-led blue-green network. The settings act only while the switch is on. ---------------
   bool('water.on', 'Water-led overlay', 'Overlays', 'Water-led overlay'),
   num('water.corridorWidth', 'Water-led: corridor width (m)', 'Overlays', 20, 120, 10, 'slider:Corridor width', { context: (p) => { p.water.on = true; }, contextNote: 'water-led overlay on' }),
@@ -209,31 +209,31 @@ export const SETTINGS: Setting[] = [
   num('street.cellSize', 'Calm cell size', 'Overlays', 250, 600, 50, 'slider:Calm cell size', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
   num('street.reclaim', 'Street space reclaimed', 'Overlays', 0, 1, 0.05, 'slider:Street space reclaimed', { plans: repairOnly, context: (p) => { p.street.on = true; }, contextNote: 'street space on' }),
   // Clustering (#163): always on; a pull of 0 is today, so the transit and reach settings sweep with a pull set first.
-  num('cluster.pull', 'Clustering: spread out (-1) to clustered on transit (+1)', 'Overlays', -1, 1, 0.05, 'slider:Spread out or cluster new development'),
+  num('cluster.pull', 'Clustering: spread out or cluster new development', 'Overlays', -1, 1, 0.05, 'slider:Spread out or cluster new development'),
   num('cluster.transit', 'Clustering: follow transit (share)', 'Overlays', 0, 1, 0.05, 'slider:Follow transit', { context: (p) => { p.cluster.pull = 0.5; }, contextNote: 'pull = +0.5' }),
   num('cluster.reach', 'Clustering: reach of the pull (m)', 'Overlays', 200, 2000, 100, 'slider:Reach of the pull', { context: (p) => { p.cluster.pull = 0.5; }, contextNote: 'pull = +0.5' }),
 
   // --- 6 retreat, mitigation, exposure ------------------------------------------------------------------
-  retreat('flood', 'floods', 'Share who move'),
-  retreat('fire', 'wildfire', 'Share who move'),
-  retreat('nuisance', 'nuisances', 'Share who move'),
+  retreat('flood', 'Retreat from flooding', 'Share who move'),
+  retreat('fire', 'Retreat from wildfire', 'Share who move'),
+  retreat('nuisance', 'Retreat from nuisances', 'Share who move'),
   cat('exposure.flood', 'Flood extent', '6', ['floodway', '100yr', '500yr'], 'Flood extent', { context: (p) => { p.retreat.flood = 0.5; }, contextNote: 'flood retreat = 50%' }),
   cat('exposure.fire', 'Wildfire extent', '6', ['wildland', 'exposed'], 'Wildfire extent', { context: (p) => { p.retreat.fire = 0.5; }, contextNote: 'wildfire retreat = 50%' }),
   num('exposure.fireBuffer', 'Fire buffer', '6', 0, 1500, 50, 'slider:Fire buffer', { beyond: [3000] }),
-  num('exposure.nuisance.industry', 'Industry buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
-  num('exposure.nuisance.airport', 'Airport buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
-  num('exposure.nuisance.port', 'Port buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], needs: (d) => (d.manifest.hazards?.nuisances?.port?.count ?? 0) > 0 }),
-  num('exposure.nuisance.landfill', 'Landfill buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
-  num('exposure.nuisance.wastewater', 'Wastewater buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
-  num('exposure.nuisance.power', 'Power plant buffer', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.industry', 'Nuisance buffer: industry', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.airport', 'Nuisance buffer: airport', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.port', 'Nuisance buffer: port', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], needs: (d) => (d.manifest.hazards?.nuisances?.port?.count ?? 0) > 0 }),
+  num('exposure.nuisance.landfill', 'Nuisance buffer: landfill', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.wastewater', 'Nuisance buffer: wastewater', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
+  num('exposure.nuisance.power', 'Nuisance buffer: power plant', '6', 0, 1000, 50, 'slider:Nuisance buffer', { beyond: [2000], context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
   // Provocation (#154): the facility itself leaves. Each switch lifts its kind's buffer and footprint; sprawl repair and the clean slate lift the footprint too.
   bool('relocate.airport', 'Relocate the airport', '6', 'Relocate the airport'),
   bool('relocate.landfill', 'Relocate landfills', '6', 'Relocate landfills', { needs: (d) => (d.manifest.hazards?.nuisances?.landfill?.count ?? 0) > 0 }),
   bool('relocate.wastewater', 'Relocate wastewater plants', '6', 'Relocate wastewater plants', { needs: (d) => (d.manifest.hazards?.nuisances?.wastewater?.count ?? 0) > 0 }),
   bool('relocate.power', 'Relocate power plants', '6', 'Relocate power plants', { needs: (d) => (d.manifest.hazards?.nuisances?.power?.count ?? 0) > 0 }),
   cat('exposure.noise', 'Aviation noise at or above (dB)', '6', [0, 45, 50, 55, 60, 70, 80], 'Aviation noise at or above', { context: (p) => { p.retreat.nuisance = 0.5; }, contextNote: 'nuisance retreat = 50%' }),
-  cat('mitigation.measure', 'Mitigation measure', '6', ['channel', 'levee', 'detention', 'fill', 'restoration'], 'Measure', { context: mitCtx(), contextNote: 'reduction = 50%' }),
-  num('mitigation.reduction', 'Floodplain reduction', '6', 0, 1, 0.05, 'Floodplain reduction'),
+  cat('mitigation.measure', 'Flood mitigation: measure', '6', ['channel', 'levee', 'detention', 'fill', 'restoration'], 'Measure', { context: mitCtx(), contextNote: 'reduction = 50%' }),
+  num('mitigation.reduction', 'Flood mitigation: floodplain reduction', '6', 0, 1, 0.05, 'Floodplain reduction'),
   num('mitigation.penalty', 'Residual-risk penalty', '6', 0, 1, 0.05, 'slider:Residual-risk penalty', { context: mitCtx(), contextNote: 'channel at 50%' }),
   bool('mitigation.leveeFails', 'Levee fails (no control)', '6', null, { context: mitCtx('levee'), contextNote: 'levee at 50%', hidden: true }),
   cat('mitigation.fillOrder', 'Which land to raise (fill, no control)', '6', ['populated', 'farthest'], null, { context: mitCtx('fill'), contextNote: 'fill at 50%', hidden: true }),
@@ -261,7 +261,7 @@ export const SETTINGS: Setting[] = [
   cat('network.attractors', 'Attractors, slime mold', 'Network', ['centers', 'density'], 'Attractors', { layer: 'network', context: (p) => { p.network.generator = 'slime'; }, contextNote: 'generator = slime mold' }),
   num('network.beta', 'Economy of scale (\u03b2), optimal transport', 'Network', 1, 1.95, 0.05, 'num:beta', { layer: 'network', beyond: [1.99], context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
   cat('network.od', 'Trips from, optimal transport', 'Network', ['centers', 'distributed'], 'Trips from', { layer: 'network', context: (p) => { p.network.generator = 'ot'; }, contextNote: 'generator = optimal transport' }),
-  num('network.topology', 'Topology (hub and spoke to wheel)', 'Network', 0, 1, 0.05, 'num:topology', { layer: 'network' }),
+  num('network.topology', 'Topology', 'Network', 0, 1, 0.05, 'num:topology', { layer: 'network' }),
   // Today's frequent transit as a scaffold (#160): off by default, in sprawl repair on a bundle with frequent lines. The prior has no control.
   num('scaffold.siting', 'Favor frequent transit (center siting)', '3', 0, 0.5, 0.05, 'slider:Favor frequent transit', { beyond: [1], plans: repairOnly, needs: hasFrequent }),
   num('scaffold.prior', 'Scaffold: generators drawn to frequent lines (no control)', 'Network', 0, 1, 0.05, null, { layer: 'network', hidden: true, plans: repairOnly, needs: hasFrequent }),
