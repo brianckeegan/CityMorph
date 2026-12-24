@@ -9,13 +9,13 @@ note: An exploratory simulation. It is not a forecast, and not a proposal for an
 
 ## Sprawl is land where almost every errand needs a car
 
-Sprawl spreads homes, shops and jobs apart. Streets often dead-end, and large parking lots sit between buildings.
+In sprawl, homes, shops and jobs sit far apart. Streets often dead-end, and large parking lots separate the buildings.
 
-**Sprawl repair** works with what is there:
+**Sprawl repair** works with what is there. In City Morph, it aims to:
 
-- It adds homes and shops near a few walkable centers.
-- It keeps most new building away from creeks, flood zones and steep hills.
-- It links the centers with transit.
+- add homes and shops near a few walkable centers
+- keep most new building away from creeks, flood zones and steep hills
+- link the centers with transit
 
 ::: source
 The idea of repairing sprawl: Galina Tachieva, *Sprawl Repair Manual*, Island Press, 2010.
@@ -38,7 +38,7 @@ The idea of repairing sprawl: Galina Tachieva, *Sprawl Repair Manual*, Island Pr
 Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA National Flood Hazard Layer.
 :::
 
-## In one version of repair, new blocks fill a shopping area
+## In one version of repair, new buildings fill a shopping area
 
 ::::: columns
 ::: {.column width="74%"}
@@ -49,14 +49,14 @@ Buildings and streets are from OpenStreetMap. Flood hazard is from the FEMA Nati
 
 **Striped red:** buildings they replace.
 
-**Light red:** homes some would leave over flooding.
+**Light red:** homes some would leave because of flooding.
 
-**Blue:** flood hazard. The default settings limit new building there but do not rule it out.
+**Blue:** flood hazard. By default, new building here is limited but not banned.
 :::
 :::::
 
 ::: notes
-Default settings, the same camera as the slide before. The building shapes are illustrations of floor area, not designs. Some of the buildings replaced are homes, and the model does not count the people in them as displaced. Some new buildings stand on mapped flood land at the edge of the creek: a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
+This is the same view as the slide before, at default settings. The building shapes illustrate floor area and are not designs. Some of the buildings replaced are homes, and the model does not count the people in them as moving. Some new buildings stand on mapped flood land at the edge of the creek, which makes this a good place to ask what the rules should be. The Safe ground scenario is stricter. The dashed line is a possible transit line.
 :::
 
 {{include shared/how-it-works.md}}
@@ -66,7 +66,7 @@ Default settings, the same camera as the slide before. The building shapes are i
 ```stats
 target_residents | more residents in this example, on top of {{today_population}} today
 repair_developed | acres of developed land after repair, about the same as today
-repair_moved | people would move out of the floodway, and be housed elsewhere
+repair_moved | people would leave the floodway for homes elsewhere in the city
 ```
 
 ::: source
@@ -74,7 +74,7 @@ City Morph at its default settings. Today's residents: 2020 Census.
 :::
 
 ::: notes
-{{target_residents}} is the default in the model, not a forecast. Developed land stays about the same because new buildings go on land that is already developed.
+The {{target_residents}} is the model's default and is not a forecast. Developed land stays about the same because the new buildings go on land that is already developed.
 :::
 
 ## More people could walk to a center, but most still could not
@@ -84,28 +84,28 @@ Today | today_walk | today
 After repair | repair_walk
 ```
 
-A 5-minute walk is about a quarter mile. A center here is one of the places the model picks for new homes and shops.
+A 5-minute walk is about a quarter mile. Today's centers are the city's busiest places. After repair, they are the places the model picks for new homes and shops.
 
 ::: source
-City Morph at its default settings. These are model results, not measurements.
+City Morph at its default settings. Both shares are model results, not measurements.
 :::
 
 ::: notes
-Source: City Morph. Walking distance is measured along streets: today to the city's busiest places, as many as the plan has centers, and after repair to the plan's own centers.
+Walking distance is measured along streets. The model compares the plan's centers with the same number of busy places today.
 :::
 
-## Change has costs, and they fall on some people more
+## Change would cost some people more than others
 
 - Some households near the creek would be asked to move.
-- People near the centers would see new, taller buildings and more neighbors.
-- Construction takes years, and someone has to pay for it.
-- The model cannot say what homes would cost, or whether current renters could stay.
+- People near the centers would live beside taller buildings and more neighbors.
+- Construction would take years, and someone would have to pay for it.
+- The model cannot say what homes would cost or whether current renters could stay.
 
 ::: notes
-Ask the room who would gain and who would bear the cost. The model can inform that talk but cannot settle it.
+Ask the room who would gain and who would bear the cost. The model can inform that conversation but cannot settle it.
 :::
 
-## A city could also choose a very different path
+## Repair is modest beside two thought experiments
 
 ::::: columns
 ::: {.column width="33%"}
@@ -116,17 +116,17 @@ Ask the room who would gain and who would bear the cost. The model can inform th
 ::: {.column width="33%"}
 ![Map of Boulder laid out from nothing: clusters of compact neighborhoods with open land around them](../_static/shots/slides-clean.jpg){width=100%}
 
-**Start over**, as a thought experiment. Nearly everyone would move.
+**Start over** on the same land. Nearly everyone would move.
 :::
 ::: {.column width="33%"}
 ![Map of Boulder grown by a simple rule: one dense branching city](../_static/shots/slides-growth.jpg){width=100%}
 
-**Grow without a plan**, by a simple rule. Also a thought experiment.
+**Grow without a plan**, by one simple rule. Again, nearly everyone would move.
 :::
 :::::
 
 ::: source
-Yellow is low buildings, orange is mid-size and purple is the tallest. Lines are the designed transit.
+Yellow marks low buildings, orange mid-size ones and purple the tallest. Lines show the designed transit.
 :::
 
 {{include shared/limits.md}}

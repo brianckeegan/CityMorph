@@ -27,6 +27,9 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **The slide decks read more plainly, and an error about transit is corrected.** All three decks and their shared slides had an editing pass. Only the
+  four-step transit method has a line budget; the decks said all three do. "Near a stop" now says whether it means today's bus stops or the new lines,
+  and the limits slide now says that people in homes replaced by new buildings are not counted as moving. No figure changes.
 - **The documentation, the slides and the app say the same thing** (#187). Every page was read against the code and the specification. 24 of the 39 decision trees
   described older behavior or left a case out, and are corrected. So are the pages: a clean slate and a grown city keep civic land, airports and seaports;
   the walking detour in a new city is the one its street pattern has (1.27 for the square grid, not 1.15); homes per acre divides by developed land; and two hazard sliders show from

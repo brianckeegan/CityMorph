@@ -1,15 +1,17 @@
-## Treat every result as a question to check, not an answer
+## {{city_name}}'s residents are counted, jobs are estimated and prices are missing
 
-- It is an exploratory simulation, not a forecast or a proposal for any site.
-- Residents are April 2020 Census counts for each block. The published counts include privacy noise, and where people live inside a block is approximate.
-- Jobs are estimated from building size and type.
-- A city you load yourself in the browser still estimates residents from buildings, and can miss by 20% or more.
-- It does not model prices, rents, construction costs, financing, water and sewer capacity, or politics.
+- Residents come from April 2020 Census block counts, which include noise added for privacy. Where people live inside a block is an estimate.
+- Job counts are estimates from the size and type of each building.
+- New buildings on the map replace some homes. The model does not count the people in them as moving.
+- For a city you load in the browser, residents are also estimated from buildings, and the total can miss by 20% or more.
+- Prices, rents, construction costs, financing, water and sewer capacity and politics are outside the model.
+
+Treat every result as a question to check, not an answer.
 
 ::: source
-Sources: U.S. Census Bureau, 2020 redistricting data; City Morph documentation.
+Sources: U.S. Census Bureau, 2020 redistricting data, and City Morph documentation.
 :::
 
 ::: notes
-Residents: 2020 Census block counts, placed within each block by residential floor area. The estimate from building footprints now applies only to cities built in the browser; see analysis/population/REPORT.md for how far such estimates can miss.
+The model places each block's 2020 residents by residential floor area. Only cities built in the browser rely on the estimate from building footprints, and analysis/population/REPORT.md shows how far such estimates can miss.
 :::
