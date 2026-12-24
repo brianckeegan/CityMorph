@@ -85,7 +85,8 @@ from the plan's own corridors and stops (`transitNetwork`, `corridorStops`; in g
   before, so clustering saves land by putting homes nearer the stops, not by building more. The target is still met, with fewer or more neighborhoods.
 - **Growth.** The sites the city grows onto are weighted toward the corridors between the seeds (clustered: a linear or
   star city) or away from them (spread out: evenly between them), and once the city has grown, the density of its blocks is tilted as in the
-  clean slate, with the same total. At *Follow transit* 0, a pull makes directed aggregation compact (less branching toward open land) and a push makes it
+  clean slate, with the same room for residents. If that leaves too little room for workplaces, the city grows on and its density is tilted again, so spreading
+  out takes more land. Density rises above the plan's own only when the land growth can reach has run out, as with a pull of 0. At *Follow transit* 0, a pull makes directed aggregation compact (less branching toward open land) and a push makes it
   branch out. In annealing and gravity the overlay mostly moves the density of the blocks, and weights sites only if the city must
   still grow outward after it is laid out.
 

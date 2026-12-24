@@ -21,7 +21,7 @@
  * Clean slate and growth have no greedy pass to iterate; the same anchor reshapes what they build. Clean slate: the planned
  * density of each block is tilted toward the corridor stops (or flattened toward the mean when dispersed). Growth: the lattice
  * sites grow toward the corridors between the seeds, or evenly between them, and the blocks of the grown city are then tilted the
- * same way. In both, the blocks together house as many residents as before.
+ * same way. In both, the blocks together house as many residents as before. If a grown city then has too little room for jobs, it grows on (#205).
  *
  * Stats (nodes, share near transit, Gini of the new floor) are reported with the overlay off too, so the slider has a "today".
  *

@@ -371,7 +371,10 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   };
   start();
 
-  const done = () => resRoom >= target && floorRoom >= target * PER_RESIDENT + jobsTarget * HOUSING.m2PerJob;
+  // Everyone fits once homes and all floor both have the room they need. A clustering pull that costs room raises what growth aims for.
+  const floorNeeded = target * PER_RESIDENT + jobsTarget * HOUSING.m2PerJob;
+  let resGoal = target, floorGoal = floorNeeded;
+  const done = () => resRoom >= resGoal && floorRoom >= floorGoal;
 
   /** An occupied neighbor of site `b` (8-neighborhood), or -1. */
   const neighborOf = (b: number) => {
@@ -704,9 +707,30 @@ export function runGrowth(d: CellData, p: Params): SimResult {
   if (model === 'annealing') layOut(annealing);
   else if (model === 'gravity') layOut(gravity);
   else aggregation();
-  // Overlay (#163): the pull moves density among the blocks of the city that grew; together they hold as much as before.
+  // Overlay (#163): the pull moves density among the blocks of the city that grew. They keep their room for homes, but can lose room
+  // for workplaces (#205). The city then grows on by what is missing, and its density is moved again, until everyone fits or no land is left.
   const anchored = anchorOf();
-  if (anchored) reshapePlanned(cl, base, form, order, anchored, nearSeedShare, (i) => RES_SHARE[zone[i]]);
+  if (anchored) {
+    const planned = base.slice();
+    for (let grew = true; ;) {
+      reshapePlanned(cl, base, form, order, anchored, nearSeedShare, (i) => RES_SHARE[zone[i]]);
+      let homes = 0, floor = 0;
+      for (const i of order) {
+        const room = Math.min(base[i], form[i]);
+        homes += (room * RES_SHARE[zone[i]]) / PER_RESIDENT;
+        floor += room;
+      }
+      if (!grew || (homes >= target && floor >= floorNeeded)) break;
+      resGoal = Math.max(resGoal, resRoom + target - homes);
+      floorGoal = Math.max(floorGoal, floorRoom + floorNeeded - floor);
+      const before = sites;
+      base.set(planned);
+      if (model === 'aggregation') aggregation();
+      else extend();
+      planned.set(base);
+      grew = sites > before;
+    }
+  }
 
   // ---- homes and workplaces, in the order the city grew --------------------------------
   // Homes go in the order the city grew, each cell mixed use at its zone's planned intensity.

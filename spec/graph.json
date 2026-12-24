@@ -446,7 +446,7 @@
 {"id":"rule:allocate","title":"Fill the best sites","means":"Rehouses residents who moved, in the centers first, then adds new residents to the best sites until the target is met."},
 {"id":"rule:cluster","title":"Spread out or cluster","means":"Places new residents in rounds that pull toward, or push away from, earlier ones and transit."},
 {"id":"rule:zone-clean","title":"Transect zones, clean slate","means":"Zones cells by walking distance to centers and stops, then lowers them for penalties."},
-{"id":"rule:cluster-density","title":"Cluster the density of new blocks","means":"Shifts planned density toward transit, or evens it out, with the same room for residents."},
+{"id":"rule:cluster-density","title":"Cluster the density of new blocks","means":"Shifts planned density toward transit, or evens it out, with the same room for residents. In growth, the city grows on if that leaves too little room for jobs."},
 {"id":"rule:capacity-clean","title":"Room in planned neighborhoods","means":"Sets each block's planned floor area from zone, intensity, streets, parks and height."},
 {"id":"rule:allocate-clean","title":"Build whole neighborhoods","means":"Fills neighborhoods outward from the core with homes, then adds workplaces."},
 {"id":"rule:fit","title":"Make everyone fit","means":"If the plan is short, adds infill neighborhoods, then raises intensity in steps."},

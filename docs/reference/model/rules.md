@@ -590,7 +590,7 @@ Limits new floor area beside the blue-green network by its paved share.
 
 ### Cluster the density of new blocks
 
-Shifts planned density toward transit, or evens it out, with the same room for residents.
+Shifts planned density toward transit, or evens it out, with the same room for residents. In growth, the city grows on if that leaves too little room for jobs.
 
 - **Plans:** Clean slate, Growth
 - **Needs:** transit anchor, capacity

@@ -553,7 +553,7 @@ flowchart TD
 
 **Plans:** Growth. **Code:** [`runGrowth`](https://github.com/brianckeegan/CityMorph/blob/main/web/src/sim/growth.ts).
 
-The stopping test and the placing step count the same room, so intensity is raised only when the land that growth can reach runs out. The clustering setting is the exception: it moves density after growth stops, so some jobs may then not fit although open land remains.
+The stopping test and the placing step count the same room, so intensity is raised only when the land that growth can reach runs out. The clustering setting moves density after growth stops. If that costs room for jobs, the city grows on by what is missing and its density is moved again, so the same holds at every value.
 
 ```{mermaid}
 flowchart TD
