@@ -27,6 +27,10 @@ pipeline (`pipeline/`) share one version number. City data is released separatel
   anything depends on and affects. The audit lists 158 findings, 24 of them high, to be fixed in #186, #187 and #188. Nothing in the model changes.
 
 ### Fixed
+- **Spreading out a growth plan takes more land, not more density** (#205). With the clustering slider moved, a grown city could end up with too little room for
+  workplaces and then built 25% denser or more while open land was still free. It now keeps growing until everyone fits, and density rises only when the land it can
+  reach runs out: checked in all 12 cities and all three growth models. In Ann Arbor at 60% spread out, that means 1,690 ha at the planned density. Nothing changes with the
+  slider at *As today*.
 - **The slide decks read more plainly, and an error about transit is corrected.** All three decks and their shared slides had an editing pass. Only the
   four-step transit method has a line budget; the decks said all three do. "Near a stop" now says whether it means today's bus stops or the new lines,
   and the limits slide now says that people in homes replaced by new buildings are not counted as moving. No figure changes.
